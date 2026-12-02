@@ -362,7 +362,13 @@ const nextConfig: NextConfig = {
         headers: deploymentProvenanceHeaders,
       },
       ...(controlledCourseBuild ? [{
-        source: '/:path*',
+        // Issue #57: course files under public/ are static and already have
+        // ETags. The site-wide no-store rule was the header browsers saw, so
+        // repeat views re-downloaded them. Leave this prefix off that rule.
+        // Do not mark it immutable: most of these paths are stable and the
+        // bytes can change. An explicit revalidation header is set below so
+        // the prefix cannot fall through to a long-lived cache.
+        source: '/((?!flash-assets/courses/).*)',
         headers: [{key: 'Cache-Control', value: 'private, no-store, max-age=0'}],
       }, {
         source: '/:path*',
@@ -389,6 +395,12 @@ const nextConfig: NextConfig = {
         source: '/flash-assets/courses/:path*',
         headers: embeddedCourseAdapterHeaders
       },
+      // Later than the site-wide no-store exclusion, earlier than the
+      // host-composite no-store rule so that subtree still wins.
+      ...(controlledCourseBuild ? [{
+        source: '/flash-assets/courses/:path*',
+        headers: [{key: 'Cache-Control', value: 'public, max-age=0, must-revalidate'}],
+      }] : []),
       {
         source:
           '/flash-assets/courses/shell-course-g04-l03-index-local/host-composite-assets/:path*',
