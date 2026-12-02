@@ -68,8 +68,10 @@ function loadControlledHeaders(): HeaderRule[] {
 }
 
 if (process.env.PRINT_CONTROLLED_CACHE_HEADERS === '1') {
-  const {default: nextConfig} = await import('../next.config.ts');
-  const rules = await nextConfig.headers();
+  const {default: nextConfig} = await import('../next.config');
+  const headers = nextConfig.headers;
+  if (!headers) throw new Error('next.config headers() is missing');
+  const rules = await headers();
   process.stdout.write(`\n--CACHE-RULES-START--\n${JSON.stringify(rules)}\n--CACHE-RULES-END--\n`);
   process.exit(0);
 }
