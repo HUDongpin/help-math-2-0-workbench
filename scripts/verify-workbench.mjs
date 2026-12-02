@@ -22,7 +22,9 @@ const requiredFiles = [
   "skills/flash-to-js/references/fidelity-validation.md",
   "skills/flash-to-js/scripts/validate_migration.mjs",
   "scripts/build-completion-ledger.mjs",
+  "scripts/build-lesson-release-ledger.mjs",
   "catalog/completion-ledger.json",
+  "catalog/lesson-release-ledger.json",
   "templates/flash-migration/migration.json",
   "templates/flash-migration/MIGRATION_BRIEF.md",
   "templates/flash-migration/asset-inventory.csv",
@@ -91,6 +93,14 @@ if (!errors.length) {
   if (ledgerCheck.status !== 0) {
     errors.push((ledgerCheck.stdout || ledgerCheck.stderr || "Completion ledger check failed").trim());
   } else notes.push("strict completion ledger is current");
+
+  const releaseLedgerCheck = spawnSync(process.execPath, [path.join(projectRoot, "scripts", "build-lesson-release-ledger.mjs"), "--check"], {
+    cwd: projectRoot,
+    encoding: "utf8",
+  });
+  if (releaseLedgerCheck.status !== 0) {
+    errors.push((releaseLedgerCheck.stdout || releaseLedgerCheck.stderr || "Lesson release ledger check failed").trim());
+  } else notes.push("lesson release ledger is current");
 }
 
 if (errors.length) {
