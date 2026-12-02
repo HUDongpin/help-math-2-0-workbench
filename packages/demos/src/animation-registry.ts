@@ -10,7 +10,7 @@ export type {
   AnimationModuleRegistrationScope,
   AnimationRegistryScope,
 } from './registry-metadata.generated';
-export type {AnimationModule, AnimationRendererProps} from './contract';
+export type {AnimationModule, AnimationRendererProps, RendererPlaybackReport} from './contract';
 
 /**
  * Loads only the key's lesson loader table, then the module and its lesson data.
