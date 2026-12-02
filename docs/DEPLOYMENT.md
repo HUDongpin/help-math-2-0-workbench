@@ -31,13 +31,17 @@ Use these project settings:
 | Output Directory | Next.js default; do not override |
 
 The public application is an npm-workspace consumer of the generated dynamic
-registry in `packages/demos/` and the reviewed publication ledger/catalog in
-`catalog/`. Vercel therefore must include source files outside `apps/web`; the
-root `.vercelignore` still excludes the legacy source archive, migrations,
+registry in `packages/demos/` and the catalog in `catalog/`, including
+`catalog/lesson-releases.json` and `catalog/completion-ledger.json`. Vercel
+therefore must include source files outside `apps/web`; the root
+`.vercelignore` still excludes the legacy source archive, migrations,
 full-frame evidence, Ruffle, and workbench-only files. Do not add a second
-application lockfile or copy live migrations into the web app. Promote an
-animation by completing its evidence package, rebuilding the fail-closed
-completion ledger/registry, and rerunning the full CI suite. See Vercel's
+application lockfile or copy live migrations into the web app.
+`catalog/completion-ledger.json` records strict migrations only. It does not
+fail-close production. What `www.helpmath.ai` publishes is governed by
+`catalog/lesson-releases.json` plus the existing showcase and environment
+flags, which is a weaker gate. Rebuilding the completion ledger does not
+publish or withdraw a lesson. See `README.md`. See Vercel's
 [monorepo guide](https://vercel.com/docs/monorepos) and
 [shared-package FAQ](https://vercel.com/docs/monorepos/monorepo-faq).
 
@@ -71,6 +75,7 @@ Every pull request must receive a protected Vercel Preview. Verify the exact com
 - Approved demos, deterministic frame mode, Replay, keyboard use, reduced motion, responsive layouts, and no FLA/SWF/Ruffle requests.
 - No serious axe findings, console errors, mixed content, broken internal links, or unexpected network destinations.
 - Preview responses remain non-indexable and the protected URL is not publicly accessible without authorized Vercel access.
+- Indexing on `https://www.helpmath.ai` is already open (merged PR #36). On that host, `robots.txt` allows crawling (`Allow: /`, with the non-public disallows in `apps/web/lib/search-indexing.ts`) and HTML is indexable. Draft `/privacy` and `/terms`, in English and Spanish, stay `noindex, follow` and out of the sitemap. Every other host stays non-indexable. Issue #67 confirms the public route surface; open indexing is the earlier decision, not a misconfiguration. The route list is in `README.md`. Do not change robots, the proxy allowlist, or launch gates from this runbook entry.
 
 Accepted cache exception: content-hashed lesson backgrounds under `/lesson-backgrounds/` are served `public, max-age=31536000, immutable`. They are public, decorative bytes whose URL changes with their SHA-256, so a browser may keep a cached copy after a lesson is unpublished; the lesson page itself stays gated and no-store.
 
