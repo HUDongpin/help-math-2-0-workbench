@@ -12,6 +12,7 @@ import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME, siteDescription} from '@/lib/site';
 import {isControlledCurrentJsPreview} from '@/lib/controlled-current-js-preview';
 import {productionSearchIndexingEnabled} from '@/lib/search-indexing';
+import {installDynamicDocumentCacheRelaxation} from '@/lib/relax-dynamic-document-cache-control.server';
 
 import 'katex/dist/katex.min.css';
 import '../globals.css';
@@ -63,6 +64,10 @@ export default async function LocaleLayout({
   children: React.ReactNode;
   params: Promise<{locale: string}>;
 }>) {
+  // Installed before the response is finished. Next writes its dynamic
+  // no-store Cache-Control after render; this replaces that header on HTML
+  // documents that are allowed to use the back/forward cache.
+  installDynamicDocumentCacheRelaxation();
   const {locale} = await params;
   if (!routing.locales.some((candidate) => candidate === locale)) notFound();
   const appLocale = locale as Locale;
