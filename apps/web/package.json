@@ -8,6 +8,7 @@
     "auth:provider-preflight": "tsx scripts/check-clerk-synthetic-provider-preflight.ts",
     "auth:test:synthetic": "tsx scripts/run-clerk-synthetic-registration.ts",
     "dev": "next dev",
+    "dev:trial": "HELP_MATH_TRIAL_DEMO=1 CLERK_LOCAL_AUTH_ENABLED=false LRS_ENABLED=false NEXT_TELEMETRY_DISABLED=1 next dev --webpack --hostname 127.0.0.1 --port 3275",
     "build": "node scripts/controlled-preview-supplement-index.mjs --check && npm run verify:asset-profiles:deployment && next build --webpack",
     "start": "next start",
     "lint": "eslint .",

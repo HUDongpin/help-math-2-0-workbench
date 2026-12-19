@@ -1,4 +1,5 @@
 import type {Metadata, Viewport} from 'next';
+import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {Analytics} from '@vercel/analytics/next';
 
@@ -10,6 +11,8 @@ import type {Locale} from '@/content/types';
 import {LocaleProvider} from '@/i18n/navigation';
 import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME, siteDescription} from '@/lib/site';
+import {trialDemoEnabled} from '@/lib/trial-demo-access';
+import {isPublic1751Production} from '@/lib/current-js-1751-public-production';
 import {isControlledCurrentJsPreview} from '@/lib/controlled-current-js-preview';
 import {productionSearchIndexingEnabled} from '@/lib/search-indexing';
 
@@ -66,6 +69,15 @@ export default async function LocaleLayout({
   const {locale} = await params;
   if (!routing.locales.some((candidate) => candidate === locale)) notFound();
   const appLocale = locale as Locale;
+  let contentSlot = children;
+  // Use the existing public-site profile. Never enable local authentication on a hosted build.
+  const publicDemo = isPublic1751Production() && process.env.LRS_ENABLED !== 'true'
+    && process.env.CLERK_LOCAL_AUTH_ENABLED !== 'true';
+  if (publicDemo || (process.env.NODE_ENV === 'development' && process.env.HELP_MATH_TRIAL_DEMO === '1'
+    && trialDemoEnabled(process.env, (await headers()).get('host')))) {
+    const {TrialDemoProvider} = await import('@/components/auth/trial-demo-provider');
+    contentSlot = <TrialDemoProvider locale={appLocale} sampleOnly={publicDemo}>{children}</TrialDemoProvider>;
+  }
   const content = getSiteContent(appLocale).shared;
   const organizationData = JSON.stringify({
     '@context': 'https://schema.org',
@@ -99,7 +111,7 @@ export default async function LocaleLayout({
               {content.skipToContent}
             </a>
             <SiteHeader content={content} locale={appLocale} />
-            {children}
+            {contentSlot}
             <SiteFooter content={content} locale={appLocale} />
           </LocaleProvider>
         </ClerkLocalAuthProvider>
