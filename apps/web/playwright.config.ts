@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: './e2e',
   // Select the suite for the build profile; preserve the historical marketing-site contract.
   testMatch: process.env.HELP_MATH_1751_PUBLIC_PRODUCTION === 'current-js-1751-public-production-v1'
-    ? '**/public-1751.spec.ts'
+    ? ['**/public-1751.spec.ts', '**/teacher-workspace.spec.ts']
     : '**/site.spec.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),

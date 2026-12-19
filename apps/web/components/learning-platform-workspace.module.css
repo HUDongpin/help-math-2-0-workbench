@@ -140,7 +140,8 @@
   transform: scale(0.985);
 }
 
-.platform button {
+.platform:where([data-role-preview='student']) button,
+:where(.platform[data-role-preview='teacher']) button {
   border: 0;
   color: inherit;
   background: none;
@@ -504,8 +505,7 @@
 }
 
 .screenHeading h1,
-.greetingIdentity h1,
-.teacherHeading h1 {
+.greetingIdentity h1 {
   color: var(--ink);
   font-size: clamp(28px, 3vw, 42px);
   font-weight: 850;
@@ -650,9 +650,7 @@
 .cardMetaRow,
 .progressMeta,
 .panelHeader,
-.powerHeading,
-.teacherPanelHeader,
-.prepTotal {
+.powerHeading {
   display: flex;
   min-width: 0;
   align-items: center;
@@ -806,13 +804,7 @@
 .dashboardMain,
 .dashboardSide,
 .powerList,
-.wordGroups,
-.teacherColumn,
-.teacherAside,
-.attentionList,
-.toggleList,
-.prepToggles,
-.sentenceFrames {
+.wordGroups {
   display: grid;
   min-width: 0;
   gap: 14px;
@@ -838,19 +830,11 @@
   line-height: 1.25;
 }
 
-.teacherPanel h2 {
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 850;
-  line-height: 1.25;
-}
-
 .panelHeader .emoji {
   font-size: 21px;
 }
 
-.panelNote,
-.controlBoundary {
+.panelNote {
   margin-top: 10px !important;
   color: var(--ink-3);
   font-size: 14px;
@@ -978,7 +962,6 @@
 }
 
 .secondaryButton,
-.teacherActions button,
 .evidenceActions a {
   display: inline-flex;
   min-height: 46px;
@@ -1347,115 +1330,11 @@ a.lessonTile:hover {
   background: var(--mint-soft);
 }
 
-.teacherScreen {
-  --teacher-card: var(--card);
-}
-
-.teacherHeading {
-  display: flex;
-  min-width: 0;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 18px;
-}
-
-.teacherHeading > div:first-child {
-  display: grid;
-  gap: 5px;
-}
-
-.teacherActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.teacherActions button[aria-pressed="true"] {
-  color: var(--mint-text) !important;
-  border-color: var(--mint) !important;
-  background: var(--mint-soft) !important;
-}
-
-.teacherIntro {
-  max-width: 850px;
-  color: var(--ink-2);
-}
-
-.inlineNotice {
-  padding: 10px 13px;
-  border-radius: 14px;
-  color: var(--blue-text);
-  background: var(--blue-soft);
-  font-size: 15px;
-  font-weight: 750;
-}
-
-.teacherStats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.teacherStats article {
-  display: grid;
-  gap: 2px;
-  padding: 18px;
-  border: 1px solid var(--hair);
-  border-radius: 18px;
-  background: var(--card);
-}
-
-.teacherStats span,
-.teacherStats small {
-  color: var(--ink-3);
-  font-size: 13px;
-}
-
-.teacherStats strong {
-  color: var(--ink);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 29px;
-}
-
-.teacherGrid,
-.prepGrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.75fr);
-  gap: 16px;
-  align-items: start;
-}
-
-.teacherPanel {
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--hair);
-  border-radius: 18px;
-  background: var(--card);
-}
-
-.teacherPanel > h2 + p {
-  margin-top: 6px;
-  color: var(--ink-3);
-  font-size: 15px;
-}
-
-.teacherPanelHeader {
-  margin-bottom: 12px;
-}
-
-.teacherPanelHeader > span {
-  color: var(--ink-3);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 13px;
-}
-
 .tableScroll {
   max-width: 100%;
   overflow-x: auto;
 }
 
-.masteryTable,
 .notesTable {
   width: 100%;
   min-width: 880px;
@@ -1463,16 +1342,6 @@ a.lessonTile:hover {
   font-size: 14px;
 }
 
-.masteryTable caption {
-  padding: 0 0 10px;
-  color: var(--ink-3);
-  caption-side: bottom;
-  font-size: 13px;
-  text-align: left;
-}
-
-.masteryTable th,
-.masteryTable td,
 .notesTable th,
 .notesTable td {
   padding: 10px;
@@ -1481,7 +1350,6 @@ a.lessonTile:hover {
   vertical-align: middle;
 }
 
-.masteryTable thead th,
 .notesTable thead th {
   color: var(--ink-3);
   font-size: 13px;
@@ -1490,251 +1358,196 @@ a.lessonTile:hover {
   text-transform: uppercase;
 }
 
-.studentIdentity {
-  display: inline-flex;
-  min-width: 130px;
-  align-items: center;
-  gap: 7px;
-  color: var(--ink);
-  font-weight: 800;
+.platform[data-role-preview='teacher'] {
+  --teacher-heading: Georgia, 'Times New Roman', serif;
+  --bg: #f5f8fd;
+  --card-2: #f2f6fc;
+  --ink: #132a50;
+  --ink-2: #506482;
+  --ink-3: #506482;
+  --blue: #2056cd;
+  --blue-text: #2056cd;
+  --blue-soft: #e8f0ff;
+  --hair: #dce4f2;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
 
-.studentIdentity > i {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  color: var(--on-accent);
-  background: var(--blue);
-  font-style: normal;
-  font-weight: 900;
+.platform.themeDark[data-role-preview='teacher'] {
+  --bg: #101c31;
+  --card: #192b44;
+  --card-2: #233855;
+  --ink: #f4f7ff;
+  --ink-2: #b7c7e3;
+  --ink-3: #b7c7e3;
+  --blue: #a2c3ff;
+  --blue-text: #a2c3ff;
+  --blue-soft: #283e60;
+  --hair: #374b6e;
+  --on-accent: #101c31;
 }
 
-.studentIdentity > small {
-  padding: 2px 5px;
-  border-radius: 999px;
-  color: var(--grape-text);
-  background: var(--grape-soft);
-  font-size: 13px;
+.platform[data-role-preview='teacher'] :is(h1,h2,h3,h4) { font-family: var(--teacher-heading); }
+.platform[data-role-preview='teacher'] .appShell { display: block; }
+
+.platform[data-role-preview='teacher'] .workspace,
+.teacherBar {
+  width: min(91.8%, 1392px);
+  max-width: none;
+  margin-inline: auto;
+  padding: 26px 0;
 }
 
-.masteryCell {
-  position: relative;
+.teacherHeader {
+  background: var(--bg);
+  border-bottom: 1px solid var(--hair);
+}
+
+.teacherBar, .teacherNav, .teacherLinks, .teacherTools, .teacherAccount {
   display: flex;
-  width: 104px;
   align-items: center;
-  gap: 7px;
-}
-
-.masteryTrack {
-  display: block;
-  width: 58px;
-  height: 8px;
-  overflow: hidden;
-  flex: 0 0 58px;
-  border-radius: 999px;
-  background: var(--card-2);
-}
-
-.masteryTrack > i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-}
-
-.masteryCell b {
-  color: var(--ink-2);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 14px;
-}
-
-.masteryStrong {
-  background: var(--mint);
-}
-
-.masteryDeveloping {
-  background: var(--sun);
-}
-
-.masteryStarting {
-  background: var(--peach);
-}
-
-.attentionList {
-  margin-top: 12px;
-  gap: 9px;
-}
-
-.attentionList > div {
-  position: relative;
-  padding: 12px 12px 32px;
-  border-radius: 14px;
-  color: var(--ink-2);
-  font-size: 14px;
-}
-
-.attentionList small {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink-3);
-  font-size: 13px;
-  line-height: 1.45;
-}
-
-.attentionList i {
-  position: absolute;
-  right: 7px;
-  bottom: 5px;
-  color: currentColor;
-  font-size: 13px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: 0.07em;
-}
-
-.attentionPeach {
-  background: var(--peach-soft);
-}
-
-.attentionSun {
-  background: var(--sun-soft);
-}
-
-.attentionMint {
-  background: var(--mint-soft);
-}
-
-.toggleList {
-  gap: 7px;
-  margin-top: 12px;
-}
-
-.toggleList button,
-.prepToggles button {
-  display: flex;
-  width: 100%;
-  min-height: 52px;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: var(--card-2);
-  text-align: left;
-}
-
-.toggleList button > span,
-.prepToggles button > span:nth-child(2) {
-  display: grid;
-  min-width: 0;
-  flex: 1;
-  gap: 2px;
-}
-
-.toggleList strong,
-.prepToggles strong {
-  color: var(--ink);
-  font-size: 15px;
-}
-
-.toggleList small,
-.prepToggles small {
-  color: var(--ink-3);
-  font-size: 13px;
-}
-
-.toggleList button > i,
-.prepToggles button > i {
-  position: relative;
-  display: block;
-  width: 45px;
-  height: 27px;
-  flex: 0 0 45px;
-  border-radius: 999px;
-  background: var(--hair);
-}
-
-.toggleList button > i::after,
-.prepToggles button > i::after {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: var(--shadow-1);
-  content: "";
-  transition: transform 180ms ease;
-}
-
-.toggleList button[aria-pressed="true"] > i,
-.prepToggles button[aria-pressed="true"] > i {
-  background: var(--mint);
-}
-
-.toggleList button[aria-pressed="true"] > i::after,
-.prepToggles button[aria-pressed="true"] > i::after {
-  transform: translateX(18px);
-}
-
-.prepToggles {
-  margin-top: 13px;
-  gap: 7px;
-}
-
-.prepTotal {
-  padding-top: 12px;
-  margin-top: 12px;
-  border-top: 1px solid var(--hair);
-  color: var(--ink-3);
-  font-size: 14px;
-}
-
-.prepTotal strong {
-  color: var(--ink-2);
-  font-family: ui-monospace, "SF Mono", Menlo, monospace;
-  font-size: 13px;
-}
-
-.objectiveGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  margin-top: 13px;
 }
 
-.objectiveGrid > div {
-  display: grid;
-  gap: 5px;
+.teacherBar { min-height: 76px; padding-block: 0; flex-wrap: wrap; }
+.teacherNav { flex: 1 0 auto; max-width: 100%; min-width: 0; }
+.teacherAccount { margin-left: auto; }
+.teacherNav .workspaceBrand { min-height: 44px; gap: 9px; padding: 0; }
+.teacherNav .brandBadge, .teacherNav .brandBadge img {
+  width: 40px;
+  height: 40px;
+  flex-basis: 40px;
+  border-radius: 11px;
+  box-shadow: none;
 }
 
-.objectiveGrid span {
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.teacherNav .brandName {
+  display: block;
+  font: 800 21px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  letter-spacing: -.05em;
+  white-space: nowrap;
 }
-
-.objectiveGrid p,
-.sentenceFrames p {
-  padding: 11px;
-  border-radius: 12px;
-  color: var(--ink-2);
-  background: var(--card-2);
+.teacherNav .brandName small { display: inline; margin-left: 4px; letter-spacing: 0; font-weight: 600; }
+.teacherLinks { margin-inline: clamp(8px, 2vw, 40px) auto; gap: clamp(14px, 1.75vw, 32px); }
+.teacherLinks > :is(button,a,span) {
+  min-height: 76px;
+  padding: 2px 0 0;
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
   font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink-2);
+  white-space: nowrap;
+  text-decoration: none;
 }
 
-.sentenceFrames {
-  margin-top: 12px;
-  gap: 7px;
+.teacherLinks > :is(button, a):hover, .teacherLinks > [aria-current='page'] {
+  color: var(--blue-text);
+  background: transparent;
+  border-bottom-color: var(--blue);
+  transform: none;
 }
+.teacherLinks > :focus-visible { outline-offset: -3px; }
 
-.sentenceFrames small {
-  color: var(--ink-3);
-  font-size: 14px;
-  line-height: 1.5;
+.teacherLinks .railGroup, .teacherLinks .navIcon { display: none; }
+.teacherTools { gap: 4px; }
+.teacherTools .languageSwitch, .teacherAccount .roleSwitch {
+  border: 1px solid var(--hair);
+  border-radius: 11px;
+  padding: 2px;
+  background: var(--card-2);
+}
+.teacherTools .languageSwitch a, .teacherAccount .roleSwitch button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.teacherAccount .roleSwitch button[aria-pressed=true], .teacherTools .languageSwitch a[aria-current=true] {
+  color: var(--blue-text);
+  box-shadow: 0 1px 5px #3042541a, 0 0 0 1px #6c81851c;
+}
+.teacherTools .themeButton {
+  background: var(--bg) !important;
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+.teacherAccount [data-trial-account] { gap: 8px; font-family: inherit; }
+.teacherAccount [data-trial-account] > button, .teacherAccount .authActions a {
+  border-radius: 10px;
+  padding-inline: 14px;
+  font-family: inherit; font-size: 14px; font-weight: 600;
+}
+.teacherAccount [data-trial-account] > button, .teacherAccount .authActions .authPrimary {
+  background: var(--blue);
+  color: var(--on-accent);
+}
+.teacherAccount [data-trial-account] > span { background: var(--blue-soft); color: var(--blue-text); font-size: 13px; font-weight: 600; }
+.teacherHeader:has(.teacherLinks .navItem) .teacherBar { flex-wrap: wrap; padding-block: 8px; }
+.teacherHeader:has(.teacherLinks .navItem) .teacherNav { flex-basis: 100%; }
+.teacherHeader:has(.teacherLinks .navItem) .teacherAccount { margin-left: auto; }
+.teacherHeader:has(.teacherLinks .navItem) .teacherLinks > * { min-height: 46px; }
+
+@media (max-width: 1380px) {
+  .platform[data-role-preview='teacher'] .workspace, .teacherBar { width: 94%; }
+  .teacherLinks { margin-left: 6px; gap: 15px; }
+  .teacherLinks > :is(button,a,span) { font-size: 14px; gap: 5px; }
+  .teacherNav .brandName { font-size: 18px; }
+  .teacherNav .brandName small { display: none; }
+  .teacherBar, .teacherAccount { gap: 7px; }
+}
+@media (max-width: 1250px) {
+  .teacherBar { padding-block: 6px; }
+  .teacherNav { flex-basis: 100%; }
+  .teacherLinks > :is(button,a,span) { min-height: 48px; }
+}
+@media (max-width: 960px) {
+  .teacherNav { flex-wrap: wrap; justify-content: space-between; gap: 6px; }
+  .teacherLinks { order: 3; flex-basis: 100%; flex-wrap: wrap; margin: 0; gap: 4px; }
+  .teacherLinks > :is(button,a,span) {
+    flex: 1;
+    min-width: 96px;
+    white-space: normal;
+    text-align: center;
+    font-size: 14px;
+    padding-inline: 4px;
+  }
+  .teacherAccount { margin-inline: auto; justify-content: center; flex-wrap: wrap; }
+  .teacherAccount .roleSwitch, .teacherAccount [data-trial-account] { margin: 0; }
+}
+@media (max-width: 760px) {
+  .platform[data-role-preview='teacher'] .workspace, .teacherBar { width: calc(100% - 32px); }
+  .platform[data-role-preview='teacher'] .workspace { padding-top: 18px; }
+  .teacherNav .brandBadge, .teacherNav .brandBadge img { width: 32px; height: 32px; flex-basis: 32px; }
+
+  .teacherLinks > :is(button,a,span) { min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+  .teacherLinks:has(> :nth-child(5)) > :is(button,a,span) { flex-basis: 27%; }
+  .teacherAccount .roleSwitch button { padding: 4px 7px; }
+  .teacherAccount [data-trial-account] > button { padding: 8px 10px; }
+  .teacherAccount [data-trial-account] { gap: 5px; }
+  .teacherTools .languageSwitch, .teacherAccount .roleSwitch { padding: 0; }
+}
+@media (max-width: 420px) {
+  .teacherNav .workspaceBrand { gap: 5px; }
+  .teacherNav .brandName { font-size: 16px; }
+  .teacherAccount .roleSwitch button { padding-inline: 5px; }
+  .teacherAccount [data-trial-account] > button { padding-inline: 8px; font-size: 13px; }
+  .teacherAccount [data-trial-account] > span { padding-inline: 5px; }
+}
+@media print {
+  .teacherHeader { display: none; }
+  .platform[data-role-preview='teacher'] .workspace { width: 100%; padding: 0; }
 }
 
 .notesScreen {
@@ -1903,9 +1716,7 @@ a.lessonTile:hover {
 }
 
 @media (max-width: 1180px) {
-  .dashboardGrid,
-  .teacherGrid,
-  .prepGrid {
+  .dashboardGrid {
     grid-template-columns: 1fr;
   }
 
@@ -1913,9 +1724,6 @@ a.lessonTile:hover {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .teacherStats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 900px) {
@@ -2015,14 +1823,12 @@ a.lessonTile:hover {
 
 @media (max-width: 720px) {
   .greetingRow,
-  .teacherHeading,
   .nextContent {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .chipRow,
-  .teacherActions {
+  .chipRow {
     justify-content: flex-start;
   }
 
@@ -2037,14 +1843,10 @@ a.lessonTile:hover {
 
   .dashboardSide,
   .practiceSupportGrid,
-  .objectiveGrid,
   .boundaryGrid {
     grid-template-columns: 1fr;
   }
 
-  .teacherStats {
-    grid-template-columns: 1fr 1fr;
-  }
 
   .cardMetaRow,
   .panelHeader {
@@ -2143,8 +1945,7 @@ a.lessonTile:hover {
   }
 
   .greetingIdentity h1,
-  .screenHeading h1,
-  .teacherHeading h1 {
+  .screenHeading h1 {
     font-size: 27px;
   }
 
@@ -2157,9 +1958,6 @@ a.lessonTile:hover {
     grid-template-columns: 1fr;
   }
 
-  .teacherStats {
-    grid-template-columns: 1fr;
-  }
 
   .lessonGrid {
     grid-template-columns: 1fr;
@@ -2188,8 +1986,7 @@ a.lessonTile:hover {
   }
 
   .rail,
-  .topbar,
-  .teacherActions {
+  .topbar {
     display: none !important;
   }
 
@@ -2202,7 +1999,6 @@ a.lessonTile:hover {
     padding: 0;
   }
 
-  .teacherPanel,
   .card {
     break-inside: avoid;
     box-shadow: none;
