@@ -3,17 +3,17 @@
 import {
   ArrowRight,
   Check,
-  ChevronRight,
   ExternalLink,
   LockKeyhole,
   Moon,
-  Printer,
   Sun,
 } from 'lucide-react';
 import Image from 'next/image';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
+import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
+import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
@@ -44,9 +44,6 @@ import {
   LEARNING_PLATFORM_SAMPLE_BOUNDARY,
   LEARNING_SECTIONS,
   LESSON_CATALOG_SAMPLE,
-  NOVA_CONTROL_SAMPLE,
-  TEACHER_ATTENTION_SAMPLE,
-  TEACHER_ROSTER_SAMPLE,
   WORDS_CONTEXT_SAMPLE,
   WORDS_G4_L3,
   WORDS_G5_L4,
@@ -58,7 +55,7 @@ import {
 import styles from './learning-platform-workspace.module.css';
 
 type Role = 'student' | 'teacher';
-type Screen = 'today' | 'practice' | 'words' | 'lessons' | 'class' | 'prep' | 'notes';
+type Screen = 'today' | 'practice' | 'words' | 'lessons' | 'studio' | 'class' | 'prep' | 'notes';
 type Theme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'helpmath:learning-workspace-theme:v1';
@@ -604,103 +601,6 @@ function LessonsScreen({
   </section>;
 }
 
-function TeacherClassScreen({
-  locale,
-  onPlan,
-}: {
-  locale: G4L3Locale;
-  onPlan: () => void;
-}) {
-  const spanish = locale === 'es';
-  const [controlState, setControlState] = useState<Set<number>>(() => new Set(
-    NOVA_CONTROL_SAMPLE.map((control, index) => control.enabled ? index : -1).filter((index) => index >= 0),
-  ));
-  const [notice, setNotice] = useState('');
-  const skills = spanish
-    ? ['Recta numérica', 'Números negativos', 'Cero', 'Patrones', 'Problemas verbales']
-    : ['Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems'];
-
-  return <section aria-labelledby="class-title" className={`${styles.screen} ${styles.teacherScreen}`} data-workspace-screen="class">
-    <div className={styles.teacherHeading}>
-      <div><p className={styles.eyebrow}>{spanish ? 'Período 2 · Grado 4 · 24 estudiantes · 11 aprendices de inglés designados' : 'Period 2 · Grade 4 · 24 students · 11 designated EL'}</p><h1 id="class-title">{spanish ? 'Panel de clase' : 'Class board'}</h1></div>
-      <div className={styles.teacherActions} data-teacher-actions>
-        <button onClick={() => setNotice(spanish ? 'Vista previa solamente: no se creó ningún archivo IEP.' : 'Preview only: no IEP file was created.')} type="button">{spanish ? 'Vista previa de exportación IEP' : 'Preview IEP export'}</button>
-        <button onClick={onPlan} type="button">{spanish ? 'Planificar mañana' : 'Plan tomorrow'}<ChevronRight aria-hidden="true" size={18} /></button>
-      </div>
-    </div>
-    <p className={styles.teacherIntro}>{spanish ? 'Clase de ejemplo: los nombres, las estadísticas y las probabilidades son datos de demostración, no registros de estudiantes reales.' : 'Sample class: names, statistics, and mastery probabilities are demonstration data, not real student records.'}</p>
-    {notice ? <p aria-live="polite" className={styles.inlineNotice}>{notice}</p> : null}
-    <div className={styles.teacherStats} data-teacher-stats>
-      {[
-        [spanish ? 'Trabajando ahora' : 'Working now', '19', spanish ? 'de 24' : 'of 24'],
-        [spanish ? 'Te necesitan hoy' : 'Need you today', '4', spanish ? 'marcados por razón' : 'flagged by reason'],
-        [spanish ? 'Dominio de la clase' : 'Class mastery', '0.61', spanish ? 'números negativos · BKT' : 'negative numbers · BKT'],
-        [spanish ? 'Preguntas a Nova' : 'Nova questions', '37', spanish ? 'esta semana · 12 en español' : 'this week · 12 in Spanish'],
-      ].map(([label, value, detail]) => <article key={label}><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>)}
-    </div>
-    <div className={styles.teacherGrid}>
-      <article className={styles.teacherPanel}>
-        <div className={styles.teacherPanelHeader}><h2>{spanish ? 'Quién sabe qué' : 'Who knows what'}</h2><span>p(mastery)</span></div>
-        <div
-          aria-label={spanish ? 'Tabla de dominio' : 'Mastery table'}
-          className={styles.tableScroll}
-          role="region"
-          tabIndex={0}
-        >
-          <table className={styles.masteryTable} data-teacher-mastery>
-            <caption>{spanish ? 'Lista de clase y probabilidades de dominio.' : 'Class roster and mastery probabilities.'}</caption>
-            <thead><tr><th>{spanish ? 'Estudiante' : 'Student'}</th>{skills.map((skill) => <th key={skill}>{skill}</th>)}</tr></thead>
-            <tbody>{TEACHER_ROSTER_SAMPLE.map((student) => <tr key={student.name}>
-              <th scope="row"><span className={styles.studentIdentity}><i>{student.name.split(' ').map((part) => part[0]).join('')}</i>{student.name}{student.englishLearner ? <small>EL</small> : null}</span></th>
-              {student.values.map((value, index) => <td key={index}><span className={styles.masteryCell}><span aria-hidden="true" className={styles.masteryTrack}><i className={value >= 0.8 ? styles.masteryStrong : value >= 0.5 ? styles.masteryDeveloping : styles.masteryStarting} style={{width: `${Math.round(value * 100)}%`}} /></span><b>{value.toFixed(2)}</b></span></td>)}
-            </tr>)}</tbody>
-          </table>
-        </div>
-      </article>
-      <div className={styles.teacherAside}>
-        <article className={styles.teacherPanel}><h2>{spanish ? 'Te necesitan hoy' : 'Needs you today'}</h2><div className={styles.attentionList} data-teacher-attention>{TEACHER_ATTENTION_SAMPLE.map((item) => <div className={item.tone === 'peach' ? styles.attentionPeach : styles.attentionSun} key={item.name}><p><strong>{item.name}</strong> — {pick(item.why, spanish)}</p><small>→ {pick(item.action, spanish)}</small></div>)}</div></article>
-        <article className={styles.teacherPanel}><h2>{spanish ? 'Controles de Nova' : 'Nova controls'}</h2><p className={styles.controlBoundary}>{spanish ? 'Controles de vista previa: no cambian una clase real.' : 'Preview controls: they do not change a real class.'}</p><div className={styles.toggleList}>{NOVA_CONTROL_SAMPLE.map((control, index) => <button aria-pressed={controlState.has(index)} key={control.title[0]} onClick={() => setControlState((current) => toggleSet(current, index))} type="button"><span><strong>{pick(control.title, spanish)}</strong><small>{pick(control.detail, spanish)}</small></span><i aria-hidden="true" /></button>)}</div></article>
-      </div>
-    </div>
-  </section>;
-}
-
-function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
-  const spanish = locale === 'es';
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(['VB', 'IN', 'TI']));
-  const [words, setWords] = useState<Set<string>>(() => new Set(['Number Line', 'Positive Numbers', 'Negative Numbers']));
-  const [assigned, setAssigned] = useState(false);
-  const pages = LEARNING_SECTIONS.filter((section) => selected.has(section.code)).reduce((sum, section) => sum + section.pages, 0);
-
-  return <section aria-labelledby="prep-title" className={`${styles.screen} ${styles.teacherScreen}`} data-workspace-screen="prep">
-    <div className={styles.teacherHeading}>
-      <div>
-        <p className={styles.eyebrow}>{spanish ? 'Preparación de la lección · Miércoles, 45 minutos' : 'Lesson prep · Wednesday, 45 minutes'}</p>
-        <h1 id="prep-title" lang="en">Grade 4, Lesson 3 — Negative Numbers</h1>
-        {spanish && !G4_L3_LESSON.titleSpanish
-          ? <span className={styles.sourceGapLabel}>⚠️ inglés · la fuente no tiene título español</span>
-          : null}
-        <span className={styles.sampleLabel}>{spanish ? 'Selección temporal de vista previa' : 'Temporary preview selection'}</span>
-      </div>
-      <div className={styles.teacherActions}><button onClick={() => window.print()} type="button"><Printer aria-hidden="true" size={17} />{spanish ? 'Imprimir copia' : 'Print board copy'}</button><button aria-pressed={assigned} onClick={() => setAssigned((value) => !value)} type="button">{assigned ? (spanish ? 'Asignación lista' : 'Assignment ready') : (spanish ? 'Asignar al Período 2' : 'Assign to Period 2')}</button></div>
-    </div>
-    <div className={styles.prepGrid}>
-      <div className={styles.teacherColumn}>
-        <article className={styles.teacherPanel}><h2>{spanish ? 'Elige qué pasos ve la clase' : 'Choose which steps the class sees'}</h2><p>{spanish ? 'Los ocho pasos, en el orden de la fuente. Esta selección solo vive en la vista previa.' : 'All eight steps, in source order. This selection exists only in this preview.'}</p><div className={styles.prepToggles}>{LEARNING_SECTIONS.map((section) => <button aria-pressed={selected.has(section.code)} key={section.code} onClick={() => setSelected((current) => toggleSet(current, section.code))} type="button"><span className={`${styles.sectionIconSmall} ${tintClass(section.tint)}`}><Emoji>{section.emoji}</Emoji></span><span><strong>{spanish ? section.es : section.en}</strong><small>{section.pages} {spanish ? 'páginas' : 'pages'}{['TI', 'TS', 'FQ'].includes(section.code) ? ` · ${spanish ? 'Nova solo guía' : 'Nova scaffolds only'}` : ''}</small></span><i aria-hidden="true" /></button>)}</div><div className={styles.prepTotal}><span>{spanish ? 'Seleccionado' : 'Selected'}</span><strong>{pages} {spanish ? 'páginas · unos' : 'pages · about'} {Math.round(pages * 1.45)} min</strong></div></article>
-        <article className={styles.teacherPanel}><h2>{spanish ? 'Plan de lección protegida' : 'Sheltered lesson plan'}</h2><div className={styles.objectiveGrid}><div><span>{spanish ? 'Objetivo de contenido' : 'Content objective'}</span><p>Students will locate positive and negative numbers on a number line and explain what zero separates.</p></div><div><span>{spanish ? 'Objetivo de lenguaje' : 'Language objective'}</span><p>Students will describe a temperature using <i>above zero</i> / <i>below zero</i> in a complete sentence.</p></div></div><div className={styles.sentenceFrames}><p>______ is <b>below</b> zero, so I write ______.<br /><small>______ está <b>bajo</b> cero, entonces escribo ______.</small></p><p>On the number line, ______ is to the <b>left of</b> zero.<br /><small>En la recta numérica, ______ está a la <b>izquierda</b> del cero.</small></p></div></article>
-      </div>
-      <div className={styles.teacherAside}>
-        <article className={styles.teacherPanel}><h2>{spanish ? 'Enseña estas palabras antes' : 'Pre-teach these words'}</h2><p>{spanish ? 'Tomadas de Important Words. Puedes ajustar la selección para esta lección.' : 'Drawn from Important Words. Adjust the selection for this lesson.'}</p><div className={styles.toggleList}>{WORDS_G4_L3.filter((word) => !word.en.includes('Practice')).map((word) => <button aria-pressed={words.has(word.en)} key={word.en} onClick={() => setWords((current) => toggleSet(current, word.en))} type="button"><span><strong>{word.en}</strong><small>{word.es}</small></span><i aria-hidden="true" /></button>)}</div></article>
-        <article className={styles.teacherPanel}><h2>{spanish ? 'Dónde le costará a esta clase' : 'Where this class will struggle'}</h2><div className={styles.attentionList}>
-          <div className={styles.attentionMint}><p>{spanish ? <><strong>7 estudiantes</strong> ya tienen p ≥ 0.80 en <i>recta numérica</i>. Pueden comenzar en <b lang="en">Learn It</b>.</> : <><strong>7 students</strong> already hold p ≥ 0.80 on <i>number line</i>. Let them start at <b>Learn It</b>.</>}</p></div>
-          <div className={styles.attentionSun}><p>{spanish ? <><strong>9 estudiantes</strong> confunden el signo menos con la resta. Las páginas de <i lang="en">Owing</i> lo abordan directamente.</> : <><strong>9 students</strong> confuse the minus sign with subtraction. The <i>Owing</i> pages address this directly.</>}</p></div>
-          <div className={styles.attentionPeach}><p>{spanish ? <><strong>4 recién llegados</strong> todavía no conocen la palabra inglesa <i lang="en">below</i>. Enséñela antes con el termómetro.</> : <><strong>4 newcomers</strong> have no English word for <i>below</i> yet. Pre-teach with the thermometer.</>}</p></div>
-        </div></article>
-      </div>
-    </div>
-  </section>;
-}
-
 function DesignNotesScreen({
   locale,
   migrationStatusAvailable,
@@ -766,7 +666,7 @@ export function LearningPlatformWorkspace({
   const [role, setRole] = useState<Role>(trial?.role ?? initialRole);
   const [screen, setScreen] = useState<Screen>(
     trial?.role && trial.role !== initialRole && initialScreen !== 'lessons'
-      ? trial.role === 'teacher' ? 'class' : 'today'
+      ? trial.role === 'teacher' ? 'studio' : 'today'
       : initialScreen,
   );
   const [theme, setTheme] = useState<Theme>('light');
@@ -817,7 +717,7 @@ export function LearningPlatformWorkspace({
   };
   const changeRole = (next: Role) => {
     setRole(next);
-    setScreen(next === 'student' ? 'today' : 'class');
+    setScreen(next === 'student' ? 'today' : 'studio');
     focusWorkspace();
   };
   const changeTheme = () => {
@@ -852,13 +752,15 @@ export function LearningPlatformWorkspace({
     },
   ];
   const teacherNav = [
-    {screen: 'class' as const, emoji: '📊', en: 'Class board', es: 'Panel de clase'},
-    {screen: 'prep' as const, emoji: '📝', en: 'Lesson prep', es: 'Preparación'},
+    {screen: 'studio' as const, en: 'Today', es: 'Hoy'},
+    {screen: 'class' as const, en: 'Skill mastery', es: 'Dominio por habilidad'},
+    {screen: 'prep' as const, en: 'Lesson prep', es: 'Preparación'},
     ...(trial?.role === 'teacher'
-      ? [{screen: 'lessons' as const, emoji: '🗺️', en: 'All lessons', es: 'Todas las lecciones'}]
+      ? [{screen: 'lessons' as const, en: 'All lessons', es: 'Todas las lecciones'}]
       : []),
   ];
   const crumbs: Record<Screen, string> = {
+    studio: spanish ? 'Docente · Hoy' : 'Teacher · Today',
     class: spanish ? 'Docente · Panel de clase' : 'Teacher · Class board',
     lessons: spanish ? 'Todas las lecciones' : 'All lessons',
     notes: 'Project · Design notes',
@@ -867,6 +769,51 @@ export function LearningPlatformWorkspace({
     today: spanish ? 'Hoy' : 'Today',
     words: spanish ? 'Mis palabras' : 'My words',
   };
+
+  const brand = (
+    <Link aria-label={spanish ? 'Inicio de HELP Math' : 'HELP Math home'} className={styles.workspaceBrand} href="/">
+      <span className={styles.brandBadge}><Image alt="" aria-hidden="true" height={44} priority src="/brand/help-math-2-logo.png" width={44} /></span>
+      <span className={styles.brandName}><span data-brand-word="help">HELP</span> <strong data-brand-word="math">Math</strong><small>2.0</small></span>
+    </Link>
+  );
+  const languageSwitch = (
+    <div aria-label={spanish ? 'Idioma del espacio de trabajo' : 'Workspace language'} className={styles.languageSwitch} role="group"><Link aria-current={!spanish ? 'true' : undefined} href={localeHref} locale="en">EN</Link><Link aria-current={spanish ? 'true' : undefined} href={localeHref} locale="es">ES</Link></div>
+  );
+  const themeControl = (
+    <button aria-label={theme === 'light' ? (spanish ? 'Cambiar a tema oscuro' : 'Switch to dark theme') : (spanish ? 'Cambiar a tema claro' : 'Switch to light theme')} className={styles.themeButton} onClick={changeTheme} type="button">{theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}</button>
+  );
+  const designerNavigation = designerToolsVisible ? <>
+    <span className={styles.railGroup}>Project</span>
+    <button aria-current={screen === 'notes' ? 'page' : undefined} className={styles.navItem} onClick={() => openScreen('notes')} type="button"><span className={styles.navIcon}><Emoji>📐</Emoji></span><span>Design notes</span></button>
+    {migrationStatusAvailable
+      ? <Link className={styles.navItem} href="/migration-status?view=designer"><span className={styles.navIcon}><Emoji>🧭</Emoji></span><span>{spanish ? 'Estado de migración' : 'Migration status'}</span></Link>
+      : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>🧭</Emoji></span><span>{spanish ? 'Estado de migración · no disponible' : 'Migration status · unavailable'}</span></span>}
+  </> : null;
+  const accountControls = <>
+    {!trial?.role && <div aria-label={spanish ? 'Rol del espacio de aprendizaje' : 'Learning workspace role'} className={styles.roleSwitch} role="group">
+      <button aria-pressed={role === 'student'} onClick={() => changeRole('student')} type="button">{spanish ? 'Estudiante' : 'Student'}</button>
+      <button aria-pressed={role === 'teacher'} onClick={() => changeRole('teacher')} type="button">{spanish ? 'Docente' : 'Teacher'}</button>
+    </div>}
+    {designerToolsVisible && screen === 'notes' ? <span className={styles.topbarStatus}>EVIDENCE</span> : null}
+    {trial && <TrialAccount role={role} onChange={changeRole} />}
+    {authStatus === 'signed-out' ? <nav
+      aria-label={spanish ? 'Cuenta local' : 'Local account'}
+      className={styles.authActions}
+    >
+      <Link href="/sign-in">{spanish ? 'Iniciar sesión' : 'Sign in'}</Link>
+      <Link className={styles.authPrimary} href="/sign-up">
+        {spanish ? 'Crear cuenta' : 'Create account'}
+      </Link>
+    </nav> : null}
+    {authStatus === 'signed-in' ? <nav
+      aria-label={spanish ? 'Cuenta local' : 'Local account'}
+      className={styles.authActions}
+    >
+      <Link className={styles.authPrimary} href="/account">
+        {spanish ? 'Mi cuenta' : 'My account'}
+      </Link>
+    </nav> : null}
+  </>;
 
   return <div
     className={`${styles.platform} ${theme === 'dark' ? styles.themeDark : styles.themeLight}`}
@@ -882,75 +829,60 @@ export function LearningPlatformWorkspace({
     } : undefined}
   >
     <div className={styles.appShell}>
-      <nav aria-label={spanish ? 'Espacio de aprendizaje' : 'Learning workspace'} className={styles.rail}>
-        <Link aria-label={spanish ? 'Inicio de HELP Math' : 'HELP Math home'} className={styles.workspaceBrand} href="/">
-          <span className={styles.brandBadge}><Image alt="" aria-hidden="true" height={44} priority src="/brand/help-math-2-logo.png" width={44} /></span>
-          <span className={styles.brandName}><span data-brand-word="help">HELP</span> <strong data-brand-word="math">Math</strong><small>2.0</small></span>
-        </Link>
+      {role === 'teacher' ? <header className={styles.teacherHeader}>
+        <div className={styles.teacherBar}>
+          <nav aria-label={spanish ? 'Espacio de aprendizaje' : 'Learning workspace'} className={styles.teacherNav}>
+            {brand}
+            <div className={styles.teacherLinks}>
+              {teacherNav.map(({screen: target, en, es}) =>
+                <button aria-current={screen === target ? 'page' : undefined} key={target} onClick={() => openScreen(target)} type="button">
+                  {spanish ? es : en}
+                </button>)}
+              <TeacherNovaControls locale={locale} />
+              {designerNavigation}
+            </div>
+            <div className={styles.teacherTools}>{languageSwitch}{themeControl}</div>
+          </nav>
+          <div className={styles.teacherAccount}>{accountControls}</div>
+        </div>
+      </header> : <nav aria-label={spanish ? 'Espacio de aprendizaje' : 'Learning workspace'} className={styles.rail}>
+        {brand}
         <div className={styles.navScroller}>
-          {role === 'student' ? <>
-            <span className={styles.railGroup}>{spanish ? 'Aprender' : 'Learn'}</span>
-            <button aria-current={screen === 'today' ? 'page' : undefined} className={styles.navItem} onClick={() => openScreen('today')} type="button"><span className={styles.navIcon}><Emoji>🏡</Emoji></span><span>{spanish ? 'Hoy' : 'Today'}</span></button>
-            {activeLesson
-              ? <Link className={styles.navItem} href={activeLesson.href}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección' : 'My lesson'}</span></Link>
-              : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección · no disponible' : 'My lesson · unavailable'}</span></span>}
-            {studentNav.slice(1).map((item) => <button aria-current={screen === item.screen ? 'page' : undefined} className={styles.navItem} key={item.screen} onClick={() => openScreen(item.screen)} type="button"><span className={styles.navIcon}><Emoji>{item.emoji}</Emoji></span><span>{spanish ? item.es : item.en}</span>{item.tail ? <i>{item.tail}</i> : null}</button>)}
-          </> : <>
-            <span className={styles.railGroup}>{spanish ? 'Enseñar' : 'Teach'}</span>
-            {teacherNav.map((item) => <button aria-current={screen === item.screen ? 'page' : undefined} className={styles.navItem} key={item.screen} onClick={() => openScreen(item.screen)} type="button"><span className={styles.navIcon}><Emoji>{item.emoji}</Emoji></span><span>{spanish ? item.es : item.en}</span></button>)}
-          </>}
-          {designerToolsVisible ? <>
-            <span className={styles.railGroup}>Project</span>
-            <button aria-current={screen === 'notes' ? 'page' : undefined} className={styles.navItem} onClick={() => openScreen('notes')} type="button"><span className={styles.navIcon}><Emoji>📐</Emoji></span><span>Design notes</span></button>
-            {migrationStatusAvailable
-              ? <Link className={styles.navItem} href="/migration-status?view=designer"><span className={styles.navIcon}><Emoji>🧭</Emoji></span><span>{spanish ? 'Estado de migración' : 'Migration status'}</span></Link>
-              : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>🧭</Emoji></span><span>{spanish ? 'Estado de migración · no disponible' : 'Migration status · unavailable'}</span></span>}
-          </> : null}
+          <span className={styles.railGroup}>{spanish ? 'Aprender' : 'Learn'}</span>
+          <button aria-current={screen === 'today' ? 'page' : undefined} className={styles.navItem} onClick={() => openScreen('today')} type="button"><span className={styles.navIcon}><Emoji>🏡</Emoji></span><span>{spanish ? 'Hoy' : 'Today'}</span></button>
+          {activeLesson
+            ? <Link className={styles.navItem} href={activeLesson.href}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección' : 'My lesson'}</span></Link>
+            : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección · no disponible' : 'My lesson · unavailable'}</span></span>}
+          {studentNav.slice(1).map((item) => <button aria-current={screen === item.screen ? 'page' : undefined} className={styles.navItem} key={item.screen} onClick={() => openScreen(item.screen)} type="button"><span className={styles.navIcon}><Emoji>{item.emoji}</Emoji></span><span>{spanish ? item.es : item.en}</span>{item.tail ? <i>{item.tail}</i> : null}</button>)}
+          {designerNavigation}
         </div>
         <span aria-label={spanish ? 'Desliza para ver más navegación' : 'Swipe for more navigation'} className={styles.navScrollHint} role="img">↔</span>
         <div className={styles.railFooter}>
           <div className={styles.languageRow}>
             <span>{spanish ? 'Idioma del espacio' : 'Workspace language'}</span>
-            <div aria-label={spanish ? 'Idioma del espacio de trabajo' : 'Workspace language'} className={styles.languageSwitch} role="group"><Link aria-current={!spanish ? 'true' : undefined} href={localeHref} locale="en">EN</Link><Link aria-current={spanish ? 'true' : undefined} href={localeHref} locale="es">ES</Link></div>
+            {languageSwitch}
           </div>
         </div>
-      </nav>
+      </nav>}
 
       <div className={styles.mainShell}>
-        <header className={styles.topbar}>
+        {role === 'student' && <header className={styles.topbar}>
           <span className={styles.crumb}>{crumbs[screen]}</span>
-          {!trial?.role && <div aria-label={spanish ? 'Rol del espacio de aprendizaje' : 'Learning workspace role'} className={styles.roleSwitch} role="group">
-            <button aria-pressed={role === 'student'} onClick={() => changeRole('student')} type="button">{spanish ? 'Estudiante' : 'Student'}</button>
-            <button aria-pressed={role === 'teacher'} onClick={() => changeRole('teacher')} type="button">{spanish ? 'Docente' : 'Teacher'}</button>
-          </div>}
-          {designerToolsVisible && screen === 'notes' ? <span className={styles.topbarStatus}>EVIDENCE</span> : null}
-          {trial && <TrialAccount role={role} onChange={changeRole} />}
-          {authStatus === 'signed-out' ? <nav
-            aria-label={spanish ? 'Cuenta local' : 'Local account'}
-            className={styles.authActions}
-          >
-            <Link href="/sign-in">{spanish ? 'Iniciar sesión' : 'Sign in'}</Link>
-            <Link className={styles.authPrimary} href="/sign-up">
-              {spanish ? 'Crear cuenta' : 'Create account'}
-            </Link>
-          </nav> : null}
-          {authStatus === 'signed-in' ? <nav
-            aria-label={spanish ? 'Cuenta local' : 'Local account'}
-            className={styles.authActions}
-          >
-            <Link className={styles.authPrimary} href="/account">
-              {spanish ? 'Mi cuenta' : 'My account'}
-            </Link>
-          </nav> : null}
-          <button aria-label={theme === 'light' ? (spanish ? 'Cambiar a tema oscuro' : 'Switch to dark theme') : (spanish ? 'Cambiar a tema claro' : 'Switch to light theme')} className={styles.themeButton} onClick={changeTheme} type="button">{theme === 'light' ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}</button>
-        </header>
+          {accountControls}
+          {themeControl}
+        </header>}
         <main className={styles.workspace} id="main-content" ref={workspaceRef} tabIndex={-1}>
           {screen === 'today' ? <StudentToday browserProgress={browserProgress} flippedWords={flippedWords} g4L3Available={g4L3Available} locale={locale} novaCapabilities={novaCapabilities} novaCourseHref={novaCourseHref} onFlipWord={flipWord} onOpenWords={() => openScreen('words')} progress={progress} /> : null}
           {screen === 'practice' ? <PracticeScreen locale={locale} /> : null}
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
           {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons} locale={locale} /> : null}
-          {screen === 'class' ? <TeacherClassScreen locale={locale} onPlan={() => openScreen('prep')} /> : null}
-          {screen === 'prep' ? <TeacherPrepScreen locale={locale} /> : null}
+          {role === 'teacher' && <>
+            <div hidden={screen !== 'class' && screen !== 'studio'}>
+              <TeacherClassScreen locale={locale} showStudio={screen === 'studio'}
+                onMastery={() => openScreen('class')} onPlan={() => openScreen('prep')} />
+            </div>
+            <div hidden={screen !== 'prep'}><TeacherPrepScreen locale={locale} /></div>
+          </>}
           {designerToolsVisible && screen === 'notes' ? <DesignNotesScreen locale={locale} migrationStatusAvailable={migrationStatusAvailable} /> : null}
           <span className={styles.srOnly}>Browser progress: {progress.percent}% · current section {currentSection.code}</span>
         </main>

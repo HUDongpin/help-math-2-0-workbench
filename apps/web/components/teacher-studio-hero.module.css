@@ -1,0 +1,128 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #1138760f;
+  border-radius: 23px;
+  color: #112f61;
+  background: #e5efff;
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  right: 0;
+  width: 68%;
+  height: 100%;
+  background: url("/brand/teacher-winter.svg") right center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, black 14%);
+}
+
+.copy {
+  padding: 29px 3.5%;
+}
+
+.kicker {
+  color: #305d9d;
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.118em;
+  text-transform: uppercase;
+}
+
+.hero .copy h1.title {
+  margin: 9px 0 0;
+  color: #112f61;
+  font: 500 clamp(3rem, 4.2vw, 4rem)/1.1 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.hero .copy p {
+  max-width: 44%;
+  margin: 6px 0 22px;
+  font-size: 1.1rem;
+  line-height: 1.45;
+  color: #3a5279;
+  text-wrap: balance;
+}
+
+.hero .copy button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: #225bdb;
+  color: white;
+  box-shadow: 0 2px 4px #07377414, inset 0 -1px #0001;
+  font-size: 0.905rem;
+  font-weight: 600;
+  transition: background-color 160ms;
+}
+
+.hero .copy button:hover {
+  background: #1743a4;
+  color: white;
+}
+
+.hero .copy button:focus-visible {
+  outline: 3px solid #1743a4;
+  outline-offset: 2px;
+}
+
+.hero .copy button svg:last-child {
+  margin-left: 12px;
+}
+
+@media (max-width: 1190px) {
+  .hero::before { mask-image: linear-gradient(to right, transparent 6%, black 23%); }
+}
+
+@media (max-width: 1140px) {
+  .hero::before { width: 64%; }
+  .hero .copy h1.title { font-size: 2.75rem; }
+  .hero .copy p { font-size: 1rem; }
+}
+
+@media (max-width: 1010px) {
+  .hero::before {
+    width: 63%;
+    mask-image: linear-gradient(to right, transparent 11%, black 40%);
+  }
+  .kicker { max-width: 51%; letter-spacing: 0.07em; }
+  .hero .copy h1.title { font-size: clamp(1.85rem, 4.8vw, 2.45rem); }
+  .hero .copy p { max-width: 42%; }
+}
+
+@media (max-width: 760px) {
+  .hero::before { width: 60%; }
+  .copy { padding: 23px; }
+  .hero .copy h1.title { max-width: 60%; }
+  .hero .copy p { font-size: 0.92rem; margin-bottom: 16px; }
+  .hero .copy button { min-height: 44px; font-size: 0.86rem; padding-inline: 12px; }
+  .hero .copy button svg:last-child { display: none; }
+}
+
+@media (max-width: 580px) {
+  .hero::before {
+    width: 128%;
+    height: 148px;
+    mask-image: linear-gradient(transparent, black 28%);
+  }
+  .copy { padding: 20px 19px 137px; }
+  .kicker { max-width: 100%; font-size: 0.68rem; letter-spacing: 0.09em; }
+  .hero .copy h1.title { font-size: clamp(1.65rem, 8.25vw, 2.5rem); max-width: 100%; }
+  .hero .copy p { margin: 7px 0 13px; max-width: 100%; font-size: 0.89rem; }
+  .hero .copy button { font-size: 0.79rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero .copy button { transition: none; }
+}

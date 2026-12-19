@@ -46,10 +46,10 @@ function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean) {
     : 'student' as const;
   const requested = first(query.screen);
   const allowed = role === 'teacher'
-    ? designerToolsVisible ? ['class', 'prep', 'notes'] as const : ['class', 'prep'] as const
+    ? designerToolsVisible ? ['studio', 'class', 'prep', 'notes'] as const : ['studio', 'class', 'prep'] as const
     : designerToolsVisible ? ['today', 'practice', 'words', 'lessons', 'notes'] as const : ['today', 'practice', 'words', 'lessons'] as const;
   const screen = allowed.find((candidate) => candidate === requested)
-    ?? (role === 'teacher' ? 'class' : 'today');
+    ?? (role === 'teacher' ? 'studio' : 'today');
   return {role, screen};
 }
 
