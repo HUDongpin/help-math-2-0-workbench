@@ -31,6 +31,7 @@ import {
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
 import {useLearningEventRecorder} from '@/hooks/use-learning-event-recorder';
+import {useTrialLesson} from '@/components/auth/trial-demo';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {
   G4_L3_LESSON,
@@ -219,6 +220,12 @@ export function G4L3WholeLessonPlayer({
   const currentPage = findG4L3Page(progress.currentAnimationId)
     ?? G4_L3_LESSON.pages[0]!;
   const currentAnimationId = currentPage.animationId;
+  // Include source-driven stops for key terms, but not a manual pause.
+  const trial = useTrialLesson(
+    hydrated && resumeDecision === 'resolved' &&
+    playbackState.playbackProgress !== null &&
+    (!paused || sourceStopHold?.animationId === currentAnimationId),
+  );
   const currentIndex = currentPage.globalPageOrdinal - 1;
   const previousPage = G4_L3_LESSON.pages[currentIndex - 1] ?? null;
   const nextPage = G4_L3_LESSON.pages[currentIndex + 1] ?? null;
@@ -598,14 +605,17 @@ export function G4L3WholeLessonPlayer({
     setSeekRequest(null);
     setNarrationRequest(null);
   };
-  const selectPage = (animationId: string) => {
-    navigateToPage(animationId, true);
+  const selectPage = (animationId: string, fromScrubber = false) => {
+    const visit = () => {
+      if (fromScrubber) pendingScrubberFocusRef.current = 'section-scrubber';
+      navigateToPage(animationId, true);
+    };
+    if (animationId === currentAnimationId || trial.guard(visit)) visit();
   };
   const selectSectionPageOrdinal = (sectionPageOrdinal: number) => {
     const destination = currentSectionPages[sectionPageOrdinal - 1];
     if (!destination || destination.animationId === currentAnimationId) return;
-    pendingScrubberFocusRef.current = 'section-scrubber';
-    selectPage(destination.animationId);
+    selectPage(destination.animationId, true);
   };
 
   // Completion is earned by watching, never by pressing. The runtime reports
@@ -627,6 +637,7 @@ export function G4L3WholeLessonPlayer({
   // learner who clicks past a page keeps an honest progress strip.
   const advanceToNextPage = () => {
     if (!nextPage && lessonFinished) return;
+    if (nextPage && !trial.guard(advanceToNextPage)) return;
     if (nextPage) {
       lessonNavigationHistoryRef.current = appendLegacyLessonHistory(
         lessonNavigationHistoryRef.current,
@@ -733,6 +744,7 @@ export function G4L3WholeLessonPlayer({
   };
   const startFromBeginning = () => {
     if (!resumeCandidate) return;
+    if (currentIndex !== 0 && !trial.guard(startFromBeginning)) return;
     const nextProgress = startG4L3LessonAtBeginning(resumeCandidate);
     beginLearningLifecycle(nextProgress, false);
     finishResumeDecision(nextProgress);
@@ -748,8 +760,9 @@ export function G4L3WholeLessonPlayer({
     const transition = takeLegacyLessonHistory(
       lessonNavigationHistoryRef.current,
     );
-    lessonNavigationHistoryRef.current = transition.history;
     if (transition.previousAnimationId) {
+      if (!trial.guard(returnToPreviousLocation)) return;
+      lessonNavigationHistoryRef.current = transition.history;
       navigateToPage(transition.previousAnimationId, false);
       return;
     }
@@ -762,6 +775,7 @@ export function G4L3WholeLessonPlayer({
   const exitToLearningHome = () => window.location.assign(learningHomeHref);
 
   const restartLesson = () => {
+    if (currentIndex !== 0 && !trial.guard(restartLesson)) return;
     const confirmed = window.confirm(spanish
       ? '¿Reiniciar la lección y borrar el progreso guardado en este navegador?'
       : 'Restart the lesson and clear progress saved in this browser?');
@@ -938,7 +952,7 @@ export function G4L3WholeLessonPlayer({
       G4_L3_PAGE_INTERACTION_COMPANION_TARGET_ID
     }
     pageInteractionStageTargetId={G4_L3_PAGE_INTERACTION_STAGE_TARGET_ID}
-    paused={paused || resumeDecision !== 'resolved'}
+    paused={trial.dialogOpen || paused || resumeDecision !== 'resolved'}
     presentation="legacy-shell"
     query={{lang: productLanguages.visualLanguage, seed: Object.hasOwn(sourceHostIntroContracts,currentPage.animationId) ? String((progress.replayCounts[currentPage.animationId] ?? 0) % 5) : '0'}}
     seekRequest={seekRequest}
@@ -1033,7 +1047,7 @@ export function G4L3WholeLessonPlayer({
         title: label.text,
         titleLanguage: label.sourceLanguage,
         state: isCurrent ? 'current' : allComplete ? 'complete' : 'upcoming',
-        onSelect: () => navigateToPage(section.firstActiveAnimationId, true),
+        onSelect: () => selectPage(section.firstActiveAnimationId),
       };
     },
   );

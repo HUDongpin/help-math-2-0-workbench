@@ -19,6 +19,7 @@ import {
   LegacyCalculator,
   type LegacyCalculatorEvidence,
 } from '@/components/legacy-calculator';
+import {TrialAccount} from '@/components/auth/trial-demo';
 import {LegacyExitPrompt} from '@/components/legacy-exit-prompt';
 import {
   LessonNovaClassroomBand,
@@ -2453,7 +2454,7 @@ export function LegacyResponsiveLessonShell({
       </Link>
 
       {authStatus === 'disabled'
-        ? null
+        ? <TrialAccount />
         : <nav
             aria-label={spanish ? 'Cuenta local' : 'Local account'}
             className="lesson-shell2__account-actions"

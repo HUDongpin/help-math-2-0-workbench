@@ -1,0 +1,89 @@
+.actions, .blocked {
+  --button: #395bd3;
+  --on-button: #fff;
+  --ink: #343252;
+  --soft: #edf0ff;
+  --accent: #294eb7;
+  --warning: #854105;
+  --warning-bg: #fff1d6;
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+:global(html[data-learning-platform-theme="dark"]) :is(.actions, .blocked) {
+  --button: #9cb0ff;
+  --on-button: #16142c;
+  --ink: #f4f3ff;
+  --soft: #30355c;
+  --accent: #d3dcff;
+  --warning: #ffdc96;
+  --warning-bg: #503517;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-self: end;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.actions .action, .blocked .action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--button);
+  color: var(--on-button);
+  min-height: 44px;
+  padding: 8px 18px;
+  font: 800 15px/1.25 var(--font-body);
+  cursor: pointer;
+}
+
+.action:hover { box-shadow: 0 3px 10px rgb(38 59 167 / 20%); }
+.action:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.time, .account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--soft);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.time[data-ending="true"] { color: var(--warning); background: var(--warning-bg); }
+.blocked {
+  display: grid;
+  place-items: center;
+  gap: 22px;
+  text-align: center;
+  padding: 15vh 20px;
+}
+.blocked h1 { font: 850 28px/1.3 var(--font-display); }
+.blocked a { color: var(--accent); text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .actions { gap: 6px; }
+  .time span { display: none; }
+  .actions .action { padding-inline: 11px; font-size: 14px; }
+  .account, .time { padding-inline: 8px; font-size: 13px; }
+  :global(.lesson-shell2__learning-nav) .actions {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: end;
+    margin: 0;
+  }
+}
+
+@media (max-width: 390px) {
+  .actions .action svg { display: none; }
+}

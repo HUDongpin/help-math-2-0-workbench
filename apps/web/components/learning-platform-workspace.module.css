@@ -395,6 +395,20 @@
   margin-left: auto;
 }
 
+@media (min-width: 761px) {
+  .roleSwitch + [data-trial-account] { margin-inline-start: 0; }
+}
+
+@media (max-width: 760px) {
+  .topbar:has([data-trial-account]) .crumb { display: none; }
+  .topbar:has([data-trial-account]) .roleSwitch { margin-left: 0; }
+  .topbar:has([data-trial-account]) { gap: 6px; }
+}
+
+@media (max-width: 530px) {
+  .topbar:has([data-trial-account]) .roleSwitch { display: none; }
+}
+
 .topbarStatus {
   padding: 5px 10px;
   border: 1px solid var(--hair);

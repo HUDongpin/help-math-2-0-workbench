@@ -13,6 +13,7 @@ import {
 import Image from 'next/image';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
+import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {Link} from '@/i18n/navigation';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
@@ -216,6 +217,8 @@ function StudentToday({
   progress: ProgressSnapshot;
 }) {
   const spanish = locale === 'es';
+  const trial = useTrialDemo();
+  const guest = trial && !trial.role;
   const currentSection = G4_L3_LESSON.sections.find(
     (section) => section.code === progress.currentSectionCode,
   ) ?? G4_L3_LESSON.sections[0]!;
@@ -242,7 +245,7 @@ function StudentToday({
     stickers: 'Estampas de esta lección · ejemplo',
     stickersNote: 'Una estampa por cada uno de los ocho pasos. Sin puntos ni monedas.',
     talk: 'Hablar con Nova',
-    today: 'Hoy · Grado 4',
+    today: guest ? 'Prueba gratuita de 5 minutos' : 'Hoy · Grado 4',
     words: 'Palabras de hoy',
     wordsHint: 'Toca una tarjeta para darle la vuelta.',
   } : {
@@ -265,7 +268,7 @@ function StudentToday({
     stickers: 'Stickers in this lesson · example',
     stickersNote: 'One sticker for each of the eight steps. No points or coins.',
     talk: 'Talk to Nova',
-    today: 'Today · Grade 4',
+    today: guest ? '5-minute free preview' : 'Today · Grade 4',
     words: "Today's words",
     wordsHint: 'Tap a card to flip it.',
   };
@@ -759,8 +762,13 @@ export function LearningPlatformWorkspace({
   const g4L3Available = availableLessons.some(
     (lesson) => lesson.grade === 4 && lesson.lesson === 3,
   );
-  const [role, setRole] = useState<Role>(initialRole);
-  const [screen, setScreen] = useState<Screen>(initialScreen);
+  const trial = useTrialDemo();
+  const [role, setRole] = useState<Role>(trial?.role ?? initialRole);
+  const [screen, setScreen] = useState<Screen>(
+    trial?.role && trial.role !== initialRole && initialScreen !== 'lessons'
+      ? trial.role === 'teacher' ? 'class' : 'today'
+      : initialScreen,
+  );
   const [theme, setTheme] = useState<Theme>('light');
   const [browserProgress, setBrowserProgress] = useState<G4L3WholeLessonProgress | null>(null);
   const [flippedWords, setFlippedWords] = useState<Set<string>>(() => new Set());
@@ -825,7 +833,7 @@ export function LearningPlatformWorkspace({
   const flipWord = (key: string) => setFlippedWords((current) => toggleSet(current, key));
   const localeParameters = new URLSearchParams();
   if (role !== 'student' || screen !== 'today') {
-    localeParameters.set('role', role);
+    if (!trial?.role || screen !== 'lessons') localeParameters.set('role', role);
     localeParameters.set('screen', screen);
   }
   if (designerToolsVisible) localeParameters.set('view', 'designer');
@@ -846,6 +854,9 @@ export function LearningPlatformWorkspace({
   const teacherNav = [
     {screen: 'class' as const, emoji: '📊', en: 'Class board', es: 'Panel de clase'},
     {screen: 'prep' as const, emoji: '📝', en: 'Lesson prep', es: 'Preparación'},
+    ...(trial?.role === 'teacher'
+      ? [{screen: 'lessons' as const, emoji: '🗺️', en: 'All lessons', es: 'Todas las lecciones'}]
+      : []),
   ];
   const crumbs: Record<Screen, string> = {
     class: spanish ? 'Docente · Panel de clase' : 'Teacher · Class board',
@@ -863,6 +874,12 @@ export function LearningPlatformWorkspace({
     data-designer-tools={designerToolsVisible ? 'visible' : 'hidden'}
     data-role-preview={role}
     data-theme={theme}
+    onClickCapture={trial ? event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a') : null;
+      if (link?.origin === location.origin && /^\/(?:es\/|en\/)?courses\//.test(link.pathname)
+        && !trial.guard(() => window.location.assign(link.href))) event.preventDefault();
+    } : undefined}
   >
     <div className={styles.appShell}>
       <nav aria-label={spanish ? 'Espacio de aprendizaje' : 'Learning workspace'} className={styles.rail}>
@@ -902,11 +919,12 @@ export function LearningPlatformWorkspace({
       <div className={styles.mainShell}>
         <header className={styles.topbar}>
           <span className={styles.crumb}>{crumbs[screen]}</span>
-          <div aria-label={spanish ? 'Rol del espacio de aprendizaje' : 'Learning workspace role'} className={styles.roleSwitch} role="group">
+          {!trial?.role && <div aria-label={spanish ? 'Rol del espacio de aprendizaje' : 'Learning workspace role'} className={styles.roleSwitch} role="group">
             <button aria-pressed={role === 'student'} onClick={() => changeRole('student')} type="button">{spanish ? 'Estudiante' : 'Student'}</button>
             <button aria-pressed={role === 'teacher'} onClick={() => changeRole('teacher')} type="button">{spanish ? 'Docente' : 'Teacher'}</button>
-          </div>
+          </div>}
           {designerToolsVisible && screen === 'notes' ? <span className={styles.topbarStatus}>EVIDENCE</span> : null}
+          {trial && <TrialAccount role={role} onChange={changeRole} />}
           {authStatus === 'signed-out' ? <nav
             aria-label={spanish ? 'Cuenta local' : 'Local account'}
             className={styles.authActions}
