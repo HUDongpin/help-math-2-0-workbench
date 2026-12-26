@@ -308,6 +308,7 @@ test('proxy hard-closes Grades 6-8 lesson and asset paths without local opt-in',
 
 test('hosted registered lessons stay on the named Vercel deployment in the exact Preview project', async () => {
   const host = 'helpmath-web-cp2282-example.vercel.app';
+  const branch = 'helpmath-web-git-review.vercel.app';
   const configuration = {
     NODE_ENV: 'production',
     HELP_MATH_G678_COMPILED_LOCAL_QA: undefined,
@@ -318,6 +319,7 @@ test('hosted registered lessons stay on the named Vercel deployment in the exact
     VERCEL_TARGET_ENV: 'preview',
     VERCEL_PROJECT_ID: 'prj_q3v5Ue0zCL1T9rzTFD21KpNc5tzu',
     VERCEL_URL: host,
+    VERCEL_BRANCH_URL: branch,
     BLOB_STORE_ID: 'store_2CMTBNZ8i1n19Jxw',
   } satisfies Record<string, string | undefined>;
   const createRequest = (urlHost: string, pathname: string, headers: Record<string, string> = {},
@@ -325,6 +327,17 @@ test('hosted registered lessons stay on the named Vercel deployment in the exact
     new NextRequest(`https://${urlHost}${pathname}`, {headers: {host: urlHost, ...headers}, method});
 
   await withEnvironment(configuration, async () => {
+    for (const origin of [host, branch]) {
+      for (const prefix of ['', '/es']) {
+        const path = `${prefix}/courses/shared/nms002/7?mode=focus`;
+        const response = await proxyForRequest(createRequest(origin, path));
+        assert.equal(response.status, 200);
+        assert.match(response.headers.get('cache-control') ?? '', /private, no-store/u);
+        assert.match(response.headers.get('x-robots-tag') ?? '', /noindex/u);
+        if (prefix) assert.equal(response.headers.get('x-middleware-next'), '1');
+        else assert.equal(new URL(response.headers.get('x-middleware-rewrite')!).pathname, '/en/courses/shared/nms002/7');
+      }
+    }
     for (const locale of ['en', 'es']) {
       const response = await proxyForRequest(createRequest(host, `/${locale}/courses/6/nms002/7`));
       assert.equal(response.status, 200);
@@ -334,6 +347,10 @@ test('hosted registered lessons stay on the named Vercel deployment in the exact
       assert.match(response.headers.get('x-robots-tag') ?? '', /noindex/u);
     }
     for (const request of [
+      createRequest('other.vercel.app', '/es/courses/shared/nms002/7'),
+      createRequest(host, '/courses/shared/dat001/9'),
+      createRequest(host, '/courses/shared/nms002/7', {}, 'POST'),
+      createRequest(branch, '/es/courses/shared/nms002/7', {'x-forwarded-host': host}),
       createRequest('www.helpmath.ai', '/en/courses/6/nms002/7'),
       createRequest(host, '/en/courses/6/nms002/7', {'x-forwarded-host': 'www.helpmath.ai'}),
       createRequest(host, '/en/courses/6/nms002/7', {}, 'POST'),
@@ -348,6 +365,7 @@ test('hosted registered lessons stay on the named Vercel deployment in the exact
     {HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: undefined}, {VERCEL_URL: undefined},
   ]) await withEnvironment({...configuration, ...override}, async () => {
     assert.equal((await proxyForRequest(createRequest(host, '/en/courses/6/nms002/7'))).status, 404);
+    assert.equal((await proxyForRequest(createRequest(host, '/courses/shared/nms002/7'))).status, 404);
   });
 });
 

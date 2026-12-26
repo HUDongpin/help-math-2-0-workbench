@@ -64,28 +64,30 @@ import {findIntroductionReducedMotion} from "./introduction-reduced-motion";
 // Next sets each flag only after validating the serving profile. All three
 // profiles consume the same sealed CP2282 pages and reviewed math bindings.
 const useCurrentJsExperience = process.env.HELP_MATH_G678_CURRENT_JS_EXPERIENCE === '1';
+const protectedPreview = process.env.HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW === '1';
 const useReviewedMath = process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1' ||
-  process.env.HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW === '1' ||
-  useCurrentJsExperience;
+  protectedPreview || useCurrentJsExperience;
 
 function matchesRegisteredLesson(href: string, moduleCode: string, lesson: number): boolean {
   const url = new URL(href);
   if (url.username || url.password) return false;
-  if (useCurrentJsExperience && url.protocol === "https:" && url.port === "") {
+  if ((useCurrentJsExperience || protectedPreview) && url.protocol === "https:" && url.port === "") {
     const deploymentHost = process.env.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST;
-    const isProductionOrigin = url.hostname === "helpmath.ai" || url.hostname === "www.helpmath.ai" ||
-      (deploymentHost === url.hostname &&
-        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/u.test(url.hostname));
-    if (isProductionOrigin) {
+    const branchHost = process.env.HELP_MATH_G678_PREVIEW_BRANCH_HOST;
+    const isPublicHost = useCurrentJsExperience && (url.hostname === "helpmath.ai" || url.hostname === "www.helpmath.ai");
+    const isDeploymentHost = (url.hostname === deploymentHost || (protectedPreview && url.hostname === branchHost)) &&
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/u.test(url.hostname);
+    if (isPublicHost || isDeploymentHost) {
       const pathname = url.pathname.replace(/^\/(en|es)(?=\/)/u, "");
       // Query parameters and fragments do not change shared course membership.
-      return pathname === `/courses/shared/${moduleCode}/${lesson}`;
+      if (pathname === `/courses/shared/${moduleCode}/${lesson}`) return true;
     }
   }
   const isLocalPreview = process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === "1" &&
     url.protocol === "http:" && url.hostname === "127.0.0.1";
-  const isHostedPreview = process.env.HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW === "1" &&
-    url.protocol === "https:" && url.hostname.endsWith(".vercel.app") && url.port === "";
+  const isHostedPreview = protectedPreview && url.protocol === "https:" && url.port === "" &&
+    (url.hostname === process.env.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST ||
+      url.hostname === process.env.HELP_MATH_G678_PREVIEW_BRANCH_HOST) && url.hostname.endsWith(".vercel.app");
   if ((!isLocalPreview && !isHostedPreview) || url.hash) return false;
   const locale = /^\/(en|es)\//u.exec(url.pathname)?.[1];
   if (!locale) return false;

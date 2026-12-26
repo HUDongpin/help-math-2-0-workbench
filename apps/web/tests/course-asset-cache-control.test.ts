@@ -89,6 +89,16 @@ if (process.env.PRINT_CONTROLLED_CACHE_HEADERS === '1') {
     assert.equal(nextConfig.env?.HELP_MATH_1751_PUBLIC_PRODUCTION_BUILD, CURRENT_JS_1751_PUBLIC_PRODUCTION);
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '1');
   }
+  if (process.env.VERCEL_ENV === 'preview') {
+    assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '0');
+    assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST, process.env.VERCEL_URL);
+    assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_BRANCH_HOST, process.env.VERCEL_BRANCH_URL);
+    const traces = nextConfig.outputFileTracingIncludes!;
+    for (const route of ['/*', '/**/courses/**', '/flash-assets/g678-local/**']) {
+      assert.ok(traces[route]?.includes('./.g678-preview-inputs/REGISTERED-COURSES.json'), route);
+    }
+    assert.ok(traces['/flash-assets/g678-local/**']?.includes('./.g678-preview-inputs/assets/MANIFEST.json'));
+  }
   const headers = nextConfig.headers;
   if (!headers) throw new Error('next.config headers() is missing');
   const rules = await headers();
@@ -120,6 +130,7 @@ test('protected Preview and public loopback builds remain independent of product
       VERCEL_TARGET_ENV: 'preview',
       VERCEL_PROJECT_ID: CURRENT_JS_1751_PUBLIC_PROJECT,
       VERCEL_URL: 'preview-build.vercel.app',
+      VERCEL_BRANCH_URL: 'preview-branch.vercel.app',
       HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW: CONTROLLED_CURRENT_JS_PREVIEW,
       HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: '1',
       BLOB_STORE_ID: G678_VERCEL_PREVIEW_STORE_ID,
