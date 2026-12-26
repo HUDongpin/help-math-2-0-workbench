@@ -10223,6 +10223,40 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
   }
 }
 
+/* Keep the expanded directory readable when a translated title is wider than
+   the space next to the collapse button. The button retains its accessible name. */
+@media (min-width: 681px) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-spine-collapsed='false'][data-spine-calculator-open='false'] {
+    --lesson-spine-track: min(32vw, clamp(216px, 21vw, 248px));
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] .lesson-shell2__spine-mark {
+    letter-spacing: .01em;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] .lesson-shell2__spine-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] button.lesson-shell2__spine-toggle {
+    padding-inline: 0;
+    width: 44px;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] button.lesson-shell2__spine-toggle > span {
+    display: none;
+  }
+}
+
 /* Focus-only lesson directory. On desktop the learner may collapse the
    section spine to an emoji rail and restore the full labels at any time. */
 .lesson-shell2[data-host-presentation='modern-wide']

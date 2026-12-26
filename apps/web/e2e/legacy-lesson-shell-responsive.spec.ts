@@ -517,7 +517,8 @@ test('tool focus remains visible across overlay, rail, language, and resize chan
   await expect(root).toHaveAttribute('data-active-tool', 'key-terms');
   await expect(root).toHaveAttribute('data-support-modal-open', 'true');
   await expect(closeTool).toBeFocused();
-  await expect(termCount).toHaveText(/^[1-9]\d* terms$/);
+  await expect(termCount).toHaveText(/^[1-9]\d*\b/u);
+  await expect(root.getByRole('searchbox', {name: /^Search definitions/u})).toBeVisible();
   await page.setViewportSize({height: 1000, width: 1800});
   await expect(root).toHaveAttribute('data-tool-presentation', 'rail');
   await expect(root).toHaveAttribute('data-support-modal-open', 'false');
@@ -548,7 +549,8 @@ test('tool focus remains visible across overlay, rail, language, and resize chan
   await expectVisibleResponsiveFocus(page, 'calculator');
   await liveControl(page, 'key-terms').click();
   await expect(closeTool).toBeFocused();
-  await expect(termCount).toHaveText(/^[1-9]\d* términos$/);
+  await expect(termCount).toHaveText(/^[1-9]\d*\b/u);
+  await expect(root.getByRole('searchbox', {name: /^Buscar (?:en )?definiciones/u})).toBeVisible();
   await page.keyboard.press('Escape');
   await expectVisibleResponsiveFocus(page, 'key-terms');
   await expectNoHorizontalOverflow(page);
