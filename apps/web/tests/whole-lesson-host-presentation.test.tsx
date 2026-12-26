@@ -85,7 +85,7 @@ test('all 29 elementary registrations render modern controls in both languages, 
         assertModern(html, where);
         const title = html.match(/class="lesson-shell2__spine-mark">[^<]*<span lang="(en|es)">([^<]+)<\/span>/u);
         assert.equal(title?.[1], locale, where);
-        const expected = locale === 'es' ? spanishLessonTitle(descriptor.course.labels.en.text) : descriptor.course.labels.en.text;
+        const expected: string | undefined = locale === 'es' ? spanishLessonTitle(descriptor.course.labels.en.text) : descriptor.course.labels.en.text;
         assert.equal(title?.[2]?.replaceAll('&amp;', '&'), expected, where);
         assert.doesNotMatch(html, /data-spine-english-fallback="course-title"/u, where);
         assert.ok(html.includes('data-release-id="' + course.releaseId + '"'), where);
