@@ -5,6 +5,7 @@ import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
 import {chromium} from "@playwright/test";
+import {openingAssets} from "./lib/helpmath-course-assets.mjs";
 import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./lib/helpmath-vercel-ci.mjs";
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
@@ -76,20 +77,57 @@ async function checkDirectoryFilters(page, locale) {
   console.log(locale, "all grade filters expose their complete lesson sets");
 }
 
+// The asset handler authorizes the actual classroom Referer. A soft navigation
+// may start on the directory URL, even when typing the same address works.
+async function checkCardNavigation(page, locale, course, requests) {
+  const prefix = locale === "es" ? "/es" : "";
+  const href = prefix + course.path + "?mode=focus";
+  const id = course.firstAnimationId;
+  const assetRoot = `/flash-assets/g678-local/${id}/hfr/`;
+  requests.length = 0;
+  await page.goto(origin + (prefix || "/") + "?screen=lessons", {waitUntil: "domcontentloaded"});
+  await page.getByRole("timer").waitFor({state: "visible"});
+  const card = page.locator(`[data-workspace-screen="lessons"] a[href="${href}"]`);
+  await card.scrollIntoViewIfNeeded();
+  assert.equal(requests.length, 0, "directory requested private media before selecting a course");
+  await card.click();
+  await page.waitForURL(origin + href);
+  await page.locator(`[data-hfr-page="${id}"] canvas[data-canvas-status="failed"]`).waitFor({state: "attached"});
+  assert(requests.some(request => new URL(request.url()).pathname === assetRoot + id + ".data.json"), href);
+  for (const request of requests) {
+    const ref = new URL(await request.headerValue("referer"));
+    assert.equal(ref.origin, origin, href);
+    assert.equal(ref.pathname, prefix + course.path, "private request before classroom navigation: " + href);
+    assert(new URL(request.url()).pathname.startsWith(assetRoot), "unexpected speculative media request: " + href);
+  }
+  console.log(locale, course.path, "directory click uses the active lesson for every resource");
+}
+
 async function checkClient() {
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({viewport: {width: 1280, height: 900}, serviceWorkers: "block"});
     const errors = [];
+    const privateRequests = [];
+    page.on("request", request => {
+      if (new URL(request.url()).pathname.startsWith("/flash-assets/g678-local/")) privateRequests.push(request);
+    });
     page.on("pageerror", error => errors.push(error.message));
-    // An empty webpack registry never requests the opening. No private bytes are
-    // available in CI. Stop the request at the browser and verify its exact URL.
+    // A preload request alone cannot prove webpack included a working registry.
+    // CI withholds the private bytes and checks the exact renderer handles denial.
     await page.route("**/*", route => {
       const url = new URL(route.request().url());
       return url.origin === origin && !url.pathname.startsWith("/flash-assets/g678-local/")
         ? route.continue() : route.abort();
     });
     for (const locale of ["en", "es"]) await checkDirectoryFilters(page, locale);
+    assert.equal(privateRequests.length, 0, "grade filters must not prefetch private resources");
+    for (const path of ["/courses/shared/nms002/1", "/courses/shared/geo001/3", "/courses/shared/dat001/8"]) {
+      const course = policy.routes.courses.find(row => row.path === path);
+      for (const locale of ["en", "es"]) await checkCardNavigation(page, locale, course, privateRequests);
+    }
+    const resources = await openingAssets(policy.routes.courses);
+    let largestScript = 0;
     const courses = policy.routes.courses.filter(row => row.path.startsWith("/courses/shared/") || row.path.endsWith("/1"));
     for (const {path, firstAnimationId: id} of courses) {
       for (const locale of ["en", "es"]) {
@@ -105,11 +143,30 @@ async function checkClient() {
         const player = page.locator(".lesson-shell2");
         await player.waitFor({state: "visible"});
         assert.equal(await player.getAttribute("data-current-animation-id"), id, url);
-        if (!shared) await page.locator('.runtime-stage[data-runtime-first-paint="ready"]').first().waitFor();
+        if (shared) {
+          const stage = page.locator(`.runtime-stage[data-animation-module="${id}"] [data-hfr-page="${id}"]`);
+          await stage.locator('canvas[data-canvas-status="failed"]').waitFor({state: "attached"});
+          assert.equal(await stage.getAttribute("data-hfr-session-error"), "HFR_PAGE_LOAD_FAILED", url);
+          const hints = await page.locator('link[rel="preload"][href^="/flash-assets/g678-local/"]')
+            .evaluateAll(nodes => nodes.map(node =>
+              [node.getAttribute("href"), node.as, node.crossOrigin === "" ? "anonymous" : node.crossOrigin]).sort());
+          const planned = resources.filter(row => row.course === path &&
+            ["data", "sharedAudio", "sharedImage"].includes(row.kind)).map(row =>
+            row.kind === "sharedImage" ? [row.path, "image", null] : [row.path, "fetch", "anonymous"]);
+          assert.deepEqual(hints, planned.sort(), "incorrect or duplicate opening hints for " + url);
+          const bytes = await page.evaluate(() => Math.max(0, ...performance.getEntriesByType("resource")
+            .filter(r => new URL(r.name).pathname.endsWith(".js")).map(r => r.decodedBodySize)));
+          // The previous monolithic shared script decoded to 22.6 MB on every first visit.
+          assert(bytes > 0 && bytes <= 3 * 1024 * 1024, `${path} unexpected opening script size: ${bytes}`);
+          largestScript = Math.max(largestScript, bytes);
+        } else {
+          await page.locator('.runtime-stage[data-runtime-first-paint="ready"]').first().waitFor();
+        }
         assert.deepEqual(errors, [], url);
         console.log(locale, path, shared ? "requested opening data" : "reported first paint");
       }
     }
+    console.log(`Largest decoded JS file across 88 shared openings: ${largestScript} bytes.`);
   } finally {
     await browser.close();
   }

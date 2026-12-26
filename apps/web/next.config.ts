@@ -29,6 +29,7 @@ import {
   public1751BuildRequested,
   public1751EnvironmentAllowed,
 } from './lib/current-js-1751-public-production';
+import {openingMediaIndex, type OpeningMedia} from './lib/g678-opening-resources';
 import {NOINDEX_HEADER_VALUE, NON_INDEXABLE_HOST_CONDITION} from './lib/search-indexing';
 import {
   assertG678CompiledLocalQaConfiguration,
@@ -87,7 +88,8 @@ if (process.env.NODE_ENV === 'production' && !controlledCourseBuild && existsSyn
 )) {
   throw new Error('This candidate contains the controlled-preview asset pack and cannot build as public production.');
 }
-if (g678HostedRuntimeBuild) {
+let g678OpeningMedia: OpeningMedia = {};
+if (g678ReleaseBuild) {
   const inputs: [string, Readonly<{bytes: number; sha256: string}>][] = [
     ['REGISTERED-COURSES.json', G678_RELEASE_RUNTIME_LOCK.courses],
     ['assets/MANIFEST.json', G678_RELEASE_RUNTIME_LOCK.assets],
@@ -100,6 +102,7 @@ if (g678HostedRuntimeBuild) {
     if (bytes.length !== expected.bytes || createHash('sha256').update(bytes).digest('hex') !== expected.sha256) {
       throw new Error(`G678_RUNTIME_INPUT_PIN_MISMATCH: ${name}`);
     }
+    if (name === 'assets/MANIFEST.json') g678OpeningMedia = openingMediaIndex(JSON.parse(bytes.toString('utf8')));
   }
 }
 const g678ProductionInputs = [
@@ -369,6 +372,7 @@ const nextConfig: NextConfig = {
     HELP_MATH_G678_COMPILED_LOCAL_QA: g678CompiledLocalQaBuild ? '1' : '0',
     HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: g678ProtectedPreviewBuild ? '1' : '0',
     HELP_MATH_G678_CURRENT_JS_EXPERIENCE: g678ProductionBuild ? '1' : '0',
+    HELP_MATH_G678_OPENING_MEDIA: JSON.stringify(g678OpeningMedia),
     HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST: g678ProductionBuild ? (process.env.VERCEL_URL ?? '') : '',
   },
   // 2,282 extra page modules: keep the Grades 6-8 build within one worker.
@@ -529,14 +533,20 @@ const nextConfig: NextConfig = {
     };
   },
   redirects: legacyRedirects,
-  webpack(config, {webpack}) {
+  webpack(config, {webpack, isServer}) {
     if (g678ReleaseBuild) {
-      // tsconfig.json points this import at an empty table, so every other
-      // build and typecheck leaves the 2,282 Grades 6-8 pages out.
-      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
-        /^@helpmath\/demos\/local-only-animation-registry$/u,
-        path.resolve(webDirectory, '../../packages/demos/src/local-only-animation-registry.ts'),
-      ));
+      // The host resolves animations in a client effect. Keep the empty SSR
+      // stub so server functions never load or trace the 2,282 page programs.
+      if (!isServer) {
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^@helpmath\/demos\/local-only-animation-registry$/u,
+          path.resolve(webDirectory, '../../packages/demos/src/local-only-animation-registry.ts'),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^\.\/(?:hfr\/)?canvas-glossary-catalog$/u,
+          path.resolve(webDirectory, '../../packages/demos/.g678-glossary/index.js'),
+        ));
+      }
       // A persistent cache of the full corpus is larger than the build itself.
       config.cache = false;
     }

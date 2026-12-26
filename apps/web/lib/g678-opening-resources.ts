@@ -1,0 +1,36 @@
+// Use only public route names from the pinned manifest. Never serialize storage
+// keys, source records or private object bytes in the classroom document.
+export type OpeningHint = Readonly<{href: string; as: 'fetch' | 'image'}>;
+export type OpeningMedia = Readonly<Record<string, readonly string[]>>;
+
+export function openingMediaIndex(manifest: {
+  pages: Record<string, {sourceSha256: string; dataResource: string}>;
+  assets: Record<string, {sourceSha256: string}>;
+}): OpeningMedia {
+  const index: Record<string, string[]> = {};
+  for (const [key, item] of Object.entries(manifest.assets)) {
+    const match = /^(shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001)\/(media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(?:mp3|wav|jpg|jpeg|png))$/u.exec(key);
+    if (!match) continue;
+    const [, id, resource] = match;
+    const page = manifest.pages[id];
+    if (page?.sourceSha256 !== item.sourceSha256 || page.dataResource !== id + '.data.json') {
+      throw new Error('G678_OPENING_MEDIA_MISMATCH');
+    }
+    (index[id] ??= []).push(resource);
+  }
+  return index;
+}
+
+export function openingResources(id: string, audio: boolean, index: OpeningMedia) {
+  if (!/^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u.test(id)) return [];
+  const base = `/flash-assets/g678-local/${id}/hfr/`;
+  const hints: OpeningHint[] = [{href: base + id + '.data.json', as: 'fetch'}];
+  for (const file of index[id] ?? []) {
+    if (/^media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(?:png|jpe?g)$/u.test(file)) {
+      hints.push({href: base + file, as: 'image'});
+    } else if (audio && /^media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(?:mp3|wav)$/u.test(file)) {
+      hints.push({href: base + file, as: 'fetch'});
+    }
+  }
+  return hints;
+}

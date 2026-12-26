@@ -17,8 +17,10 @@ export async function loadClientAnimationModule(
       process.env.HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW !== '1' &&
       process.env.HELP_MATH_G678_CURRENT_JS_EXPERIENCE !== '1'
     ) return undefined;
+    // Only the shared course players import this helper. Keep the real table
+    // behind the build gate and avoid a separate loader request on first use.
     const registry = await import(
-      '@helpmath/demos/local-only-animation-registry'
+      /* webpackMode: "eager" */ '@helpmath/demos/local-only-animation-registry'
     );
     return registry.loadLocalOnlyAnimationModule(key);
   }

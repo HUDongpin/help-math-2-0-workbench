@@ -26,7 +26,7 @@
     "verify:asset-profiles": "node ../../scripts/manage-current-js-asset-profiles.mjs --check && npm run test:asset-profile:production",
     "verify:asset-profiles:deployment": "node ../../scripts/manage-current-js-asset-profiles.mjs --check-production && npm run test:asset-profile:deployment",
     "verify:course-coverage": "node ../../scripts/g678-release-local.mjs verify-inputs .g678-preview-inputs && node --conditions=react-server --import tsx scripts/verify-course-coverage.mjs",
-    "prebuild": "npm run verify:course-coverage && node ../../scripts/controlled-current-js-assets.mjs --materialize && node scripts/emit-hashed-lesson-backgrounds.mjs"
+    "prebuild": "npm run verify:course-coverage && node ../../packages/demos/scripts/build-glossary-chunks.mjs && node ../../scripts/controlled-current-js-assets.mjs --materialize && node scripts/emit-hashed-lesson-backgrounds.mjs"
   },
   "dependencies": {
     "@clerk/localizations": "^4.15.2",
