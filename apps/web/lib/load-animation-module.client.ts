@@ -18,7 +18,7 @@ export async function loadClientAnimationModule(
       process.env.HELP_MATH_G678_CURRENT_JS_EXPERIENCE !== '1'
     ) return undefined;
     const registry = await import(
-      '@helpmath/demos/local-only-animation-registry'
+      /* webpackMode: "eager" */ '@helpmath/demos/local-only-animation-registry'
     );
     return registry.loadLocalOnlyAnimationModule(key);
   }
