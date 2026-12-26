@@ -482,6 +482,21 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
   const results = [];
   let observedDeploymentIdentity = null;
 
+  let transportRetries = 0;
+  async function inspectWithRetry(inspect, check) {
+    try {
+      return await inspect(check);
+    } catch (error) {
+      // A lost connection may be retried once against the same bound origin.
+      // Never retry a status, redirect, content, privacy or provenance failure.
+      const code = error?.cause?.code ?? error?.code;
+      if (error?.name !== "TimeoutError" &&
+        !["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT"].includes(code)) throw error;
+      transportRetries++;
+      return inspect(check);
+    }
+  }
+
   const checks = expectedChecks(policy);
   // Avoid making the next group wait for a single slow route. Keep the number
   // of active requests bounded and stop dispatching after the first failure.
@@ -492,7 +507,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
       while (next < entries.length) {
         const i = next++;
         try {
-          rows[i] = await inspect(entries[i]);
+          rows[i] = await inspectWithRetry(inspect, entries[i]);
         } catch (error) {
           next = entries.length;
           throw error;
@@ -542,7 +557,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
     };
   }
   // Establish the expected deployment on both locale roots before the wider sweep.
-  for (const root of checks.slice(0, 2)) results.push(await inspectRoute(root));
+  for (const root of checks.slice(0, 2)) results.push(await inspectWithRetry(inspectRoute, root));
   results.push(...await sweep(checks.slice(2), inspectRoute));
 
   // Use the same bound origin and identity as the lesson documents. Only aggregate
@@ -643,6 +658,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
       passed: results.length,
       results,
       assets: {passed: assets.length, byKind},
+      transportRetries,
       apexRedirect,
     },
     releaseBoundary: {...policy.releaseBoundary},

@@ -470,6 +470,31 @@ test("candidate smoke checks all 304 protected routes and emits no token or resp
   assert.equal(receipt.privacy.containsResponseBody, false);
 });
 
+test("a connection reset can retry once, but a lost lesson or second failure stops the check", async () => {
+  for (const mode of ["once", "twice", "missing"]) {
+    let count = 0;
+    const run = runSmoke({
+      policy: activePolicy, mode: "candidate",
+      deployment: {deploymentId, deploymentUrl, gitSha, githubAppInstallationId: "12345678", githubAppSenderId: "35613825", eventInstallationId: null},
+      oidcToken: "x".repeat(160),
+      loadAssets: () => fixtureAssets,
+      fetchImpl: async (url, options) => {
+        assert.equal(url.origin, deploymentUrl);
+        if (url.pathname + url.search === fixtureAssets[0].path) {
+          count++;
+          if (mode === "missing") return assetFixture(url, options, (_, page) => {page.status = 404;});
+          if (count === 1 || mode === "twice") throw new TypeError("fetch failed", {cause: {code: "ECONNRESET"}});
+        }
+        return url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")
+          ? assetFixture(url, options) : responseFor(url, {candidate: true});
+      },
+    });
+    if (mode === "once") assert.equal((await run).checks.transportRetries, 1);
+    else await assert.rejects(run, mode === "missing" ? /script status/u : /fetch failed/u);
+    assert.equal(count, mode === "missing" ? 1 : 2);
+  }
+});
+
 test("candidate smoke fails closed without protected noindex evidence", async () => {
   await assert.rejects(
     runSmoke({
