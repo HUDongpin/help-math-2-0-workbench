@@ -5,6 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 
 import program from '../config/current-js-controlled-preview.v1.json' with {type: 'json'};
 import {LocaleProvider} from '../i18n/navigation';
+import {spanishLessonTitle} from '../lib/spanish-lesson-titles';
 import {G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR} from '../lib/g4-l3-whole-lesson-player-descriptor';
 import {wholeLessonCourseRegistrations} from '../lib/whole-lesson-course-registry';
 import {
@@ -82,6 +83,11 @@ test('all 29 elementary registrations render modern controls in both languages, 
             releasePublished={false} strictCompleteMemberCount={0} {...presentation}/>
         </LocaleProvider>);
         assertModern(html, where);
+        const title = html.match(/class="lesson-shell2__spine-mark">[^<]*<span lang="(en|es)">([^<]+)<\/span>/u);
+        assert.equal(title?.[1], locale, where);
+        const expected = locale === 'es' ? spanishLessonTitle(descriptor.course.labels.en.text) : descriptor.course.labels.en.text;
+        assert.equal(title?.[2]?.replaceAll('&amp;', '&'), expected, where);
+        assert.doesNotMatch(html, /data-spine-english-fallback="course-title"/u, where);
         assert.ok(html.includes('data-release-id="' + course.releaseId + '"'), where);
         assert.ok(html.includes('data-current-js-pages="' + course.pageCount + '"'), where);
       }
@@ -100,8 +106,9 @@ test('direct G4 L3 keeps the original 800 × 415 content band and the localized 
     </LocaleProvider>);
     assertModern(html, locale);
     assert.match(html, /--lesson-stage-aspect:\s*800\s*\/\s*415[;"]/u);
-    assert.ok(html.includes('<span lang="' + locale + '">' +
-      (locale === 'es' ? 'Números negativos' : 'Negative Numbers') + '</span>'));
+    const mark = html.match(/class="lesson-shell2__spine-mark">[^<]*<span lang="(en|es)">([^<]+)<\/span>/u);
+    assert.equal(mark?.[1], locale);
+    assert.equal(mark?.[2], locale === 'es' ? 'Números negativos' : 'Negative Numbers');
     assert.ok(!html.includes(visualSkin.chromeAsset));
   }
 });

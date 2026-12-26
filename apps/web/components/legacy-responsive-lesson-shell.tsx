@@ -27,6 +27,7 @@ import {
   NovaTutorBrand,
 } from '@/components/lesson-nova-tutor';
 import {Link} from '@/i18n/navigation';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {hashedLessonBackgroundPath} from '@/lib/lesson-background-path.mjs';
 import {
@@ -907,6 +908,12 @@ export function LegacyResponsiveLessonShell({
   // fully opaque, so nothing drawn beneath it is visible in the legacy
   // presentation either.
   const modernWide = visualSkin.presentation === 'modern-wide';
+  const translatedTitle = modernWide && spanish && courseContext.courseTitle.usesEnglishFallback
+    ? spanishLessonTitle(courseContext.courseTitle.text)
+    : undefined;
+  const courseTitle = translatedTitle
+    ? {text: translatedTitle, sourceLanguage: 'es', usesEnglishFallback: false}
+    : courseContext.courseTitle;
   const tutorAvailable = modernWide && novaCapabilities.text && Boolean(tutorContext);
   const tutorOpenForMode = tutorOpen &&
     tutorOpenMode === novaTutorMode;
@@ -1977,9 +1984,7 @@ export function LegacyResponsiveLessonShell({
           <div className="lesson-shell2__spine-header">
             <p className="lesson-shell2__spine-mark">
               {lessonNumberLabel ? `L${lessonNumberLabel} · ` : null}
-              <span lang={courseContext.courseTitle.sourceLanguage}>
-                {courseContext.courseTitle.text}
-              </span>
+              <span lang={courseTitle.sourceLanguage}>{courseTitle.text}</span>
             </p>
             <button
               aria-controls={sectionListId}
@@ -2006,7 +2011,7 @@ export function LegacyResponsiveLessonShell({
                 ? (spanish ? 'Mostrar' : 'Show')
                 : (spanish ? 'Ocultar' : 'Hide')}</span>
             </button>
-            {spanish && courseContext.courseTitle.usesEnglishFallback
+            {spanish && courseTitle.usesEnglishFallback
               ? <p
                   className="lesson-shell2__spine-source-gap"
                   data-spine-english-fallback="course-title"
@@ -2016,6 +2021,7 @@ export function LegacyResponsiveLessonShell({
           </div>
           <ol id={sectionListId}>
             {sections.map((section) => {
+              const title = (spanish && spanishLessonTitle(section.title)) || section.title;
               const emoji = LESSON_SECTION_EMOJI[
                 section.code as keyof typeof LESSON_SECTION_EMOJI
               ];
@@ -2025,7 +2031,7 @@ export function LegacyResponsiveLessonShell({
                 data-section-code={section.code}
                 data-section-state={section.state}
                 onClick={section.onSelect}
-                title={spineCollapsed ? section.title : undefined}
+                title={spineCollapsed ? title : undefined}
                 type="button"
               >
                 <span
@@ -2038,7 +2044,7 @@ export function LegacyResponsiveLessonShell({
                 <span
                   className="lesson-shell2__spine-name"
                   lang={section.titleLanguage}
-                >{section.title}</span>
+                >{title}</span>
               </button>
             </li>;
             })}
@@ -2587,9 +2593,7 @@ export function LegacyResponsiveLessonShell({
         >
           <div className="lesson-shell2__map-rail-summary-header">
             <span>{spanish ? 'Resumen del curso' : 'Course overview'}</span>
-            <strong lang={courseContext.courseTitle.sourceLanguage}>
-              {courseContext.courseTitle.text}
-            </strong>
+            <strong lang={courseTitle.sourceLanguage}>{courseTitle.text}</strong>
             <small>{gradeLessonLabel}</small>
           </div>
           <div className="lesson-shell2__map-rail-summary-current">
