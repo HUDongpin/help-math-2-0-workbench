@@ -24,7 +24,10 @@ export function createCanvasGlossaryClient(lessons: Readonly<Record<string, Chap
     const request = load().then(records => {
       if (Object.keys(records).length !== pages.length || pages.some(n => {
         const id = `${lesson}-p${String(n).padStart(3, '0')}`;
-        return records[id]?.binding.animationId !== id || records[id]?.metadata.key !== id;
+        const row = records[id];
+        return row?.binding.animationId !== id || row.metadata.key !== id ||
+          row.binding.sourceSwfSha256 !== row.metadata.sourceSha256 ||
+          (id === 'shared-geo001-l02-p027' && row.family !== 'GEO_L02_P027');
       })) throw new Error('HFR_CANVAS_GLOSSARY_CHUNK_MISMATCH:' + lesson);
       loaded.set(lesson, records);
     }).finally(() => loading.delete(lesson));

@@ -5,6 +5,7 @@ import {spawn} from "node:child_process";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
 import {chromium} from "@playwright/test";
+import {openingAssets} from "./lib/helpmath-course-assets.mjs";
 import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./lib/helpmath-vercel-ci.mjs";
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
@@ -90,6 +91,7 @@ async function checkClient() {
         ? route.continue() : route.abort();
     });
     for (const locale of ["en", "es"]) await checkDirectoryFilters(page, locale);
+    const resources = await openingAssets(policy.routes.courses);
     let largestScript = 0;
     const courses = policy.routes.courses.filter(row => row.path.startsWith("/courses/shared/") || row.path.endsWith("/1"));
     for (const {path, firstAnimationId: id} of courses) {
@@ -109,8 +111,14 @@ async function checkClient() {
         if (shared) {
           const stage = page.locator(`.runtime-stage[data-animation-module="${id}"] [data-hfr-page="${id}"]`);
           await stage.locator('canvas[data-canvas-status="failed"]').waitFor({state: "attached"});
-          const preload = page.locator(`link[rel="preload"][as="fetch"][href="${new URL(expected).pathname}"]`);
-          assert.equal(await preload.count(), 1, "missing or duplicate first-page data hint for " + url);
+          assert.equal(await stage.getAttribute("data-hfr-session-error"), "HFR_PAGE_LOAD_FAILED", url);
+          const hints = await page.locator('link[rel="preload"][href^="/flash-assets/g678-local/"]')
+            .evaluateAll(nodes => nodes.map(node =>
+              [node.getAttribute("href"), node.as, node.crossOrigin]).sort());
+          const planned = resources.filter(row => row.course === path &&
+            ["data", "sharedAudio", "sharedImage"].includes(row.kind)).map(row =>
+            row.kind === "sharedImage" ? [row.path, "image", null] : [row.path, "fetch", "anonymous"]);
+          assert.deepEqual(hints, planned.sort(), "incorrect or duplicate opening hints for " + url);
           const bytes = await page.evaluate(() => Math.max(0, ...performance.getEntriesByType("resource")
             .filter(r => new URL(r.name).pathname.endsWith(".js")).map(r => r.decodedBodySize)));
           // The previous monolithic shared script decoded to 22.6 MB on every first visit.

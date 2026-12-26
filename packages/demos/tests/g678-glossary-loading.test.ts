@@ -51,12 +51,14 @@ test('a failed or incorrect lesson chunk cannot silently unbind a control, and c
   const client = createCanvasGlossaryClient({
     'shared-geo001-l02': [[27], async () => {
       if (++calls === 1) throw new Error('offline');
+      if (calls === 3) return {[key]: {...row, family: 'KEYTERM_BATCH'}};
       return {[key]: calls === 2 ? canvasGlossaryRecord('shared-nms002-l08-p050')! : row};
     }],
   });
   await assert.rejects(client.prepareCanvasGlossary(key)!, /offline/);
   await assert.rejects(client.prepareCanvasGlossary(key)!, /CHUNK_MISMATCH/);
   assert.throws(() => client.canvasGlossaryRecord(key), /NOT_READY/);
+  await assert.rejects(client.prepareCanvasGlossary(key)!, /CHUNK_MISMATCH/);
   await client.prepareCanvasGlossary(key);
   assert.equal(client.canvasGlossaryRecord(key, 'GEO_L02_P027'), row);
   assert.equal(client.canvasGlossaryRecord(key, 'KEYTERM_BATCH'), undefined);

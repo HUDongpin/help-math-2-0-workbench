@@ -112,7 +112,7 @@ test("release documentation must count the complete bilingual sweep", async () =
   for (const [current, obsolete] of [
     ["146 bilingual course routes", "58 bilingual course routes"],
     ["304 total", "66 total"],
-    ["191 resource checks", "0 resource checks"],
+    ["215 resource checks", "0 resource checks"],
   ]) {
     const identityDoc = base.identityDoc.replaceAll(current, obsolete);
     assert.notEqual(identityDoc, base.identityDoc);
