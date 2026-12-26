@@ -4,6 +4,7 @@ import test from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
 
 import {LocaleProvider} from '../i18n/navigation';
+import {spanishLessonTitle} from '../lib/spanish-lesson-titles';
 import {G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR} from '../lib/g4-l3-whole-lesson-player-descriptor';
 import {wholeLessonCourseRegistrations} from '../lib/whole-lesson-course-registry';
 import {
@@ -80,6 +81,12 @@ test('all elementary registrations render modern controls in both languages, inc
             releasePublished={false} strictCompleteMemberCount={0} {...presentation}/>
         </LocaleProvider>);
         assertModern(html, where);
+        const mark = html.match(/class="lesson-shell2__spine-mark" lang="(en|es)">(?:L[0-9]+ · )?([^<]+)<\/p>/u);
+        const expected: string | undefined = locale === 'es' ? spanishLessonTitle(descriptor.course.labels.en.text) : descriptor.course.labels.en.text;
+        assert.equal(mark?.[1], locale, where);
+        assert.equal(mark?.[2]?.replaceAll('&amp;', '&'), expected, where);
+        assert.ok(html.includes('class="lesson-shell2__spine-name">' +
+          (locale === 'es' ? 'Introducción' : 'Introduction') + '</span>'), where);
         assert.ok(html.includes('data-release-id="' + descriptor.releaseId + '"'), where);
         assert.ok(html.includes('data-current-js-pages="' + descriptor.pages.length + '"'), where);
       }

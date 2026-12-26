@@ -176,6 +176,12 @@ export function findG4L3Page(animationId: string): G4L3Page | undefined {
   return pageById.get(animationId);
 }
 
+// The 38 English-only source drawings reject an ES state. IN009 has its
+// own Spanish visual state. The host picks narration and UI independently.
+export function g4L3SourceVisualLanguage(animationId: string, locale: G4L3Locale): G4L3Locale {
+  return pageById.has(animationId) && animationId !== 'course-g04-l03-in-009' ? 'en' : locale;
+}
+
 export function findG4L3Section(code: G4L3SectionCode): G4L3Section {
   return sectionByCode.get(code)!;
 }

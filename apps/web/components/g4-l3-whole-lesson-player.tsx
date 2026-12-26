@@ -29,10 +29,12 @@ import {
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
 import {useLearningEventRecorder} from '@/hooks/use-learning-event-recorder';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {
   G4_L3_LESSON,
   findG4L3Page,
+  g4L3SourceVisualLanguage,
   getG4L3PageLabel,
   getG4L3SectionLabel,
   type G4L3Locale,
@@ -851,20 +853,26 @@ export function G4L3WholeLessonPlayer({
         pageTitleUsesEnglishFallback: currentLabel.usesEnglishFallback,
       })
     : undefined;
+  const translatedHeading = spanish && currentLabel.usesEnglishFallback
+    ? spanishLessonTitle(currentLabel.text)
+    : undefined;
   const pageHeading = <div>
     <p lang={currentSectionLabel.sourceLanguage}>
-      {currentSectionLabel.text}
+      {(spanish && spanishLessonTitle(currentSectionLabel.text)) || currentSectionLabel.text}
       <span aria-hidden="true" className="lesson-shell2__section-position">
         {' · '}{currentSectionPosition} {spanish ? 'de' : 'of'}{' '}
         {currentSectionPages.length}
       </span>
     </p>
-    <h1 lang={currentLabel.sourceLanguage} ref={pageHeadingRef} tabIndex={-1}>{currentLabel.text}</h1>
-    {currentLabel.usesEnglishFallback
+    <h1 lang={translatedHeading ? 'es' : currentLabel.sourceLanguage} ref={pageHeadingRef} tabIndex={-1}>
+      {translatedHeading ?? currentLabel.text}
+    </h1>
+    {currentLabel.usesEnglishFallback && !translatedHeading
       ? <p lang="es">La fuente no proporciona un título de página en español; se conserva el título original en inglés.</p>
       : null}
   </div>;
 
+  const visualLanguage = g4L3SourceVisualLanguage(currentPage.animationId, progress.language);
   const stage = <AnimationRuntime
     animationId={currentPage.animationId}
     key={`${currentPage.animationId}:${runtimeEpoch}`}
@@ -897,7 +905,9 @@ export function G4L3WholeLessonPlayer({
     pageInteractionStageTargetId={G4_L3_PAGE_INTERACTION_STAGE_TARGET_ID}
     paused={paused || resumeDecision !== 'resolved'}
     presentation="legacy-shell"
-    query={{lang: progress.language, seed: '0'}}
+    audioLanguage={progress.language}
+    uiLanguage={progress.language}
+    query={{lang: visualLanguage, seed: '0'}}
     seekRequest={seekRequest}
     volume={volume}
   />;
@@ -1188,6 +1198,7 @@ export function G4L3WholeLessonPlayer({
       </>}
       totalPages={G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.activePageCount}
       tutorContext={tutorContext}
+      visualLanguage={visualLanguage}
       visualSkin={G4_L3_VISUAL_SKIN}
       volume={volume}
     />

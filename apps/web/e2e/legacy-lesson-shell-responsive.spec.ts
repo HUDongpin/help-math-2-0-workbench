@@ -25,6 +25,12 @@ const INNER_STAGE = [
   '[data-authored-stage="800x600"]',
 ].join('');
 
+test.beforeEach(async ({page}) => {
+  await page.route('**/api/learning-events', async (route) => {
+    await route.fulfill({status: 204});
+  });
+});
+
 function collectRuntimeIssues(page: Page, origin: string) {
   const issues: RuntimeIssue[] = [];
 
@@ -131,6 +137,7 @@ async function openLesson(
   await expect(page.locator(ROOT)).toHaveAttribute('data-current-js-pages', '39');
   await expect(page.locator(ROOT)).toHaveAttribute('data-public-release', 'false');
   await expect(page.locator(ROOT)).not.toHaveAttribute('data-stage-render-mode', 'measuring');
+  await expectSingleLiveControlSurface(page);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
 
@@ -160,6 +167,7 @@ async function openG5Lesson(page: Page, baseURL: string) {
     'data-stage-render-mode',
     'measuring',
   );
+  await expectSingleLiveControlSurface(page);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState('networkidle');
 
@@ -178,7 +186,7 @@ async function selectPageFromCourseMap(
 ) {
   const root = page.locator(ROOT);
   if (await root.getAttribute('data-map-open') !== 'true') {
-    await (await liveControl(page, 'map')).click();
+    await liveControl(page, 'map').click();
     await expect(root).toHaveAttribute('data-map-open', 'true');
   }
   await page.locator(
@@ -232,162 +240,95 @@ async function expectNoRuntimeIssues(page: Page, issues: RuntimeIssue[]) {
   expect(issues).toEqual([]);
 }
 
-/**
- * The shell keeps exactly one control surface live. The labelled toolbar is a
- * fallback for the two cases the source hit regions cannot serve — a stage
- * that has scaled below its authored plane, and a coarse pointer — and the
- * source hit regions own every other viewport, wide desktops included.
- */
-async function liveControlSurface(page: Page): Promise<'legacy' | 'modern-wide'> {
+// Both product routes register only modern-wide. A stale deployment flag must
+// leave the same toolbar live on fine and coarse pointers at every breakpoint.
+function liveControl(page: Page, key: string) {
+  const container = key === 'calculator' ? '.lesson-shell2__spine' : '.lesson-shell2__modern-toolbar';
+  return page.locator(`${container} [data-responsive-focus-key="${key}"]`);
+}
+
+async function expectSingleLiveControlSurface(page: Page) {
   const root = page.locator(ROOT);
-  const [presentation, legacyMode] = await Promise.all([
-    root.getAttribute('data-modern-control-presentation'),
-    root.getAttribute('data-legacy-hit-control-mode'),
-  ]);
-  const surface = presentation === 'true' ? 'modern-wide' : 'legacy';
-
-  expect(legacyMode).toBe(
-    surface === 'modern-wide' ? 'inert-modern-surface' : 'active-visible-stage',
-  );
-  return surface;
-}
-
-function surfaceControl(
-  page: Page,
-  surface: 'legacy' | 'modern-wide',
-  key: string,
-) {
-  return page.locator(
-    `[data-responsive-focus-surface="${surface}"] `
-    + `[data-responsive-focus-key="${key}"]`,
-  );
-}
-
-async function liveControl(page: Page, key: string) {
-  return surfaceControl(page, await liveControlSurface(page), key);
-}
-
-async function expectSingleLiveControlSurface(
-  page: Page,
-  expected: 'legacy' | 'modern-wide',
-) {
-  expect(await liveControlSurface(page)).toBe(expected);
-
-  const toolbar = page.locator('.lesson-shell2__modern-toolbar');
-  if (expected === 'modern-wide') {
-    await expect(toolbar).toBeVisible();
-  } else {
-    await expect(toolbar).toBeHidden();
+  await expect(root).toHaveAttribute('data-host-presentation', 'modern-wide');
+  await expect(root).toHaveAttribute('data-modern-control-presentation', 'true');
+  await expect(root).toHaveAttribute('data-legacy-hit-control-mode', 'inert-modern-surface');
+  await expect(root).toHaveAttribute('data-map-presentation', 'overlay');
+  await expect(root).toHaveAttribute('data-map-open', 'false');
+  await expect(root.locator('.lesson-shell2__spine')).toBeVisible();
+  await expect(root.locator('.lesson-shell2__modern-toolbar')).toBeVisible();
+  await expect(root.locator([
+    '[data-responsive-focus-surface="legacy"]', '.lesson-shell2__source-chrome',
+    '.lesson-shell2__legacy-header-hits', '.lesson-shell2__legacy-tools',
+    '.lesson-shell2__media-hits', '.lesson-shell2__legacy-hit',
+    '.lesson-shell2__learning-actions',
+  ].join(', '))).toHaveCount(0);
+  for (const key of ['previous', 'pause', 'next', 'replay', 'calculator']) {
+    await expect(root.locator(`[data-responsive-focus-key="${key}"]`)).toHaveCount(1);
+    await expect(liveControl(page, key)).toBeVisible();
+    expect(await liveControl(page, key).evaluate(element =>
+      element.closest('[inert], [aria-hidden="true"]') === null)).toBe(true);
   }
-
-  // The suppressed surface must be unreachable, not merely styled away: an
-  // inert-but-painted hotspot is what produced the duplicate control set.
-  const operable = await page.evaluate(() => {
-    const count = (surface: string) => [...document.querySelectorAll<HTMLElement>(
-      `[data-responsive-focus-surface="${surface}"] [data-responsive-focus-key]`,
-    )].filter((element) => {
-      const style = getComputedStyle(element);
-      return element.getClientRects().length > 0 &&
-        style.display !== 'none' &&
-        style.visibility !== 'hidden' &&
-        !element.closest('[inert]');
-    }).length;
-    return {legacy: count('legacy'), modern: count('modern-wide')};
-  });
-  const suppressed = expected === 'modern-wide' ? 'legacy' : 'modern';
-  const live = expected === 'modern-wide' ? 'modern' : 'legacy';
-
-  expect(operable[suppressed]).toBe(0);
-  expect(operable[live]).toBeGreaterThan(0);
+  await expect(liveControl(page, 'header-back')).toBeHidden();
+  await expect(liveControl(page, 'map')).toHaveAttribute('data-course-map-trigger', 'modern-accessible-control');
 }
 
-async function expectNativeStage(page: Page) {
+// G4 L3 crops the 109 and 76 unit bands from the authored 800 × 600 stage.
+// The inner stage retains its original geometry at the same scale.
+async function expectTeachingPlane(page: Page) {
   const stage = await stableBox(page.locator(STAGE));
-  const innerStage = await stableBox(page.locator(INNER_STAGE));
-
-  expect(Math.abs(stage.width - 800)).toBeLessThanOrEqual(1);
-  expect(Math.abs(stage.height - 600)).toBeLessThanOrEqual(1);
-  expectBoxUnchanged(stage, innerStage);
+  const inner = await stableBox(page.locator(INNER_STAGE));
+  const scale = stage.width / 800;
+  expect(stage.width).toBeGreaterThanOrEqual(280);
+  expect(Math.abs(stage.height - 415 * scale)).toBeLessThan(2);
+  expect(Math.abs(inner.x - stage.x)).toBeLessThan(2);
+  expect(Math.abs(inner.width - stage.width)).toBeLessThan(2);
+  expect(Math.abs(inner.height - 600 * scale)).toBeLessThan(2);
+  expect(Math.abs(stage.y - inner.y - 109 * scale)).toBeLessThan(2);
+  expect(Math.abs(inner.y + inner.height - stage.y - stage.height - 76 * scale)).toBeLessThan(2);
+  await expect(page.locator(ROOT)).toHaveAttribute('data-stage-render-mode',
+    Math.abs(stage.width - 800) <= .5 ? 'native-pixel-size' : 'proportional-scale');
   return stage;
 }
 
-async function expectProportionalStage(page: Page) {
-  const stage = await stableBox(page.locator(STAGE));
-  const innerStage = await stableBox(page.locator(INNER_STAGE));
-
-  expect(stage.width).toBeLessThan(800);
-  expect(Math.abs(stage.width / stage.height - (4 / 3))).toBeLessThanOrEqual(.01);
-  expectBoxUnchanged(stage, innerStage);
-  return stage;
+// Focusing a control can scroll a short screen. Compare document positions.
+async function stagePosition(page: Page) {
+  const box = await stableBox(page.locator(STAGE));
+  const scrollY = await page.evaluate(() => window.scrollY);
+  return {...box, y: box.y + scrollY};
 }
 
-async function exerciseOverlayTools(page: Page) {
-  const stage = page.locator(STAGE);
-  const before = await stableBox(stage);
-  const mapTrigger = await liveControl(page, 'map');
-
-  await mapTrigger.click();
-  await expect(page.locator(ROOT)).toHaveAttribute('data-map-open', 'true');
-  expectBoxUnchanged(before, await stableBox(stage));
-  await expectNoHorizontalOverflow(page);
-  await page.locator(
-    '.lesson-shell2__side-panel--map button[data-course-map-close-control="true"]',
-  ).click();
-  await expect(page.locator(ROOT)).toHaveAttribute('data-map-open', 'false');
-
-  await (await liveControl(page, 'calculator')).click();
-  await expect(page.locator(ROOT)).toHaveAttribute('data-active-tool', 'calculator');
-  expectBoxUnchanged(before, await stableBox(stage));
-  await expectNoHorizontalOverflow(page);
-  await page.locator('.lesson-shell2__side-panel--tool').getByRole(
-    'button',
-    {name: 'Close tool'},
-  ).click();
-  await expect(page.locator(ROOT)).toHaveAttribute('data-tool-open', 'false');
-  expectBoxUnchanged(before, await stableBox(stage));
-}
-
-async function exerciseMapRail(page: Page) {
+async function exerciseMapOverlay(page: Page) {
   const root = page.locator(ROOT);
-  const stage = page.locator(STAGE);
-
+  const before = await stagePosition(page);
+  await liveControl(page, 'map').click();
   await expect(root).toHaveAttribute('data-map-open', 'true');
+  await expect(root).toHaveAttribute('data-support-modal-open', 'true');
+  expectBoxUnchanged(before, await stagePosition(page));
+  await expectNoHorizontalOverflow(page);
   await page.locator(
     '.lesson-shell2__side-panel--map button[data-course-map-close-control="true"]',
   ).click();
   await expect(root).toHaveAttribute('data-map-open', 'false');
-
-  const before = await stableBox(stage);
-  const surface = await liveControlSurface(page);
-  const mapTrigger = surfaceControl(page, surface, 'map');
-
-  await expect(mapTrigger).toHaveAttribute(
-    'data-course-map-trigger',
-    surface === 'modern-wide'
-      ? 'modern-accessible-control'
-      : 'legacy-source-hit-area',
-  );
-  await mapTrigger.click();
-  await expect(root).toHaveAttribute('data-map-open', 'true');
-  expectBoxUnchanged(before, await stableBox(stage));
-  await expectNoHorizontalOverflow(page);
+  await expectVisibleResponsiveFocus(page, 'map');
+  expectBoxUnchanged(before, await stagePosition(page));
 }
 
-async function exerciseToolRail(page: Page) {
+async function exerciseSpineCalculator(page: Page) {
   const root = page.locator(ROOT);
-  const stage = page.locator(STAGE);
-  const before = await stableBox(stage);
-
-  await (await liveControl(page, 'calculator')).click();
+  const before = await stagePosition(page);
+  await liveControl(page, 'calculator').click();
   await expect(root).toHaveAttribute('data-active-tool', 'calculator');
-  expectBoxUnchanged(before, await stableBox(stage));
-  await expectNoHorizontalOverflow(page);
-  await page.locator('.lesson-shell2__side-panel--tool').getByRole(
-    'button',
-    {name: 'Close tool'},
-  ).click();
+  await expect(root).toHaveAttribute('data-spine-calculator-open', 'true');
+  await expect(root).toHaveAttribute('data-support-modal-open', 'false');
   await expect(root).toHaveAttribute('data-tool-open', 'false');
-  expectBoxUnchanged(before, await stableBox(stage));
+  await expect(root.locator('.lesson-shell2__spine-directory')).toBeHidden();
+  const close = root.locator('.lesson-shell2__spine-calculator-close');
+  await expect(close).toBeFocused();
+  await expectNoHorizontalOverflow(page);
+  await close.click();
+  await expect(root).toHaveAttribute('data-active-tool', 'none');
+  await expectVisibleResponsiveFocus(page, 'calculator');
+  expectBoxUnchanged(before, await stagePosition(page));
 }
 
 async function expectVisibleResponsiveFocus(page: Page, key: string) {
@@ -434,88 +375,56 @@ async function dragCenterToCenter(
   await page.mouse.up();
 }
 
-test('844x390 keeps compact controls reachable by vertical scroll without learner evidence copy', async ({
-  baseURL,
-  page,
-}) => {
-  await page.setViewportSize({height: 390, width: 844});
-  const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
-  await openLesson(page, baseURL!);
-  const root = page.locator(ROOT);
-
-  await expect(root).toHaveAttribute('data-layout-mode', 'compact');
-  await expect(root).toHaveAttribute('data-layout-density', 'comfortable');
-  await expect(root).toHaveAttribute('data-map-presentation', 'overlay');
-  await expect(root).toHaveAttribute('data-tool-presentation', 'overlay');
-  await expect(root).toHaveAttribute('data-stage-render-mode', 'proportional-scale');
-
-  const stage = await expectProportionalStage(page);
-  // The stage scaled below its authored plane, so the labelled toolbar is the
-  // live surface and the shrunken source hotspots stop being controls.
-  await expectSingleLiveControlSurface(page, 'modern-wide');
-  const toolbar = await stableBox(page.locator('.lesson-shell2__modern-toolbar'));
-  const actions = await stableBox(page.locator('.lesson-shell2__learning-actions'));
-  await expect(page.locator('.lesson-shell2__status')).toHaveCount(0);
-  await expect(page.locator('[data-compact-transport-summary="true"]'))
-    .toHaveCount(0);
-  await expect(page.locator('.lesson-shell2__modern-toolbar'))
-    .not.toHaveAttribute('aria-describedby', /-transport-boundary$/);
-  expect(stage.x + stage.width).toBeLessThanOrEqual(toolbar.x + 1);
-  expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(845);
-  expect(toolbar.y).toBeGreaterThanOrEqual(-1);
-  expect(actions.y).toBeGreaterThanOrEqual(-1);
-  await expectControlsReachableByVerticalScroll(page, [
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="map"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="help"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="exit"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="header-back"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="key-terms"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="calculator"]'),
-    page.locator('.lesson-shell2__learning-actions [data-responsive-focus-key="previous"]'),
-    page.locator('.lesson-shell2__learning-actions [data-responsive-focus-key="next"]'),
-  ]);
-  await exerciseOverlayTools(page);
-  await expectNoHorizontalOverflow(page);
-  await expectNoRuntimeIssues(page, issues);
-});
-
-test('844x390 keeps Spanish compact controls reachable by vertical scroll', async ({
-  baseURL,
-  page,
-}) => {
-  await page.setViewportSize({height: 390, width: 844});
-  const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
-  await openLesson(page, baseURL!, '/es/courses/4/3');
-  const root = page.locator(ROOT);
-
-  await expect(root).toHaveAttribute('data-layout-mode', 'compact');
-  await expect(root).toHaveAttribute('data-stage-render-mode', 'proportional-scale');
-  await expect(page.locator('.lesson-shell2__status')).toHaveCount(0);
-  await expect(page.locator('[data-compact-transport-summary="true"]'))
-    .toHaveCount(0);
-  await expectSingleLiveControlSurface(page, 'modern-wide');
-
-  const toolbar = await stableBox(page.locator('.lesson-shell2__modern-toolbar'));
-  const actions = await stableBox(page.locator('.lesson-shell2__learning-actions'));
-  expect(toolbar.y).toBeGreaterThanOrEqual(-1);
-  expect(actions.y).toBeGreaterThanOrEqual(-1);
-  await expectControlsReachableByVerticalScroll(page, [
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="key-terms"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="calculator"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="replay"]'),
-    page.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="pause"]'),
-    page.locator('.lesson-shell2__learning-actions [data-responsive-focus-key="previous"]'),
-    page.locator('.lesson-shell2__learning-actions [data-responsive-focus-key="next"]'),
-  ]);
-  await expectNoHorizontalOverflow(page);
-  await expectNoRuntimeIssues(page, issues);
-});
+for (const locale of ['en', 'es'] as const) {
+  test(`844x390 keeps ${locale} controls reachable by vertical scroll without learner evidence copy`, async ({
+    baseURL,
+    page,
+  }) => {
+    await page.setViewportSize({height: 390, width: 844});
+    const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
+    await openLesson(page, baseURL!, locale === 'es' ? '/es/courses/4/3' : '/courses/4/3');
+    const root = page.locator(ROOT);
+    await expect(root).toHaveAttribute('lang', locale);
+    await expect(root).toHaveAttribute('data-layout-mode', 'compact');
+    await expect(root).toHaveAttribute('data-layout-density', 'compact-height');
+    await expect(root).toHaveAttribute('data-tool-presentation', 'overlay');
+    await expect(root).toHaveAttribute('data-stage-render-mode', 'proportional-scale');
+    const stage = await expectTeachingPlane(page);
+    expect(stage.width).toBeLessThan(800);
+    await expect(root.locator('.lesson-shell2__status')).toHaveCount(0);
+    await expect(root.locator('[data-compact-transport-summary="true"]')).toHaveCount(0);
+    const toolbar = root.locator('.lesson-shell2__modern-toolbar');
+    await expect(toolbar).not.toHaveAttribute('aria-describedby', /-transport-boundary$/);
+    const bar = await stableBox(toolbar);
+    expect(stage.y + stage.height).toBeLessThanOrEqual(bar.y + 1);
+    expect(bar.x + bar.width).toBeLessThanOrEqual(845);
+    await expectControlsReachableByVerticalScroll(page, [
+      'map', 'help', 'exit', 'key-terms', 'calculator', 'replay', 'pause', 'previous', 'next',
+    ].map(key => liveControl(page, key)));
+    await exerciseMapOverlay(page);
+    await exerciseSpineCalculator(page);
+    const exit = liveControl(page, 'exit');
+    await exit.click();
+    const dialog = root.locator('.lesson-shell2__exit-prompt--modern');
+    await expect(dialog).toBeVisible();
+    await expect(root.locator('.lesson-shell2__exit-source-image, .lesson-shell2__exit-source-hit')).toHaveCount(0);
+    await dialog.locator('[data-exit-choice="stay"]').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(exit).toBeFocused();
+    await expectNoHorizontalOverflow(page);
+    await expectNoRuntimeIssues(page, issues);
+  });
+}
 
 for (const viewport of [
+  {height: 720, width: 1180},
+  {height: 720, width: 1279},
   {height: 720, width: 1280},
   {height: 768, width: 1366},
+  {height: 900, width: 1600},
+  {height: 1000, width: 1800},
 ] as const) {
-  test(`${viewport.width}x${viewport.height} preserves the 800x600 stage inside the lesson column`, async ({
+  test(`${viewport.width}x${viewport.height} keeps the teaching plane inside the lesson column and map closed`, async ({
     baseURL,
     page,
   }) => {
@@ -523,17 +432,14 @@ for (const viewport of [
     const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
     await openLesson(page, baseURL!);
     const root = page.locator(ROOT);
-
-    await expect(root).toHaveAttribute('data-layout-mode', 'wide-functional');
-    await expect(root).toHaveAttribute('data-layout-density', 'compact-height');
-    await expect(root).toHaveAttribute('data-map-presentation', 'overlay');
-    await expect(root).toHaveAttribute('data-tool-presentation', 'overlay');
-    await expect(root).toHaveAttribute('data-stage-render-mode', 'native-pixel-size');
-
-    const stage = await expectNativeStage(page);
-    const learningColumn = await stableBox(
-      page.locator('.lesson-shell2__learning-column'),
-    );
+    // The internal width category is independent of the host presentation.
+    await expect(root).toHaveAttribute('data-layout-mode', viewport.width >= 1280 ? 'wide-functional' : 'legacy-native');
+    await expect(root).toHaveAttribute('data-layout-density', viewport.height <= 880 ? 'compact-height' : 'comfortable');
+    await expect(root).toHaveAttribute('data-tool-presentation', viewport.width >= 1800 ? 'rail' : 'overlay');
+    await expect(root.locator('.lesson-shell2__status')).toHaveCount(0);
+    await expect(page.locator('.controlled-ceo-preview-boundary')).toHaveCount(0);
+    const stage = await expectTeachingPlane(page);
+    const learningColumn = await stableBox(root.locator('.lesson-shell2__learning-column'));
     expect(stage.x).toBeGreaterThanOrEqual(learningColumn.x - 1);
     expect(stage.x + stage.width).toBeLessThanOrEqual(
       learningColumn.x + learningColumn.width + 1,
@@ -542,55 +448,12 @@ for (const viewport of [
     expect(stage.y + stage.height).toBeLessThanOrEqual(
       learningColumn.y + learningColumn.height + 1,
     );
-    // A wide, fine-pointer viewport draws the plane at native size. The
-    // labelled toolbar is not a companion here: the source hit regions are
-    // the only control surface, so it stays out of the way.
-    await expectSingleLiveControlSurface(page, 'legacy');
-    await exerciseOverlayTools(page);
+    await exerciseMapOverlay(page);
+    await exerciseSpineCalculator(page);
     await expectNoHorizontalOverflow(page);
     await expectNoRuntimeIssues(page, issues);
   });
 }
-
-test('1600x900 reserves a map rail without moving the native stage', async ({baseURL, page}) => {
-  await page.setViewportSize({height: 900, width: 1600});
-  const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
-  await openLesson(page, baseURL!);
-  const root = page.locator(ROOT);
-
-  await expect(root).toHaveAttribute('data-layout-mode', 'wide-functional');
-  await expect(root).toHaveAttribute('data-layout-density', 'comfortable');
-  await expect(root).toHaveAttribute('data-map-presentation', 'rail');
-  await expect(root).toHaveAttribute('data-tool-presentation', 'overlay');
-  await expect(root).toHaveAttribute('data-stage-render-mode', 'native-pixel-size');
-  await expectNativeStage(page);
-  await expectSingleLiveControlSurface(page, 'legacy');
-  await exerciseMapRail(page);
-  await expectNoHorizontalOverflow(page);
-  await expectNoRuntimeIssues(page, issues);
-});
-
-test('1800x1000 reserves a calculator rail without moving the native stage', async ({
-  baseURL,
-  page,
-}) => {
-  await page.setViewportSize({height: 1000, width: 1800});
-  const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
-  await openLesson(page, baseURL!);
-  const root = page.locator(ROOT);
-
-  await expect(root).toHaveAttribute('data-layout-mode', 'wide-functional');
-  await expect(root).toHaveAttribute('data-layout-density', 'comfortable');
-  await expect(root).toHaveAttribute('data-map-presentation', 'rail');
-  await expect(root).toHaveAttribute('data-tool-presentation', 'rail');
-  await expect(root).toHaveAttribute('data-map-open', 'true');
-  await expect(root).toHaveAttribute('data-stage-render-mode', 'native-pixel-size');
-  await expectNativeStage(page);
-  await expectSingleLiveControlSurface(page, 'legacy');
-  await exerciseToolRail(page);
-  await expectNoHorizontalOverflow(page);
-  await expectNoRuntimeIssues(page, issues);
-});
 
 test('support overlays lock page scroll and Escape restores the visible trigger', async ({
   baseURL,
@@ -600,7 +463,7 @@ test('support overlays lock page scroll and Escape restores the visible trigger'
   const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
   await openLesson(page, baseURL!);
   const root = page.locator(ROOT);
-  const stageBefore = await stableBox(page.locator(STAGE));
+  const stageBefore = await stagePosition(page);
 
   await page.evaluate(() => {
     const spacer = document.createElement('div');
@@ -608,7 +471,7 @@ test('support overlays lock page scroll and Escape restores the visible trigger'
     spacer.style.height = '720px';
     document.body.append(spacer);
   });
-  const mapTrigger = await liveControl(page, 'map');
+  const mapTrigger = liveControl(page, 'map');
   await mapTrigger.click();
   await expect(root).toHaveAttribute('data-support-modal-open', 'true');
   expect(await page.evaluate(() => ({
@@ -625,7 +488,7 @@ test('support overlays lock page scroll and Escape restores the visible trigger'
   await page.mouse.wheel(0, 640);
   await page.waitForTimeout(100);
   expect(await page.evaluate(() => window.scrollY)).toBe(lockedScrollY);
-  expectBoxUnchanged(stageBefore, await stableBox(page.locator(STAGE)));
+  expectBoxUnchanged(stageBefore, await stagePosition(page));
 
   await page.keyboard.press('Escape');
   await expect(root).toHaveAttribute('data-support-modal-open', 'false');
@@ -642,58 +505,52 @@ test('tool focus remains visible across overlay, rail, language, and resize chan
   baseURL,
   page,
 }) => {
-  await page.setViewportSize({height: 1000, width: 1799});
+  // The compact toolbar exposes Key Terms. A wide viewport moves the same
+  // panel to a rail. Resize back before returning focus to its visible trigger.
+  await page.setViewportSize({height: 900, width: 1200});
   const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
   await openLesson(page, baseURL!);
   const root = page.locator(ROOT);
-
-  await expect(root).toHaveAttribute('data-tool-presentation', 'overlay');
-  await (await liveControl(page, 'calculator')).click();
-  let closeTool = page.locator(
-    '.lesson-shell2__side-panel--tool > header button',
-  );
+  const closeTool = root.locator('.lesson-shell2__side-panel--tool > header button');
+  const termCount = root.locator('.lesson-shell2__side-panel--tool .lesson-shell2__key-terms-count');
+  await liveControl(page, 'key-terms').click();
+  await expect(root).toHaveAttribute('data-active-tool', 'key-terms');
+  await expect(root).toHaveAttribute('data-support-modal-open', 'true');
   await expect(closeTool).toBeFocused();
-
+  await expect(termCount).toHaveText(/^[1-9]\d* terms$/);
   await page.setViewportSize({height: 1000, width: 1800});
   await expect(root).toHaveAttribute('data-tool-presentation', 'rail');
-  await closeTool.click();
-  await expectVisibleResponsiveFocus(page, 'calculator');
-
-  await (await liveControl(page, 'key-terms')).click();
-  await expect(root).toHaveAttribute('data-active-tool', 'key-terms');
-  await expect(
-    page.locator(
-      '.lesson-shell2__side-panel--tool .lesson-shell2__key-terms-count',
-    ),
-  ).toContainText('candidate entries');
-  await Promise.all([
-    page.waitForURL(/\/es\/courses\/4\/3\?mode=focus$/),
-    page.locator(
-      '.lesson-shell2__language [data-responsive-focus-key="language-es"]',
-    ).click(),
-  ]);
-  await expect(page.locator(ROOT)).toHaveAttribute(
-    'data-active-tool',
-    'key-terms',
-  );
-  closeTool = page.locator('.lesson-shell2__side-panel--tool > header button');
+  await expect(root).toHaveAttribute('data-support-modal-open', 'false');
   await expect(closeTool).toBeFocused();
-  await expect(
-    page.locator(
-      '.lesson-shell2__side-panel--tool .lesson-shell2__key-terms-count',
-    ),
-  ).toContainText('entradas candidatas');
-  await page.keyboard.press('Escape');
+  await page.setViewportSize({height: 1000, width: 1799});
+  await expect(root).toHaveAttribute('data-tool-presentation', 'overlay');
+  await expect(root).toHaveAttribute('data-support-modal-open', 'true');
+  await expect(closeTool).toBeFocused();
+  await page.setViewportSize({height: 900, width: 1200});
+  await closeTool.click();
   await expectVisibleResponsiveFocus(page, 'key-terms');
 
-  await (await liveControl(page, 'calculator')).click();
+  // The calculator remains in the spine, so switching language can restore
+  // the same non-modal tool and focus its translated Close button.
+  await liveControl(page, 'calculator').click();
+  const closeCalculator = root.locator('.lesson-shell2__spine-calculator-close');
+  await expect(closeCalculator).toBeFocused();
+  await Promise.all([
+    page.waitForURL(/\/es\/courses\/4\/3\?mode=focus$/),
+    liveControl(page, 'language-es').click(),
+  ]);
+  await expect(root).toHaveAttribute('lang', 'es');
+  await expect(root).toHaveAttribute('data-active-tool', 'calculator');
+  await expect(closeCalculator).toHaveAccessibleName('Cerrar calculadora');
+  await expect(closeCalculator).toBeFocused();
   await page.setViewportSize({height: 700, width: 1000});
-  await expect(page.locator(ROOT)).toHaveAttribute(
-    'data-tool-presentation',
-    'overlay',
-  );
   await page.keyboard.press('Escape');
   await expectVisibleResponsiveFocus(page, 'calculator');
+  await liveControl(page, 'key-terms').click();
+  await expect(closeTool).toBeFocused();
+  await expect(termCount).toHaveText(/^[1-9]\d* términos$/);
+  await page.keyboard.press('Escape');
+  await expectVisibleResponsiveFocus(page, 'key-terms');
   await expectNoHorizontalOverflow(page);
   await expectNoRuntimeIssues(page, issues);
 });
@@ -702,28 +559,18 @@ test('candidate evidence is hidden from learners and retained in explicit design
   baseURL,
   page,
 }) => {
-  await page.route('**/api/learning-events', async (route) => {
-    await route.fulfill({status: 204});
-  });
   const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
   await openLesson(page, baseURL!, '/courses/4/3?mode=focus');
   await expect(page.locator('.lesson-shell2__status')).toHaveCount(0);
   await expectNoRuntimeIssues(page, issues);
 
-  const designerPage = await page.context().newPage();
-  await designerPage.route('**/api/learning-events', async (route) => {
-    await route.fulfill({status: 204});
-  });
-  const designerIssues = collectRuntimeIssues(
-    designerPage,
-    new URL(baseURL!).origin,
-  );
+  // Reuse the same tab and request observer for the designer route.
   await openLesson(
-    designerPage,
+    page,
     baseURL!,
     '/courses/4/3?mode=focus&view=designer',
   );
-  const disclosure = designerPage.locator('.lesson-shell2__status');
+  const disclosure = page.locator('.lesson-shell2__status');
   await expect(disclosure).toBeVisible();
   await expect(disclosure).toContainText(
     'Current JavaScript MVP; this is not a strict-fidelity or public-release claim.',
@@ -731,34 +578,8 @@ test('candidate evidence is hidden from learners and retained in explicit design
   await expect(disclosure).toContainText(
     'Pseudonymous learning events sync to the LRS',
   );
-  await expectNoRuntimeIssues(designerPage, designerIssues);
-  await designerPage.close();
+  await expectNoRuntimeIssues(page, issues);
 });
-
-for (const width of [1180, 1279] as const) {
-  test(`${width}x720 keeps comfortable density without learner evidence copy`, async ({
-    baseURL,
-    page,
-  }) => {
-    await page.setViewportSize({height: 720, width});
-    const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
-    await openLesson(page, baseURL!);
-    const root = page.locator(ROOT);
-
-    await expect(root).toHaveAttribute('data-layout-mode', 'legacy-native');
-    await expect(root).toHaveAttribute('data-layout-density', 'comfortable');
-    await expect(root).toHaveAttribute(
-      'data-stage-render-mode',
-      'native-pixel-size',
-    );
-    await expect(page.locator('.lesson-shell2__status')).toHaveCount(0);
-    await expect(page.locator('.controlled-ceo-preview-boundary'))
-      .toHaveCount(0);
-    await expectNativeStage(page);
-    await expectNoHorizontalOverflow(page);
-    await expectNoRuntimeIssues(page, issues);
-  });
-}
 
 test('G5 VB004 supports real mouse drops to the left-hand integer target', async ({
   baseURL,
@@ -842,19 +663,15 @@ test.describe('coarse-pointer companion layout', () => {
     viewport: {height: 720, width: 1280},
   });
 
-  test('an authored page companion keeps its protected rows beside the native stage', async ({
+  test('touch controls stay reachable without covering the teaching plane or toolbar', async ({
     baseURL,
     page,
   }) => {
     const issues = collectRuntimeIssues(page, new URL(baseURL!).origin);
     await openLesson(page, baseURL!);
     const root = page.locator(ROOT);
-    const stageBefore = await expectNativeStage(page);
-
     await expect(root).toHaveAttribute('data-coarse-pointer', 'true');
-    // A coarse pointer keeps the labelled toolbar live at a wide viewport even
-    // though the stage is native-sized — the second case it was built for.
-    await expectSingleLiveControlSurface(page, 'modern-wide');
+    await expectTeachingPlane(page);
     await selectPageFromCourseMap(page, PLAYER, 'course-g04-l03-gs-002');
     const companionSurface = page.locator(
       '[data-page-interaction-companion-surface="gs002-mobile"]',
@@ -864,39 +681,23 @@ test.describe('coarse-pointer companion layout', () => {
     const companionHost = page.locator(
       '[data-page-interaction-companion-host="true"]',
     );
-    const toolbar = page.locator('.lesson-shell2__modern-toolbar');
-    const toolbarBox = await stableBox(toolbar);
-    const actions = page.locator('.lesson-shell2__learning-actions');
-    const actionsBox = await stableBox(actions);
-    const rows = await page.evaluate(() => ({
-      actions: getComputedStyle(
-        document.querySelector('.lesson-shell2__learning-actions')!,
-      ).gridRowStart,
-      companion: getComputedStyle(
-        document.querySelector('[data-page-interaction-companion-host="true"]')!,
-      ).gridRowStart,
-      companionDisplay: getComputedStyle(
-        document.querySelector('[data-page-interaction-companion-host="true"]')!,
-      ).display,
-      companionMembers: document.querySelector(
-        '[data-page-interaction-companion-host="true"]',
-      )!.childElementCount,
-      toolbar: getComputedStyle(
-        document.querySelector('.lesson-shell2__modern-toolbar')!,
-      ).gridRowStart,
-    }));
-
-    expect(rows.companionDisplay).toBe('block');
-    expect(rows.companion).toBe('2');
-    expect(rows.companionMembers).toBeGreaterThan(0);
-    expect(rows.toolbar).toBe('3');
-    expect(rows.actions).toBe('5');
-    expect(toolbarBox.y + toolbarBox.height).toBeLessThanOrEqual(actionsBox.y + 1);
-    await expect(companionHost).toHaveAttribute(
-      'data-page-interaction-companion-host',
-      'true',
-    );
-    expectBoxUnchanged(stageBefore, await stableBox(page.locator(STAGE)));
+    const toolbar = root.locator('.lesson-shell2__modern-toolbar');
+    await expect(companionHost).toHaveCount(1);
+    await expect(companionHost.locator('[data-page-interaction-companion-surface="gs002-mobile"]')).toBeVisible();
+    await expectSingleLiveControlSurface(page);
+    const stage = await expectTeachingPlane(page);
+    const bar = await stableBox(toolbar);
+    const companion = await stableBox(companionSurface);
+    expect(stage.y + stage.height).toBeLessThanOrEqual(bar.y + 1);
+    // The touch form may sit below or beside the lesson, clear of the transport and stage.
+    for (const box of [bar, stage]) {
+      const across = Math.min(box.x + box.width, companion.x + companion.width) - Math.max(box.x, companion.x);
+      const down = Math.min(box.y + box.height, companion.y + companion.height) - Math.max(box.y, companion.y);
+      expect(Math.min(across, down)).toBeLessThanOrEqual(1);
+    }
+    expect(await companionSurface.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    const go = companionSurface.getByRole('button', {name: 'Go', exact: true});
+    await expectControlsReachableByVerticalScroll(page, [go]);
     await expectNoHorizontalOverflow(page);
     await expectNoRuntimeIssues(page, issues);
   });

@@ -72,7 +72,24 @@ test.describe('widescreen presentation geometry', () => {
           await expect(host).toHaveCount(1);
           await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
           await expect(host).toHaveAttribute('data-modern-control-presentation', 'true');
-          await expect(host.locator('.runtime-stage')).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45000});
+          const animation = lesson === '4/3' ? 'course-g04-l03-ir-001-341242cc' : 'course-g05-l04-ir-001-a662633d';
+          const stage = host.locator('.runtime-stage');
+          await expect(stage).toHaveAttribute('data-animation-id', animation);
+          if (lesson === '4/3') {
+            await expect(host).toHaveAttribute('lang', locale);
+            await expect(host.locator('.runtime-shell')).toHaveAttribute('data-runtime-audio-language', locale);
+            await expect(stage).toHaveAttribute('data-runtime-language', 'en');
+            await expect(stage).toHaveAttribute('data-loaded-swf-host-composite', 'true');
+            await expect(host.locator('.lesson-shell2__stage')).toHaveAttribute('data-loaded-swf-host-composite', 'true');
+            await expect(host.locator('.lesson-shell2__legacy-stage')).toHaveAttribute('data-source-background-companion-status', 'ready');
+            await expect(host.locator('.lesson-shell2__page-heading h1')).toHaveText(locale === 'es' ? 'Introducción' : 'Introduction');
+          }
+          const canvas = stage.locator('canvas[data-render-state="ready"][data-render-visual="true"]');
+          await expect(canvas).toBeVisible({timeout: 45000});
+          // The English G4 opening binds the animation ID to its canvas wrapper.
+          const drawnId = await canvas.evaluate(node => node.getAttribute('data-course-canvas') ??
+            node.closest('[data-animation-id]')?.getAttribute('data-animation-id'));
+          expect(drawnId).toBe(animation);
           await expect(host).toHaveAttribute('data-map-open', 'false');
           await expect(host.locator('.lesson-shell2__spine')).toBeVisible();
           const toolbar = host.locator('.lesson-shell2__modern-toolbar');
@@ -83,12 +100,19 @@ test.describe('widescreen presentation geometry', () => {
             '.lesson-shell2__legacy-tools', '.lesson-shell2__legacy-hit',
             '.lesson-shell2__media-hits', '[data-responsive-focus-surface="legacy"]',
           ].join(', '))).toHaveCount(0);
-          await toolbar.locator('[data-exit-trigger="modern-accessible-control"]').click();
-          const prompt = host.locator('.lesson-shell2__exit-prompt--modern');
-          await expect(prompt).toBeVisible();
-          await expect(prompt).toHaveAttribute('data-source-asset-status', 'not-supplied');
-          await prompt.locator('[data-exit-choice="stay"]').click();
-          await expect(prompt).toHaveCount(0);
+          if (viewport.width >= 1280) {
+            // Wide layouts put the return link in the course directory.
+            const home = host.locator('.lesson-shell2__spine [data-lesson-nav="learning-home"]');
+            await expect(home).toBeVisible();
+            await expect(home).toHaveAttribute('href', locale === 'es' ? '/es' : '/');
+          } else {
+            await toolbar.locator('[data-exit-trigger="modern-accessible-control"]').click();
+            const prompt = host.locator('.lesson-shell2__exit-prompt--modern');
+            await expect(prompt).toBeVisible();
+            await expect(prompt).toHaveAttribute('data-source-asset-status', 'not-supplied');
+            await prompt.locator('[data-exit-choice="stay"]').click();
+            await expect(prompt).toHaveCount(0);
+          }
         }
       });
     }

@@ -824,7 +824,7 @@ test('responsive lesson shell preserves the authored stage and separates modern 
   assert.match(shellSource, /lesson-shell2__source-background-text/);
   assert.match(
     shellSource,
-    /backgroundCompanion\.loadedSwfHostAsset\.sourceProvenLanguage === locale/,
+    /backgroundCompanion\.loadedSwfHostAsset\.sourceProvenLanguage === visualLanguage/,
   );
   assert.match(shellSource, /data-source-character-id=\{backgroundCompanion\.sourceCharacterId\}/);
   assert.match(
@@ -1608,7 +1608,7 @@ test('wide contemporary displays pair the native stage with source-bound context
   );
   assert.match(
     shellSource,
-    /className="lesson-shell2__map-rail-summary-header"[\s\S]*?courseContext\.courseTitle\.text[\s\S]*?courseContext\.pageTitle\.text[\s\S]*?courseContext\.section\.title\.text/,
+    /className="lesson-shell2__map-rail-summary-header"[\s\S]*?courseTitle\.text[\s\S]*?courseContext\.pageTitle\.text[\s\S]*?courseContext\.section\.title\.text/,
   );
   assert.match(
     shellSource,
@@ -1673,7 +1673,7 @@ test('wide coarse-pointer page interactions use a scrollable right companion slo
 
   assert.match(
     companionContractCss,
-    /\.lesson-shell2\[data-coarse-pointer='true'\]:is\([\s\S]*?\[data-tool-open='false'\],[\s\S]*?\[data-tool-presentation='overlay'\][\s\S]*?\)/,
+    /\.lesson-shell2\[data-host-presentation='legacy-composite'\]\[data-coarse-pointer='true'\]:is\([\s\S]*?\[data-tool-open='false'\],[\s\S]*?\[data-tool-presentation='overlay'\][\s\S]*?\)/,
   );
   assert.match(
     companionContractCss,
