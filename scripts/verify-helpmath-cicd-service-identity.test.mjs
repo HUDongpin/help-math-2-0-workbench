@@ -155,6 +155,7 @@ test("only the two metadata documents may enter the shared inputs tree", () => {
   assert.throws(() => validateCourseInputs(allowed.slice(1)), /locked shared/u);
   for (const file of ["apps/web/.g678-preview-inputs/assets/objects/ab/private",
     "apps/web/server-assets/math-corrections/objects/private", "packages/demos/src/private.mp3",
+    "packages/demos/.g678-glossary/shared-geo001-l12.json",
     "apps/web/public/flash-assets/courses/private"]) {
     assert.throws(() => validateCourseInputs([...allowed, file]), /locked shared|Private course media/u);
   }

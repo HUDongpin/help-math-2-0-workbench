@@ -535,13 +535,13 @@ const nextConfig: NextConfig = {
   redirects: legacyRedirects,
   webpack(config, {webpack, isServer}) {
     if (g678ReleaseBuild) {
-      // tsconfig.json points this import at an empty table, so every other
-      // build and typecheck leaves the 2,282 Grades 6-8 pages out.
-      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
-        /^@helpmath\/demos\/local-only-animation-registry$/u,
-        path.resolve(webDirectory, '../../packages/demos/src/local-only-animation-registry.ts'),
-      ));
+      // The host resolves animations in a client effect. Keep the empty SSR
+      // stub so server functions never load or trace the 2,282 page programs.
       if (!isServer) {
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^@helpmath\/demos\/local-only-animation-registry$/u,
+          path.resolve(webDirectory, '../../packages/demos/src/local-only-animation-registry.ts'),
+        ));
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /^\.\/(?:hfr\/)?canvas-glossary-catalog$/u,
           path.resolve(webDirectory, '../../packages/demos/.g678-glossary/index.js'),
