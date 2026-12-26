@@ -849,16 +849,20 @@ export function G4L3WholeLessonPlayer({
   </div>;
 
   const vocabularyPages = pagesBySection.VB ?? [];
+  const showKeyTermEvidence = reviewerMode || candidateMode;
   const keyTermsPanel = <div className="lesson-shell2__key-terms">
     <LegacyKeyTermsBrowser key={progress.language} locale={progress.language}
+      showEvidenceNotes={showKeyTermEvidence}
       selectionRequest={keyTermSelectionRequest} />
     <details className="lesson-shell2__lesson-vocabulary-links">
-      <summary>{spanish
+      <summary>{!showKeyTermEvidence
+        ? (spanish ? 'Vocabulario de la lección' : 'Lesson vocabulary')
+        : spanish
         ? 'Páginas de vocabulario verificadas de esta lección'
         : 'Verified lesson vocabulary pages'}</summary>
-      <p>{spanish
+      {showKeyTermEvidence ? <p>{spanish
         ? 'Estas páginas de Palabras importantes sí conservan el orden exacto del XML del curso y permanecen separadas del glosario general candidato.'
-        : 'These Important Words pages preserve exact course-XML order and remain separate from the grade-wide glossary candidate.'}</p>
+        : 'These Important Words pages preserve exact course-XML order and remain separate from the grade-wide glossary candidate.'}</p> : null}
       <ol>
         {vocabularyPages.map((page) => {
           const label = getG4L3PageLabel(page, progress.language);
