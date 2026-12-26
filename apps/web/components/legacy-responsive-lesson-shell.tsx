@@ -3130,7 +3130,7 @@ export function LegacyResponsiveLessonShell({
           {exitPromptOpen
             ? <LegacyExitPrompt
                 authoredStage={visualSkin.authoredStage}
-                evidence={visualSkin.exitPrompt}
+                evidence={modernWide ? undefined : visualSkin.exitPrompt}
                 id={exitPromptId}
                 locale={locale}
                 onCancel={cancelExit}

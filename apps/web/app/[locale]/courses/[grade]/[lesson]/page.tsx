@@ -122,9 +122,8 @@ export default async function CoursePage({
         ),
       },
     );
-    // Resolved on the server: a lesson renders the widescreen presentation only
-    // when its own descriptor declares support for it and the deployment opts
-    // in. Either missing falls back to the legacy composite.
+    // The registered descriptor controls which layouts are eligible. Only a
+    // dual-layout historical lesson can use the compatibility preference.
     const hostPresentation = resolveWholeLessonHostPresentation({
       declared: courseRegistration.descriptor.visualSkin.presentations,
       enabled: isModernWideShellEnabled(),
