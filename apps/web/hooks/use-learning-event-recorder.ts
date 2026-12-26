@@ -16,6 +16,7 @@ import {
   G4_L3_LESSON,
 } from '@/lib/g4-l3-lesson-navigation';
 import {
+  MAX_LEARNING_EVENT_SEQUENCE,
   learningEventSchema,
   type HelpMathLearningEvent,
 } from '@/lib/learning-event-schema';
@@ -25,6 +26,10 @@ import type {WholeLessonHostPresentation} from '@/lib/whole-lesson-host-presenta
 const SESSION_STORAGE_KEY = 'helpmath:learning-event-session:g4-l3:v1';
 const SEQUENCE_STORAGE_KEY = 'helpmath:learning-event-sequence:g4-l3:v1';
 const FLUSH_INTERVAL_MS = 15_000;
+// A full batch can use five groups of four deliveries, each with a 20s PUT
+// and a 20s conflict readback. Leave another 40s for the browser transport.
+const DELIVERY_TIMEOUT_MS = 240_000;
+const MAX_RETRY_AFTER_MS = 5 * 60_000;
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -114,13 +119,32 @@ function fallbackDeliveryStatus(status: number) {
     : 'rejected' as const;
 }
 
+export function learningEventRetryAfterMs(
+  header: string | null | undefined,
+  nowMs: number = Date.now(),
+): number | undefined {
+  const value = header?.trim();
+  if (!value) return undefined;
+  if (/^\d+$/u.test(value)) {
+    return Math.min(Number(value) * 1_000, MAX_RETRY_AFTER_MS);
+  }
+  // Do not let Date.parse reinterpret a malformed numeric delay as a date.
+  if (!/[a-z]/iu.test(value)) return undefined;
+  const at = Date.parse(value);
+  return Number.isNaN(at)
+    ? undefined
+    : Math.min(Math.max(0, at - nowMs), MAX_RETRY_AFTER_MS);
+}
+
 /** Convert a potentially partial API response into one explicit outcome per event. */
 export function learningEventDeliveryOutcomes(
   eventIds: readonly string[],
   status: number,
   value: unknown,
+  retryAfterHeader?: string | null,
 ): readonly LearningEventDeliveryOutcome[] {
   const fallback = fallbackDeliveryStatus(status);
+  const headerDelay = learningEventRetryAfterMs(retryAfterHeader);
   const byId = new Map<string, LearningEventDeliveryOutcome>();
   if (value !== null && typeof value === 'object') {
     const results = (value as {results?: unknown}).results;
@@ -140,14 +164,19 @@ export function learningEventDeliveryOutcomes(
           ...(typeof candidate.retryAfterMs === 'number' &&
               Number.isFinite(candidate.retryAfterMs) &&
               candidate.retryAfterMs >= 0
-            ? {retryAfterMs: Math.round(candidate.retryAfterMs)}
+            ? {retryAfterMs: Math.min(Math.round(candidate.retryAfterMs), MAX_RETRY_AFTER_MS)}
             : {}),
         };
         byId.set(outcome.eventId, outcome);
       }
     }
   }
-  return eventIds.map((eventId) => byId.get(eventId) ?? {eventId, status: fallback});
+  return eventIds.map((eventId) => {
+    const outcome = byId.get(eventId) ?? {eventId, status: fallback};
+    return outcome.status === 'retryable' && headerDelay !== undefined
+      ? {...outcome, retryAfterMs: Math.max(outcome.retryAfterMs ?? 0, headerDelay)}
+      : outcome;
+  });
 }
 
 function safeSessionValue(key: string): string | null {
@@ -163,6 +192,16 @@ function setSafeSessionValue(key: string, value: string): void {
     window.sessionStorage.setItem(key, value);
   } catch {
     // A memory-only session still records functional events in this page.
+  }
+}
+
+function sessionWasCopiedFromOpener(sessionId: string): boolean {
+  try {
+    return window.opener !== null &&
+      window.opener.sessionStorage.getItem(SESSION_STORAGE_KEY) === sessionId;
+  } catch {
+    // Cross-origin or closed openers do not expose their session storage.
+    return false;
   }
 }
 
@@ -232,12 +271,16 @@ export function useLearningEventRecorder({
 
         let eventIds = ready.map((record) => record.event.eventId);
         let outcomes: readonly LearningEventDeliveryOutcome[];
+        let identityRejected = false;
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), DELIVERY_TIMEOUT_MS);
         try {
           const delivery = await postLearningEventsWithIdentity(
             ready.map(record => record.event),
-            {keepalive: options.keepalive === true},
+            {keepalive: options.keepalive === true, signal: controller.signal},
           );
           const response = delivery.response;
+          identityRejected = delivery.identityRejected === true;
           eventIds = [...delivery.eventIds];
           let value: unknown = null;
           try {
@@ -246,9 +289,13 @@ export function useLearningEventRecorder({
             // A missing/malformed acknowledgement is retryable unless the
             // server returned an explicit permanent request failure.
           }
-          outcomes = learningEventDeliveryOutcomes(eventIds, response.status, value);
+          outcomes = learningEventDeliveryOutcomes(
+            eventIds, response.status, value, identityRejected ? '300' : response.headers.get('retry-after'),
+          );
         } catch {
           outcomes = eventIds.map((eventId) => ({eventId, status: 'retryable'}));
+        } finally {
+          window.clearTimeout(timeout);
         }
 
         let remaining;
@@ -271,9 +318,12 @@ export function useLearningEventRecorder({
           if (mountedRef.current) setStatus('error');
           return;
         }
-        if (retryable || options.keepalive) {
+        // Invalid identity events have been backed off with their original
+        // UUID binding intact. Drain other ready groups so they cannot block
+        // newly recorded events using the recovered browser identity.
+        if ((retryable && !identityRejected) || options.keepalive) {
           if (mountedRef.current) {
-            setStatus(browserIsOffline() ? 'offline' : 'queued');
+            setStatus(browserIsOffline() ? 'offline' : remaining.length === 0 ? 'synced' : 'queued');
           }
           return;
         }
@@ -288,16 +338,24 @@ export function useLearningEventRecorder({
     try {
       if (!sessionIdRef.current) {
         const stored = safeSessionValue(SESSION_STORAGE_KEY);
-        sessionIdRef.current = stored && UUID_PATTERN.test(stored)
+        const copiedFromOpener = stored !== null && sessionWasCopiedFromOpener(stored);
+        sessionIdRef.current = stored && UUID_PATTERN.test(stored) && !copiedFromOpener
           ? stored
           : browserUuid();
+        if (copiedFromOpener) setSafeSessionValue(SEQUENCE_STORAGE_KEY, '-1');
         setSafeSessionValue(SESSION_STORAGE_KEY, sessionIdRef.current);
       }
       if (sequenceRef.current === null) {
-        const stored = Number(safeSessionValue(SEQUENCE_STORAGE_KEY));
-        sequenceRef.current = Number.isInteger(stored) && stored >= 0
-          ? Math.min(stored, 999_999)
+        const storedValue = safeSessionValue(SEQUENCE_STORAGE_KEY);
+        const stored = storedValue === null ? -1 : Number(storedValue);
+        sequenceRef.current = Number.isSafeInteger(stored) && stored >= 0
+          ? Math.min(stored, MAX_LEARNING_EVENT_SEQUENCE)
           : -1;
+      }
+      if (sequenceRef.current >= MAX_LEARNING_EVENT_SEQUENCE) {
+        sessionIdRef.current = browserUuid();
+        sequenceRef.current = -1;
+        setSafeSessionValue(SESSION_STORAGE_KEY, sessionIdRef.current);
       }
       sequenceRef.current += 1;
       setSafeSessionValue(SEQUENCE_STORAGE_KEY, String(sequenceRef.current));

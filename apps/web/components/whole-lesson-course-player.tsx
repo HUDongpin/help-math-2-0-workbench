@@ -15,7 +15,7 @@ export function WholeLessonCoursePlayer({
   audioEnabled = false,
   authStatus = 'disabled',
   candidateMode,
-  hostPresentation = 'legacy-composite',
+  hostPresentation,
   learningEventsEnabled = false,
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
@@ -46,7 +46,6 @@ export function WholeLessonCoursePlayer({
     return <G4L3WholeLessonPlayer
       authStatus={authStatus}
       candidateMode={candidateMode}
-      hostPresentation={hostPresentation}
       learningEventsEnabled={learningEventsEnabled}
       locale={locale}
       novaCapabilities={novaCapabilities}

@@ -16,6 +16,8 @@ export interface LegacyCalculatorState {
    */
   readonly repeatOperand: number | null;
   readonly repeatOperator: Exclude<LegacyCalculatorOperator, '' | '='> | null;
+  /** Modern support separates operator replacement from clearing unary results. */
+  readonly replacePendingOperator?: boolean;
 }
 
 export type LegacyCalculatorSourceKey =
@@ -269,6 +271,13 @@ export function reduceModernCalculator(
   state: LegacyCalculatorState,
   action: LegacyCalculatorAction,
 ): LegacyCalculatorState {
+  if (state.display === 'Error') {
+    if (action.type === 'digit' || action.type === 'decimal') {
+      state = INITIAL_LEGACY_CALCULATOR_STATE;
+    } else if (action.type !== 'clear-entry' && action.type !== 'clear-display') {
+      return state;
+    }
+  }
   switch (action.type) {
     case 'clear-entry':
       return INITIAL_LEGACY_CALCULATOR_STATE;
@@ -282,6 +291,7 @@ export function reduceModernCalculator(
         clearOnNextDigit: false,
         decimalEntered: false,
         display: '0',
+        replacePendingOperator: false,
       };
     case 'delete-last': {
       if (state.operator === '=' || state.display === 'Error') {
@@ -294,6 +304,7 @@ export function reduceModernCalculator(
           clearOnNextDigit: false,
           decimalEntered: false,
           display: '0',
+          replacePendingOperator: false,
         };
       }
       const shortened = state.display.slice(0, -1);
@@ -303,6 +314,7 @@ export function reduceModernCalculator(
         allClearAvailable: false,
         decimalEntered: display.includes('.'),
         display,
+        replacePendingOperator: false,
       };
     }
     case 'toggle-sign': {
@@ -313,6 +325,7 @@ export function reduceModernCalculator(
         display: state.display.startsWith('-')
           ? state.display.slice(1)
           : `-${state.display}`,
+        replacePendingOperator: false,
       };
     }
     case 'digit':
@@ -322,6 +335,7 @@ export function reduceModernCalculator(
       const next = {
         ...reduceLegacyCalculator(state, action),
         allClearAvailable: false,
+        replacePendingOperator: false,
       };
       return startingNewCalculation
         ? {
@@ -336,7 +350,8 @@ export function reduceModernCalculator(
     case 'operator': {
       // A second operator before a new digit replaces the pending operator;
       // it must not reuse the displayed left operand as the right operand.
-      if (isBinaryOperator(state.operator) && state.clearOnNextDigit) {
+      if (isBinaryOperator(state.operator) &&
+          (state.replacePendingOperator ?? state.clearOnNextDigit)) {
         return {
           ...state,
           allClearAvailable: false,
@@ -345,11 +360,16 @@ export function reduceModernCalculator(
           repeatOperator: null,
         };
       }
+      const next = reduceLegacyCalculator(state, action);
       return {
-        ...reduceLegacyCalculator(state, action),
+        ...next,
+        display: isBinaryOperator(state.operator)
+          ? modernDisplayNumber(Number(next.display))
+          : next.display,
         allClearAvailable: false,
         repeatOperand: null,
         repeatOperator: null,
+        replacePendingOperator: true,
       };
     }
     case 'equals': {
@@ -396,6 +416,7 @@ export function reduceModernCalculator(
         clearOnNextDigit: true,
         decimalEntered: false,
         display: modernDisplayNumber(value),
+        replacePendingOperator: false,
       };
     }
     case 'square-root': {
@@ -406,6 +427,7 @@ export function reduceModernCalculator(
         clearOnNextDigit: true,
         decimalEntered: false,
         display: modernDisplayNumber(value),
+        replacePendingOperator: false,
       };
     }
     case 'memory-add':

@@ -60,7 +60,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const {locale} = await params;
   if (!isLocale(locale)) notFound();
-  if (isControlledCurrentJsPreview() && !isPublic1751Production()) return {title: locale === 'es' ? 'Revisar las 29 lecciones | HELP Math' : 'Review all 29 lessons | HELP Math', robots: {index: false, follow: false}};
+  if (isControlledCurrentJsPreview() && !isPublic1751Production()) {
+    return {
+      title: locale === 'es' ? 'Revisar lecciones' : 'Review lessons',
+      robots: {index: false, follow: false},
+    };
+  }
   const availableLessons = availableLearningLessons();
   let description = locale === 'es'
     ? 'Tu espacio bilingüe de HELP Math con práctica, vocabulario, apoyos de aprendizaje y límites de disponibilidad claros.'
@@ -99,7 +104,9 @@ export default async function Home({
   const [{locale}, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   // The protected review directory must not replace the public learning workspace.
-  if (isControlledCurrentJsPreview() && !isPublic1751Production()) return <ControlledPreviewHome locale={locale} />;
+  if (isControlledCurrentJsPreview() && !isPublic1751Production()) {
+    return <ControlledPreviewHome locale={locale} sharedLessons={await sharedLessonCards()} />;
+  }
   const authSession = await readAuthSession();
   const migrationStatusAvailable = isMigrationStatusAvailable();
   const designerToolsVisible = migrationStatusAvailable

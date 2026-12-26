@@ -28,7 +28,11 @@ import {
   type LessonShellSection,
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
-import type {WholeLessonHostPresentation} from '@/lib/whole-lesson-host-presentation';
+import {
+  DEFAULT_WHOLE_LESSON_HOST_PRESENTATION,
+  resolveWholeLessonHostPresentation,
+  type WholeLessonHostPresentation,
+} from '@/lib/whole-lesson-host-presentation';
 import {
   resolveWholeLessonRuntimeSeed,
   type DescriptorDrivenLessonPlayerDescriptor,
@@ -72,7 +76,7 @@ function visualSkin(
   if (descriptor.schemaVersion === 2) {
     return Object.freeze({
       authoredStage: descriptor.stage,
-      presentation: 'modern-wide',
+      presentation: descriptor.visualSkin.presentations[0],
       chromeAsset: '',
       chromeEvidence: descriptor.visualSkin.evidence.kind,
       chromeFooterHeight: 0,
@@ -83,7 +87,10 @@ function visualSkin(
   }
   return Object.freeze({
     authoredStage: descriptor.stage,
-    presentation,
+    presentation: resolveWholeLessonHostPresentation({
+      declared: descriptor.visualSkin.presentations,
+      enabled: presentation === 'modern-wide',
+    }),
     chromeAsset: descriptor.visualSkin.chromeAsset,
     chromeEvidence: descriptor.visualSkin.evidence.kind,
     chromeFooterHeight: descriptor.visualSkin.footer.height,
@@ -117,7 +124,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   authStatus = 'disabled',
   candidateMode,
   descriptor,
-  hostPresentation = 'legacy-composite',
+  hostPresentation = DEFAULT_WHOLE_LESSON_HOST_PRESENTATION,
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
@@ -320,14 +327,13 @@ export function DescriptorDrivenWholeLessonPlayer({
   }, [descriptor, locale]);
 
   useEffect(() => {
-    // See the G4 L3 player: a permanent section spine makes an auto-opened
-    // course map a duplicate that covers it.
-    if (hostPresentation === 'modern-wide') return;
+    // Only the effective composite layout needs the automatic course map.
+    if (skin.presentation === 'modern-wide') return;
     const frame = window.requestAnimationFrame(() => {
       if (window.innerWidth >= LEGACY_MAP_RAIL_MIN_WIDTH) setMapOpen(true);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [hostPresentation]);
+  }, [skin.presentation]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -1053,6 +1059,7 @@ export function DescriptorDrivenWholeLessonPlayer({
       </>}
       totalPages={descriptor.course.activePageCount}
       tutorContext={tutorContext}
+      visualLanguage={runtimeLanguage}
       visualSkin={skin}
       volume={volume}
     />

@@ -105,9 +105,9 @@ if (g678ReleaseBuild) {
     if (name === 'assets/MANIFEST.json') g678OpeningMedia = openingMediaIndex(JSON.parse(bytes.toString('utf8')));
   }
 }
-const g678ProductionInputs = [
+const g678CourseInputs = [
   `./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`,
-  ...(G678_RELEASE_RUNTIME_LOCK.productionGrades
+  ...(g678ProductionBuild && G678_RELEASE_RUNTIME_LOCK.productionGrades
     ? [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/${G678_PRODUCTION_GRADE_REPORT}`] : []),
 ];
 const g4L3WholeLessonPackageBuild =
@@ -371,6 +371,8 @@ const nextConfig: NextConfig = {
       : '',
     HELP_MATH_G678_COMPILED_LOCAL_QA: g678CompiledLocalQaBuild ? '1' : '0',
     HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: g678ProtectedPreviewBuild ? '1' : '0',
+    HELP_MATH_G678_PREVIEW_DEPLOYMENT_HOST: g678ProtectedPreviewBuild ? (process.env.VERCEL_URL ?? '') : '',
+    HELP_MATH_G678_PREVIEW_BRANCH_HOST: g678ProtectedPreviewBuild ? (process.env.VERCEL_BRANCH_URL ?? '') : '',
     HELP_MATH_G678_CURRENT_JS_EXPERIENCE: g678ProductionBuild ? '1' : '0',
     HELP_MATH_G678_OPENING_MEDIA: JSON.stringify(g678OpeningMedia),
     HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST: g678ProductionBuild ? (process.env.VERCEL_URL ?? '') : '',
@@ -402,17 +404,16 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     ...(g678ProtectedPreviewBuild ? {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
-      '/flash-assets/g678-local/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/assets/MANIFEST.json`],
     } : {}),
-    ...(g678ProductionBuild ? {
-      '/**/courses/**': g678ProductionInputs,
+    ...(g678HostedRuntimeBuild ? {
+      '/**/courses/**': g678CourseInputs,
       '/flash-assets/g678-local/**': [
-        ...g678ProductionInputs,
+        ...g678CourseInputs,
         `./${G678_VERCEL_PREVIEW_INPUT_DIR}/assets/MANIFEST.json`,
       ],
     } : {}),
     '/*': [
-      ...(g678ProductionBuild ? [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`] : []),
+      ...(g678HostedRuntimeBuild ? [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`] : []),
       '../../catalog/animations.json',
       '../../catalog/missing-references.json',
       '../../catalog/completion-ledger.json',

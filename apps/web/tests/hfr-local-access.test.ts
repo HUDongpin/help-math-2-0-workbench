@@ -187,6 +187,7 @@ test('large verified HFR data streams in chunks while preserving byte identity a
 
 test('hosted Preview assets accept registered course referers only on the bound deployment', () => {
   const host = 'helpmath-web-cp2282-example.vercel.app';
+  const branch = 'helpmath-web-git-review.vercel.app';
   const https = `https://${host}`;
   const url = new URL(data.replace(origin, https));
   const hostedEnv = {
@@ -196,11 +197,26 @@ test('hosted Preview assets accept registered course referers only on the bound 
     VERCEL_TARGET_ENV: 'preview',
     VERCEL_PROJECT_ID: 'prj_q3v5Ue0zCL1T9rzTFD21KpNc5tzu',
     VERCEL_URL: host,
+    VERCEL_BRANCH_URL: branch,
     BLOB_STORE_ID: 'store_2CMTBNZ8i1n19Jxw',
     HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: '1',
   };
   const ownedLessonHeaders = headers({host, referer: `${https}/es/courses/6/nms002/7`});
   assert.ok(hfrAssetRequest(url, ownedLessonHeaders, 'GET', hostedEnv));
+  for (const previewHost of [host, branch]) {
+    const previewOrigin = `https://${previewHost}`;
+    const asset = new URL(data.replace(origin, previewOrigin));
+    const ask = (path: string) => hfrAssetRequest(asset,
+      headers({host: previewHost, referer: previewOrigin + path}), 'GET', hostedEnv);
+    for (const path of ['/courses/shared/nms002/7?mode=focus', '/es/courses/shared/nms002/7']) {
+      assert.deepEqual(ask(path)?.experienceCourse, {moduleCode: 'NMS002', lessonNumber: 7});
+    }
+    for (const path of ['/courses/shared/nms002/8', '/es/courses/shared/geo001/7']) {
+      assert.equal(ask(path), null, path);
+    }
+    assert.equal(hfrAssetRequest(asset, headers({host: previewHost, referer: `${https}/courses/shared/nms002/7`}),
+      'GET', {...hostedEnv, HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: '0'}), null);
+  }
   for (const overrides of [
     {referer: `${https}/es/courses/6/geo001/7`},
     {referer: doc.replace(origin, https)},

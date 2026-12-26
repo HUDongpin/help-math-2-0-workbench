@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 
 import AxeBuilder from '@axe-core/playwright';
-import {expect, test} from '@playwright/test';
+import {expect, test, type Locator} from '@playwright/test';
 import program from '../config/current-js-controlled-preview.v1.json' with {type: 'json'};
 
 // This suite verifies the explicitly selected 1751-page serving profile.
@@ -11,6 +11,49 @@ test('release scope remains 29 courses and 1751 active page occurrences', () => 
   expect(program.courses.reduce((n, course) => n + course.pageCount, 0)).toBe(1751);
   expect(Object.values(program.authority).every((value) => value === false)).toBe(true);
 });
+
+// Public 2.0 courses use the modern page-only host even when a classroom
+// station, demo account, or explicit presentation flag is absent.
+async function expectModernHost(host: Locator, locale: 'en' | 'es') {
+  await expect(host).toHaveCount(1);
+  await expect(host).toBeVisible();
+  await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
+  await expect(host).toHaveAttribute('data-modern-control-presentation', 'true');
+  await expect(host).toHaveAttribute('data-legacy-hit-control-mode', 'inert-modern-surface');
+  await expect(host).toHaveAttribute('data-map-open', 'false');
+  await expect(host.locator([
+    '.lesson-shell2__source-chrome', '.lesson-shell2__legacy-header-hits',
+    '.lesson-shell2__legacy-tools', '.lesson-shell2__legacy-hit',
+    '[data-responsive-focus-surface="legacy"]',
+  ].join(', '))).toHaveCount(0);
+  const spine = host.locator('.lesson-shell2__spine');
+  await expect(spine).toBeVisible();
+  const title = spine.locator('.lesson-shell2__spine-mark > span');
+  await expect(title).toHaveAttribute('lang', locale);
+  await expect(title).toHaveText(/\S/u);
+  await expect(spine.locator('[data-spine-english-fallback="course-title"]')).toHaveCount(0);
+  await expect(spine.locator('.lesson-shell2__spine-name').first()).toBeVisible();
+  const names = await spine.locator('.lesson-shell2__spine-name')
+    .evaluateAll(nodes => nodes.map(n => ({lang: n.getAttribute('lang'), name: n.textContent?.trim()})));
+  expect(names.length).toBeGreaterThan(0);
+  for (const label of names) {
+    expect(label.lang, label.name).toBe(locale);
+    expect(label.name).toBeTruthy();
+  }
+  const clipped = await spine.evaluate(async node => {
+    await document.fonts.ready;
+    if (innerWidth <= 680) return []; // The phone directory has a separate wrapping check.
+    const labels = node.querySelectorAll<HTMLElement>('.lesson-shell2__spine-mark, .lesson-shell2__spine-name');
+    if (!labels.length) return ['missing labels'];
+    return Array.from(labels).filter(label =>
+      label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1,
+    ).map(label => label.textContent);
+  });
+  expect(clipped).toEqual([]);
+  const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+  await expect(toolbar).toBeVisible();
+  await expect(toolbar.locator('[data-responsive-focus-key="replay"]')).toBeVisible();
+}
 
 for (const locale of ['en', 'es'] as const) {
   const prefix = locale === 'es' ? '/es' : '';
@@ -28,6 +71,7 @@ for (const locale of ['en', 'es'] as const) {
       await expect(host).toHaveAttribute('data-runtime-available', 'true');
       await expect(page.locator('.runtime-stage')).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45000});
       await expect(host).toHaveAttribute('data-current-animation-id', /.+/);
+      await expectModernHost(host, locale);
       await expect(page.locator('object, embed, [src$=".swf"], [data$=".swf"]')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
@@ -39,18 +83,50 @@ for (const locale of ['en', 'es'] as const) {
       expect((await page.goto(prefix || '/'))?.status()).toBe(200);
       await expect(page.locator('main h1')).toBeVisible();
       await expect(page.locator('html')).toHaveAttribute('lang', locale);
-      expect((await page.goto(`${prefix}/courses/4/3?mode=focus`))?.status()).toBe(200);
+      const start = page.getByRole('link', {
+        name: locale === 'es' ? 'Comenzar mi lección' : 'Start my lesson', exact: true,
+      });
+      const expectedPath = `${prefix}/courses/4/3?mode=focus`;
+      await expect(start).toHaveAttribute('href', expectedPath);
+      await start.click();
+      await expect(page).toHaveURL(new URL(expectedPath, page.url()).href);
       const host = page.locator('.lesson-shell2');
+      const stage = host.locator('.runtime-stage');
       await expect(host).toHaveAttribute('data-runtime-available', 'true');
-      const first = await host.getAttribute('data-current-animation-id');
-      const next = locale === 'es' ? 'Página siguiente' : 'Next page';
-      const previous = locale === 'es' ? 'Página anterior' : 'Previous page';
-      await page.locator(width === 390 ? '[data-lesson-nav="action-next"]:visible' : `button[aria-label="${next}"]:visible`).first().click();
-      await expect.poll(() => host.getAttribute('data-current-animation-id')).not.toBe(first);
+      await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45000});
+      await expectModernHost(host, locale);
+      const first = 'course-g04-l03-ir-001-341242cc';
+      const second = 'course-g04-l03-rw-002';
+      await expect(host).toHaveAttribute('data-current-animation-id', first);
+      await expect(stage).toHaveAttribute('data-loaded-swf-host-composite', 'true');
+      await expect(host.locator('.lesson-shell2__stage')).toHaveAttribute('data-loaded-swf-host-composite', 'true');
+      await expect(host.locator('.lesson-shell2__legacy-stage')).toHaveAttribute('data-source-background-companion-status', 'ready');
+      const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+      const next = toolbar.locator('button[data-lesson-nav="action-next"]');
+      const previous = toolbar.locator('button[data-lesson-nav="action-previous"]');
+      await expect(next).toHaveAccessibleName(locale === 'es' ? 'Página siguiente' : 'Next page');
+      await expect(previous).toBeDisabled();
+      await next.click();
+      await expect(host).toHaveAttribute('data-current-animation-id', second);
       await expect(host).toHaveAttribute('data-runtime-available', 'true');
-      await page.locator(width === 390 ? '[data-lesson-nav="action-previous"]:visible' : `button[aria-label="${previous}"]:visible`).first().click();
-      await expect(host).toHaveAttribute('data-current-animation-id', first!);
+      await expect(stage).toHaveAttribute('data-animation-id', second);
+      await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45000});
+      await expect(previous).toHaveAccessibleName(locale === 'es' ? /Anterior/u : /Previous/u);
+      await previous.click();
+      await expect(host).toHaveAttribute('data-current-animation-id', first);
       await expect(host).toHaveAttribute('data-runtime-available', 'true');
+      await expect(stage).toHaveAttribute('data-animation-id', first);
+      await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45000});
+      await expectModernHost(host, locale);
+      if (width === 390) {
+        await toolbar.locator('[data-exit-trigger="modern-accessible-control"]').click();
+        const dialog = host.locator('.lesson-shell2__exit-prompt--modern');
+        await expect(dialog).toBeVisible();
+        await expect(host.locator('.lesson-shell2__exit-source-image, .lesson-shell2__exit-source-hit')).toHaveCount(0);
+        await dialog.locator('[data-exit-choice="stay"]').click();
+        await expect(dialog).toHaveCount(0);
+        await expect(host).toHaveAttribute('data-current-animation-id', first);
+      }
     });
   }
 
@@ -94,37 +170,37 @@ for (const locale of ['en', 'es'] as const) {
     }
 
     expect((await page.goto(`${prefix}/courses/4/3?mode=focus`))?.status()).toBe(200);
-    await expect(page.locator('.lesson-shell2')).toHaveAttribute('data-runtime-available', 'true');
+    const shell = page.locator('.lesson-shell2');
+    await expect(shell).toHaveAttribute('data-runtime-available', 'true');
+    await expectModernHost(shell, locale);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const layout = await page.evaluate(() => {
-      const host = document.querySelector<HTMLElement>('.lesson-shell2')!;
-      const list = document.querySelector<HTMLElement>('.lesson-shell2__spine ol');
+      const list = document.querySelector<HTMLElement>('.lesson-shell2__spine ol')!;
       const viewportWidth = document.documentElement.clientWidth;
-      const labels = [...(list?.querySelectorAll<HTMLElement>('.lesson-shell2__spine-name') ?? [])]
+      const labels = [...list.querySelectorAll<HTMLElement>('.lesson-shell2__spine-name')]
         .filter((name) => name.getClientRects().length > 0 && getComputedStyle(name).visibility !== 'hidden')
         .map((name) => {
           const box = name.getBoundingClientRect();
           return {
             text: name.textContent ?? '',
-            clipped: getComputedStyle(name).textOverflow === 'ellipsis' && name.scrollWidth > name.clientWidth + 1,
+            clipped: name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1,
             insideViewport: box.left >= -1 && box.right <= viewportWidth + 1,
           };
         });
       return {
         documentWidth: document.documentElement.scrollWidth,
         labels,
-        modernWide: host.dataset.hostPresentation === 'modern-wide',
-        listWrap: list ? getComputedStyle(list).flexWrap : null,
-        listOverflow: list ? getComputedStyle(list).overflowX : null,
-        listScrolls: list ? list.scrollWidth > list.clientWidth + 1 : false,
+        listWrap: getComputedStyle(list).flexWrap,
+        listOverflow: getComputedStyle(list).overflowX,
+        listScrolls: list.scrollWidth > list.clientWidth + 1,
         viewportWidth,
       };
     });
     expect(layout.documentWidth).toBeLessThanOrEqual(layout.viewportWidth + 1);
-    if (layout.modernWide) {
-      expect(layout.listWrap).toBe('wrap');
-      expect(layout.listOverflow).toBe('visible');
-      expect(layout.listScrolls).toBe(false);
-    }
+    expect(layout.labels).toHaveLength(8);
+    expect(layout.listWrap).toBe('wrap');
+    expect(layout.listOverflow).toBe('visible');
+    expect(layout.listScrolls).toBe(false);
     for (const label of layout.labels) {
       expect(label.clipped, label.text).toBe(false);
       expect(label.insideViewport, label.text).toBe(true);
@@ -136,25 +212,13 @@ for (const locale of ['en', 'es'] as const) {
     await expect(page).toHaveTitle(locale === 'es'
       ? 'HELP Math · El lenguaje matemático, a la vista'
       : 'HELP Math · Math language made visible');
-    // The section spine only exists in the opt-in modern-wide presentation
-    // (MODERN_WIDE_SHELL_ENABLED); the legacy composite has no spine to check.
     const host = page.locator('.lesson-shell2');
-    await expect(host).toHaveAttribute('data-host-presentation', /^(modern-wide|legacy-composite)$/u);
-    if (await host.getAttribute('data-host-presentation') !== 'modern-wide') {
-      await expect(page.locator('.lesson-shell2__spine')).toHaveCount(0);
-      return;
-    }
-    const mark = page.locator('.lesson-shell2__spine-mark').first();
-    // The course XML has no lesson-level Spanish title, so /es keeps the English
-    // one, tags it lang="en" and says so rather than passing it off as Spanish.
-    await expect(mark.locator('span[lang="en"]')).toHaveText('Negative Numbers');
-    const gap = page.locator('.lesson-shell2__spine-header [data-spine-english-fallback="course-title"]');
-    if (locale === 'es') await expect(gap).toHaveText('inglés · la fuente no tiene título español');
-    else await expect(gap).toHaveCount(0);
-    const nameLanguages = await page.locator('.lesson-shell2__spine-name')
-      .evaluateAll((names) => names.map((name) => name.getAttribute('lang')));
-    expect(nameLanguages.length).toBeGreaterThan(0);
-    expect(nameLanguages.every((language) => language === locale)).toBe(true);
+    await expectModernHost(host, locale);
+    const title = host.locator('.lesson-shell2__spine-mark > span');
+    await expect(title).toHaveText(locale === 'es' ? 'Números negativos' : 'Negative Numbers');
+    await expect(host.locator('.lesson-shell2__spine-name')).toHaveText(locale === 'es'
+      ? ['Introducción', 'Tu mundo', 'Palabras importantes', 'Apréndelo', '¡Inténtalo!', 'Juégalo', 'Plan de los cuatro pasos', 'Examen Final']
+      : ['Introduction', 'Your World', 'Important Words', 'Learn It', 'Try It', 'Play It', 'Practice Test', 'Final Quiz']);
   });
 
   for (const route of ['', '/courses/4/3?mode=focus']) {
@@ -187,6 +251,40 @@ test('branded 404 answers HEAD and non-GET requests and keeps the request locale
     expect(response.headers()['cache-control']).toContain('no-store');
     expect(await response.text()).toContain(`<html lang="${lang}">`);
   }
+});
+
+test.describe('wide touch layouts', () => {
+  // GS002 exposes its input panel at frame 427 after the narrated lead-in.
+  // The page's reduced-motion state opens directly at this interactive frame.
+  test.use({hasTouch: true, viewport: {width: 1280, height: 720}});
+
+  test('G4 L3 touch controls stay below the modern player without squeezing its teaching area', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.goto('/courses/4/3?mode=focus');
+    const host = page.locator('.lesson-shell2');
+    await expect(host).toHaveAttribute('data-coarse-pointer', 'true');
+    await expectModernHost(host, 'en');
+    const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+    await toolbar.locator('[data-responsive-focus-key="map"]').click();
+    const id = 'course-g04-l03-gs-002';
+    await host.locator(`.lesson-shell2__side-panel--map button[data-animation-id="${id}"]`).click();
+    await expect(host.locator('.runtime-stage')).toHaveAttribute('data-animation-id', id);
+    await expect(host.locator('.runtime-stage')).toHaveAttribute('data-runtime-first-paint', 'ready');
+    const touch = host.locator('[data-page-interaction-companion-surface="gs002-mobile"]');
+    await expect(touch).toBeVisible();
+    await expectModernHost(host, 'en');
+    const column = host.locator('.lesson-shell2__learning-column');
+    await expect.poll(() => column.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+    const plane = await host.locator('.lesson-shell2__legacy-stage').boundingBox();
+    const bar = await toolbar.boundingBox();
+    const controls = await touch.boundingBox();
+    expect(plane!.width).toBeGreaterThan(600);
+    expect(plane!.y + plane!.height).toBeLessThanOrEqual(bar!.y + 1);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(controls!.y + 1);
+    const submit = touch.locator('button[type="submit"]');
+    await submit.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport();
+  });
 });
 
 test.describe('lesson playback waits for rendering and recovers failed assets', () => {
@@ -253,7 +351,9 @@ test.describe('lesson playback waits for rendering and recovers failed assets', 
       await failedRequest;
       const stage = page.locator('.runtime-stage');
       await expect(stage).toBeVisible();
-      await page.locator('[data-responsive-focus-key="replay"]:visible').first().click();
+      const host = page.locator('.lesson-shell2');
+      await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
+      await host.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="replay"]').click();
       await expect.poll(() => attempts, {timeout: 15000}).toBeGreaterThan(1);
       await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 15000});
       const canvas = stage.locator('canvas').first();

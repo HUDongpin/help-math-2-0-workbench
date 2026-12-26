@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {Resend} from 'resend';
-import {contactRequestSchema} from '@/lib/contact-schema';
+import {MAX_CONTACT_REQUEST_BYTES, contactRequestSchema} from '@/lib/contact-schema';
+import {BoundedBodyReadError, readBoundedUtf8Body} from '@/lib/bounded-body.server';
 import {
   buildContactEmail,
   verifyTurnstile,
@@ -9,6 +10,7 @@ import {
 type ErrorCode =
   | 'CONTACT_DISABLED'
   | 'BAD_REQUEST'
+  | 'REQUEST_TOO_LARGE'
   | 'VALIDATION_ERROR'
   | 'TURNSTILE_NOT_CONFIGURED'
   | 'TURNSTILE_FAILED'
@@ -77,9 +79,18 @@ export async function POST(request: Request) {
   }
 
   let body: unknown;
+  const contentLength = request.headers.get('content-length');
+  if (contentLength && Number(contentLength) > MAX_CONTACT_REQUEST_BYTES) {
+    void request.body?.cancel().catch(() => undefined);
+    return errorResponse(413, 'REQUEST_TOO_LARGE', 'The request body is too large.');
+  }
   try {
-    body = await request.json();
-  } catch {
+    const {text} = await readBoundedUtf8Body(request.body, MAX_CONTACT_REQUEST_BYTES);
+    body = JSON.parse(text) as unknown;
+  } catch (error) {
+    if (error instanceof BoundedBodyReadError && error.failure === 'too-large') {
+      return errorResponse(413, 'REQUEST_TOO_LARGE', 'The request body is too large.');
+    }
     return errorResponse(400, 'BAD_REQUEST', 'The request body must be valid JSON.');
   }
 
