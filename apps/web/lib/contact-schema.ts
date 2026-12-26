@@ -1,5 +1,7 @@
 import {z} from 'zod';
 
+export const MAX_CONTACT_REQUEST_BYTES = 32 * 1024;
+
 export const CONTACT_LIMITS = {
   name: 120,
   email: 254,
