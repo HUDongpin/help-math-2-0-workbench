@@ -3481,6 +3481,81 @@ body:has(.lesson-shell2) {
   width: 100%;
 }
 
+/* RW003's Positive label starts at native y=100, just above the shared
+   y=109 content crop. Keep that teaching label inside the modern viewport. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas='course-g04-l03-rw-003'])
+  .runtime-shell {
+  translate: 0 min(12px, 1.5cqw);
+}
+
+/* Keep these teaching headings and questions below the shared y=109 crop. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas:is(
+    [data-course-canvas='course-g04-l03-in-002'],
+    [data-course-canvas='course-g04-l03-in-008'],
+    [data-course-canvas='course-g04-l03-in-010'],
+    [data-course-canvas='course-g04-l03-in-012'],
+    [data-course-canvas='course-g04-l03-ti-002'],
+    [data-course-canvas='course-g04-l03-ti-003'],
+    [data-course-canvas='course-g04-l03-ti-004'],
+    [data-course-canvas='course-g04-l03-ti-005'],
+    [data-course-canvas='course-g04-l03-ti-006'],
+    [data-course-canvas='course-g04-l03-ts-002'],
+    [data-course-canvas='course-g04-l03-ts-003'],
+    [data-course-canvas='course-g04-l03-ts-004'],
+    [data-course-canvas='course-g04-l03-ts-005'],
+    [data-course-canvas='course-g04-l03-ts-006'],
+    [data-course-canvas='course-g04-l03-ts-007']
+  ))
+  .runtime-shell {
+  translate: 0 min(32px, 4cqw);
+}
+
+/* TS008's prompt begins at native y=90. The crop scales with the host, while
+   its canvas stops growing at 800px; retain 13px above the complete prompt. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas='course-g04-l03-ts-008'])
+  .runtime-shell {
+  translate: 0 max(4cqw, calc(13.625cqw - 77px));
+}
+
+/* IN007's definition starts near native y=91. Keep the complete rule visible. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas='course-g04-l03-in-007'])
+  .runtime-shell {
+  translate: 0 min(24px, 3cqw);
+}
+
+/* These instructions begin above the shared crop near native y=97. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas:is(
+    [data-course-canvas='course-g04-l03-in-005'],
+    [data-course-canvas='course-g04-l03-in-006']
+  ))
+  .runtime-shell {
+  translate: 0 min(16px, 2cqw);
+}
+
+/* The number-line game reaches y=80 at +7 and y=476 at -7.
+   Its source canvas stops growing at 800px. Move the controls with it. */
+.lesson-shell2[data-host-presentation='modern-wide'][data-current-animation-id='course-g04-l03-gs-002']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas])
+  .runtime-shell {
+  translate: 0 min(33px, 4.125cqw);
+}
+
+/* Keep the source canvas centered when the directory collapses before
+   the wide breakpoint. The 800px artwork and 415px crop scale separately. */
+@media (max-width: 1279px) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-current-animation-id^='course-g04-l03-']
+    .lesson-shell2__legacy-stage:has(canvas[data-course-canvas])
+    .runtime-shell {
+    margin-inline: auto;
+    top: max(0px, calc(39.5625cqw - 316.5px));
+  }
+}
+
 .lesson-shell2__stage .runtime-stage,
 .lesson-shell2__stage .runtime-stage > div,
 .lesson-shell2__stage .faithful-conversion,

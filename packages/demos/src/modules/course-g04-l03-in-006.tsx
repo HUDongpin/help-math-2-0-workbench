@@ -393,25 +393,10 @@ function StageSurface({
     onPlace(magnitude);
   };
 
-  return (
-    <div
-      aria-label="Source-script-bound current JavaScript number-line jump controls"
-      className="course-g04-l03-in-006-stage-surface"
-      data-audio-feedback="inventoried-unimplemented-unaccepted"
-      data-behavior-parity-established="false"
-      data-current-js-functional-candidate="true"
-      data-current-question-id={interaction.currentQuestion.id}
-      data-interaction-outcome={interaction.outcome}
-      data-legacy-actionscript-executed="false"
-      data-source-script-bound="true"
-      role="group"
-      style={{
-        inset: 0,
-        pointerEvents: "none",
-        position: "absolute",
-        zIndex: 3,
-      }}
-    >
+  // The drawing and its HTML controls use the same native coordinates.
+  // A single viewBox also scales the focus and drag targets on narrow screens.
+  const controls = (
+    <div style={{height: 600, pointerEvents: "none", position: "relative", width: 800}}>
       <svg
         aria-hidden="true"
         height="100%"
@@ -729,6 +714,34 @@ function StageSurface({
         </span>
       ) : null}
     </div>
+  );
+
+  return (
+    <svg
+      aria-label="Source-script-bound current JavaScript number-line jump controls"
+      className="course-g04-l03-in-006-stage-surface"
+      data-audio-feedback="inventoried-unimplemented-unaccepted"
+      data-behavior-parity-established="false"
+      data-current-js-functional-candidate="true"
+      data-current-question-id={interaction.currentQuestion.id}
+      data-interaction-outcome={interaction.outcome}
+      data-legacy-actionscript-executed="false"
+      data-source-script-bound="true"
+      role="group"
+      style={{
+        height: "auto",
+        inset: 0,
+        pointerEvents: "none",
+        position: "absolute",
+        width: "100%",
+        zIndex: 3,
+      }}
+      viewBox="0 0 800 600"
+    >
+      <foreignObject height="600" width="800" x="0" y="0">
+        {controls}
+      </foreignObject>
+    </svg>
   );
 }
 
