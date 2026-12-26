@@ -17,6 +17,8 @@ export interface LearningEventOutboxRecord {
 }
 
 export interface LearningEventStorage {
+  readonly length: number;
+  key(index: number): string | null;
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
@@ -149,7 +151,7 @@ export function applyLearningEventDeliveryOutcomes(
     ) {
       continue;
     }
-    const attempts = record.attempts + 1;
+    const attempts = Math.min(record.attempts + 1, 1_000);
     const delay = Math.max(
       outcome.retryAfterMs ?? 0,
       learningEventRetryDelayMs(attempts, random),
@@ -159,30 +161,130 @@ export function applyLearningEventDeliveryOutcomes(
   return next;
 }
 
-function saveOutbox(
-  storage: LearningEventStorage,
-  records: readonly LearningEventOutboxRecord[],
-): void {
-  if (records.length === 0) {
-    storage.removeItem(LEARNING_EVENT_OUTBOX_STORAGE_KEY);
-    return;
+// Each UUID has its own immutable event slot. Whole-array read/modify/write
+// loses unrelated events when renderer processes enqueue or acknowledge at
+// the same time. Retry metadata has a separate slot so a late retry cannot
+// recreate an event another tab already acknowledged.
+const EVENT_PREFIX = `${LEARNING_EVENT_OUTBOX_STORAGE_KEY}:event:`;
+const RETRY_PREFIX = `${LEARNING_EVENT_OUTBOX_STORAGE_KEY}:retry:`;
+const LEGACY_ACK_PREFIX = `${LEARNING_EVENT_OUTBOX_STORAGE_KEY}:legacy-ack:`;
+const LEGACY_ACK_EXPIRY_PREFIX = `${LEARNING_EVENT_OUTBOX_STORAGE_KEY}:legacy-ack-expiry:`;
+
+function storageKeys(storage: LearningEventStorage): string[] {
+  const keys: string[] = [];
+  for (let index = 0; index < storage.length; index += 1) {
+    const key = storage.key(index);
+    if (key !== null) keys.push(key);
   }
-  storage.setItem(
-    LEARNING_EVENT_OUTBOX_STORAGE_KEY,
-    serializeLearningEventOutbox(records),
-  );
+  return keys;
+}
+
+function readRecord(raw: string | null, nowMs: number): LearningEventOutboxRecord | null {
+  try {
+    return raw ? validRecord(JSON.parse(raw) as unknown, nowMs) : null;
+  } catch {
+    return null;
+  }
+}
+
+function withRetry(
+  storage: LearningEventStorage,
+  record: LearningEventOutboxRecord,
+): LearningEventOutboxRecord {
+  try {
+    const raw = storage.getItem(RETRY_PREFIX + record.event.eventId);
+    const retry = raw ? JSON.parse(raw) as Record<string, unknown> : null;
+    if (retry && isFiniteInteger(retry.attempts) && retry.attempts >= 0 &&
+        retry.attempts <= 1_000 && isFiniteInteger(retry.nextAttemptAtMs)) {
+      return {...record, attempts: retry.attempts, nextAttemptAtMs: retry.nextAttemptAtMs};
+    }
+  } catch {
+    // Invalid retry metadata does not discard a valid event.
+  }
+  return record;
+}
+
+function removeEvent(storage: LearningEventStorage, record: LearningEventOutboxRecord, legacy: boolean): void {
+  const id = record.event.eventId;
+  // Keep the old marker value compatible with slot readers. Persist its
+  // expiry first: quota/interruption must never acknowledge an unrecorded UUID.
+  if (legacy) {
+    storage.setItem(LEGACY_ACK_EXPIRY_PREFIX + id, String(record.createdAtMs + LEARNING_EVENT_OUTBOX_RETENTION_MS));
+    storage.setItem(LEGACY_ACK_PREFIX + id, '1');
+  }
+  storage.removeItem(EVENT_PREFIX + id);
+  storage.removeItem(RETRY_PREFIX + id);
 }
 
 export function loadLearningEventOutbox(
   storage: LearningEventStorage,
   nowMs: number = Date.now(),
 ): readonly LearningEventOutboxRecord[] {
-  const records = parseLearningEventOutbox(
-    storage.getItem(LEARNING_EVENT_OUTBOX_STORAGE_KEY),
-    nowMs,
-  );
-  saveOutbox(storage, records);
-  return records;
+  const legacy = parseLearningEventOutbox(storage.getItem(LEARNING_EVENT_OUTBOX_STORAGE_KEY), nowMs);
+  const legacyIds = new Set(legacy.map(record => record.event.eventId));
+  const records = new Map<string, LearningEventOutboxRecord>();
+  for (const record of legacy) {
+    if (storage.getItem(LEGACY_ACK_PREFIX + record.event.eventId) !== '1') {
+      records.set(record.event.eventId, withRetry(storage, record));
+    }
+  }
+  const keys = storageKeys(storage);
+  for (const key of keys) {
+    if (!key.startsWith(EVENT_PREFIX)) continue;
+    const record = readRecord(storage.getItem(key), nowMs);
+    if (!record || key !== EVENT_PREFIX + record.event.eventId) {
+      storage.removeItem(key);
+      continue;
+    }
+    records.set(record.event.eventId, withRetry(storage, record));
+  }
+  const ordered = [...records.values()].sort((left, right) =>
+    left.createdAtMs - right.createdAtMs ||
+    left.event.occurredAt.localeCompare(right.event.occurredAt) ||
+    left.event.sequence - right.event.sequence ||
+    left.event.eventId.localeCompare(right.event.eventId));
+  for (const record of ordered.slice(0, -MAX_LEARNING_EVENT_OUTBOX_RECORDS)) {
+    removeEvent(storage, record, legacyIds.has(record.event.eventId));
+  }
+  const remaining = ordered.slice(-MAX_LEARNING_EVENT_OUTBOX_RECORDS);
+  const remainingIds = new Set(remaining.map(record => record.event.eventId));
+  // Active old tabs still own the whole-array key. A snapshot-based delete
+  // can discard their next commit; a reread cannot make deletion conditional.
+  // Retain only UUID acknowledgement metadata until the old record expires,
+  // so stale rewrites cannot revive it during the supported retention window.
+  for (const key of keys) {
+    if (!key.startsWith(LEGACY_ACK_PREFIX)) continue;
+    const id = key.slice(LEGACY_ACK_PREFIX.length);
+    const expiryKey = LEGACY_ACK_EXPIRY_PREFIX + id;
+    const rawExpiry = storage.getItem(expiryKey);
+    const expiry = rawExpiry !== null && /^\d+$/.test(rawExpiry) ? Number(rawExpiry) : NaN;
+    const knownLegacy = legacy.find(record => record.event.eventId === id);
+    const recordExpiry = knownLegacy ? knownLegacy.createdAtMs + LEARNING_EVENT_OUTBOX_RETENTION_MS : undefined;
+    if (!Number.isSafeInteger(expiry) || expiry < 0
+        || expiry > nowMs + LEARNING_EVENT_OUTBOX_RETENTION_MS + 5 * 60_000
+        || (recordExpiry !== undefined && expiry < recordExpiry)) {
+      // Older markers have no timestamp. Bind to a known record when possible;
+      // otherwise start one bounded window. Corruption cannot revive a UUID.
+      storage.setItem(expiryKey, String(recordExpiry ?? nowMs + LEARNING_EVENT_OUTBOX_RETENTION_MS));
+    } else if (expiry < nowMs) {
+      storage.removeItem(key);
+      storage.removeItem(expiryKey);
+    }
+  }
+  for (const key of keys) {
+    if (!key.startsWith(LEGACY_ACK_EXPIRY_PREFIX)) continue;
+    const expiry = Number(storage.getItem(key));
+    if (Number.isSafeInteger(expiry) && expiry < nowMs) {
+      storage.removeItem(key);
+    }
+  }
+  for (const key of keys) {
+    if (key.startsWith(RETRY_PREFIX)) {
+      const id = key.slice(RETRY_PREFIX.length);
+      if (!remainingIds.has(id) && storage.getItem(EVENT_PREFIX + id) === null) storage.removeItem(key);
+    }
+  }
+  return remaining;
 }
 
 export function queueLearningEvent(
@@ -190,9 +292,14 @@ export function queueLearningEvent(
   event: HelpMathLearningEvent,
   nowMs: number = Date.now(),
 ): readonly LearningEventOutboxRecord[] {
-  const records = enqueueLearningEvent(loadLearningEventOutbox(storage, nowMs), event, nowMs);
-  saveOutbox(storage, records);
-  return records;
+  const parsed = learningEventSchema.parse(event);
+  const records = loadLearningEventOutbox(storage, nowMs);
+  if (!records.some(record => record.event.eventId === parsed.eventId)) {
+    storage.setItem(EVENT_PREFIX + parsed.eventId, JSON.stringify({
+      event: parsed, createdAtMs: nowMs, attempts: 0, nextAttemptAtMs: nowMs,
+    }));
+  }
+  return loadLearningEventOutbox(storage, nowMs);
 }
 
 export function settleLearningEventOutbox(
@@ -201,14 +308,24 @@ export function settleLearningEventOutbox(
   nowMs: number = Date.now(),
   random: () => number = Math.random,
 ): readonly LearningEventOutboxRecord[] {
-  const records = applyLearningEventDeliveryOutcomes(
-    loadLearningEventOutbox(storage, nowMs),
-    outcomes,
-    nowMs,
-    random,
-  );
-  saveOutbox(storage, records);
-  return records;
+  const legacyIds = new Set(parseLearningEventOutbox(
+    storage.getItem(LEARNING_EVENT_OUTBOX_STORAGE_KEY), nowMs,
+  ).map(record => record.event.eventId));
+  const records = loadLearningEventOutbox(storage, nowMs);
+  const byId = new Map(outcomes.map(outcome => [outcome.eventId, outcome]));
+  for (const record of records) {
+    const outcome = byId.get(record.event.eventId);
+    if (!outcome) continue;
+    if (outcome.status !== 'retryable') {
+      removeEvent(storage, record, legacyIds.has(record.event.eventId));
+    } else {
+      const [retry] = applyLearningEventDeliveryOutcomes([record], [outcome], nowMs, random);
+      storage.setItem(RETRY_PREFIX + record.event.eventId, JSON.stringify({
+        attempts: retry!.attempts, nextAttemptAtMs: retry!.nextAttemptAtMs,
+      }));
+    }
+  }
+  return loadLearningEventOutbox(storage, nowMs);
 }
 
 export interface LearningEventOnlineTarget {

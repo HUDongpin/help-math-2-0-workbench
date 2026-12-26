@@ -217,6 +217,7 @@ export function G4L3WholeLessonPlayer({
   const learningLifecycleStartedRef = useRef(false);
   const lastLearningPageViewRef = useRef<string | null>(null);
   const lessonExitRecordedRef = useRef(false);
+  const pendingPageCompletionRef = useRef<string | null>(null);
   const currentPage = findG4L3Page(progress.currentAnimationId)
     ?? G4_L3_LESSON.pages[0]!;
   const currentAnimationId = currentPage.animationId;
@@ -400,6 +401,14 @@ export function G4L3WholeLessonPlayer({
     }
     setTutorEngaged(engaged);
   }, [tutorEngaged]);
+  const recordLearningPageView = useCallback((nextProgress: G4L3WholeLessonProgress) => {
+    const animationId = nextProgress.currentAnimationId;
+    const pageViewKey = `${nextProgress.language}:${animationId}`;
+    if (lastLearningPageViewRef.current === pageViewKey) return;
+    lastLearningPageViewRef.current = pageViewKey;
+    recordLearningEvent({type: 'page.viewed', page: {animationId},
+      progress: learningEventProgress(nextProgress)});
+  }, [recordLearningEvent]);
   const beginLearningLifecycle = useCallback((
     nextProgress: G4L3WholeLessonProgress,
     resumed: boolean,
@@ -418,9 +427,11 @@ export function G4L3WholeLessonPlayer({
         progress: nextLearningProgress,
       });
     }
-  }, [recordLearningEvent]);
+    recordLearningPageView(nextProgress);
+  }, [recordLearningEvent, recordLearningPageView]);
   const recordLessonExit = useCallback(() => {
-    if (lessonExitRecordedRef.current) return;
+    // A pending saved-position decision has not started this lesson visit.
+    if (!learningLifecycleStartedRef.current || lessonExitRecordedRef.current) return;
     lessonExitRecordedRef.current = true;
     const learningContext = learningEventContextRef.current;
     learningContext.record({
@@ -498,25 +509,6 @@ export function G4L3WholeLessonPlayer({
   }, [beginLearningLifecycle, hydrated, progress, resumeDecision]);
 
   useEffect(() => {
-    if (!hydrated || resumeDecision !== 'resolved') return;
-    const pageViewKey = `${progress.language}:${currentAnimationId}`;
-    if (lastLearningPageViewRef.current === pageViewKey) return;
-    lastLearningPageViewRef.current = pageViewKey;
-    recordLearningEvent({
-      type: 'page.viewed',
-      page: {animationId: currentAnimationId},
-      progress: currentLearningProgress,
-    });
-  }, [
-    currentAnimationId,
-    currentLearningProgress,
-    hydrated,
-    progress.language,
-    recordLearningEvent,
-    resumeDecision,
-  ]);
-
-  useEffect(() => {
     if (!learningEventsEnabled) return;
     const handlePageHide = () => {
       recordLessonExit();
@@ -524,11 +516,13 @@ export function G4L3WholeLessonPlayer({
     };
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
-      lessonExitRecordedRef.current = false;
-      recordLearningEvent({
-        type: 'lesson.resumed',
-        progress: currentLearningProgress,
-      });
+      if (learningLifecycleStartedRef.current) {
+        lessonExitRecordedRef.current = false;
+        recordLearningEvent({
+          type: 'lesson.resumed',
+          progress: currentLearningProgress,
+        });
+      }
       void flushLearningEvents();
     };
     window.addEventListener('pagehide', handlePageHide);
@@ -544,6 +538,17 @@ export function G4L3WholeLessonPlayer({
     recordLearningEvent,
     recordLessonExit,
   ]);
+
+  useEffect(() => {
+    if (!learningEventsEnabled) return;
+    return () => {
+      if (!learningLifecycleStartedRef.current) return;
+      // Client navigation unmounts the lesson without dispatching pagehide.
+      // The shared exit guard also prevents duplicate events on document exit.
+      recordLessonExit();
+      void flushLearningEvents({keepalive: true});
+    };
+  }, [flushLearningEvents, learningEventsEnabled, recordLessonExit]);
 
   useEffect(() => {
     if (nextPage) void loadAnimationModule(nextPage.animationId);
@@ -621,17 +626,35 @@ export function G4L3WholeLessonPlayer({
   // Completion is earned by watching, never by pressing. The runtime reports
   // the moment a page's animation reaches its end frame, which is the only
   // thing that fills the progress strip.
-  const completeCurrentPage = () => {
-    if (!completed.has(currentAnimationId)) {
-      const nextProgress = completeG4L3Page(progress, currentAnimationId);
+  const completeCurrentPage = useCallback(() => {
+    const completionAnimationId = progress.currentAnimationId;
+    if (!hydrated || resumeDecision !== 'resolved') {
+      pendingPageCompletionRef.current = completionAnimationId;
+      return;
+    }
+    pendingPageCompletionRef.current = null;
+    // A cached renderer can finish in its child effect before
+    // the parent's initialization effect. Initialize before recording completion.
+    beginLearningLifecycle(progress, false);
+    if (!progress.completedAnimationIds.includes(completionAnimationId)) {
+      const nextProgress = completeG4L3Page(progress, completionAnimationId);
       recordLearningEvent({
         type: 'page.completed',
-        page: {animationId: currentAnimationId},
+        page: {animationId: completionAnimationId},
         progress: learningEventProgress(nextProgress),
       });
     }
-    setProgress((value) => completeG4L3Page(value, currentAnimationId));
-  };
+    setProgress((value) => completeG4L3Page(value, completionAnimationId));
+  }, [beginLearningLifecycle, hydrated, progress,
+    recordLearningEvent, resumeDecision]);
+
+  useEffect(() => {
+    if (!hydrated || resumeDecision !== 'resolved') return;
+    const pending = pendingPageCompletionRef.current;
+    pendingPageCompletionRef.current = null;
+    // A hydration/resume decision may have replaced the initial placement.
+    if (pending === currentAnimationId) completeCurrentPage();
+  }, [completeCurrentPage, currentAnimationId, hydrated, resumeDecision]);
 
   // Next only moves. It does not also mean "I have finished this page", so a
   // learner who clicks past a page keeps an honest progress strip.

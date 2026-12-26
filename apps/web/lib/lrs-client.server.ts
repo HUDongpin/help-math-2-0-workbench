@@ -1,5 +1,6 @@
 import type {LrsConfig} from './lrs-config.server';
 import type {XapiStatement} from './xapi-statement';
+import {BoundedBodyReadError, readBoundedUtf8Body} from './bounded-body.server';
 
 export type LrsFetch = (
   input: string | URL,
@@ -19,6 +20,7 @@ export type LrsDeliveryResult =
         | 'network-error'
         | 'rate-limited'
         | 'lrs-unavailable'
+        | 'lrs-authentication-failed'
         | 'lrs-rejected'
         | 'conflict-readback-failed'
         | 'statement-conflict';
@@ -53,6 +55,12 @@ function retryAfterMs(response: Response): number | undefined {
   const at = Date.parse(value);
   if (Number.isNaN(at)) return undefined;
   return Math.min(Math.max(0, at - Date.now()), 5 * 60_000);
+}
+
+function discardResponseBody(response: Response): void {
+  // Status-only results must release the transport without reading arbitrary
+  // upstream error content. Cancellation failure does not change delivery.
+  void response.body?.cancel().catch(() => undefined);
 }
 
 function canonicalize(value: unknown): unknown {
@@ -116,7 +124,9 @@ async function readConflictingStatement(
     return failedResult(statement.id, 'retryable', 'conflict-readback-failed');
   }
 
-  if (response.status === 429 || response.status >= 500) {
+  if (response.status !== 200) discardResponseBody(response);
+  if (response.status === 408 || response.status === 425 ||
+      response.status === 429 || response.status >= 500) {
     return failedResult(
       statement.id,
       'retryable',
@@ -124,20 +134,23 @@ async function readConflictingStatement(
       retryAfterMs(response),
     );
   }
+  if (response.status === 401 || response.status === 403) {
+    return failedResult(statement.id, 'retryable', 'lrs-authentication-failed', retryAfterMs(response));
+  }
   if (response.status !== 200) {
     return failedResult(statement.id, 'permanent', 'statement-conflict');
   }
 
   try {
-    const body = await response.text();
-    if (Buffer.byteLength(body, 'utf8') > MAX_READBACK_BYTES) {
-      return failedResult(statement.id, 'permanent', 'statement-conflict');
-    }
+    const {text: body} = await readBoundedUtf8Body(response.body, MAX_READBACK_BYTES);
     const stored = JSON.parse(body) as unknown;
     return isCanonicalStatementMatch(statement, stored)
       ? {ok: true, disposition: 'already-stored', statementId: statement.id}
       : failedResult(statement.id, 'permanent', 'statement-conflict');
-  } catch {
+  } catch (error) {
+    if (error instanceof BoundedBodyReadError && error.failure === 'stream') {
+      return failedResult(statement.id, 'retryable', 'conflict-readback-failed');
+    }
     return failedResult(statement.id, 'permanent', 'statement-conflict');
   }
 }
@@ -165,11 +178,15 @@ export async function deliverXapiStatement(
     return failedResult(statement.id, 'retryable', 'network-error');
   }
 
+  discardResponseBody(response);
   if (response.status === 204) {
     return {ok: true, disposition: 'stored', statementId: statement.id};
   }
   if (response.status === 409) {
     return readConflictingStatement(config, statement, fetchImpl);
+  }
+  if (response.status === 401 || response.status === 403) {
+    return failedResult(statement.id, 'retryable', 'lrs-authentication-failed', retryAfterMs(response));
   }
   if (response.status === 429) {
     return failedResult(
@@ -179,7 +196,7 @@ export async function deliverXapiStatement(
       retryAfterMs(response),
     );
   }
-  if (response.status >= 500) {
+  if (response.status === 408 || response.status === 425 || response.status >= 500) {
     return failedResult(
       statement.id,
       'retryable',

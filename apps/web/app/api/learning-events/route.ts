@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 
 import {issueLearningIdentityBinding, resolveAnonymousLearningActor, verifyLearningIdentityBinding} from '@/lib/anonymous-learning-actor.server';
+import {BoundedBodyReadError, readBoundedUtf8Body} from '@/lib/bounded-body.server';
 import {
   MAX_LEARNING_EVENT_REQUEST_BYTES,
   findProhibitedLearningEventField,
@@ -39,17 +40,17 @@ async function readBoundedJson(request: Request): Promise<
 > {
   const contentLength = request.headers.get('content-length');
   if (contentLength && Number(contentLength) > MAX_LEARNING_EVENT_REQUEST_BYTES) {
+    void request.body?.cancel().catch(() => undefined);
     return {ok: false, code: 'PAYLOAD_TOO_LARGE'};
   }
 
   try {
-    const bytes = await request.arrayBuffer();
-    if (bytes.byteLength > MAX_LEARNING_EVENT_REQUEST_BYTES) {
+    const {text} = await readBoundedUtf8Body(request.body, MAX_LEARNING_EVENT_REQUEST_BYTES);
+    return {ok: true, value: JSON.parse(text) as unknown};
+  } catch (error) {
+    if (error instanceof BoundedBodyReadError && error.failure === 'too-large') {
       return {ok: false, code: 'PAYLOAD_TOO_LARGE'};
     }
-    const text = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
-    return {ok: true, value: JSON.parse(text) as unknown};
-  } catch {
     return {ok: false, code: 'INVALID_JSON'};
   }
 }
@@ -126,10 +127,12 @@ export async function POST(request: Request) {
   const actor = verifyLearningIdentityBinding(
     token, loadedConfig.config.actorHmacSecret,
     parsed.data.events.map(event => event.occurredAt),
+    Date.now(),
+    loadedConfig.config.previousIdentityKeys,
   );
   if (!actor) {
     // Keep pending events intact rather than silently rebinding their actor.
-    return jsonResponse({ok: false, error: {code: 'IDENTITY_INVALID'}}, 503);
+    return jsonResponse({ok: false, error: {code: 'IDENTITY_INVALID'}}, 503, null, {'Retry-After': '300'});
   }
 
   const results = await mapWithConcurrency(
