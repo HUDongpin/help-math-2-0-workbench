@@ -53,7 +53,9 @@ interface ReleaseCourses {
 const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
 const statKey = (value: Awaited<ReturnType<typeof lstat>>) =>
   [value.dev, value.ino, value.mode, value.nlink, value.size, value.mtimeMs, value.ctimeMs].join(':');
-const documents = new Map<string, {identity: string; value: unknown}>();
+// The document, JSON and audio requests can now arrive concurrently. Share
+// only verification of the same metadata file. Never cache a private response.
+const documents = new Map<string, {identity: string; digest: string; pending: Promise<unknown>}>();
 
 async function releaseRoot() {
   const hosted = Boolean(hostedStoreId());
@@ -78,14 +80,22 @@ async function readDocument<T>(
   assert(before.isFile() && before.nlink === 1 && before.size === pin.bytes, 'G6–G8 release document size or file identity');
   const identity = statKey(before);
   const previous = documents.get(file);
-  if (previous?.identity === identity) return previous.value as T;
-  const bytes = await readFile(file);
-  const after = await lstat(file);
-  assert.equal(statKey(after), identity, 'G6–G8 release document changed during read');
-  assert.equal(hash(bytes), pin.sha256, 'G6–G8 release document fingerprint');
-  const value = JSON.parse(bytes.toString('utf8')) as T;
-  documents.set(file, {identity, value});
-  return value;
+  if (previous?.identity === identity && previous.digest === pin.sha256) {
+    return previous.pending as Promise<T>;
+  }
+  const pending = readFile(file).then(async bytes => {
+    const after = await lstat(file);
+    assert.equal(statKey(after), identity, 'G6–G8 release document changed during read');
+    assert.equal(hash(bytes), pin.sha256, 'G6–G8 release document fingerprint');
+    return JSON.parse(bytes.toString('utf8')) as T;
+  });
+  documents.set(file, {identity, digest: pin.sha256, pending});
+  try {
+    return await pending;
+  } catch (error) {
+    if (documents.get(file)?.pending === pending) documents.delete(file);
+    throw error;
+  }
 }
 
 async function readCourseProjection(root: string) {

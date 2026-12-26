@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import test from 'node:test';
+import {openingMediaIndex, openingResources} from '../lib/g678-opening-resources';
+import {hfrAssetRequest} from '../lib/hfr-local-access';
+
+const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
+const courses = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/REGISTERED-COURSES.json', import.meta.url), 'utf8'));
+const media = openingMediaIndex(manifest);
+
+test('only the exact opening files are hinted, with the existing same-lesson and audio gates', () => {
+  const origin = 'http://127.0.0.1:3467';
+  const settings = {NODE_ENV: 'production', HELP_MATH_G678_COMPILED_LOCAL_QA: '1',
+    HELP_MATH_G678_LOCAL_PREVIEW: '1', HELP_MATH_G678_LOCAL_PREVIEW_BIND: '127.0.0.1'};
+  let data = 0, audio = 0, images = 0;
+  for (const lesson of courses.lessons) {
+    const id = lesson.descriptor.pages[0].animationId;
+    const moduleCode = lesson.moduleCode.toLowerCase();
+    const route = `/courses/shared/${moduleCode}/${lesson.lessonNumber}`;
+    const hints = openingResources(id, true, media);
+    assert.equal(hints[0].href, `/flash-assets/g678-local/${id}/hfr/${id}.data.json`);
+    assert.equal(new Set(hints.map(h => h.href)).size, hints.length);
+    for (const hint of hints) {
+      const url = new URL(hint.href, origin);
+      assert.equal(url.origin, origin);
+      assert(!url.search && !url.hash && !url.pathname.includes('objects/'));
+      const image = hint.as === 'image';
+      for (const prefix of ['', '/es']) {
+        const request = new Headers({host: url.host, referer: origin + prefix + route + '?mode=focus',
+          'sec-fetch-site': 'same-origin', 'sec-fetch-mode': image ? 'no-cors' : 'cors',
+          'sec-fetch-dest': image ? 'image' : 'empty'});
+        const bound = hfrAssetRequest(url, request, 'GET', settings);
+        assert.equal(bound?.animationId, id, hint.href);
+        assert(manifest.assets[id + '/' + bound?.resource]);
+        request.set('referer', origin + prefix + '/courses/shared/' + moduleCode + '/' + (lesson.lessonNumber === 1 ? 2 : 1));
+        assert.equal(hfrAssetRequest(url, request, 'GET', settings), null);
+      }
+      if (image) images++; else if (url.pathname.endsWith('.json')) data++; else audio++;
+    }
+    assert(!openingResources(id, false, media).some(h => h.href.endsWith('.mp3')));
+    assert.deepEqual(openingResources(lesson.descriptor.pages[1].animationId, true, media), []);
+  }
+  assert.deepEqual([data, audio, images], [44, 42, 24]);
+  assert.deepEqual(openingResources('course-g03-l01-ir-001', true, media), []);
+  assert.deepEqual(openingResources('../other', true, media), []);
+  assert(!JSON.stringify(media).includes('objects/'));
+});

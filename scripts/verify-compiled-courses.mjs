@@ -82,14 +82,15 @@ async function checkClient() {
     const page = await browser.newPage({viewport: {width: 1280, height: 900}, serviceWorkers: "block"});
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    // An empty webpack registry never requests the opening. No private bytes are
-    // available in CI. Stop the request at the browser and verify its exact URL.
+    // A preload request alone cannot prove webpack included a working registry.
+    // CI withholds the private bytes and checks the exact renderer handles denial.
     await page.route("**/*", route => {
       const url = new URL(route.request().url());
       return url.origin === origin && !url.pathname.startsWith("/flash-assets/g678-local/")
         ? route.continue() : route.abort();
     });
     for (const locale of ["en", "es"]) await checkDirectoryFilters(page, locale);
+    let largestScript = 0;
     const courses = policy.routes.courses.filter(row => row.path.startsWith("/courses/shared/") || row.path.endsWith("/1"));
     for (const {path, firstAnimationId: id} of courses) {
       for (const locale of ["en", "es"]) {
@@ -105,11 +106,24 @@ async function checkClient() {
         const player = page.locator(".lesson-shell2");
         await player.waitFor({state: "visible"});
         assert.equal(await player.getAttribute("data-current-animation-id"), id, url);
-        if (!shared) await page.locator('.runtime-stage[data-runtime-first-paint="ready"]').first().waitFor();
+        if (shared) {
+          const stage = page.locator(`.runtime-stage[data-animation-module="${id}"] [data-hfr-page="${id}"]`);
+          await stage.locator('canvas[data-canvas-status="failed"]').waitFor({state: "attached"});
+          const preload = page.locator(`link[rel="preload"][as="fetch"][href="${new URL(expected).pathname}"]`);
+          assert.equal(await preload.count(), 1, "missing or duplicate first-page data hint for " + url);
+          const bytes = await page.evaluate(() => Math.max(0, ...performance.getEntriesByType("resource")
+            .filter(r => new URL(r.name).pathname.endsWith(".js")).map(r => r.decodedBodySize)));
+          // The previous monolithic shared script decoded to 22.6 MB on every first visit.
+          assert(bytes > 0 && bytes <= 3 * 1024 * 1024, `${path} unexpected opening script size: ${bytes}`);
+          largestScript = Math.max(largestScript, bytes);
+        } else {
+          await page.locator('.runtime-stage[data-runtime-first-paint="ready"]').first().waitFor();
+        }
         assert.deepEqual(errors, [], url);
         console.log(locale, path, shared ? "requested opening data" : "reported first paint");
       }
     }
+    console.log(`Largest decoded JS file across 88 shared openings: ${largestScript} bytes.`);
   } finally {
     await browser.close();
   }

@@ -1,3 +1,6 @@
+// Every shared lesson needs this player. Bundle it with the shared route so
+// its download can overlap hydration. Individual page programs stay lazy.
+import './hfr/module';
 import {prepareCanvasGlossary} from './hfr/canvas-glossary-catalog';
 import type {AnimationModule} from './contract';
 import {localOnlyAnimationModuleLoaders} from './registry.local-only.generated';
