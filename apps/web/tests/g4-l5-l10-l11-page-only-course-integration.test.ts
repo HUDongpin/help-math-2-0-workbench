@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {loadAnimationModule, type AnimationModule} from '@helpmath/demos/animation-registry';
+import {createPlaybackContext, createRuntimeContext, resolveFrameDomain} from '@helpmath/demos/runtime';
 
 import productReleaseDocument from
   '../../../catalog/page-only-current-js-product-releases.json' with
   {type: 'json'};
-import {G4_PAGE_ONLY_COURSE_DESCRIPTORS} from
+import {G4_L5_PAGE_ONLY_COURSE_DESCRIPTOR, G4_PAGE_ONLY_COURSE_DESCRIPTORS} from
   '../lib/g4-page-only-course-descriptors.server';
 import {findPageOnlyCurrentJsNavigationForRoute} from
   '../lib/page-only-current-js-navigation.server';
@@ -74,4 +76,42 @@ test('G4 L5/L10/L11 register one formal page-only My Lesson sequence', () => {
       registration.descriptor.productBridge.acceptanceEffects,
     ).every((value) => value === false));
   }
+});
+
+function firstState(animationModule: AnimationModule, lang: 'en' | 'es', query = {}) {
+  const metadata = animationModule.runtime ?? animationModule.movie;
+  const context = createRuntimeContext({ ...query, lang }, metadata, animationModule.scenarios, animationModule.defaultScenarioByFrameDomain);
+  const domain = resolveFrameDomain(metadata, context.frameDomain);
+  return animationModule.getFrameState(1, createPlaybackContext(context, 1, 0, domain)) as {
+    status?: string;
+    blocker?: string | null;
+  };
+}
+
+test('G4 L5 requests English for its 47 English-only drawings and preserves six product pages', async () => {
+  const descriptor = G4_L5_PAGE_ONLY_COURSE_DESCRIPTOR;
+  assert.equal(descriptor.pages.length, 53);
+  let fixedEnglish = 0;
+  let preserved = 0;
+  for (const page of descriptor.pages) {
+    const renderer = page.rendererAvailability;
+    assert.equal(renderer.kind, 'registered');
+    if (renderer.kind !== 'registered') continue;
+    const animationModule = await loadAnimationModule(renderer.moduleKey);
+    assert.ok(animationModule, page.animationId);
+    const query = renderer.runtimeQuery;
+    if (query?.scenario === 'source-static-frame') {
+      assert.equal(query.language, 'fixed-en', page.animationId);
+      assert.equal(firstState(animationModule, 'es', query).blocker, 'spanish-visual-and-audio-unvalidated', page.animationId);
+      assert.equal(firstState(animationModule, 'en', query).status, 'ready', page.animationId);
+      fixedEnglish++;
+    } else {
+      assert.equal(query?.scenario, 'product-candidate');
+      assert.equal(query.language, 'route-locale');
+      assert.notEqual(firstState(animationModule, 'es', query).status, 'blocked', page.animationId);
+      preserved++;
+    }
+  }
+  assert.equal(fixedEnglish, 47);
+  assert.equal(preserved, 6);
 });

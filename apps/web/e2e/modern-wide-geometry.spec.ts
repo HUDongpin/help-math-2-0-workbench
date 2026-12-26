@@ -61,7 +61,16 @@ async function openLesson(page: Page) {
 
 test.describe('widescreen presentation geometry', () => {
   for (const locale of ['en', 'es'] as const) {
-    for (const lesson of ['4/3', '5/4']) {
+    for (const [lesson, animation] of [
+      ['3/2', 'course-g03-l02-ir-001-87689b4b'],
+      ['4/3', 'course-g04-l03-ir-001-341242cc'],
+      ['4/5', 'course-g04-l05-ir-001'],
+      ['4/10', 'course-g04-l10-ir-001'],
+      ['4/11', 'course-g04-l11-ir-001'],
+      ['5/3', 'course-g05-l03-ir-001-c420d2ff'],
+      ['5/4', 'course-g05-l04-ir-001-a662633d'],
+      ['5/5', 'course-g05-l05-ir-001-664ab764'],
+    ] as const) {
       test(`${locale} ${lesson} uses one modern player on phones and desktops`, async ({page}) => {
         const prefix = locale === 'es' ? '/es' : '';
         for (const viewport of [{width: 1600, height: 900}, {width: 390, height: 844}]) {
@@ -72,13 +81,14 @@ test.describe('widescreen presentation geometry', () => {
           await expect(host).toHaveCount(1);
           await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
           await expect(host).toHaveAttribute('data-modern-control-presentation', 'true');
-          const animation = lesson === '4/3' ? 'course-g04-l03-ir-001-341242cc' : 'course-g05-l04-ir-001-a662633d';
           const stage = host.locator('.runtime-stage');
           await expect(stage).toHaveAttribute('data-animation-id', animation);
-          if (lesson === '4/3') {
-            await expect(host).toHaveAttribute('lang', locale);
-            await expect(host.locator('.runtime-shell')).toHaveAttribute('data-runtime-audio-language', locale);
+          await expect(host).toHaveAttribute('lang', locale);
+          await expect(host.locator('.runtime-shell')).toHaveAttribute('data-runtime-audio-language', locale);
+          if (lesson === '4/3' || lesson === '4/5') {
             await expect(stage).toHaveAttribute('data-runtime-language', 'en');
+          }
+          if (lesson === '4/3') {
             await expect(stage).toHaveAttribute('data-loaded-swf-host-composite', 'true');
             await expect(host.locator('.lesson-shell2__stage')).toHaveAttribute('data-loaded-swf-host-composite', 'true');
             await expect(host.locator('.lesson-shell2__legacy-stage')).toHaveAttribute('data-source-background-companion-status', 'ready');
