@@ -1059,6 +1059,7 @@ export function DescriptorDrivenWholeLessonPlayer({
       </>}
       totalPages={descriptor.course.activePageCount}
       tutorContext={tutorContext}
+      visualLanguage={runtimeLanguage}
       visualSkin={skin}
       volume={volume}
     />

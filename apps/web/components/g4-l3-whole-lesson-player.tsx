@@ -31,6 +31,7 @@ import {
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
 import {useLearningEventRecorder} from '@/hooks/use-learning-event-recorder';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import {useTrialLesson} from '@/components/auth/trial-demo';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {
@@ -906,16 +907,21 @@ export function G4L3WholeLessonPlayer({
         pageTitleUsesEnglishFallback: currentLabel.usesEnglishFallback,
       })
     : undefined;
+  const translatedHeading = spanish && currentLabel.usesEnglishFallback
+    ? spanishLessonTitle(currentLabel.text)
+    : undefined;
   const pageHeading = <div>
     <p lang={currentSectionLabel.sourceLanguage}>
-      {currentSectionLabel.text}
+      {(spanish && spanishLessonTitle(currentSectionLabel.text)) || currentSectionLabel.text}
       <span aria-hidden="true" className="lesson-shell2__section-position">
         {' · '}{currentSectionPosition} {spanish ? 'de' : 'of'}{' '}
         {currentSectionPages.length}
       </span>
     </p>
-    <h1 lang={currentLabel.sourceLanguage} ref={pageHeadingRef} tabIndex={-1}>{currentLabel.text}</h1>
-    {currentLabel.usesEnglishFallback
+    <h1 lang={translatedHeading ? 'es' : currentLabel.sourceLanguage} ref={pageHeadingRef} tabIndex={-1}>
+      {translatedHeading ?? currentLabel.text}
+    </h1>
+    {currentLabel.usesEnglishFallback && !translatedHeading
       ? <p
           className={currentPage.animationId === G4_L3_TS006_PRODUCT.animationId
             ? 'g4-l3-ts006-language-note'
@@ -1261,6 +1267,7 @@ export function G4L3WholeLessonPlayer({
       </>}
       totalPages={G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.activePageCount}
       tutorContext={tutorContext}
+      visualLanguage={productLanguages.visualLanguage}
       visualSkin={G4_L3_VISUAL_SKIN}
       volume={volume}
     />

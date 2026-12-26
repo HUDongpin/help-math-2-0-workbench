@@ -694,6 +694,7 @@ export function LegacyResponsiveLessonShell({
   status,
   totalPages,
   tutorContext,
+  visualLanguage = locale,
   visualSkin,
   volume,
 }: {
@@ -766,6 +767,8 @@ export function LegacyResponsiveLessonShell({
   status: ReactNode;
   totalPages: number;
   tutorContext?: TutorPageContext;
+  /** Language of the selected drawing, independent of the controls. */
+  visualLanguage?: 'en' | 'es';
   visualSkin: LegacyLessonShellVisualSkin;
   volume: number;
 }) {
@@ -856,7 +859,7 @@ export function LegacyResponsiveLessonShell({
     : undefined;
   const loadedSwfHostComposite = Boolean(
     backgroundCompanion?.loadedSwfHostRequired &&
-      backgroundCompanion.loadedSwfHostAsset.sourceProvenLanguage === locale,
+      backgroundCompanion.loadedSwfHostAsset.sourceProvenLanguage === visualLanguage,
   );
   const navigationControlAssets =
     visualSkin.controlAssets.kind === 'source-derived-diagnostic-candidate'
@@ -2654,9 +2657,7 @@ export function LegacyResponsiveLessonShell({
         </header>
 
         <div
-          aria-label={`${gradeLessonLabel} · ${spanish
-            ? `escenario heredado de ${visualSkin.authoredStage.width} por ${visualSkin.authoredStage.height}`
-            : `legacy ${visualSkin.authoredStage.width} by ${visualSkin.authoredStage.height} stage`}`}
+          aria-label={`${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
           className="lesson-shell2__legacy-stage"
           data-legacy-chrome-evidence={visualSkin.chromeEvidence}
           data-native-composite-stage={stageIdentity}

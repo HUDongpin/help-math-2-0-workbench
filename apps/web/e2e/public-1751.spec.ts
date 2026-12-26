@@ -40,6 +40,16 @@ async function expectModernHost(host: Locator, locale: 'en' | 'es') {
     expect(label.lang, label.name).toBe(locale);
     expect(label.name).toBeTruthy();
   }
+  const clipped = await spine.evaluate(async node => {
+    await document.fonts.ready;
+    if (innerWidth <= 680) return []; // The phone directory has a separate wrapping check.
+    const labels = node.querySelectorAll<HTMLElement>('.lesson-shell2__spine-mark, .lesson-shell2__spine-name');
+    if (!labels.length) return ['missing labels'];
+    return Array.from(labels).filter(label =>
+      label.scrollWidth > label.clientWidth + 1 || label.scrollHeight > label.clientHeight + 1,
+    ).map(label => label.textContent);
+  });
+  expect(clipped).toEqual([]);
   const toolbar = host.locator('.lesson-shell2__modern-toolbar');
   await expect(toolbar).toBeVisible();
   await expect(toolbar.locator('[data-responsive-focus-key="replay"]')).toBeVisible();
@@ -88,6 +98,9 @@ for (const locale of ['en', 'es'] as const) {
       const first = 'course-g04-l03-ir-001-341242cc';
       const second = 'course-g04-l03-rw-002';
       await expect(host).toHaveAttribute('data-current-animation-id', first);
+      await expect(stage).toHaveAttribute('data-loaded-swf-host-composite', 'true');
+      await expect(host.locator('.lesson-shell2__stage')).toHaveAttribute('data-loaded-swf-host-composite', 'true');
+      await expect(host.locator('.lesson-shell2__legacy-stage')).toHaveAttribute('data-source-background-companion-status', 'ready');
       const toolbar = host.locator('.lesson-shell2__modern-toolbar');
       const next = toolbar.locator('button[data-lesson-nav="action-next"]');
       const previous = toolbar.locator('button[data-lesson-nav="action-previous"]');
@@ -238,6 +251,39 @@ test('branded 404 answers HEAD and non-GET requests and keeps the request locale
     expect(response.headers()['cache-control']).toContain('no-store');
     expect(await response.text()).toContain(`<html lang="${lang}">`);
   }
+});
+
+test.describe('wide touch layouts', () => {
+  // GS002 exposes its input panel at frame 427 after the narrated lead-in.
+  // The page's reduced-motion state opens directly at this interactive frame.
+  test.use({hasTouch: true, reducedMotion: 'reduce', viewport: {width: 1280, height: 720}});
+
+  test('G4 L3 touch controls stay below the modern player without squeezing its teaching area', async ({page}) => {
+    await page.goto('/courses/4/3?mode=focus');
+    const host = page.locator('.lesson-shell2');
+    await expect(host).toHaveAttribute('data-coarse-pointer', 'true');
+    await expectModernHost(host, 'en');
+    const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+    await toolbar.locator('[data-responsive-focus-key="map"]').click();
+    const id = 'course-g04-l03-gs-002';
+    await host.locator(`.lesson-shell2__side-panel--map button[data-animation-id="${id}"]`).click();
+    await expect(host.locator('.runtime-stage')).toHaveAttribute('data-animation-id', id);
+    await expect(host.locator('.runtime-stage')).toHaveAttribute('data-runtime-first-paint', 'ready');
+    const touch = host.locator('[data-page-interaction-companion-surface="gs002-mobile"]');
+    await expect(touch).toBeVisible();
+    await expectModernHost(host, 'en');
+    const column = host.locator('.lesson-shell2__learning-column');
+    await expect.poll(() => column.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(1);
+    const plane = await host.locator('.lesson-shell2__legacy-stage').boundingBox();
+    const bar = await toolbar.boundingBox();
+    const controls = await touch.boundingBox();
+    expect(plane!.width).toBeGreaterThan(600);
+    expect(plane!.y + plane!.height).toBeLessThanOrEqual(bar!.y + 1);
+    expect(bar!.y + bar!.height).toBeLessThanOrEqual(controls!.y + 1);
+    const submit = touch.locator('button[type="submit"]');
+    await submit.scrollIntoViewIfNeeded();
+    await expect(submit).toBeInViewport();
+  });
 });
 
 test.describe('lesson playback waits for rendering and recovers failed assets', () => {
