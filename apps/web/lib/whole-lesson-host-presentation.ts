@@ -19,7 +19,7 @@
 export type WholeLessonHostPresentation = 'legacy-composite' | 'modern-wide';
 
 export const DEFAULT_WHOLE_LESSON_HOST_PRESENTATION: WholeLessonHostPresentation =
-  'legacy-composite';
+  'modern-wide';
 
 export type WholeLessonHostPresentationEnvironment =
   Readonly<Record<string, string | undefined>>;
@@ -91,21 +91,20 @@ export function wholeLessonContentPlane({
 }
 
 /**
- * True only when the deployment explicitly opts in. The widescreen shell is a
- * declared, non-default presentation; absent the flag every lesson keeps the
- * legacy composite exactly as before.
+ * The flag selects between layouts only for historical lessons offering both.
+ * The current product uses the modern layout by default. Nova's own flags and
+ * course allowlist are checked separately on the server.
  */
 export function isModernWideShellEnabled(
   env: WholeLessonHostPresentationEnvironment = process.env,
 ) {
-  return env.MODERN_WIDE_SHELL_ENABLED === 'true';
+  const flag = env.MODERN_WIDE_SHELL_ENABLED;
+  return flag === undefined || flag === 'true';
 }
 
-/**
- * A lesson may only render a presentation it declares. An undeclared
- * presentation falls back to the legacy composite rather than guessing, so a
- * descriptor that has not been reviewed for widescreen cannot be switched on
- * by an environment variable alone.
+/** Never select a layout outside the descriptor. Older descriptors without a
+ * presentation list support only the original composite. The registered
+ * page-only lessons explicitly exclude it, even under a stale legacy override.
  */
 export function resolveWholeLessonHostPresentation({
   declared,
@@ -114,9 +113,6 @@ export function resolveWholeLessonHostPresentation({
   declared: readonly WholeLessonHostPresentation[] | undefined;
   enabled: boolean;
 }): WholeLessonHostPresentation {
-  if (!enabled) return DEFAULT_WHOLE_LESSON_HOST_PRESENTATION;
-  if (!declared || !declared.includes('modern-wide')) {
-    return DEFAULT_WHOLE_LESSON_HOST_PRESENTATION;
-  }
-  return 'modern-wide';
+  if (!declared?.includes('modern-wide')) return 'legacy-composite';
+  return enabled || !declared.includes('legacy-composite') ? 'modern-wide' : 'legacy-composite';
 }

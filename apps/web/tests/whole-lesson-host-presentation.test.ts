@@ -91,7 +91,7 @@ test('non-finite and negative geometry is rejected', () => {
   }), /footerHeight/);
 });
 
-test('a lesson renders modern-wide only when it declares it and the flag is set', () => {
+test('only dual-layout historical registrations can switch between both layouts', () => {
   const declared = ['legacy-composite', 'modern-wide'] as const;
   assert.equal(
     resolveWholeLessonHostPresentation({declared, enabled: true}),
@@ -114,12 +114,12 @@ test('a lesson renders modern-wide only when it declares it and the flag is set'
   );
 });
 
-test('the legacy composite is the default presentation', () => {
-  assert.equal(DEFAULT_WHOLE_LESSON_HOST_PRESENTATION, 'legacy-composite');
+test('the modern player is the default presentation', () => {
+  assert.equal(DEFAULT_WHOLE_LESSON_HOST_PRESENTATION, 'modern-wide');
 });
 
-test('the widescreen shell stays off unless the deployment opts in', () => {
-  assert.equal(isModernWideShellEnabled({}), false);
+test('widescreen is preferred on an absent flag or an exact true value', () => {
+  assert.equal(isModernWideShellEnabled({}), true);
   assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: 'false'}), false);
   assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: '1'}), false);
   assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: 'TRUE'}), false);

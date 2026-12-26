@@ -549,7 +549,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   );
   assert.match(shellSource, /onClick=\{\(event\) => requestExit\(event\.currentTarget\)\}/);
   assert.match(shellSource, /exitPromptOpen[\s\S]*<LegacyExitPrompt[\s\S]*: stageOverlay\}/);
-  assert.match(shellSource, /evidence=\{visualSkin\.exitPrompt\}/);
+  assert.match(shellSource, /evidence=\{modernWide \? undefined : visualSkin\.exitPrompt\}/);
   assert.match(shellSource, /onConfirmExit=\{onExit\}/);
   assert.match(shellSource, /data-session-decision-kind=\{exitPromptOpen/);
 
@@ -758,11 +758,9 @@ test('responsive lesson shell preserves the authored stage and separates modern 
   ]);
 
   assert.match(playerSource, /<LegacyResponsiveLessonShell/);
-  assert.match(playerSource, /LEGACY_MAP_RAIL_MIN_WIDTH/);
-  assert.match(
-    playerSource,
-    /window\.innerWidth >= LEGACY_MAP_RAIL_MIN_WIDTH/,
-  );
+  assert.doesNotMatch(playerSource, /LEGACY_MAP_RAIL_MIN_WIDTH|hostPresentation/);
+  assert.match(playerSource, /visualSkin=\{G4_L3_VISUAL_SKIN\}/);
+  assert.match(playerSource, /presentation: DEFAULT_WHOLE_LESSON_HOST_PRESENTATION/);
   assert.match(playerSource, /presentation="legacy-shell"/);
   assert.match(shellSource, /data-authored-stage=\{stageIdentity\}/);
   assert.match(shellSource, /data-native-composite-stage=\{stageIdentity\}/);

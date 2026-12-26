@@ -8,11 +8,8 @@ import {expect, test, type Page} from '@playwright/test';
  * aspect, the chrome rows are cropped exactly, nothing clips, and the control
  * surface stays single.
  *
- * Runs only when the deployment opts into the presentation, so the default
- * suite is unaffected.
+ * The registered G4 L3 lesson requires this layout even with a stale flag.
  */
-
-const MODERN_WIDE = process.env.MODERN_WIDE_SHELL_ENABLED === 'true';
 
 const PLAYER = [
   '[data-lesson-player="g4-l3-whole-lesson-mvp"]',
@@ -63,7 +60,39 @@ async function openLesson(page: Page) {
 }
 
 test.describe('widescreen presentation geometry', () => {
-  test.skip(!MODERN_WIDE, 'MODERN_WIDE_SHELL_ENABLED is not true');
+  for (const locale of ['en', 'es'] as const) {
+    for (const lesson of ['4/3', '5/4']) {
+      test(`${locale} ${lesson} uses one modern player on phones and desktops`, async ({page}) => {
+        const prefix = locale === 'es' ? '/es' : '';
+        for (const viewport of [{width: 1600, height: 900}, {width: 390, height: 844}]) {
+          await page.setViewportSize(viewport);
+          const response = await page.goto(`${prefix}/courses/${lesson}?mode=focus`);
+          expect(response?.status()).toBe(200);
+          const host = page.locator(ROOT);
+          await expect(host).toHaveCount(1);
+          await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
+          await expect(host).toHaveAttribute('data-modern-control-presentation', 'true');
+          await expect(host.locator('.runtime-stage')).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45000});
+          await expect(host).toHaveAttribute('data-map-open', 'false');
+          await expect(host.locator('.lesson-shell2__spine')).toBeVisible();
+          const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+          await expect(toolbar).toBeVisible();
+          await expect(toolbar.locator('[data-responsive-focus-key="replay"]')).toBeVisible();
+          await expect(host.locator([
+            '.lesson-shell2__source-chrome', '.lesson-shell2__legacy-header-hits',
+            '.lesson-shell2__legacy-tools', '.lesson-shell2__legacy-hit',
+            '.lesson-shell2__media-hits', '[data-responsive-focus-surface="legacy"]',
+          ].join(', '))).toHaveCount(0);
+          await toolbar.locator('[data-exit-trigger="modern-accessible-control"]').click();
+          const prompt = host.locator('.lesson-shell2__exit-prompt--modern');
+          await expect(prompt).toBeVisible();
+          await expect(prompt).toHaveAttribute('data-source-asset-status', 'not-supplied');
+          await prompt.locator('[data-exit-choice="stay"]').click();
+          await expect(prompt).toHaveCount(0);
+        }
+      });
+    }
+  }
 
   test('the lesson renders the widescreen presentation', async ({page}) => {
     await openLesson(page);
