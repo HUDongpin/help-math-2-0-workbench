@@ -256,9 +256,10 @@ test('branded 404 answers HEAD and non-GET requests and keeps the request locale
 test.describe('wide touch layouts', () => {
   // GS002 exposes its input panel at frame 427 after the narrated lead-in.
   // The page's reduced-motion state opens directly at this interactive frame.
-  test.use({hasTouch: true, reducedMotion: 'reduce', viewport: {width: 1280, height: 720}});
+  test.use({hasTouch: true, viewport: {width: 1280, height: 720}});
 
   test('G4 L3 touch controls stay below the modern player without squeezing its teaching area', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
     await page.goto('/courses/4/3?mode=focus');
     const host = page.locator('.lesson-shell2');
     await expect(host).toHaveAttribute('data-coarse-pointer', 'true');
