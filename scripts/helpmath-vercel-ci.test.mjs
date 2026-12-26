@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {countAssetChecks, openingAssets} from "./lib/helpmath-course-assets.mjs";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
@@ -106,11 +108,40 @@ test("policy fixes one secretless Vercel Git and GitHub OIDC boundary", () => {
   assert.equal(policy.github.environment, "helpmath-production");
   assert.equal(policy.trustedSource.claims.workflow_ref, "HUDongpin/help-math-2-0-workbench/.github/workflows/vercel-production-smoke.yml@refs/heads/main");
   assert.equal(policy.trustedSource.header, "x-vercel-trusted-oidc-idp-token");
-  assert.equal(policy.routes.courses.reduce((sum, row) => sum + row.pageCount, 0), 1751);
+  assert.equal(policy.schemaVersion, 4);
+  assert.equal(policy.releaseBoundary.restoreInventorySha256, "7452aaba3bb963d56800c9a2adce6f025b2164b4594b4c84ac66f82a0bbdd41c");
+  assert.equal(policy.releaseBoundary.currentJsLessons, 73);
+  assert.equal(policy.releaseBoundary.currentJsPagePlacements, 4033);
   assert.deepEqual(
     Object.values(policy.releaseBoundary).filter((value) => typeof value === "boolean"),
     [false, false, false, false, false],
   );
+});
+
+test("the restored roster preserves every grade and shared module, including nonconsecutive lesson numbers", () => {
+  const courses = policy.routes.courses;
+  assert.equal(courses.length, 73);
+  assert.equal(new Set(courses.map(row => row.releaseId)).size, 73);
+  assert.equal(new Set(courses.map(row => row.firstAnimationId)).size, 73);
+  const twelve = Array.from({length: 12}, (_, index) => index + 1);
+  for (const [group, lessons, pages] of [
+    ["3", [1, 2, 3, 4, 5, 6, 8, 9], 546],
+    ["4", twelve, 645],
+    ["5", [1, 2, 3, 4, 5, 6, 7, 8, 13], 560],
+    ["shared/alg001", twelve, 647],
+    ["shared/dat001", twelve.slice(0, 8), 402],
+    ["shared/geo001", twelve, 595],
+    ["shared/nms002", twelve, 638],
+  ]) {
+    const prefix = `/courses/${group}/`;
+    const rows = courses.filter(row => row.path.startsWith(prefix));
+    assert.deepEqual(rows.map(row => row.path).sort(), lessons.map(number => prefix + number).sort());
+    assert.equal(rows.reduce((sum, row) => sum + row.pageCount, 0), pages, group);
+  }
+  assert.equal(policy.routes.forbidden.length, 8);
+  for (const prefix of ["", "/es"]) {
+    assert.ok(policy.routes.forbidden.includes(prefix + "/courses/shared/dat001/9"));
+  }
 });
 
 test("application responses expose only fail-closed build provenance fields", () => {
@@ -247,7 +278,25 @@ test("dispatch validation rejects immutable repository identity and workflow_ref
   );
 });
 
-function responseFor(rawUrl, {candidate, provenance = {}}) {
+function lessonCard(course, locale) {
+  const href = (locale === "es" ? "/es" : "") + course.path + "?mode=focus";
+  return `<a class="lessonTile" href="${href}">` +
+    `<span data-lesson-card-copy="true"><strong>${course.releaseId}</strong></span>` +
+    `<span data-lesson-card-status="true"><svg></svg>${locale === "es" ? "Abrir" : "Open"}</span></a>`;
+}
+
+function lessonHost(course) {
+  const player = `<main class="whole-lesson-page lesson-shell2" data-current-animation-id="${course.firstAnimationId}" ` +
+    `data-current-js-pages="${course.pageCount}" data-release-id="${course.releaseId}" ` +
+    'data-runtime-available="true">HELP Math</main>';
+  if (!course.path.startsWith("/courses/shared/")) return player;
+  const [, , , moduleCode, lesson] = course.path.split("/");
+  return `<div data-g678-course-lesson="${lesson}" data-g678-course-module="${moduleCode.toUpperCase()}" ` +
+    `data-g678-hfr-pages="${course.pageCount}" data-g678-unavailable-count="0" ` +
+    `data-g678-current-js-experience="true">${player}</div>`;
+}
+
+function responseFor(rawUrl, {candidate, provenance = {}, change}) {
   const url = new URL(rawUrl);
   if (url.origin === "https://helpmath.ai") {
     const location = `https://www.helpmath.ai${url.pathname}${url.search}`;
@@ -255,40 +304,140 @@ function responseFor(rawUrl, {candidate, provenance = {}}) {
     Object.defineProperty(response, "url", {value: url.href});
     return response;
   }
-  const forbidden = activePolicy.routes.forbidden.includes(url.pathname);
-  let body = "";
-  if (!forbidden) {
-    const course = activePolicy.routes.courses.find((row) => url.pathname.endsWith(row.path));
-    body = course ? `<main data-current-js-pages=\"${course.pageCount}\">HELP Math</main>` : "<main>HELP Math</main>";
+  const locale = url.pathname === "/es" || url.pathname.startsWith("/es/") ? "es" : "en";
+  const path = locale === "es" ? url.pathname.slice(3) || "/" : url.pathname;
+  const course = activePolicy.routes.courses.find(row => row.path === path);
+  let body;
+  if (path === "/" && !url.search) body = "<main>HELP Math</main>";
+  if (path === "/" && url.search === "?screen=lessons") {
+    const cards = activePolicy.routes.courses.map(row => lessonCard(row, locale)).join("");
+    body = `<section data-workspace-screen="lessons">${cards}</section>`;
   }
+  if (course && (!url.search || url.search === "?mode=focus")) body = lessonHost(course);
+  const missing = body === undefined;
   const headers = {
-    "content-length": String(Buffer.byteLength(body)),
+    "content-type": "text/html; charset=utf-8",
     ...(provenance === null ? {} : provenanceHeaders(provenance)),
   };
-  if (candidate) headers["x-robots-tag"] = "noindex, nofollow";
-  const response = new Response(body, {status: forbidden ? 404 : 200, headers});
+  if (candidate || missing || path.startsWith("/courses/shared/")) headers["x-robots-tag"] = "noindex, nofollow";
+  const page = {
+    body: `<!DOCTYPE html><html lang="${locale}"><head><title>HELP Math</title></head><body>${body ?? "<main>Not found</main>"}</body></html>`,
+    status: missing ? 404 : 200,
+    headers,
+  };
+  change?.(page);
+  page.headers["content-length"] = String(Buffer.byteLength(page.body));
+  const response = new Response(page.body, {status: page.status, headers: page.headers});
   Object.defineProperty(response, "url", {value: url.href});
   return response;
 }
 
-test("candidate smoke checks all 66 protected routes and emits no token or response body", async () => {
+const releasedAssets = await openingAssets(activePolicy.routes.courses);
+const testBytes = Buffer.from("small synthetic fixture");
+const fixtureAssets = releasedAssets.map(check => check.kind === "denied" ? check :
+  {...check, bytes: testBytes.length, sha256: createHash("sha256").update(testBytes).digest("hex")});
+
+function assetFixture(url, options, change) {
+  const asset = fixtureAssets.find(row => row.path === url.pathname + url.search &&
+    options.headers.referer === url.origin + row.course + "?mode=focus");
+  assert(asset, "unexpected asset URL or course referer");
+  assert.equal(options.redirect, "manual");
+  assert.equal(options.headers["sec-fetch-site"], "same-origin");
+  const page = {
+    status: asset.kind === "denied" ? 404 : 200,
+    body: asset.kind === "denied" ? null : testBytes,
+    headers: {...provenanceHeaders(), "x-robots-tag": "noindex", "cache-control": "private, no-store",
+      "content-type": asset.kind === "script" ? "text/javascript" : asset.kind === "data" ? "application/json" : "audio/mpeg"},
+  };
+  change?.(asset, page);
+  const response = new Response(page.body, {status: page.status, headers: page.headers});
+  Object.defineProperty(response, "url", {value: url.href});
+  return response;
+}
+
+test("the release uses real manifest entries for every opening and probes cross-lesson denial", () => {
+  const files = releasedAssets.filter(row => row.kind !== "denied");
+  assert.equal(new Set(files.map(row => row.path)).size, 187);
+  for (const {path} of activePolicy.routes.courses) {
+    const lesson = files.filter(row => row.course === path);
+    const shared = path.startsWith("/courses/shared/");
+    const opening = lesson.filter(row => row.kind === (shared ? "data" : "script"));
+    assert.equal(opening.length, 1, path);
+    if (!shared) assert(lesson.filter(row => row.kind === "elementaryAudio").length >= 2);
+    assert(lesson.every(row => row.bytes > 0 && /^[a-f0-9]{64}$/u.test(row.sha256)));
+  }
+  assert.throws(() => countAssetChecks(releasedAssets.slice(1)), /asset matrix/u);
+});
+
+test("missing resources, same-size substitutions, redirects, wrong deployments and broken privacy block release", async () => {
+  const cases = [
+    ["script", page => { page.status = 404; }, /script status/u],
+    ["elementaryAudio", page => { page.body = Buffer.alloc(testBytes.length); }, /SHA-256 mismatch/u],
+    ["data", page => { page.status = 302; page.headers.location = "https://attacker.invalid"; }, /data status/u],
+    ["data", page => { page.headers["content-type"] = "text/html"; }, /data content type/u],
+    ["data", page => { page.body = Buffer.alloc(testBytes.length + 1); }, /oversized response/u],
+    ["data", page => { page.headers["cache-control"] = "public"; }, /must be private/u],
+    ["sharedAudio", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
+    ["reading", page => { page.headers[DEPLOYMENT_PROVENANCE_HEADERS.gitSha] = "0".repeat(40); }, /provenance Git SHA/u],
+    ["denied", page => { page.status = 200; }, /denied status/u],
+  ];
+  for (const [i, [kind, change, pattern]] of cases.entries()) {
+    const candidate = i % 2 === 0;
+    await assert.rejects(runSmoke({
+      policy: activePolicy,
+      mode: candidate ? "candidate" : "postflight",
+      deployment: {deploymentId, deploymentUrl, gitSha, githubAppInstallationId: "12345678", githubAppSenderId: "35613825", eventInstallationId: null},
+      oidcToken: candidate ? "x".repeat(160) : undefined,
+      loadAssets: () => fixtureAssets,
+      fetchImpl: async (url, options) => url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")
+        ? assetFixture(url, options, (asset, page) => { if (asset.kind === kind) change(page); })
+        : responseFor(url, {candidate}),
+    }), pattern, kind);
+  }
+});
+
+test("a broken focus link fails even when the direct course URL works", async () => {
+  await rejectChangedPage("candidate", "/es/courses/5/4?mode=focus", page => {page.status = 404;});
+  await rejectChangedPage("postflight", "/courses/shared/geo001/6?mode=focus", page => {page.status = 404;});
+});
+
+function assertCompleteSweep(receipt) {
+  const routes = [
+    "/", "/es", "/?screen=lessons", "/es?screen=lessons",
+    ...activePolicy.routes.courses.flatMap(row => [row.path, "/es" + row.path, row.path + "?mode=focus", "/es" + row.path + "?mode=focus"]),
+    ...activePolicy.routes.forbidden,
+  ];
+  assert.equal(receipt.schemaVersion, 4);
+  assert.equal(receipt.checks.routeCount, 304);
+  assert.equal(receipt.checks.passed, 304);
+  assert.deepEqual(receipt.checks.assets, {passed: 191, byKind: {
+    script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, reading: 8, denied: 4,
+  }});
+  assert.equal(JSON.stringify(receipt).includes("small synthetic fixture"), false);
+  assert.equal(JSON.stringify(receipt).includes("/hfr/"), false);
+  assert.deepEqual(receipt.checks.results.map(row => row.path).sort(), routes.sort());
+  assert.equal(JSON.stringify(receipt).includes("<html"), false);
+}
+
+test("candidate smoke checks all 304 protected routes and emits no token or response body", async () => {
   const secret = `header.${"x".repeat(180)}.signature`;
   const receipt = await runSmoke({
     policy: activePolicy,
     mode: "candidate",
     deployment: {deploymentId, deploymentUrl, gitSha, githubAppInstallationId: "12345678", githubAppSenderId: "35613825", eventInstallationId: null},
     oidcToken: secret,
+    loadAssets: () => fixtureAssets,
     fetchImpl: async (url, options) => {
+      assert.equal(url.origin, deploymentUrl);
       assert.equal(options.headers[activePolicy.trustedSource.header], secret);
       assert.equal(options.redirect, "manual");
+      if (url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")) return assetFixture(url, options);
       return responseFor(url, {candidate: true});
     },
     now: () => new Date("2026-08-29T08:00:00.000Z"),
   });
-  assert.equal(receipt.checks.routeCount, 66);
-  assert.equal(receipt.checks.passed, 66);
+  assertCompleteSweep(receipt);
   assert.equal(receipt.checks.apexRedirect, null);
-  assert.equal(receipt.schemaVersion, 3);
   assert.deepEqual(receipt.eventDeploymentIdentity, {
     projectId: activePolicy.vercel.projectId,
     deploymentId,
@@ -300,7 +449,7 @@ test("candidate smoke checks all 66 protected routes and emits no token or respo
     projectId: activePolicy.vercel.projectId,
     deploymentUrl,
     gitSha,
-    routeResponseCount: 66,
+    routeResponseCount: 304,
     consistentAcrossRouteSweep: true,
   });
   assert.equal(
@@ -332,6 +481,105 @@ test("candidate smoke fails closed without protected noindex evidence", async ()
     }),
     /noindex/u,
   );
+});
+
+// Only a failure at the modified URL counts as a detected regression.
+async function rejectChangedPage(mode, target, change) {
+  const candidate = mode === "candidate";
+  let changed = false;
+  await assert.rejects(runSmoke({
+    policy: activePolicy,
+    mode,
+    deployment: {deploymentId, deploymentUrl, gitSha, githubAppInstallationId: "12345678", githubAppSenderId: "35613825", eventInstallationId: null},
+    oidcToken: candidate ? `header.${"x".repeat(180)}.signature` : undefined,
+    fetchImpl: async url => {
+      if (url.pathname + url.search !== target) return responseFor(url, {candidate});
+      return responseFor(url, {
+        candidate,
+        change(page) {
+          const before = JSON.stringify(page);
+          change(page);
+          changed = JSON.stringify(page) !== before;
+        },
+      });
+    },
+  }), error => error.message.includes(target));
+  assert.ok(changed, `fixture did not change ${target}`);
+}
+
+test("the five-lesson elementary regression fails even if all shared lesson cards survive", async () => {
+  const previous = new Set(["/courses/3/2", "/courses/4/3", "/courses/5/3", "/courses/5/4", "/courses/5/5"]);
+  const restored = policy.routes.courses.filter(row => !row.path.startsWith("/courses/shared/") && !previous.has(row.path));
+  assert.equal(restored.length, 24);
+  await rejectChangedPage("candidate", "/?screen=lessons", page => {
+    for (const course of restored) page.body = page.body.replace(lessonCard(course, "en"), "");
+  });
+  await rejectChangedPage("candidate", "/courses/3/1", page => {page.status = 404;});
+});
+
+test("a directory needs 73 distinct, open, localized links inside the lessons screen", async () => {
+  for (const [original, replacement] of [
+    ["/es/courses/shared/dat001/8?mode=focus", "/es/courses/shared/dat001/7?mode=focus"],
+    ["/es/courses/5/13?mode=focus", "/courses/5/13?mode=focus"],
+    ["/es/courses/4/11?mode=focus", "/es/courses/4/11"],
+    ['data-workspace-screen="lessons"', 'data-workspace-screen="today"'],
+    ["data-lesson-card-copy", "data-inactive-card-copy"],
+    ["data-lesson-card-status", "data-inactive-card-status"],
+    ["Abrir", "Open"],
+    ["Abrir", "Muy pronto"],
+  ]) {
+    await rejectChangedPage("candidate", "/es?screen=lessons", page => {
+      page.body = page.body.replace(original, replacement);
+    });
+  }
+  const card = lessonCard(policy.routes.courses.find(row => row.path === "/courses/shared/geo001/11"), "en");
+  await rejectChangedPage("postflight", "/?screen=lessons", page => {
+    page.body = page.body.replace(card, `<script type="text/plain">${card}</script>`);
+  });
+});
+
+test("a successful HTTP response needs the exact rendered course host and locale", async () => {
+  for (const [original, replacement] of [
+    ['lang="es"', 'lang="en"'],
+    ["lesson-shell2", "lesson-shell2__placeholder"],
+    ['data-current-js-pages="39"', 'data-current-js-pages="38"'],
+    ["lesson-g04-l03-negative-numbers", "lesson-g04-l04-addition-subtraction-page-only"],
+    ["course-g04-l03-ir-001-341242cc", "course-g04-l03-ir-001-deadbeef"],
+    ['data-runtime-available="true"', 'data-runtime-available="false"'],
+  ]) {
+    await rejectChangedPage("candidate", "/es/courses/4/3", page => {
+      page.body = page.body.replace(original, replacement);
+    });
+  }
+  await rejectChangedPage("candidate", "/courses/5/13", page => {
+    page.body = page.body.replace(/<main.*?<\/main>/u, '<script type="text/plain">$&</script>');
+  });
+  await rejectChangedPage("postflight", "/courses/3/8", page => {
+    page.body = page.body.replace(/<main.*?<\/main>/u, "<!--$&-->");
+  });
+});
+
+test("shared routes bind the module, lesson, complete renderer count and public experience", async () => {
+  for (const [original, replacement] of [
+    ['data-g678-course-module="ALG001"', 'data-g678-course-module="GEO001"'],
+    ['data-g678-course-lesson="1"', 'data-g678-course-lesson="2"'],
+    ['data-g678-hfr-pages="56"', 'data-g678-hfr-pages="55"'],
+    ['data-g678-unavailable-count="0"', 'data-g678-unavailable-count="1"'],
+    ['data-g678-current-js-experience="true"', 'data-g678-current-js-experience="false"'],
+    ["shared-alg001-l01-p001", "shared-alg001-l01-p002"],
+  ]) {
+    await rejectChangedPage("candidate", "/es/courses/shared/alg001/1", page => {
+      page.body = page.body.replace(original, replacement);
+    });
+  }
+  await rejectChangedPage("postflight", "/courses/shared/nms002/12", page => {page.status = 404;});
+});
+
+test("public postflight requires noindex for shared lessons and unavailable routes", async () => {
+  for (const path of ["/courses/shared/geo001/11", "/es/courses/shared/dat001/9"]) {
+    await rejectChangedPage("postflight", path, page => {delete page.headers["x-robots-tag"];});
+  }
+  await rejectChangedPage("candidate", "/courses/shared/dat001/9", page => {page.status = 200;});
 });
 
 test("candidate smoke does not follow a redirect carrying its OIDC token", async () => {
@@ -367,6 +615,7 @@ test("candidate smoke rejects an oversized response before retaining its body", 
           status: 200,
           headers: {
             "content-length": String((5 * 1024 * 1024) + 1),
+            "content-type": "text/html; charset=utf-8",
             "x-robots-tag": "noindex",
             ...provenanceHeaders(),
           },
@@ -384,13 +633,15 @@ test("public postflight checks routes plus exact apex path and query preservatio
     policy: activePolicy,
     mode: "postflight",
     deployment: {deploymentId, deploymentUrl, gitSha, githubAppInstallationId: "12345678", githubAppSenderId: "35613825", eventInstallationId: null},
+    loadAssets: () => fixtureAssets,
     fetchImpl: async (url, options) => {
       assert.equal(options.headers[activePolicy.trustedSource.header], undefined);
+      if (url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")) return assetFixture(url, options);
       return responseFor(url, {candidate: false});
     },
     now: () => new Date("2026-08-29T08:01:00.000Z"),
   });
-  assert.equal(receipt.checks.routeCount, 66);
+  assertCompleteSweep(receipt);
   assert.deepEqual(receipt.checks.apexRedirect, {
     status: 308,
     location: "https://www.helpmath.ai/courses/4/5?probe=ci-service-identity",
@@ -402,13 +653,13 @@ test("public postflight checks routes plus exact apex path and query preservatio
     projectId: activePolicy.vercel.projectId,
     deploymentUrl,
     gitSha,
-    routeResponseCount: 66,
+    routeResponseCount: 304,
     consistentAcrossRouteSweep: true,
   });
   assert.deepEqual(receipt.deploymentBinding, {
     comparedFields: ["projectId", "deploymentUrl", "gitSha"],
     eventToObservedDomainExactMatch: true,
-    responseCount: 66,
+    responseCount: 495,
   });
 });
 
@@ -589,10 +840,17 @@ test("OIDC claim validation rejects array supersets instead of weakening exact c
 
 test("successor rejects the old route matrix and same-count route substitutions", () => {
   for (const mutate of [
-    p => {p.releaseBoundary.deploymentInputInventorySha256 = "0".repeat(64);},
+    p => {p.releaseBoundary.restoreInventorySha256 = "0".repeat(64);},
     p => {p.routes.courses = p.routes.courses.slice(0, 8);},
+    p => {p.routes.courses.splice(0, 1);},
+    p => {p.routes.courses.pop();},
+    p => {p.routes.courses = p.routes.courses.slice(29);},
+    p => {p.routes.courses = p.routes.courses.filter(row => !row.path.startsWith("/courses/shared/"));},
     p => {p.routes.courses[0].path = "/courses/3/999";},
     p => {p.routes.courses[0].pageCount++; p.routes.courses[1].pageCount--;},
+    p => {p.routes.courses.at(-1).path = "/courses/shared/dat001/9";},
+    p => {p.routes.courses.at(-1).releaseId = p.routes.courses[0].releaseId;},
+    p => {p.routes.courses.at(-1).firstAnimationId = p.routes.courses[0].firstAnimationId;},
     p => {p.routes.forbidden[0] = "/courses/3/1";},
   ]) {
     const altered = structuredClone(policy);

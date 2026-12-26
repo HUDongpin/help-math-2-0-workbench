@@ -6,6 +6,7 @@ import {useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from 
 import {Link, usePathname} from '@/i18n/navigation';
 import type {AppLocale} from '@/i18n/routing';
 import {TrialClock} from '@/lib/trial-clock';
+import {trialLimitsCourse} from '@/lib/trial-demo-access';
 
 import {TrialContext, type DemoRole, type TrialDemo} from './trial-demo';
 import {TrialLoginDialog} from './trial-login-dialog';
@@ -49,7 +50,7 @@ export function TrialDemoProvider({children, locale, sampleOnly}: PageProps) {
     return () => window.removeEventListener('pageshow', restore);
   }, []);
 
-  if (path !== '/' && !path.startsWith('/courses/')) return children;
+  if (path !== '/' && !trialLimitsCourse(path)) return children;
   return <TrialPage key={visit.revision + path} visit={visit} course={path !== '/'} locale={locale}
     sampleOnly={sampleOnly} onRoleChange={role => setVisit({...visit, role})}>
     {children}

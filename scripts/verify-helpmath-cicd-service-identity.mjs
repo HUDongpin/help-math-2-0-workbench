@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import {execFileSync} from "node:child_process";
 import {readFile} from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -11,6 +12,22 @@ function invariant(condition, message) {
 
 function includesAll(text, fragments, label) {
   for (const fragment of fragments) invariant(text.includes(fragment), `${label} omitted ${fragment}`);
+}
+
+// An explicit git add -f can bypass ignores. Reject tracked media even on a
+// checkout without LFS objects. Do not print private object names in job logs.
+export function validateCourseInputs(files) {
+  const allowed = [
+    "apps/web/.g678-preview-inputs/REGISTERED-COURSES.json",
+    "apps/web/.g678-preview-inputs/assets/MANIFEST.json",
+  ];
+  const inputs = files.filter(name => name.startsWith("apps/web/.g678-preview-inputs"));
+  invariant(inputs.length === allowed.length && allowed.every(name => inputs.includes(name)),
+    "Only the two locked shared course indexes may be tracked");
+  invariant(!files.some(name =>
+    /^apps\/web\/(?:server-assets\/math-corrections|candidate-assets|public\/current-js-preview-assets|(?:server-assets|public)\/flash-assets\/courses)\//iu.test(name) ||
+    /^(?:apps\/web|packages\/demos)\/.*(?:\/objects\/|\.(?:mp3|m4a|wav|flac|ogg|mp4|swf|fla)$)/iu.test(name)),
+  "Private course media must stay outside the public repository");
 }
 
 export function validateServiceIdentityDocuments(documents) {
@@ -121,6 +138,9 @@ export function validateServiceIdentityDocuments(documents) {
     "eventDeploymentIdentity",
     "observedDomainDeploymentIdentity",
     "eventToObservedDomainExactMatch",
+    "await sweep(assets, inspectAsset)",
+    "await verifyAssetResponse(check, response",
+    "countAssetChecks(assets)",
     "typeof actual === \"string\" && actual === expected",
   ], "CI core");
   includesAll(runner, [
@@ -140,7 +160,16 @@ export function validateServiceIdentityDocuments(documents) {
   invariant(!runner.includes("whoami"), "CI runner must not inspect a personal Vercel session");
   invariant(!runner.includes("keychain"), "CI runner must not inspect a keychain");
 
-  includesAll(ignore, [".github/", "docs/", "scripts/*"], ".vercelignore");
+  includesAll(ignore, [".github/", "docs/", "scripts/*", "!scripts/g678-release-local.mjs",
+    "apps/web/.g678-preview-inputs/assets/*", "!apps/web/.g678-preview-inputs/assets/MANIFEST.json",
+    "apps/web/server-assets/math-corrections/"], ".vercelignore");
+  const siteJob = ciWorkflow.slice(ciWorkflow.indexOf("\n  site:\n"));
+  includesAll(siteJob, [
+    "name: Site workspace",
+    "run: npm run test:e2e",
+    "node scripts/g678-release-local.mjs build apps/web/.g678-preview-inputs",
+    "node scripts/verify-compiled-courses.mjs",
+  ], "site job");
   const serviceIdentityJobStart = ciWorkflow.indexOf("  cicd-service-identity:\n");
   const workbenchJobStart = ciWorkflow.indexOf("\n  workbench:\n", serviceIdentityJobStart);
   invariant(serviceIdentityJobStart >= 0 && workbenchJobStart > serviceIdentityJobStart, "CI workflow must isolate the service-identity job from Workbench");
@@ -153,6 +182,8 @@ export function validateServiceIdentityDocuments(documents) {
     "npm ci",
     "node --test scripts/helpmath-vercel-ci.test.mjs scripts/verify-helpmath-cicd-service-identity.test.mjs",
     "node scripts/verify-helpmath-cicd-service-identity.mjs",
+    "npm run check:registry --workspace @helpmath/demos",
+    "npm run verify:course-coverage --workspace @helpmath/web -- --load-renderers",
     "node scripts/prepare-site-ci-assets.mjs",
     "npm run verify:asset-profiles:deployment --workspace @helpmath/web",
   ], "CI/CD service-identity job");
@@ -169,8 +200,9 @@ export function validateServiceIdentityDocuments(documents) {
     "repository Actions variable",
     "repository_id",
     "workflow_ref",
-    "58 bilingual course routes",
-    "66 total",
+    "146 bilingual course routes",
+    "304 total",
+    "191 resource checks",
   ], "service-identity documentation");
   includesAll(deploymentDoc, [
     "CI/CD service-identity successor",
@@ -205,6 +237,9 @@ export async function verifyHelpmathCicdServiceIdentity(projectRoot) {
     key,
     await readFile(path.join(projectRoot, relative), "utf8"),
   ]));
+  const filesInGit = execFileSync("git", ["ls-files", "-z", "--", "apps/web", "packages/demos"],
+    {cwd: projectRoot, encoding: "utf8", maxBuffer: 8 * 1024 * 1024});
+  validateCourseInputs(filesInGit.split("\0"));
   const policy = await readPolicy(path.join(projectRoot, ".github", "helpmath-vercel-production-policy.json"));
   const summary = validateServiceIdentityDocuments(Object.fromEntries(entries));
   return {policy, summary};

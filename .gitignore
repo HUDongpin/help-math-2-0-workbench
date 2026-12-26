@@ -2,6 +2,19 @@ node_modules/
 .next/
 apps/web/.next-current-js-candidate-qa/
 apps/web/.next-env.current-js-e2e.lock/
+apps/web/.next-g678-compiled-local-qa/
+# Only the verified course and asset metadata are public. Never add object bytes.
+apps/web/.g678-preview-inputs/*
+!apps/web/.g678-preview-inputs/REGISTERED-COURSES.json
+!apps/web/.g678-preview-inputs/assets/
+apps/web/.g678-preview-inputs/assets/*
+!apps/web/.g678-preview-inputs/assets/MANIFEST.json
+apps/web/server-assets/math-corrections/
+apps/web/public/current-js-preview-assets/
+apps/web/candidate-assets/
+apps/web/public/flash-assets/courses/
+apps/web/server-assets/flash-assets/courses/
+apps/web/.g678-preview-inputs-*/
 apps/web/.next-local-reference-diagnostic/
 apps/web/.next-clerk-synthetic/
 .playwright-cli/

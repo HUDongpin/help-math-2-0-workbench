@@ -1,23 +1,18 @@
 # HELP Math Website Deployment
 
-This runbook deploys the private `HUDongpin/helpmath-web` repository to a Vercel Pro team. The public canonical origin is `https://www.helpmath.ai`; `https://helpmath.ai` permanently redirects to it. Namecheap remains the authoritative DNS provider so existing mail records can be preserved.
+## CI/CD service-identity successor
 
-No step in this runbook creates a GitHub repository, pushes a branch, changes DNS, or promotes production automatically. Those are explicit owner operations after the recorded checks pass.
+Use the existing public `HUDongpin/help-math-2-0-workbench` repository and its protected `main` branch for both grade bands. The Vercel project is `helpmath-web`. The canonical origin is `https://www.helpmath.ai`. The apex redirects to it. No new repository, project or DNS setup is needed for course updates.
 
-## 1. GitHub release controls
+1. Open a pull request with the complete G3–G8 catalog. Keep `Site workspace` and `CI/CD service identity` required and up to date. Both run on **every** pull request. The separate `Workbench` job also tests migration tooling. Private source archives stay outside Git.
+2. Keep both production profiles enabled. Set `HELP_MATH_1751_PUBLIC_PRODUCTION` to `current-js-1751-public-production-v1` and `CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED` to `true`. Maintain the isolated production private store binding between `HELP_MATH_G678_PRODUCTION_STORE_ID` and `BLOB_STORE_ID`. Keep LRS and local authentication disabled for the public guest trial and teacher demo. Keep loopback flags off Vercel. Preview has its own protected settings.
+3. The repository Actions variable `HELP_MATH_CICD_IDENTITY_ACTIVATED` activates the production workflow. Keep Vercel Deployment Checks and the `helpmath-production` environment review in place. Verify the checked-out main SHA, the Vercel event and the protected deployment before release. Run the same checks on the live domain after promotion. See [the release checks](CI_CD_SERVICE_IDENTITY.md) for the roster, resource checks and failure handling.
 
-1. Create `HUDongpin/helpmath-web` as **Private** and push only the reviewed website worktree. Keep `HELP MATH_ORIGINAL FILES` in the separate private archive described in [ARCHIVE.md](./ARCHIVE.md).
-2. In repository settings, protect `main`: require a pull request, at least one approval, dismissal of stale approvals, resolved review conversations, and passing `Workbench` and `Site workspace` checks from `.github/workflows/ci.yml`.
-3. Restrict direct pushes and force pushes to `main`. Require signed commits if that matches the owner's existing GitHub policy.
-4. Keep Actions permissions read-only by default. The CI workflow needs no deployment token and explicitly avoids Git LFS downloads.
+## Historical launch reference
 
-The two CI jobs install from the root lockfile with Node 24. `Workbench` runs `npm run verify:workbench` and `npm test`; `Site workspace` runs lint, type-check, tests, and build for `@helpmath/web`.
+The sections below describe the original launch and recovery setup. Use the current protected workflow above for routine course releases. Keep original files in the separate private archive described in [ARCHIVE.md](./ARCHIVE.md).
 
-## 2. Import into Vercel Pro
-
-In the correct Vercel Pro team, import the private GitHub repository and record the team, project ID, repository, production branch, and initial deployment URL in the launch log.
-
-Use these project settings:
+The original project settings are recorded below.
 
 | Setting | Value |
 | --- | --- |
@@ -131,8 +126,3 @@ Before cutover, identify the last known-good production deployment and retain th
 - Contact delivery failure: disable or replace the public contact call-to-action with the documented support fallback in a reviewed deployment; never expose an unverified sender or silently discard requests.
 
 Vercel Pro can roll back to eligible deployments that previously served a production domain; details and caveats are in [Instant Rollback](https://vercel.com/docs/instant-rollback). Record incident time, release SHA, deployment IDs, DNS changes, decision owner, and verification evidence.
-
-
-## CI/CD service-identity successor
-
-The 2026-09-28 successor is prepared-not-activated. See CI_CD_SERVICE_IDENTITY.md. Keep the repository Actions variable HELP_MATH_CICD_IDENTITY_ACTIVATED absent until the exact revised candidate and repository/project identity are verified. Vercel Deployment Checks, protection and independent review remain mandatory.

@@ -4,6 +4,8 @@ import {existsSync, readFileSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {applyCompletionLedger, normalizeClassificationEvidence, normalizeMissingReference, normalizeXmlReferences, strictCompletionSummaryMatchesEntries, type CompletionDiagnostic, type CompletionEntry, type MigrationStatus} from './catalog-overlays';
 import {catalogInputIdentity} from './catalog-cache-identity';
+import {g678VercelProductionStoreId} from './g678-preview-policy';
+import {G678_RELEASE_RUNTIME_LOCK, G678_VERCEL_PREVIEW_INPUT_DIR} from './g678-release-runtime-lock';
 import {
   G4_L3_ATOMIC_RELEASE_ID,
   deriveLessonReleaseStates,
@@ -115,18 +117,50 @@ function readLedger(document: BoundJson) {
   return {generatedMarker, entries, diagnostics};
 }
 
-function normalizeReleaseDefinitions(value: unknown, animations: readonly CatalogAnimation[]): LessonReleaseDefinition[] {
+function normalizeReleaseDefinitions(
+  value: unknown,
+  animations: readonly CatalogAnimation[],
+  sharedRuntimeLessons?: readonly unknown[],
+): LessonReleaseDefinition[] {
   const document = rec(value);
   if (document.schemaVersion !== 1 || !Array.isArray(document.releases)) throw new Error('Malformed lesson release manifest');
   const animationById = new Map(animations.map((animation) => [animation.animationId, animation]));
   const definitions = document.releases.map((entry): LessonReleaseDefinition => {
     const release = rec(entry), expected = rec(release.expectedCounts), scope = rec(release.scope);
+    const scopeGrade = typeof scope.grade === 'number' ? scope.grade : Number.NaN;
+    const scopeLesson = typeof scope.lesson === 'number' ? scope.lesson : Number.NaN;
+    const moduleCode = str(scope.moduleCode).toUpperCase() || undefined;
+    const courseKey = str(scope.courseKey).toLowerCase() || undefined;
+    const gradeTags = Array.isArray(scope.gradeTags)
+      ? scope.gradeTags.filter((value): value is number =>
+          Number.isSafeInteger(value) && value >= 6 && value <= 8)
+      : undefined;
     const pageOnly = scope.pageOnly === true && expected.courseShells === 0;
     if (!str(release.releaseId) || release.publicationMode !== 'atomic' || !Array.isArray(release.members) ||
       !Number.isInteger(expected.members) || Number(expected.members) < 1 ||
-      !str(scope.collection) || !Number.isInteger(scope.grade) || !Number.isInteger(scope.lesson) ||
-      scope.excludeNonMembers !== true) {
+      !str(scope.collection) || !Number.isInteger(scopeGrade) || !Number.isInteger(scopeLesson) ||
+      scope.excludeNonMembers !== true ||
+      ((moduleCode !== undefined || courseKey !== undefined) &&
+        (moduleCode === undefined || courseKey === undefined ||
+          scopeGrade < 6 || scopeGrade > 8 ||
+          !/^[A-Z]{3}\d{3}$/u.test(moduleCode) ||
+          courseKey !==
+            `g${scopeGrade}-${moduleCode.toLowerCase()}-l${String(scopeLesson).padStart(2, '0')}`)) ||
+      (gradeTags !== undefined && (
+        gradeTags.length === 0 ||
+        new Set(gradeTags).size !== gradeTags.length ||
+        (moduleCode !== undefined && !gradeTags.includes(scopeGrade))
+      ))) {
       throw new Error('Malformed atomic lesson release definition');
+    }
+    const runtimePages = sharedRuntimeLessons && scope.collection === 'g678-shared'
+      ? rec(rec(sharedRuntimeLessons.find((value) =>
+          rec(value).moduleCode === moduleCode && rec(value).lessonNumber === scopeLesson,
+        )).descriptor).pages
+      : undefined;
+    if (sharedRuntimeLessons && scope.collection === 'g678-shared' &&
+        (!pageOnly || !Array.isArray(runtimePages) || runtimePages.length !== release.members.length)) {
+      throw new Error('Shared lesson release does not match the sealed runtime course');
     }
     const members = release.members.map((memberValue, index) => {
       const member = rec(memberValue);
@@ -135,9 +169,14 @@ function normalizeReleaseDefinitions(value: unknown, animations: readonly Catalo
       const placementId = str(member.placementId);
       const sourceOccurrence = num(member.xmlOccurrence);
       const animation = animationById.get(animationId);
+      const runtimePage = Array.isArray(runtimePages) ? rec(runtimePages[index]) : undefined;
+      const sourceMatches = runtimePage ? runtimePage.animationId === animationId &&
+        runtimePage.placementId === placementId && runtimePage.globalPageOrdinal === index + 1 &&
+        rec(runtimePage.source).assetId === assetId && rec(runtimePage.source).sourceOccurrence === sourceOccurrence
+        : animation?.assetId === assetId;
       if (!animationId || !assetId || member.ordinal !== index + 1 ||
         !['active-xml-referenced-page', 'course-shell'].includes(releaseRole) ||
-        animation?.assetId !== assetId ||
+          !sourceMatches ||
         (pageOnly && (releaseRole !== 'active-xml-referenced-page' ||
           !placementId || sourceOccurrence !== index + 1))) {
         throw new Error(`${str(release.releaseId)}: malformed or stale release member ${index + 1}`);
@@ -171,8 +210,11 @@ function normalizeReleaseDefinitions(value: unknown, animations: readonly Catalo
       expectedMemberCount: Number(expected.members),
       scope: Object.freeze({
         collection: str(scope.collection),
-        grade: Number(scope.grade),
-        lesson: Number(scope.lesson),
+        grade: scopeGrade,
+        lesson: scopeLesson,
+        ...(moduleCode ? {moduleCode} : {}),
+        ...(courseKey ? {courseKey} : {}),
+        ...(gradeTags ? {gradeTags: Object.freeze(gradeTags)} : {}),
         excludeNonMembers: true,
       }),
       members: Object.freeze(members),
@@ -288,6 +330,20 @@ function matchesBinding(bindingValue: unknown, expected: {path: string; bytes: n
     (expected.generatedMarker === undefined || binding.generatedMarker === expected.generatedMarker);
 }
 
+function readProductionSharedReleaseDefinitions(root: string, manifest: R, animations: readonly CatalogAnimation[]) {
+  const document = readBoundJson(root, 'apps/web/' + G678_VERCEL_PREVIEW_INPUT_DIR + '/REGISTERED-COURSES.json');
+  const expected = G678_RELEASE_RUNTIME_LOCK.courses;
+  const projection = rec(document.value);
+  if (document.bytes !== expected.bytes || document.sha256 !== expected.sha256 || projection.schemaVersion !== 1 ||
+      projection.kind !== 'helpmath-g678-registered-course-projection-v1' ||
+      projection.checkpointSha256 !== G678_RELEASE_RUNTIME_LOCK.checkpointSha256 ||
+      projection.sourceManifestSha256 !== G678_RELEASE_RUNTIME_LOCK.sourceManifestSha256 ||
+      !Array.isArray(projection.lessons) || projection.lessons.length !== 44) {
+    throw new Error('G6–G8 release membership does not match the sealed course projection');
+  }
+  return normalizeReleaseDefinitions(manifest, animations, projection.lessons);
+}
+
 function readPublication(root: string, animations: readonly CatalogAnimation[], completionDocument: BoundJson, completionLedger: ReturnType<typeof readLedger>): PublicationCatalog {
   const diagnostics: string[] = [];
   let manifestDocument: BoundJson | null = null;
@@ -298,7 +354,26 @@ function readPublication(root: string, animations: readonly CatalogAnimation[], 
 
   try {
     manifestDocument = readBoundJson(root, RELEASE_MANIFEST_PATH);
-    definitions = normalizeReleaseDefinitions(manifestDocument.value, animations);
+    const manifest = rec(manifestDocument.value);
+    if (process.env.NODE_ENV !== 'production' || !Array.isArray(manifest.releases)) {
+      definitions = normalizeReleaseDefinitions(manifestDocument.value, animations);
+    } else {
+      const isShared = (entry: unknown) => rec(rec(entry).scope).collection === 'g678-shared';
+      definitions = normalizeReleaseDefinitions({...manifest, releases: manifest.releases.filter(entry => !isShared(entry))}, animations);
+      const shared = manifest.releases.filter(isShared);
+      if (shared.length > 0 && G678_RELEASE_RUNTIME_LOCK.productionGrades && g678VercelProductionStoreId()) {
+        try {
+          const candidates = readProductionSharedReleaseDefinitions(root, {...manifest, releases: shared}, animations);
+          const legacyIds = new Set(definitions.map(definition => definition.releaseId));
+          if (candidates.some(candidate => legacyIds.has(candidate.releaseId))) {
+            throw new Error('G6–G8 release ID is already in use');
+          }
+          definitions.push(...candidates);
+        } catch (error) {
+          diagnostics.push('G6–G8 release manifest unavailable: ' + (error instanceof Error ? error.message : String(error)));
+        }
+      }
+    }
   } catch (error) {
     diagnostics.push(`lesson release manifest unavailable: ${error instanceof Error ? error.message : String(error)}`);
   }

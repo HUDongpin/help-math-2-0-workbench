@@ -1,22 +1,28 @@
 # HELP Math CI/CD service-identity successor
 
-Policy status: **active**, with observed provider IDs. Workflow execution remains disabled while the repository activation variable is absent. The former prepared-not-activated state is retained only in negative-test fixtures. This successor covers 29 lessons / 1,751 placements, 58 bilingual course routes, two roots and six negative routes (66 total). It preserves the existing Vercel for GitHub event-origin checks, exact project/SHA/deployment response provenance, Trusted Sources OIDC and read-only postflight. A passing static CI job is package validation, not proof that remote activation or deployment succeeded.
+## Complete course release
+
+The 146 bilingual course routes cover **29 elementary lessons with 1,751 placements** and **44 shared middle school lessons with 2,282 placements**. Each of the 73 lessons must work in English and Spanish both directly and through the `?mode=focus` link on the lesson card. Shared courses use `/courses/shared/<module>/<lesson>` without a provisional grade assignment.
+
+Every pull request runs both required checks. `CI/CD service identity` validates the release roster, ordered page IDs including legitimate reuse, all 4,031 distinct renderer imports, the locked asset inputs and the smoke tests. `Site workspace` runs the elementary suite and a combined production-mode build on loopback. The combined suite checks the rendered HTML, samples elementary first paint and observes all 88 shared opening data requests in Chromium. It stops those requests in the browser because private objects are absent on the runner.
+
+The protected production candidate and public postflight use the same checks.
+
+- **304 total route checks** cover two home pages, two directories with exactly 73 open localized links each, 292 course requests and eight negative routes. A 200 response must contain the expected language and rendered player, release, page count, availability and first animation. A reference in an inline script cannot satisfy that check.
+- **191 resource checks** cover 29 opening scripts, 64 elementary audio files, 44 shared data files, 42 available opening streams, eight reviewed recordings and four cross-lesson denials. The first pages of GEO001 lessons 6 and 7 have no opening stream. Read the manifest from the exact checkout, compare byte counts and SHA-256 while streaming, and retain only counts. Each request uses the same bound origin with redirects disabled. Shared assets require `no-store`, and protected and shared responses require `noindex`.
+- Require the exact event deployment URL, project ID and Git SHA on each of the 495 responses. The public postflight additionally requires the apex 308 redirect to preserve the path and query. Only the candidate workflow receives a short-lived OIDC token. Keep independent production review, Vercel for GitHub, Trusted Sources, the immutable `repository_id` and `repository_owner_id`, and exact `workflow_ref`. Keep the repository Actions variable `HELP_MATH_CICD_IDENTITY_ACTIVATED` enabled. The prepared-not-activated fixture is used for negative tests.
+
+### Updating a course
+
+Run `npm run check:registry --workspace @helpmath/demos` and `npm run verify:course-coverage --workspace @helpmath/web -- --load-renderers` from a clean Node 24 checkout after `npm ci`. Then run `node --test scripts/helpmath-vercel-ci.test.mjs scripts/verify-helpmath-cicd-service-identity.test.mjs`. A single-band edit must preserve the other band. Compare any intentional catalog change against the approved source, update the corresponding policy rows, ordered roster digests and tests together, and review the diff. Never calculate the expectations from the running website or reduce the expected counts just to pass a check.
+
+Keep the two approved JSON indexes under `apps/web/.g678-preview-inputs/` and the original media and reviewed recordings in private storage. A missing object, changed bytes, wrong profile or lost lesson stops the protected check. Investigate the named course and resource type on that same candidate. Do not mark a pending or failed check as passed. These checks cover course availability and opening assets. They do not certify every page interaction, language rendering or recording.
+
+The restored baseline was published separately via CLI at source `34dad4a3de13d468ea897e2a21f1daa97041921c`. Its 21,694-file input digest is recorded as `restoreInventorySha256` for provenance. Each Git release uses the actual checked-out main commit and the matching provider event and response fields. A CLI build cannot supply Git provenance or inherit the prior exception for manual promotion.
 
 Observed installation ID: 145587056. The Owner explicitly authorized scoped reuse of its existing All repositories installation on 2026-09-28; do not narrow shared installation access or touch other repositories. Repository ID 1325197994 and owner ID 47708816 were observed through GitHub. Vercel now reports the exact repository and immutable owner IDs on the helpmath-web Git link. The policy records the observed installation and immutable IDs.
 
-The repository Actions variable HELP_MATH_CICD_IDENTITY_ACTIVATED remains absent. Activation requires exact repository_id, repository_owner_id and workflow_ref claims, production environment, main ref and repository_dispatch event in the project-only Trusted Sources rule. No stored provider secret, protection bypass, Owner launcher or control-plane API belongs in the workflows.
-
-The proposed apps/web/next.config.ts change supplies build-fixed project ID, deployment URL and Git SHA headers. Missing or invalid provider fields remain unavailable and fail the smoke check. The Owner approved this exact successor inventory on 2026-09-28. Preserve protected Preview, independent final-HEAD approval, last-push approval, stale-review dismissal and required GitHub App checks.
-
-Keep production automatic alias assignment disabled during bootstrap. Vercel Deployment Checks must require the exact production-smoke status before any public promotion. A first status-seeding build may not receive production domains. If the provider cannot establish the required check without an unguarded alias window, stop that dependent transition. Never force-promote or weaken provenance to get a green result.
-
-After the approved application and service package are reviewed and merged, verify main, build inventory, project Git binding and protection before activation. Configure only this project's Trusted Sources and Deployment Checks. Candidate smoke checks all 66 routes and protected noindex; postflight binds all response provenance to the promoted event and verifies the apex redirect. Keep the previous production deployment for scoped rollback.
-
-Neither package tests nor deployment evidence establishes lesson publication, Flash fidelity, listening, strict completion or Nova acceptance. Report missing authorization, identity, source, binding or protection checks individually and continue independent authorized work.
-
-Exact proposed upload inventory: `73f4b73d96d2fbd3f1e0585ce7cce09ea53dd29ae956df8f95e25c4aac930d32`, 16,825 files, 1,811,016,466 bytes. The policy digest is an admission constraint; the release operator must independently rehash the full upload inventory and join it to provider source metadata. A static digest comparison alone is not remote source proof.
-
-The project-only Trusted Sources rule was saved and read back with all nine policy claims plus an additional exact immutable subject: `repo:HUDongpin@47708816/help-math-2-0-workbench@1325197994:environment:helpmath-production`. The prefix came from GitHub's repository OIDC configuration API (`use_immutable_subject=true`); only Production is targeted. Domain auto-assignment remains off. No successful end-to-end OIDC dispatch or Deployment Checks promotion is claimed until actual protected-main runs pass.
+Production delivery requires the protected `helpmath-production` environment and the exact project status `Vercel - helpmath-web: production-smoke`. Keep the previous deployment available for rollback. Never bypass a missing, failed or pending check. A successful smoke does not grant Flash fidelity, formal lesson publication, listening review or permission to activate Nova, LRS or contact.
 
 ## Real provider event contract repair
 

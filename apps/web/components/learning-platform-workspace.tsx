@@ -12,11 +12,13 @@ import Image from 'next/image';
 import {useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
+import {trialLimitsCourse} from '@/lib/trial-demo-access';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
+import {SHARED_MODULE_TITLES, type SharedLessonCard} from '@/lib/shared-lesson-card';
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
@@ -523,15 +525,19 @@ function WordsScreen({
   </section>;
 }
 
+const SHARED_MODULE_EMOJI: Readonly<Record<string, string>> = {NMS002: '🔢', GEO001: '📐', ALG001: '✖️', DAT001: '📊'};
+
 function LessonsScreen({
   availableLessons,
   locale,
+  sharedLessons,
 }: {
   availableLessons: readonly AvailableLearningLesson[];
   locale: G4L3Locale;
+  sharedLessons: readonly SharedLessonCard[];
 }) {
   const spanish = locale === 'es';
-  const [filter, setFilter] = useState<HelpMath1GradeFilter>('all');
+  const [filter, setFilter] = useState<HelpMath1GradeFilter | 'shared'>('all');
   const lessons = LESSON_CATALOG_SAMPLE.filter((lesson) => filter === 'all' || String(lesson.grade) === filter);
   const lessonEmoji = LEARNING_PLATFORM_SAMPLE_BOUNDARY.prototypeUi.lessonEmojiByTitle as Readonly<Record<string, string>>;
   const availableByKey = new Map(availableLessons.map((lesson) => [
@@ -541,7 +547,12 @@ function LessonsScreen({
   let availabilityMessage = spanish
     ? 'El currículo principal de HELP Math 1.0 abarca los grados 3–8. Las lecciones se abrirán aquí cuando sus versiones modernas estén disponibles.'
     : 'HELP Math 1.0’s main curriculum spans Grades 3–8. Lessons will open here as their modern versions become available.';
-  if (availableLessons.length > 1) {
+  if (sharedLessons.length > 0) {
+    const total = availableLessons.length + sharedLessons.length;
+    availabilityMessage = spanish
+      ? `Ya hay ${total} lecciones modernas disponibles: ${availableLessons.length} de los grados 3 a 5 y ${sharedLessons.length} compartidas por los grados 6 a 8. Las lecciones compartidas todavía no tienen un grado asignado.`
+      : `${total} modern lessons are available now: ${availableLessons.length} for Grades 3–5 and ${sharedLessons.length} shared by Grades 6–8. The shared lessons are not assigned to a single grade yet.`;
+  } else if (availableLessons.length > 1) {
     availabilityMessage = spanish
       ? `El currículo principal de HELP Math 1.0 abarca los grados 3–8. Ya hay ${availableLessons.length} lecciones modernas disponibles; las demás se abrirán cuando estén listas.`
       : `HELP Math 1.0’s main curriculum spans Grades 3–8. ${availableLessons.length} modern lessons are available now; the others will open when they are ready.`;
@@ -562,8 +573,22 @@ function LessonsScreen({
     </div>
     <div aria-label={spanish ? 'Filtrar por grado' : 'Filter by grade'} className={styles.filterGroup} role="group">
       {(['all', ...HELP_MATH_1_GRADE_FILTERS] as const).map((value) => <button aria-pressed={filter === value} key={value} onClick={() => setFilter(value)} type="button">{value === 'all' ? (spanish ? 'Todos' : 'All') : `${spanish ? 'Grado' : 'Grade'} ${value}`}</button>)}
+      {sharedLessons.length > 0
+        ? <button aria-pressed={filter === 'shared'} onClick={() => setFilter('shared')} type="button">{spanish ? 'Grados 6 a 8' : 'Grades 6–8'}</button>
+        : null}
     </div>
-    {lessons.length
+    {sharedLessons.length > 0 && lessons.length === 0
+      ? filter === 'shared' ? null : <div className={styles.lessonEmptyState} role="status">
+          <Emoji>🧭</Emoji>
+          <div>
+            <strong>{spanish ? 'Los grados 6 a 8 comparten sus lecciones.' : 'Grades 6–8 share their lessons.'}</strong>
+            <p>{spanish ? 'Ya puedes abrir todas las lecciones compartidas.' : 'You can open every shared lesson now.'}</p>
+            <button className={styles.secondaryButton} onClick={() => setFilter('shared')} type="button">
+              {spanish ? 'Ver las lecciones de los grados 6 a 8' : 'View Grades 6–8 lessons'}
+            </button>
+          </div>
+        </div>
+      : lessons.length
       ? <div className={styles.lessonGrid}>
         {lessons.map((lesson) => {
         const key = `${lesson.grade}-${lesson.lesson}`;
@@ -598,6 +623,21 @@ function LessonsScreen({
               : 'Its lessons will appear here as the HELP Math 2.0 versions are prepared.'}</p>
           </div>
         </div>}
+    {sharedLessons.length > 0 && (filter === 'all' || filter === 'shared')
+      ? <div className={styles.lessonGrid} data-shared-lessons={sharedLessons.length}>
+          {sharedLessons.map((lesson) => <Link className={styles.lessonTile} href={lesson.href} key={lesson.href}>
+            <span className={`${styles.lessonIcon} ${styles.lessonIconOpen}`}><Emoji>{SHARED_MODULE_EMOJI[lesson.moduleCode] ?? '🔢'}</Emoji></span>
+            <span className={styles.lessonTileCopy} data-lesson-card-copy>
+              <small>{spanish ? 'G6 a G8' : 'G6–8'} · {SHARED_MODULE_TITLES[lesson.moduleCode]?.[locale] ?? lesson.moduleCode} · L{lesson.lesson}</small>
+              <strong>{lesson.title[locale]}</strong>
+              <span>{lesson.activePageCount} {spanish ? 'páginas' : 'pages'}</span>
+            </span>
+            <span className={`${styles.lessonStatus} ${styles.lessonStatusOpen}`} data-lesson-card-status>
+              <Check aria-hidden="true" size={15} />{spanish ? 'Abrir' : 'Open'}
+            </span>
+          </Link>)}
+        </div>
+      : null}
   </section>;
 }
 
@@ -646,6 +686,7 @@ export function LearningPlatformWorkspace({
   migrationStatusAvailable,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
+  sharedLessons = [],
 }: {
   activeLesson: AvailableLearningLesson | null;
   authStatus: PublicAuthStatus;
@@ -657,6 +698,7 @@ export function LearningPlatformWorkspace({
   migrationStatusAvailable: boolean;
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
+  sharedLessons?: readonly SharedLessonCard[];
 }) {
   const spanish = locale === 'es';
   const g4L3Available = availableLessons.some(
@@ -824,7 +866,7 @@ export function LearningPlatformWorkspace({
     onClickCapture={trial ? event => {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest('a') : null;
-      if (link?.origin === location.origin && /^\/(?:es\/|en\/)?courses\//.test(link.pathname)
+      if (link?.origin === location.origin && trialLimitsCourse(link.pathname)
         && !trial.guard(() => window.location.assign(link.href))) event.preventDefault();
     } : undefined}
   >
@@ -875,7 +917,7 @@ export function LearningPlatformWorkspace({
           {screen === 'today' ? <StudentToday browserProgress={browserProgress} flippedWords={flippedWords} g4L3Available={g4L3Available} locale={locale} novaCapabilities={novaCapabilities} novaCourseHref={novaCourseHref} onFlipWord={flipWord} onOpenWords={() => openScreen('words')} progress={progress} /> : null}
           {screen === 'practice' ? <PracticeScreen locale={locale} /> : null}
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
-          {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons} locale={locale} /> : null}
+          {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons} locale={locale} sharedLessons={sharedLessons} /> : null}
           {role === 'teacher' && <>
             <div hidden={screen !== 'class' && screen !== 'studio'}>
               <TeacherClassScreen locale={locale} showStudio={screen === 'studio'}

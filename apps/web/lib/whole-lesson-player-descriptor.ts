@@ -8,6 +8,8 @@ export interface SourceBoundLabel {
   readonly sourceStatus:
     | 'exact-course-xml'
     | 'exact-page-title'
+    | 'reviewed-math-title'
+    | 'translated-title'
     | 'exact-page-title-attribute'
     | 'exact-subpage-anchor-label'
     | 'missing-lesson-level-spanish-title'
@@ -95,13 +97,15 @@ export interface WholeLessonPlayerPage {
   readonly runtimeEvidenceBoundary?: Readonly<{
     runtimeKind:
       | 'source-static-current-js-candidate'
-      | 'source-script-bound-product-behavior-current-js-candidate';
+      | 'source-script-bound-product-behavior-current-js-candidate'
+      | 'source-script-bound-grouped-drag-current-js-candidate';
     actionScriptExecution: 'not-executed';
     naturalTraceValidation: 'not-established';
     audioAcceptance: 'not-established';
     replaySemantics:
       | 'renderer-restart-only-source-behavior-not-established'
-      | 'product-complete-state-reset-original-runtime-parity-not-established';
+      | 'product-complete-state-reset-original-runtime-parity-not-established'
+      | 'product-complete-interaction-reset-original-runtime-parity-not-established';
     productBehavior?:
       'maintained-javascript-state-machine-implemented';
     productVisualBehaviorComposite?:
@@ -388,6 +392,13 @@ export interface WholeLessonPlayerDescriptor {
   readonly course: Readonly<{
     grade: number;
     lesson: number;
+    /**
+     * Present for the G6-G8 shared source scope.  The module code is part of
+     * route identity because four different modules reuse lesson numbers.
+     */
+    moduleCode?: string;
+    courseKey?: string;
+    gradeTags?: readonly number[];
     href: string;
     domIdPrefix: string;
     activePageCount: number;
@@ -454,7 +465,14 @@ export interface PageOnlyLessonGlossaryEntry {
   readonly labels: Readonly<Record<WholeLessonPlayerLocale, string>>;
   readonly definitions: Readonly<Record<WholeLessonPlayerLocale, string>>;
   readonly source: Readonly<Record<WholeLessonPlayerLocale, Readonly<{
-    assetId: 'ELKTEG4.xml' | 'ELKTSG4.xml';
+    assetId:
+      | 'ELKTEG4.xml'
+      | 'ELKTSG4.xml'
+      | 'G678L1KTE01.xml'
+      | 'G678L1KTS01.xml'
+      | 'g678-supplement-center-of-rotation'
+      | 'g678-supplement-cubic-foot'
+      | 'g678-supplement-inverse-property';
     path: string;
     sha256: string;
   }>>>;
@@ -479,8 +497,17 @@ export interface PageOnlyLessonPlayerDescriptor {
   readonly calibrationId: string;
   readonly releaseId: string;
   readonly course: Readonly<{
+    /** Zero for shared G6-G8 source courses before formal grade mapping. */
     grade: number;
+    gradeScope?: 'G6-G8-shared';
     lesson: number;
+    /**
+     * Optional for backwards compatibility with G3-G5.  Shared middle-school
+     * descriptors must provide both values and use the module-aware route.
+     */
+    moduleCode?: string;
+    courseKey?: string;
+    gradeTags?: readonly number[];
     href: string;
     domIdPrefix: string;
     activePageCount: number;
@@ -508,7 +535,9 @@ export interface PageOnlyLessonPlayerDescriptor {
     rendererRegistrySnapshot: 'current-javascript-module-registry';
     lessonHostCapabilities: readonly (
       | 'audio'
+      | 'fq-scoring'
       | 'glossary'
+      | 'navigation'
       | 'practice-feedback'
     )[];
   }>;
@@ -577,6 +606,9 @@ interface WholeLessonNavigationBindingBase {
   readonly releaseId: string;
   readonly grade: number;
   readonly lesson: number;
+  readonly moduleCode?: string;
+  readonly courseKey?: string;
+  readonly gradeTags?: readonly number[];
   readonly expectedMemberCount: number;
   readonly activePageCount: number;
   readonly pages: readonly Readonly<{
@@ -623,6 +655,16 @@ export function wholeLessonDescriptorMatchesNavigation(
     descriptor.releaseId !== navigation.releaseId ||
     descriptor.course.grade !== navigation.grade ||
     descriptor.course.lesson !== navigation.lesson ||
+    ((descriptor.course.moduleCode !== undefined ||
+      navigation.moduleCode !== undefined) &&
+      descriptor.course.moduleCode !== navigation.moduleCode) ||
+    ((descriptor.course.courseKey !== undefined ||
+      navigation.courseKey !== undefined) &&
+      descriptor.course.courseKey !== navigation.courseKey) ||
+    ((descriptor.course.gradeTags !== undefined ||
+      navigation.gradeTags !== undefined) &&
+      JSON.stringify(descriptor.course.gradeTags ?? []) !==
+        JSON.stringify(navigation.gradeTags ?? [])) ||
     descriptor.course.expectedReleaseMemberCount !==
       navigation.expectedMemberCount ||
     descriptor.course.activePageCount !== navigation.activePageCount ||
