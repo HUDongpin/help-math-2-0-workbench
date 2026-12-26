@@ -368,9 +368,10 @@ const nextConfig: NextConfig = {
       : '',
     HELP_MATH_G678_COMPILED_LOCAL_QA: g678CompiledLocalQaBuild ? '1' : '0',
     HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: g678ProtectedPreviewBuild ? '1' : '0',
-    HELP_MATH_G678_CURRENT_JS_EXPERIENCE: g678ProductionBuild ? '1' : '0',
-    HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST: g678HostedRuntimeBuild ? (process.env.VERCEL_URL ?? '') : '',
+    HELP_MATH_G678_PREVIEW_DEPLOYMENT_HOST: g678ProtectedPreviewBuild ? (process.env.VERCEL_URL ?? '') : '',
     HELP_MATH_G678_PREVIEW_BRANCH_HOST: g678ProtectedPreviewBuild ? (process.env.VERCEL_BRANCH_URL ?? '') : '',
+    HELP_MATH_G678_CURRENT_JS_EXPERIENCE: g678ProductionBuild ? '1' : '0',
+    HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST: g678ProductionBuild ? (process.env.VERCEL_URL ?? '') : '',
   },
   // 2,282 extra page modules: keep the Grades 6-8 build within one worker.
   ...(g678ReleaseBuild ? {experimental: {

@@ -88,10 +88,13 @@ if (process.env.PRINT_CONTROLLED_CACHE_HEADERS === '1') {
   if (process.env.VERCEL_ENV === 'production') {
     assert.equal(nextConfig.env?.HELP_MATH_1751_PUBLIC_PRODUCTION_BUILD, CURRENT_JS_1751_PUBLIC_PRODUCTION);
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '1');
+    assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_DEPLOYMENT_HOST, '');
+    assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_BRANCH_HOST, '');
   }
   if (process.env.VERCEL_ENV === 'preview') {
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '0');
-    assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST, process.env.VERCEL_URL);
+    assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST, '');
+    assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_DEPLOYMENT_HOST, process.env.VERCEL_URL);
     assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_BRANCH_HOST, process.env.VERCEL_BRANCH_URL);
     const traces = nextConfig.outputFileTracingIncludes!;
     for (const route of ['/*', '/**/courses/**', '/flash-assets/g678-local/**']) {
