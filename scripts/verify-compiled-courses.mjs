@@ -38,6 +38,44 @@ async function checkDocuments() {
   console.log(`Combined build passed ${checks.length} direct, focus, directory and negative route checks.`);
 }
 
+// The server can list all the links while a client-side grade filter hides them.
+async function checkDirectoryFilters(page, locale) {
+  const es = locale === "es";
+  const prefix = es ? "/es" : "";
+  await page.goto(origin + (prefix || "/") + "?screen=lessons", {waitUntil: "domcontentloaded"});
+  await page.getByRole("timer").waitFor({state: "visible"});
+  const directory = page.locator('[data-workspace-screen="lessons"]');
+  const filters = directory.getByRole("group", {name: es ? "Filtrar por grado" : "Filter by grade"});
+  async function checkCards(group) {
+    const paths = policy.routes.courses
+      .filter(row => !group || row.path.startsWith(`/courses/${group}/`))
+      .map(row => prefix + row.path + "?mode=focus");
+    const cards = directory.locator('a[href*="/courses/"]:visible');
+    const links = await cards.evaluateAll(nodes => nodes.map(card => card.getAttribute("href")));
+    assert.deepEqual(links.sort(), paths.sort(), `${locale} directory filter ${group ?? "all"}`);
+  }
+  await checkCards();
+  for (const grade of [3, 4, 5, 6, 7, 8]) {
+    const label = (es ? "Grado " : "Grade ") + grade;
+    await filters.getByRole("button", {name: label, exact: true}).click();
+    if (grade > 5) {
+      const openShared = directory.getByRole("button", {
+        name: es ? "Ver las lecciones de los grados 6 a 8" : "View Grades 6–8 lessons", exact: true,
+      });
+      if (await openShared.isVisible()) await openShared.click();
+    }
+    await checkCards(grade > 5 ? "shared" : String(grade));
+  }
+  const all = filters.getByRole("button", {name: es ? "Todos" : "All", exact: true});
+  await all.click();
+  await checkCards();
+  await filters.getByRole("button", {name: es ? "Grados 6 a 8" : "Grades 6–8", exact: true}).click();
+  await checkCards("shared");
+  await all.click();
+  await checkCards();
+  console.log(locale, "all grade filters expose their complete lesson sets");
+}
+
 async function checkClient() {
   const browser = await chromium.launch();
   try {
@@ -51,6 +89,7 @@ async function checkClient() {
       return url.origin === origin && !url.pathname.startsWith("/flash-assets/g678-local/")
         ? route.continue() : route.abort();
     });
+    for (const locale of ["en", "es"]) await checkDirectoryFilters(page, locale);
     const courses = policy.routes.courses.filter(row => row.path.startsWith("/courses/shared/") || row.path.endsWith("/1"));
     for (const {path, firstAnimationId: id} of courses) {
       for (const locale of ["en", "es"]) {

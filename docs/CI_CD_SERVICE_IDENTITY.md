@@ -4,7 +4,7 @@
 
 The 146 bilingual course routes cover **29 elementary lessons with 1,751 placements** and **44 shared middle school lessons with 2,282 placements**. Each of the 73 lessons must work in English and Spanish both directly and through the `?mode=focus` link on the lesson card. Shared courses use `/courses/shared/<module>/<lesson>` without a provisional grade assignment.
 
-Every pull request runs both required checks. `CI/CD service identity` validates the release roster, ordered page IDs including legitimate reuse, all 4,031 distinct renderer imports, the locked asset inputs and the smoke tests. `Site workspace` runs the elementary suite and a combined production-mode build on loopback. The combined suite checks the rendered HTML, samples elementary first paint and observes all 88 shared opening data requests in Chromium. It stops those requests in the browser because private objects are absent on the runner.
+Every pull request runs both required checks. `CI/CD service identity` validates the release roster, ordered page IDs including legitimate reuse, all 4,031 distinct renderer imports, the locked asset inputs and the smoke tests. `Site workspace` runs the elementary suite and a combined production-mode build on loopback. The combined suite checks the rendered HTML, exercises every grade filter in both languages after hydration, samples elementary first paint and observes all 88 shared opening data requests in Chromium. It stops those requests in the browser because private objects are absent on the runner.
 
 The protected production candidate and public postflight use the same checks.
 
