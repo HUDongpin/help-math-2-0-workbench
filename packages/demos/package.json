@@ -32,8 +32,9 @@
   },
   "scripts": {
     "generate:registry": "node scripts/generate-registry.mjs",
-    "check:registry": "node scripts/generate-registry.mjs --check",
-    "typecheck": "npm run check:registry && tsc --noEmit",
+    "check:registry": "node scripts/generate-registry.mjs --check && node scripts/generate-g678-registry.mjs --check",
+    "generate:registry:g678": "node scripts/generate-g678-registry.mjs",
+    "typecheck": "npm run check:registry && node scripts/typecheck.mjs",
     "test": "npm run check:registry && tsx --test test/*.test.mjs tests/**/*.test.ts src/modules/*.test.tsx src/timelines/*.test.ts"
   },
   "peerDependencies": {

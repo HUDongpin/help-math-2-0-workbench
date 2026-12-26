@@ -52,6 +52,15 @@ All API Keys.docx
 # in the protected route's output trace.
 apps/web/.next*/
 apps/web/candidate-assets/
+# Grades 6-8 reviewed math recordings are served from the locked private store.
+apps/web/server-assets/math-corrections/
+apps/web/.g678-preview-inputs/*
+!apps/web/.g678-preview-inputs/REGISTERED-COURSES.json
+!apps/web/.g678-preview-inputs/assets/
+apps/web/.g678-preview-inputs/assets/*
+!apps/web/.g678-preview-inputs/assets/MANIFEST.json
+apps/web/.g678-preview-inputs-*/
+packages/demos/.typecheck-*/
 apps/web/public/flash-assets/courses/
 apps/web/public/current-js-preview-assets/
 apps/web/server-assets/flash-assets/courses/
@@ -59,12 +68,13 @@ candidate-evidence/
 
 # Test and browser-automation sources stay in Git and CI. The production build
 # deliberately reruns one exact production asset-profile verification closure,
-# so retain only those three tests and keep every other test source out of the
+# so retain only those four tests and keep every other test source out of the
 # upload. Candidate runtime and evidence verification remains a local/CI gate.
 apps/web/tests/*
 !apps/web/tests/private-preview-deployment-assets.test.ts
 !apps/web/tests/current-js-showcase-publication.test.ts
 !apps/web/tests/page-only-current-js-showcase-asset-policy.test.ts
+!apps/web/tests/current-js-1751-public-production.test.ts
 apps/web/e2e/
 apps/web/playwright*.ts
 apps/web/tsconfig.tsbuildinfo
@@ -85,6 +95,7 @@ scripts/*
 !scripts/manage-current-js-asset-profiles.mjs
 !scripts/current-js-candidate-paths.mjs
 !scripts/controlled-current-js-assets.mjs
+!scripts/g678-release-local.mjs
 tools/
 schemas/
 native/

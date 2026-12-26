@@ -12,9 +12,10 @@
     "build": "node scripts/controlled-preview-supplement-index.mjs --check && npm run verify:asset-profiles:deployment && next build --webpack",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node --max-old-space-size=8192 ../../node_modules/typescript/bin/tsc --noEmit",
     "test": "node scripts/run-unit-tests.mjs",
     "test:nova:server": "node --conditions=react-server --import tsx --test tests/nova-*.server-test.ts",
+    "test:g678:server": "NODE_ENV=production HELP_MATH_G678_COMPILED_LOCAL_QA=1 HELP_MATH_G678_LOCAL_PREVIEW=1 HELP_MATH_G678_LOCAL_PREVIEW_BIND=127.0.0.1 node --conditions=react-server --import tsx --test tests/g678-math-*.server-test.ts",
     "test:e2e": "HELP_MATH_CURRENT_JS_CANDIDATE_QA=current-js-candidate-profile-v1 MODERN_WIDE_SHELL_ENABLED=false CURRENT_JS_CANDIDATE_PROFILE_ENABLED=true CURRENT_JS_SHOWCASE_G3_L2_ENABLED=true CURRENT_JS_SHOWCASE_G4_L3_ENABLED=true CURRENT_JS_SHOWCASE_G4_L5_ENABLED=true CURRENT_JS_SHOWCASE_G4_L10_ENABLED=true CURRENT_JS_SHOWCASE_G4_L11_ENABLED=true CURRENT_JS_SHOWCASE_G5_L3_ENABLED=true CURRENT_JS_SHOWCASE_G5_L4_ENABLED=true CURRENT_JS_SHOWCASE_G5_L5_ENABLED=true CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED=true node scripts/run-current-js-e2e.mjs",
     "test:e2e:nova-full-stack": "tsx scripts/run-nova-full-stack-e2e.ts",
     "test:e2e:g5-l4-audio-gate-off": "PLAYWRIGHT_PORT=3212 MODERN_WIDE_SHELL_ENABLED=false CURRENT_JS_SHOWCASE_G5_L4_ENABLED=true CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED=false node scripts/run-current-js-e2e.mjs g5-l4-audio.spec.ts --grep 'gate-off direct FQ route exposes unavailable disabled audio only'",
@@ -24,7 +25,8 @@
     "test:asset-profile:candidate": "CURRENT_JS_CANDIDATE_PROFILE_ENABLED=true tsx --test tests/current-js-asset-profiles.test.ts tests/page-only-current-js-showcase-asset-policy.test.ts",
     "verify:asset-profiles": "node ../../scripts/manage-current-js-asset-profiles.mjs --check && npm run test:asset-profile:production",
     "verify:asset-profiles:deployment": "node ../../scripts/manage-current-js-asset-profiles.mjs --check-production && npm run test:asset-profile:deployment",
-    "prebuild": "node ../../scripts/controlled-current-js-assets.mjs --materialize && node scripts/emit-hashed-lesson-backgrounds.mjs"
+    "verify:course-coverage": "node ../../scripts/g678-release-local.mjs verify-inputs .g678-preview-inputs && node --conditions=react-server --import tsx scripts/verify-course-coverage.mjs",
+    "prebuild": "npm run verify:course-coverage && node ../../scripts/controlled-current-js-assets.mjs --materialize && node scripts/emit-hashed-lesson-backgrounds.mjs"
   },
   "dependencies": {
     "@clerk/localizations": "^4.15.2",
@@ -33,6 +35,8 @@
     "@helpmath/demos": "*",
     "@marsidev/react-turnstile": "^1.5.3",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "2.8.0",
+    "@vercel/oidc": "3.8.9",
     "katex": "^0.18.4",
     "lucide-react": "^1.25.0",
     "next": "^16.3.1",

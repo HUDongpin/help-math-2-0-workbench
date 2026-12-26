@@ -1,10 +1,15 @@
+import {headers} from 'next/headers';
+
 import {getCatalog, isLessonReleasePublished} from './catalog';
 import {
   currentJsShowcasePublication,
   type CurrentJsShowcaseEnvironment,
 } from './current-js-showcase-publication';
+import {g678SharedCourseOrigin, isG678SharedCourseServed} from './g678-preview-policy';
 import {findLessonNavigationForRoute} from './lesson-navigation';
 import {findPageOnlyCurrentJsNavigationForRoute} from './page-only-current-js-navigation.server';
+import type {SharedLessonCard} from './shared-lesson-card';
+import {spanishG678Title} from './spanish-g678-titles';
 import {wholeLessonCourseRegistrations} from './whole-lesson-course-registry';
 import {wholeLessonDescriptorMatchesNavigation} from './whole-lesson-player-descriptor';
 
@@ -77,4 +82,25 @@ export function availableLearningLessons(
   ).sort((left, right) =>
     left.grade - right.grade || left.lesson - right.lesson
   ));
+}
+
+/**
+ * Home-page cards for the public Grades 6-8 shared lessons. They appear only where
+ * the course route itself opens; no private catalog path, provisional grade or
+ * acceptance claim is included.
+ */
+export async function sharedLessonCards(): Promise<readonly SharedLessonCard[]> {
+  if (!isG678SharedCourseServed() || !g678SharedCourseOrigin(await headers())) return [];
+  const {readG678CurrentJsExperienceCourses} = await import('./g678-release-runtime.server');
+  const lessons = await readG678CurrentJsExperienceCourses();
+  return Object.freeze(lessons.map(({moduleCode, lessonNumber, descriptor}) => Object.freeze({
+    activePageCount: descriptor.pages.length,
+    href: `/courses/shared/${moduleCode.toLowerCase()}/${lessonNumber}?mode=focus`,
+    lesson: lessonNumber,
+    moduleCode,
+    title: Object.freeze({
+      en: descriptor.course.labels.en.text,
+      es: spanishG678Title(descriptor.course.labels.en.text, descriptor.course.labels.es.text),
+    }),
+  })));
 }

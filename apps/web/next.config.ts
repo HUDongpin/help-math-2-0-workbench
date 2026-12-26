@@ -5,7 +5,8 @@ import {
 import type {NextConfig} from 'next';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {existsSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {existsSync, readFileSync} from 'node:fs';
 
 import {isClerkLocalAuthConfigurationReady} from './lib/clerk-local-auth-config';
 import {
@@ -22,8 +23,26 @@ import {
   controlledCurrentJsPreviewEnvironmentAllowed,
 } from './lib/controlled-current-js-preview';
 
-import {CURRENT_JS_1751_PUBLIC_PRODUCTION, public1751BuildRequested, public1751EnvironmentAllowed} from './lib/current-js-1751-public-production';
+import {
+  CURRENT_JS_1751_PUBLIC_PRODUCTION,
+  CURRENT_JS_1751_PUBLIC_PROJECT,
+  public1751BuildRequested,
+  public1751EnvironmentAllowed,
+} from './lib/current-js-1751-public-production';
 import {NOINDEX_HEADER_VALUE, NON_INDEXABLE_HOST_CONDITION} from './lib/search-indexing';
+import {
+  assertG678CompiledLocalQaConfiguration,
+  assertG678ProtectedVercelPreviewConfiguration,
+  assertG678VercelProductionConfiguration,
+  g678VercelProductionStoreId,
+  isG678CompiledLocalQaEnabled,
+  isG678ProtectedVercelPreviewEnabled,
+} from './lib/g678-preview-policy';
+import {
+  G678_PRODUCTION_GRADE_REPORT,
+  G678_RELEASE_RUNTIME_LOCK,
+  G678_VERCEL_PREVIEW_INPUT_DIR,
+} from './lib/g678-release-runtime-lock';
 
 const webDirectory = path.dirname(fileURLToPath(import.meta.url));
 const controlledPreviewBuild = controlledCurrentJsPreviewBuildRequested()
@@ -38,11 +57,56 @@ if (public1751BuildRequested() && (!public1751Build || controlledCurrentJsPrevie
 const controlledCourseBuild = controlledPreviewBuild || public1751Build;
 // Only the Vercel production deployment of the public build may be indexed, and only on www.helpmath.ai.
 const productionIndexingBuild = public1751Build && process.env.VERCEL_ENV === 'production';
+// Grades 6-8 lessons are compiled only for loopback QA, for the exact protected
+// Vercel Preview, or for the exact production project with its own private
+// store. A half-configured profile stops the build.
+assertG678CompiledLocalQaConfiguration();
+assertG678ProtectedVercelPreviewConfiguration();
+assertG678VercelProductionConfiguration();
+const g678CompiledLocalQaBuild = isG678CompiledLocalQaEnabled();
+const g678ProtectedPreviewBuild = isG678ProtectedVercelPreviewEnabled();
+const g678ProductionBuild = Boolean(g678VercelProductionStoreId());
+const g678HostedRuntimeBuild = g678ProtectedPreviewBuild || g678ProductionBuild;
+const g678ReleaseBuild = g678CompiledLocalQaBuild || g678HostedRuntimeBuild;
+// Both bands share the same production domains. A partial release would replace
+// the other band's routes, even if the selected profile is valid on its own.
+if (process.env.VERCEL_PROJECT_ID === CURRENT_JS_1751_PUBLIC_PROJECT &&
+    (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_TARGET_ENV === 'production')) {
+  if (!public1751Build || !g678ProductionBuild) {
+    throw new Error('HELP Math production requires both the G3-G5 public and G6-G8 private-store profiles.');
+  }
+  if (process.env.CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED !== 'true') {
+    throw new Error('HELP Math production requires CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED=true.');
+  }
+  if (process.env.LRS_ENABLED === 'true' || process.env.CLERK_LOCAL_AUTH_ENABLED === 'true') {
+    throw new Error('HELP Math production requires the guest trial and teacher demo. Disable LRS and local authentication.');
+  }
+}
 if (process.env.NODE_ENV === 'production' && !controlledCourseBuild && existsSync(
   path.resolve(webDirectory, '../../deployment/current-js-controlled-preview-v2/manifest.json'),
 )) {
   throw new Error('This candidate contains the controlled-preview asset pack and cannot build as public production.');
 }
+if (g678HostedRuntimeBuild) {
+  const inputs: [string, Readonly<{bytes: number; sha256: string}>][] = [
+    ['REGISTERED-COURSES.json', G678_RELEASE_RUNTIME_LOCK.courses],
+    ['assets/MANIFEST.json', G678_RELEASE_RUNTIME_LOCK.assets],
+  ];
+  if (g678ProductionBuild && G678_RELEASE_RUNTIME_LOCK.productionGrades) {
+    inputs.push([G678_PRODUCTION_GRADE_REPORT, G678_RELEASE_RUNTIME_LOCK.productionGrades]);
+  }
+  for (const [name, expected] of inputs) {
+    const bytes = readFileSync(path.join(webDirectory, G678_VERCEL_PREVIEW_INPUT_DIR, name));
+    if (bytes.length !== expected.bytes || createHash('sha256').update(bytes).digest('hex') !== expected.sha256) {
+      throw new Error(`G678_RUNTIME_INPUT_PIN_MISMATCH: ${name}`);
+    }
+  }
+}
+const g678ProductionInputs = [
+  `./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`,
+  ...(G678_RELEASE_RUNTIME_LOCK.productionGrades
+    ? [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/${G678_PRODUCTION_GRADE_REPORT}`] : []),
+];
 const g4L3WholeLessonPackageBuild =
   process.env.G4_L3_WHOLE_LESSON_PACKAGE === '1';
 const g4L3WholeLessonPackageV31Build =
@@ -177,6 +241,9 @@ if (
 }
 const wholeLessonPackageBuild =
   g4L3WholeLessonPackageBuild || g5L4WholeLessonPackageBuild;
+if (g678ReleaseBuild && (wholeLessonPackageBuild || localReferenceDiagnosticBuild)) {
+  throw new Error('G678_RELEASE_RUNTIME_REQUIRES_ITS_OWN_BUILD_PROFILE');
+}
 if (localReferenceDiagnosticBuild && wholeLessonPackageBuild) {
   throw new Error(
     'The local reference diagnostic build and whole-lesson package builds are mutually exclusive.',
@@ -299,7 +366,20 @@ const nextConfig: NextConfig = {
     HELP_MATH_CURRENT_JS_CANDIDATE_QA_BUILD: currentJsCandidateQaBuild
       ? CURRENT_JS_CANDIDATE_QA_AUTHORIZATION
       : '',
+    HELP_MATH_G678_COMPILED_LOCAL_QA: g678CompiledLocalQaBuild ? '1' : '0',
+    HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: g678ProtectedPreviewBuild ? '1' : '0',
+    HELP_MATH_G678_CURRENT_JS_EXPERIENCE: g678ProductionBuild ? '1' : '0',
+    HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST: g678ProductionBuild ? (process.env.VERCEL_URL ?? '') : '',
   },
+  // 2,282 extra page modules: keep the Grades 6-8 build within one worker.
+  ...(g678ReleaseBuild ? {experimental: {
+    cpus: 1,
+    parallelServerBuildTraces: false,
+    parallelServerCompiles: false,
+    preloadEntriesOnStart: false,
+    webpackBuildWorker: true,
+    webpackMemoryOptimizations: true,
+  }} : {}),
   distDir: clerkSyntheticBuild
     ? CLERK_SYNTHETIC_DIST_DIR
     : currentJsCandidateQaBuild
@@ -308,13 +388,27 @@ const nextConfig: NextConfig = {
       ? '.next-local-reference-diagnostic'
       : wholeLessonPackageBuild
         ? wholeLessonPackageDistDir
+        : g678CompiledLocalQaBuild
+          ? '.next-g678-compiled-local-qa'
         : '.next',
   output: wholeLessonPackageBuild || controlledCourseBuild
     ? 'standalone'
     : undefined,
   outputFileTracingRoot: path.resolve(webDirectory, '../..'),
   outputFileTracingIncludes: {
+    ...(g678ProtectedPreviewBuild ? {
+      '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
+      '/flash-assets/g678-local/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/assets/MANIFEST.json`],
+    } : {}),
+    ...(g678ProductionBuild ? {
+      '/**/courses/**': g678ProductionInputs,
+      '/flash-assets/g678-local/**': [
+        ...g678ProductionInputs,
+        `./${G678_VERCEL_PREVIEW_INPUT_DIR}/assets/MANIFEST.json`,
+      ],
+    } : {}),
     '/*': [
+      ...(g678ProductionBuild ? [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`] : []),
       '../../catalog/animations.json',
       '../../catalog/missing-references.json',
       '../../catalog/completion-ledger.json',
@@ -327,6 +421,8 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingExcludes: {
     '*': [
+      // Grades 6-8 recordings are never part of a server function.
+      './server-assets/math-corrections/**/*',
       ...(controlledCourseBuild ? [
         '../../work/**/*',
         '../../migrations/**/*',
@@ -432,7 +528,20 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
-  redirects: legacyRedirects
+  redirects: legacyRedirects,
+  webpack(config, {webpack}) {
+    if (g678ReleaseBuild) {
+      // tsconfig.json points this import at an empty table, so every other
+      // build and typecheck leaves the 2,282 Grades 6-8 pages out.
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+        /^@helpmath\/demos\/local-only-animation-registry$/u,
+        path.resolve(webDirectory, '../../packages/demos/src/local-only-animation-registry.ts'),
+      ));
+      // A persistent cache of the full corpus is larger than the build itself.
+      config.cache = false;
+    }
+    return config;
+  },
 };
 
 export default nextConfig;

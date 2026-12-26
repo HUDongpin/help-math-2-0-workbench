@@ -7,7 +7,7 @@ import {isControlledCurrentJsPreview} from '@/lib/controlled-current-js-preview'
 import {LearningPlatformWorkspace} from '@/components/learning-platform-workspace';
 import {isLocale} from '@/content';
 import {readAuthSession} from '@/lib/clerk-auth-session.server';
-import {availableLearningLessons} from '@/lib/learning-lesson-availability.server';
+import {availableLearningLessons, sharedLessonCards} from '@/lib/learning-lesson-availability.server';
 import {createPageMetadata} from '@/lib/metadata';
 import {
   isMigrationStatusAvailable,
@@ -65,7 +65,13 @@ export async function generateMetadata({
   let description = locale === 'es'
     ? 'Tu espacio bilingüe de HELP Math con práctica, vocabulario, apoyos de aprendizaje y límites de disponibilidad claros.'
     : 'Your bilingual HELP Math workspace with practice, vocabulary, learning supports, and clear availability boundaries.';
-  if (availableLessons.length > 1) {
+  const sharedCount = (await sharedLessonCards()).length;
+  if (sharedCount > 0) {
+    const total = availableLessons.length + sharedCount;
+    description = locale === 'es'
+      ? `Explora ${total} lecciones bilingües de HELP Math, incluidas ${sharedCount} compartidas por los grados 6 a 8.`
+      : `Explore ${total} bilingual HELP Math lessons, including ${sharedCount} shared by Grades 6–8.`;
+  } else if (availableLessons.length > 1) {
     description = locale === 'es'
       ? `Tu plataforma bilingüe de aprendizaje: abre ${availableLessons.length} lecciones modernas con animaciones y apoyos para aprender.`
       : `Your bilingual learning platform: open ${availableLessons.length} modern lessons with animation and learning supports.`;
@@ -100,6 +106,7 @@ export default async function Home({
     && isMigrationStatusDesignerViewRequested(query.view);
   const state = workspaceState(query, designerToolsVisible);
   const availableLessons = availableLearningLessons();
+  const sharedLessons = await sharedLessonCards();
   let novaCourseHref: string | null = null;
   let novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES;
   for (const [grade, lesson] of NOVA_HOME_COURSE_PRIORITY) {
@@ -140,5 +147,6 @@ export default async function Home({
     migrationStatusAvailable={migrationStatusAvailable}
     novaCapabilities={novaCapabilities}
     novaCourseHref={novaCourseHref}
+    sharedLessons={sharedLessons}
   />;
 }

@@ -13,6 +13,16 @@ import {
   controlledPreviewSupplementRecord,
   isControlledCurrentJsPreview,
 } from './lib/controlled-current-js-preview';
+import {
+  g678ProtectedVercelPreviewOrigin,
+  g678SharedCourseOrigin,
+  g678VercelProductionOrigin,
+  isG678LocalPreviewRequestUrl,
+  isG678ModuleCode,
+  isG678ModuleCoursePath,
+  matchG678CurrentJsExperienceCoursePath,
+} from './lib/g678-preview-policy';
+import {hfrAssetRequest} from './lib/hfr-local-access';
 import {currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
 import {
   isG4L3ShowcaseAssetAuthorized,
@@ -157,7 +167,35 @@ function localeFreePath(pathname: string) {
   return pathname;
 }
 
+/** Grades 6-8 lessons: closed unless this process has an explicit Grades 6-8 profile. */
+function g678CourseRoute(pathname: string, request: NextRequest): string | undefined {
+  const match = /^\/courses\/[6-8]\/([a-z]{3}\d{3})\/(\d{1,2})$/iu.exec(pathname)
+    ?? /^\/migration-status\/g678-course\/([a-z]{3}\d{3})\/(\d{1,2})$/iu.exec(pathname);
+  if (!match || !isG678ModuleCode(match[1]!)) return undefined;
+  const allowed = isG678LocalPreviewRequestUrl(request.nextUrl) || (
+    ['GET', 'HEAD'].includes(request.method)
+    && Boolean(g678ProtectedVercelPreviewOrigin(request.headers, request.nextUrl))
+  );
+  return allowed
+    ? `/migration-status/g678-course/${match[1]!.toLowerCase()}/${Number(match[2])}`
+    : undefined;
+}
+
+/** The public shared course: exact production profile, or loopback in the local QA build. */
+function isG678SharedCourseRequest(pathname: string, request: NextRequest) {
+  return Boolean(matchG678CurrentJsExperienceCoursePath(pathname)) && ['GET', 'HEAD'].includes(request.method) &&
+    Boolean(g678SharedCourseOrigin(request.headers, request.nextUrl));
+}
+
+/** A graded module lesson on the production profile; the page itself requires an approved release. */
+function isG678GradedCourseRequest(pathname: string, request: NextRequest) {
+  return isG678ModuleCoursePath(pathname) && ['GET', 'HEAD'].includes(request.method) &&
+    Boolean(g678VercelProductionOrigin(request.headers, request.nextUrl));
+}
+
 function isAllowed(pathname: string, request: NextRequest) {
+  if (isG678SharedCourseRequest(pathname, request) || isG678GradedCourseRequest(pathname, request)) return true;
+  if (g678CourseRoute(pathname, request)) return true;
   if (
     isLocalAuthEnabled()
     && (isLocalAuthPath(pathname) || isLocalAuthSessionApiPath(pathname))
@@ -285,6 +323,13 @@ export async function proxyForRequest(request: NextRequest) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
     return response;
   }
+  if (/^\/flash-assets\/g678-local\//u.test(originalPath)) {
+    if (!hfrAssetRequest(request.nextUrl, request.headers, request.method)) return notFoundResponse();
+    const response = NextResponse.next();
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    return response;
+  }
   if (originalPath.startsWith(lessonBackgroundPrefix)) {
     return lessonBackgroundAllowed(request, originalPath)
       ? NextResponse.next()
@@ -326,7 +371,16 @@ export async function proxyForRequest(request: NextRequest) {
         return {request: {headers}};
       })()
     : undefined;
-  const response = localePrefixed || localeFreeAsset || localeFreeAuthApi
+  const g678Course = g678CourseRoute(normalizedLocaleFree, request);
+  const g678Locale = originalPath === '/es' || originalPath.startsWith('/es/') ? 'es' : 'en';
+  const response = g678Course && normalizedLocaleFree !== g678Course
+    ? (() => {
+        const rewritten = request.nextUrl.clone();
+        rewritten.pathname = `/${g678Locale}${g678Course}`;
+        rewritten.search = '';
+        return NextResponse.rewrite(rewritten, forwarded);
+      })()
+    : localePrefixed || localeFreeAsset || localeFreeAuthApi
     ? NextResponse.next(forwarded)
     : (() => {
         const rewritten = request.nextUrl.clone();
@@ -334,6 +388,12 @@ export async function proxyForRequest(request: NextRequest) {
         return NextResponse.rewrite(rewritten, forwarded);
       })();
   if (reportOnlyCsp) response.headers.set('Content-Security-Policy-Report-Only', reportOnlyCsp);
+
+  if (g678Course || matchG678CurrentJsExperienceCoursePath(normalizedLocaleFree)) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    return response;
+  }
 
   if (isReferencePath(normalizedLocaleFree)) {
     return protectLocalReferenceDiagnosticResponse(response);

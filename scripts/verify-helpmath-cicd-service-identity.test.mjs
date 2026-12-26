@@ -5,6 +5,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 import {
   validateServiceIdentityDocuments,
+  validateCourseInputs,
   verifyHelpmathCicdServiceIdentity,
 } from "./verify-helpmath-cicd-service-identity.mjs";
 
@@ -95,6 +96,33 @@ test("service identity requires the clean-checkout asset restoration", async () 
   assert.throws(() => validateServiceIdentityDocuments({...base, ciWorkflow: withoutRestore}), /omitted node scripts\/prepare-site-ci-assets/u);
 });
 
+test("the independent release job must verify coverage of both course bands", async () => {
+  const base = await checkedInDocuments();
+  const command = "npm run verify:course-coverage --workspace @helpmath/web";
+  const ciWorkflow = base.ciWorkflow.replace(command, "echo coverage-skipped");
+  assert.notEqual(ciWorkflow, base.ciWorkflow);
+  assert.throws(
+    () => validateServiceIdentityDocuments({...base, ciWorkflow}),
+    /omitted npm run verify:course-coverage/u,
+  );
+});
+
+test("release documentation must count the complete bilingual sweep", async () => {
+  const base = await checkedInDocuments();
+  for (const [current, obsolete] of [
+    ["146 bilingual course routes", "58 bilingual course routes"],
+    ["304 total", "66 total"],
+    ["191 resource checks", "0 resource checks"],
+  ]) {
+    const identityDoc = base.identityDoc.replaceAll(current, obsolete);
+    assert.notEqual(identityDoc, base.identityDoc);
+    assert.throws(
+      () => validateServiceIdentityDocuments({...base, identityDoc}),
+      new RegExp("omitted " + current, "u"),
+    );
+  }
+});
+
 test("candidate smoke skips preview dispatches before the protected environment", async () => {
   const base = await checkedInDocuments();
   const withoutProductionFilter = base.candidateWorkflow.replace(
@@ -118,4 +146,25 @@ test("candidate smoke keeps its concurrency queue on the production-only job", a
     () => validateServiceIdentityDocuments({...base, candidateWorkflow: workflowLevelQueue}),
     /queue only production runs with job-level concurrency/u,
   );
+});
+
+test("only the two metadata documents may enter the shared inputs tree", () => {
+  const allowed = ["apps/web/.g678-preview-inputs/REGISTERED-COURSES.json",
+    "apps/web/.g678-preview-inputs/assets/MANIFEST.json"];
+  validateCourseInputs(allowed);
+  assert.throws(() => validateCourseInputs(allowed.slice(1)), /locked shared/u);
+  for (const file of ["apps/web/.g678-preview-inputs/assets/objects/ab/private",
+    "apps/web/server-assets/math-corrections/objects/private", "packages/demos/src/private.mp3",
+    "apps/web/public/flash-assets/courses/private"]) {
+    assert.throws(() => validateCourseInputs([...allowed, file]), /locked shared|Private course media/u);
+  }
+});
+
+test("neither a source-only CI run nor a document-only deployment can pass", async () => {
+  const base = await checkedInDocuments();
+  for (const [key, line] of [["ciWorkflow", "node scripts/verify-compiled-courses.mjs"],
+    ["core", "await sweep(assets, inspectAsset)"]]) {
+    const changed = base[key].replace(line, "");
+    assert.throws(() => validateServiceIdentityDocuments({...base, [key]: changed}), /omitted/u);
+  }
 });

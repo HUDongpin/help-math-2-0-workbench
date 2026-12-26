@@ -47,6 +47,11 @@ jobs:
       - name: Verify the CI/CD service identity policy
         run: node scripts/verify-helpmath-cicd-service-identity.mjs
 
+      - name: Verify all 73 lessons and 4033 page placements
+        run: |
+          npm run check:registry --workspace @helpmath/demos
+          npm run verify:course-coverage --workspace @helpmath/web -- --load-renderers
+
       - name: Restore hash-bound deployment test assets
         run: node scripts/prepare-site-ci-assets.mjs
 
@@ -90,7 +95,7 @@ jobs:
   site:
     name: Site workspace
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: apps/web
@@ -140,3 +145,11 @@ jobs:
           HELP_MATH_1751_PUBLIC_PRODUCTION: current-js-1751-public-production-v1
           HELP_MATH_1751_PUBLIC_PRODUCTION_LOCAL: current-js-1751-public-production-v1
         run: npm run test:e2e
+
+      # Keep the standard Next type contract for the preceding browser suite.
+      # The combined build uses a separate output directory and no private store.
+      - name: Check both grade bands on the compiled site
+        working-directory: .
+        run: |
+          node scripts/g678-release-local.mjs build apps/web/.g678-preview-inputs
+          node scripts/verify-compiled-courses.mjs

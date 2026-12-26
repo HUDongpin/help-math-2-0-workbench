@@ -1,3 +1,5 @@
+import {countAssetChecks, openingAssets, verifyAssetResponse} from "./helpmath-course-assets.mjs";
+import {verifyRoster} from "../../apps/web/scripts/release-roster.mjs";
 import {readFile} from "node:fs/promises";
 
 const SHA256 = /^[0-9a-f]{40}$/u;
@@ -71,7 +73,7 @@ export function validatePolicy(policy) {
     "trustedSource",
     "vercel",
   ], "policy");
-  invariant(policy.schemaVersion === 3, "policy schemaVersion must be 3");
+  invariant(policy.schemaVersion === 4, "policy schemaVersion must be 4");
   invariant(
     policy.status === "prepared-not-activated" || policy.status === "active",
     "policy status must be prepared-not-activated or active",
@@ -163,11 +165,15 @@ export function validatePolicy(policy) {
 
   exactKeys(policy.routes, ["apexProbe", "courses", "forbidden", "roots"], "policy.routes");
   invariant(Array.isArray(policy.routes.roots) && policy.routes.roots.length === 2, "root route set must contain 2 rows");
-  invariant(Array.isArray(policy.routes.courses) && policy.routes.courses.length === 29, "course route set must contain 29 rows");
-  invariant(Array.isArray(policy.routes.forbidden) && policy.routes.forbidden.length === 6, "forbidden route set must contain 6 rows");
-
-  invariant(JSON.stringify(policy.routes.courses) === JSON.stringify([{"path":"/courses/3/1","pageCount":74},{"path":"/courses/3/2","pageCount":70},{"path":"/courses/3/3","pageCount":63},{"path":"/courses/3/4","pageCount":67},{"path":"/courses/3/5","pageCount":62},{"path":"/courses/3/6","pageCount":56},{"path":"/courses/3/8","pageCount":61},{"path":"/courses/3/9","pageCount":93},{"path":"/courses/4/1","pageCount":80},{"path":"/courses/4/2","pageCount":67},{"path":"/courses/4/3","pageCount":39},{"path":"/courses/4/4","pageCount":54},{"path":"/courses/4/5","pageCount":53},{"path":"/courses/4/6","pageCount":49},{"path":"/courses/4/7","pageCount":48},{"path":"/courses/4/8","pageCount":46},{"path":"/courses/4/9","pageCount":43},{"path":"/courses/4/10","pageCount":46},{"path":"/courses/4/11","pageCount":43},{"path":"/courses/4/12","pageCount":77},{"path":"/courses/5/1","pageCount":82},{"path":"/courses/5/2","pageCount":64},{"path":"/courses/5/3","pageCount":65},{"path":"/courses/5/4","pageCount":54},{"path":"/courses/5/5","pageCount":56},{"path":"/courses/5/6","pageCount":40},{"path":"/courses/5/7","pageCount":55},{"path":"/courses/5/8","pageCount":71},{"path":"/courses/5/13","pageCount":73}]), "exact 29-course matrix drifted");
-  invariant(JSON.stringify(policy.routes.forbidden) === JSON.stringify(["/courses/6/1","/courses/3/999","/es/courses/6/1","/reference/not-authorized","/migration-status","/flash-assets/not-authorized.mp3"]), "exact negative-route matrix drifted");
+  invariant(Array.isArray(policy.routes.courses) && policy.routes.courses.length === 73, "course route set must contain 73 rows");
+  verifyRoster(policy.routes.courses);
+  invariant(JSON.stringify(policy.routes.roots) === JSON.stringify([
+    {path: "/", status: 200, marker: "HELP Math"}, {path: "/es", status: 200, marker: "HELP Math"},
+  ]), "root route matrix drifted");
+  invariant(JSON.stringify(policy.routes.forbidden) === JSON.stringify([
+    "/courses/6/1", "/courses/3/999", "/es/courses/6/1", "/reference/not-authorized", "/migration-status",
+    "/flash-assets/not-authorized.mp3", "/courses/shared/dat001/9", "/es/courses/shared/dat001/9",
+  ]), "exact negative-route matrix drifted");
 
   const routeKeys = new Set();
   for (const [index, row] of policy.routes.roots.entries()) {
@@ -180,7 +186,7 @@ export function validatePolicy(policy) {
   }
   let pageTotal = 0;
   for (const [index, row] of policy.routes.courses.entries()) {
-    exactKeys(row, ["pageCount", "path"], `policy.routes.courses[${index}]`);
+    exactKeys(row, ["pageCount", "path", "releaseId", "firstAnimationId"], `policy.routes.courses[${index}]`);
     const path = validateRoutePath(row.path, `course route ${index}`);
     invariant(!routeKeys.has(path), `duplicate route ${path}`);
     routeKeys.add(path);
@@ -198,16 +204,16 @@ export function validatePolicy(policy) {
     "contactEnabled",
     "currentJsLessons",
     "currentJsPagePlacements",
-    "deploymentInputInventorySha256",
+    "restoreInventorySha256",
     "formalPublishedReleaseClaim",
     "lrsEnabled",
     "novaEnabled",
     "strictCompletionClaim",
   ], "policy.releaseBoundary");
-  invariant(policy.releaseBoundary.deploymentInputInventorySha256 === "73f4b73d96d2fbd3f1e0585ce7cce09ea53dd29ae956df8f95e25c4aac930d32", "deployment input inventory digest drifted");
-  invariant(policy.releaseBoundary.currentJsLessons === 29, "Current-JS lesson count drifted");
-  invariant(policy.releaseBoundary.currentJsPagePlacements === 1751, "Current-JS page count drifted");
-  invariant(pageTotal === policy.releaseBoundary.currentJsPagePlacements, "course page counts do not total 1751");
+  invariant(policy.releaseBoundary.restoreInventorySha256 === "7452aaba3bb963d56800c9a2adce6f025b2164b4594b4c84ac66f82a0bbdd41c", "deployment input inventory digest drifted");
+  invariant(policy.releaseBoundary.currentJsLessons === 73, "Current-JS lesson count drifted");
+  invariant(policy.releaseBoundary.currentJsPagePlacements === 4033, "Current-JS page count drifted");
+  invariant(pageTotal === policy.releaseBoundary.currentJsPagePlacements, "course page counts do not total 4033");
   for (const key of [
     "strictCompletionClaim",
     "formalPublishedReleaseClaim",
@@ -312,23 +318,80 @@ export function validateDispatch({action, payload, checkoutSha, eventOrigin, wor
   });
 }
 
-function expectedChecks(policy) {
-  const checks = [];
-  for (const row of policy.routes.roots) checks.push({...row});
-  for (const row of policy.routes.courses) {
+export function expectedChecks(policy) {
+  const checks = policy.routes.roots.map(row => ({...row}));
+  for (const prefix of ["", "/es"]) {
+    checks.push({path: (prefix || "/") + "?screen=lessons", status: 200, directory: true, marker: 'data-workspace-screen="lessons"'});
+  }
+  for (const course of policy.routes.courses) {
     for (const prefix of ["", "/es"]) {
-      checks.push({
-        path: `${prefix}${row.path}`,
-        status: 200,
-        marker: `data-current-js-pages=\"${row.pageCount}\"`,
-      });
+      for (const query of ["", "?mode=focus"]) {
+        checks.push({path: prefix + course.path + query, status: 200, course,
+          marker: `data-current-js-pages="${course.pageCount}"`});
+      }
     }
   }
   for (const path of policy.routes.forbidden) checks.push({path, status: 404, marker: ""});
   return checks;
 }
 
-async function boundedBody(response) {
+// Match the server's actual HTML tags. Next's streamed script payload and comments can
+// still mention every lesson when the learner sees a fallback or a locked directory.
+function attribute(tag, name) {
+  return tag?.match(new RegExp(`\\s${name}="([^"]*)"`, "u"))?.[1];
+}
+
+function checkDirectory(html, courses, locale, path) {
+  const sections = [...html.matchAll(/<section\b[^>]*\sdata-workspace-screen="lessons"[^>]*>([\s\S]*?)<\/section>/gu)];
+  invariant(sections.length === 1, `route ${path} needs a single lesson directory`);
+  const expected = new Set(courses.map(c => (locale === "es" ? "/es" : "") + c.path + "?mode=focus"));
+  const label = locale === "es" ? "Abrir" : "Open";
+  for (const [, tag, contents] of sections[0][1].matchAll(/(<a\s[^>]*>)([\s\S]*?)<\/a>/gu)) {
+    const href = attribute(tag, "href");
+    const status = contents.match(/<span\b[^>]*\sdata-lesson-card-status="true"[^>]*>([\s\S]*?)<\/span>/u);
+    const open = status?.[1].replace(/<[^>]*>/gu, "").trim() === label;
+    invariant(open && /\sdata-lesson-card-copy="true"/u.test(contents) &&
+      !/\s(?:hidden|inert|aria-disabled="true"|aria-hidden="true")(?=[\s=>])/u.test(tag) &&
+      expected.delete(href), `route ${path} has an unexpected, locked or duplicate course card`);
+  }
+  invariant(expected.size === 0, `route ${path} missing ${expected.size} cards, first ${[...expected][0]}`);
+}
+
+export function checkLessonResponse(check, body, headers, courses) {
+  const {path, course, status} = check;
+  const html = body.replace(/<!--[\s\S]*?-->|<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/giu, "");
+  if (status === 404) {
+    invariant(!html.includes("data-current-animation-id="), `route ${path} exposed a lesson on a negative route`);
+    return;
+  }
+  invariant(/^text\/html\b/iu.test(headers.get("content-type") ?? ""), `route ${path} is not HTML`);
+  const locale = /^\/es(?:[/?]|$)/u.test(path) ? "es" : "en";
+  invariant(attribute(html.match(/<html\b[^>]*>/u)?.[0], "lang") === locale, `route ${path} language mismatch`);
+  invariant(!/NEXT_HTTP_ERROR_FALLBACK;404|NEXT_NOT_FOUND/u.test(body), `route ${path} rendered a not-found fallback`);
+  invariant(html.includes(check.marker), `route ${path} omitted its required marker`);
+  if (check.directory) checkDirectory(html, courses, locale, path);
+  if (!course) return;
+  const players = [...html.matchAll(/<main\b[^>]*>/gu)].map(m => m[0])
+    .filter(tag => attribute(tag, "class")?.split(/\s+/u).includes("lesson-shell2"));
+  const player = players[0];
+  invariant(players.length === 1 && attribute(player, "data-runtime-available") === "true" &&
+    attribute(player, "data-current-js-pages") === String(course.pageCount) &&
+    attribute(player, "data-release-id") === course.releaseId &&
+    attribute(player, "data-current-animation-id") === course.firstAnimationId &&
+    attribute(player, "data-reviewer-mode") !== "true", `route ${path} lesson player does not match the release`);
+  if (course.path.startsWith("/courses/shared/")) {
+    const [, , , module, lesson] = course.path.split("/");
+    const wrapper = html.match(/<div\b[^>]*\sdata-g678-course-module="[^"]+"[^>]*>/u)?.[0];
+    invariant(attribute(wrapper, "data-g678-course-module") === module.toUpperCase() &&
+      attribute(wrapper, "data-g678-course-lesson") === lesson &&
+      attribute(wrapper, "data-g678-hfr-pages") === String(course.pageCount) &&
+      attribute(wrapper, "data-g678-unavailable-count") === "0" &&
+      attribute(wrapper, "data-g678-current-js-experience") === "true",
+    `route ${path} shared lesson is incomplete or mismatched`);
+  }
+}
+
+export async function boundedBody(response) {
   const declaredLength = response.headers.get("content-length");
   if (declaredLength !== null) {
     const length = Number(declaredLength);
@@ -398,7 +461,7 @@ function validateResponseDeploymentProvenance({response, path, policy, deploymen
   return observed;
 }
 
-export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl = fetch, now = () => new Date()}) {
+export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl = fetch, loadAssets = openingAssets, now = () => new Date()}) {
   validatePolicy(policy);
   invariant(policy.status === "active", "service identity policy is not active");
   invariant(mode === "candidate" || mode === "postflight", "smoke mode is invalid");
@@ -419,7 +482,42 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
   const results = [];
   let observedDeploymentIdentity = null;
 
-  for (const check of expectedChecks(policy)) {
+  let transportRetries = 0;
+  async function inspectWithRetry(inspect, check) {
+    try {
+      return await inspect(check);
+    } catch (error) {
+      // A lost connection may be retried once against the same bound origin.
+      // Never retry a status, redirect, content, privacy or provenance failure.
+      const code = error?.cause?.code ?? error?.code;
+      if (error?.name !== "TimeoutError" &&
+        !["ECONNRESET", "ETIMEDOUT", "EAI_AGAIN", "UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT"].includes(code)) throw error;
+      transportRetries++;
+      return inspect(check);
+    }
+  }
+
+  const checks = expectedChecks(policy);
+  // Avoid making the next group wait for a single slow route. Keep the number
+  // of active requests bounded and stop dispatching after the first failure.
+  async function sweep(entries, inspect) {
+    const rows = [];
+    let next = 0;
+    async function worker() {
+      while (next < entries.length) {
+        const i = next++;
+        try {
+          rows[i] = await inspectWithRetry(inspect, entries[i]);
+        } catch (error) {
+          next = entries.length;
+          throw error;
+        }
+      }
+    }
+    await Promise.all(Array.from({length: 6}, worker));
+    return rows;
+  }
+  async function inspectRoute(check) {
     const path = validateRoutePath(check.path, "smoke route");
     const requestUrl = new URL(path, `${baseOrigin}/`);
     const response = await fetchImpl(requestUrl, {
@@ -427,7 +525,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
       redirect: "manual",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    invariant(new URL(response.url).origin === baseOrigin, `route ${path} escaped the expected origin`);
+    invariant(response.url === requestUrl.href && !response.redirected, `route ${path} escaped the expected origin or path`);
     invariant(response.status === check.status, `route ${path} returned ${response.status}; expected ${check.status}`);
     const routeDeploymentIdentity = validateResponseDeploymentProvenance({
       response,
@@ -445,19 +543,45 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
       );
     }
     const body = await boundedBody(response);
-    if (check.marker) invariant(body.includes(check.marker), `route ${path} omitted its required marker`);
-    if (mode === "candidate") {
+    checkLessonResponse(check, body, response.headers, policy.routes.courses);
+    if (mode === "candidate" || check.status === 404 || check.course?.path.startsWith("/courses/shared/")) {
       const robots = response.headers.get("x-robots-tag") ?? "";
-      invariant(robots.toLowerCase().includes("noindex"), `protected candidate route ${path} omitted x-robots-tag: noindex`);
+      invariant(/(?:^|[,\s])noindex(?:[,\s]|$)/iu.test(robots), `protected route ${path} omitted x-robots-tag: noindex`);
     }
-    results.push({
+    return {
       path,
       status: response.status,
       requiredMarker: check.marker,
       deploymentProvenanceMatch: true,
       pass: true,
-    });
+    };
   }
+  // Establish the expected deployment on both locale roots before the wider sweep.
+  for (const root of checks.slice(0, 2)) results.push(await inspectWithRetry(inspectRoute, root));
+  results.push(...await sweep(checks.slice(2), inspectRoute));
+
+  // Use the same bound origin and identity as the lesson documents. Only aggregate
+  // counts go in receipts. Never forward the candidate token on a redirect.
+  const assets = await loadAssets(policy.routes.courses);
+  const byKind = countAssetChecks(assets);
+  async function inspectAsset(check) {
+    const label = check.course + " " + check.kind;
+    const path = validateRoutePath(check.path, "course asset");
+    const referer = validateRoutePath(check.course + "?mode=focus", "lesson referer");
+    invariant(path.startsWith("/flash-assets/") && path === check.path, "asset path escaped the release");
+    const requestUrl = new URL(path, baseOrigin);
+    const response = await fetchImpl(requestUrl, {
+      headers: {...headers, "sec-fetch-site": "same-origin",
+        "sec-fetch-mode": "cors", "sec-fetch-dest": "empty", referer: baseOrigin + referer},
+      redirect: "manual",
+      signal: AbortSignal.timeout(45_000),
+    });
+    invariant(response.url === requestUrl.href && !response.redirected, label + " asset URL changed");
+    validateResponseDeploymentProvenance({response, path: label, policy,
+      deploymentUrl: eventDeploymentUrl, gitSha: deployment.gitSha});
+    await verifyAssetResponse(check, response, mode === "candidate");
+  }
+  await sweep(assets, inspectAsset);
 
   let apexRedirect = null;
   if (mode === "postflight") {
@@ -482,7 +606,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
   invariant(generatedAt instanceof Date && Number.isFinite(generatedAt.getTime()), "receipt time is invalid");
   invariant(observedDeploymentIdentity !== null, "deployment provenance was not observed");
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     evidenceKind: mode === "candidate"
       ? "HELP_MATH_VERCEL_GIT_PRODUCTION_CANDIDATE_SMOKE"
       : "HELP_MATH_VERCEL_GIT_PRODUCTION_POSTFLIGHT",
@@ -519,7 +643,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
     deploymentBinding: {
       comparedFields: ["projectId", "deploymentUrl", "gitSha"],
       eventToObservedDomainExactMatch: true,
-      responseCount: results.length,
+      responseCount: results.length + assets.length,
     },
     vercel: {
       projectId: policy.vercel.projectId,
@@ -533,6 +657,8 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
       routeCount: results.length,
       passed: results.length,
       results,
+      assets: {passed: assets.length, byKind},
+      transportRetries,
       apexRedirect,
     },
     releaseBoundary: {...policy.releaseBoundary},

@@ -1,0 +1,125 @@
+// The combined build must work with just the checked-in metadata on a clean runner.
+// Only the protected candidate and public postflight can prove private media delivery.
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {once} from "node:events";
+import {createInterface} from "node:readline";
+import {chromium} from "@playwright/test";
+import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./lib/helpmath-vercel-ci.mjs";
+
+const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
+const port = "3467";
+const origin = "http://127.0.0.1:" + port;
+const server = spawn(process.execPath, [
+  "scripts/g678-release-local.mjs", "start", "apps/web/.g678-preview-inputs", port,
+], {stdio: ["ignore", "pipe", "inherit"]});
+const exit = once(server, "exit");
+const output = createInterface({input: server.stdout});
+async function start() {
+  const timer = setTimeout(() => server.kill(), 90_000);
+  try {
+    for await (const line of output) {
+      console.log(line);
+      if (line.includes("Ready in")) return;
+    }
+    throw new Error("Combined loopback server failed to start");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function checkDocuments() {
+  const checks = expectedChecks(policy);
+  for (const check of checks) {
+    const response = await fetch(origin + check.path, {redirect: "manual", signal: AbortSignal.timeout(20_000)});
+    assert.equal(response.status, check.status, check.path);
+    checkLessonResponse(check, await boundedBody(response), response.headers, policy.routes.courses);
+  }
+  console.log(`Combined build passed ${checks.length} direct, focus, directory and negative route checks.`);
+}
+
+// The server can list all the links while a client-side grade filter hides them.
+async function checkDirectoryFilters(page, locale) {
+  const es = locale === "es";
+  const prefix = es ? "/es" : "";
+  await page.goto(origin + (prefix || "/") + "?screen=lessons", {waitUntil: "domcontentloaded"});
+  await page.getByRole("timer").waitFor({state: "visible"});
+  const directory = page.locator('[data-workspace-screen="lessons"]');
+  const filters = directory.getByRole("group", {name: es ? "Filtrar por grado" : "Filter by grade"});
+  async function checkCards(group) {
+    const paths = policy.routes.courses
+      .filter(row => !group || row.path.startsWith(`/courses/${group}/`))
+      .map(row => prefix + row.path + "?mode=focus");
+    const cards = directory.locator('a[href*="/courses/"]:visible');
+    const links = await cards.evaluateAll(nodes => nodes.map(card => card.getAttribute("href")));
+    assert.deepEqual(links.sort(), paths.sort(), `${locale} directory filter ${group ?? "all"}`);
+  }
+  await checkCards();
+  for (const grade of [3, 4, 5, 6, 7, 8]) {
+    const label = (es ? "Grado " : "Grade ") + grade;
+    await filters.getByRole("button", {name: label, exact: true}).click();
+    if (grade > 5) {
+      const openShared = directory.getByRole("button", {
+        name: es ? "Ver las lecciones de los grados 6 a 8" : "View Grades 6–8 lessons", exact: true,
+      });
+      if (await openShared.isVisible()) await openShared.click();
+    }
+    await checkCards(grade > 5 ? "shared" : String(grade));
+  }
+  const all = filters.getByRole("button", {name: es ? "Todos" : "All", exact: true});
+  await all.click();
+  await checkCards();
+  await filters.getByRole("button", {name: es ? "Grados 6 a 8" : "Grades 6–8", exact: true}).click();
+  await checkCards("shared");
+  await all.click();
+  await checkCards();
+  console.log(locale, "all grade filters expose their complete lesson sets");
+}
+
+async function checkClient() {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({viewport: {width: 1280, height: 900}, serviceWorkers: "block"});
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    // An empty webpack registry never requests the opening. No private bytes are
+    // available in CI. Stop the request at the browser and verify its exact URL.
+    await page.route("**/*", route => {
+      const url = new URL(route.request().url());
+      return url.origin === origin && !url.pathname.startsWith("/flash-assets/g678-local/")
+        ? route.continue() : route.abort();
+    });
+    for (const locale of ["en", "es"]) await checkDirectoryFilters(page, locale);
+    const courses = policy.routes.courses.filter(row => row.path.startsWith("/courses/shared/") || row.path.endsWith("/1"));
+    for (const {path, firstAnimationId: id} of courses) {
+      for (const locale of ["en", "es"]) {
+        const url = origin + (locale === "es" ? "/es" : "") + path + "?mode=focus";
+        const shared = path.startsWith("/courses/shared/");
+        const expected = `${origin}/flash-assets/g678-local/${id}/hfr/${id}.data.json`;
+        const [response] = await Promise.all([
+          page.goto(url, {waitUntil: "domcontentloaded"}),
+          shared && page.waitForRequest(request => request.url() === expected && request.method() === "GET"),
+        ]);
+        assert.equal(response?.status(), 200, url);
+        assert.equal(page.url(), url);
+        const player = page.locator(".lesson-shell2");
+        await player.waitFor({state: "visible"});
+        assert.equal(await player.getAttribute("data-current-animation-id"), id, url);
+        if (!shared) await page.locator('.runtime-stage[data-runtime-first-paint="ready"]').first().waitFor();
+        assert.deepEqual(errors, [], url);
+        console.log(locale, path, shared ? "requested opening data" : "reported first paint");
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+try {
+  await start();
+  await checkDocuments();
+  await checkClient();
+} finally {
+  if (server.exitCode === null) server.kill();
+  await exit;
+}

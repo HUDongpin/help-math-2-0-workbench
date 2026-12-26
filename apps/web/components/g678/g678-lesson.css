@@ -1,0 +1,363 @@
+/* Grades 6-8 lesson host rules. Loaded only by the Grades 6-8 course route.
+   Every selector is limited to the shared-course host, because Next can keep a
+   route stylesheet after client navigation to a Grades 3-5 page. Moved from the
+   upper-grade release globals.css (fe8418a44) by the port; Grades 3-5 rules in
+   app/globals.css are unchanged. */
+
+/* A previous focus scroll must not carry the next HFR control out of view. */
+html:has([data-hfr-page]) {
+  scroll-behavior: auto;
+}
+
+/* The private shared-course stage must keep every instructional pixel visible.
+   Retain the motion preference as an accessible status, not a floating panel
+   covering source mathematics. Existing non-shared lesson styling is unchanged. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2__stage .reduced-motion-note {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  left: 0;
+  margin: -1px;
+  max-width: 1px;
+  overflow: hidden;
+  padding: 0;
+  top: 0;
+  transform: none;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (min-width: 1280px) {
+  /* Private shared-course review needs the existing full source glossary and
+     locale controls. Keep the learner Focus skin unchanged and place these
+     controls outside the authored stage, wrapping the review toolbar as needed. */
+  [data-source-grade-scope='G6-G8-shared']
+    .lesson-shell2[data-host-presentation='modern-wide'][data-reviewer-mode='true']
+    .lesson-shell2__modern-toolbar {
+    flex-wrap: wrap;
+  }
+
+  [data-source-grade-scope='G6-G8-shared']
+    .lesson-shell2[data-host-presentation='modern-wide'][data-reviewer-mode='true']
+    .lesson-shell2__modern-toolbar > :is(
+      [data-responsive-focus-key='key-terms'],
+      [data-responsive-focus-key='language-en'],
+      [data-responsive-focus-key='language-es']
+    ) {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #aac1d9;
+    border-radius: 8px;
+    color: #183f73;
+    display: inline-flex;
+    flex: none;
+    font-size: .8rem;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: .5rem .65rem;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 680px) {
+  /* At 200% text size the rem-sized circles can exceed one of the three
+     tracks. Keep each touch target circular inside its own track. */
+  [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+    .lesson-shell2__modern-toolbar > :is(
+      [data-responsive-focus-key='previous'],
+      [data-responsive-focus-key='next'],
+      [data-responsive-focus-key='pause'],
+      [data-responsive-focus-key='replay'],
+      [data-responsive-focus-key='mute']
+    ) {
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    height: auto;
+    justify-self: center;
+    min-height: 44px;
+    min-width: 0;
+    width: min(100%, 3rem);
+  }
+
+  [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+    .lesson-shell2__modern-toolbar > [data-responsive-focus-key='pause'] {
+    width: min(100%, 3.6rem);
+  }
+}
+
+/* These two maintained DOM predecessors lay out source artwork and controls
+   in normal document flow, not in an authored 800 x 600 coordinate plane.
+   Let that flow determine the height in every state and viewport, including
+   longer quiz-review content. The exact renderer markers keep
+   canvas pages and later fixed-plane/portaled companions on their 4:3 host. */
+[data-source-grade-scope='G6-G8-shared']
+  .lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(
+    [data-source-content-successor='g678-alg-l11-tranche-d-instructional-visuals-v1']:is(
+      [data-animation-id='shared-alg001-l11-p034'],
+      [data-animation-id='shared-alg001-l11-p044']
+    ),
+    [data-animation-id='shared-alg001-l11-p034'][data-p034-feedback-successor='v1']
+  ) {
+  aspect-ratio: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+
+  > .lesson-shell2__stage {
+    aspect-ratio: auto;
+    height: auto;
+    inset: auto;
+    max-height: none;
+    overflow: visible;
+    position: relative;
+  }
+
+  .runtime-shell,
+  .runtime-stage,
+  .runtime-stage > div {
+    height: auto;
+  }
+}
+
+/* A source-clock adapter portals readable controls outside its fixed canvas.
+   Its native content height plus the authored centering offset must fit the
+   stage; height:100% plus that offset creates a hidden scroll range. */
+.lesson-shell2__stage .runtime-shell[data-source-clock-runtime] {
+  height: auto;
+  min-height: 0;
+}
+/* Native G678 calibration pages and HFR retain readable tool labels with
+   enlarged root text. Scale the compact grid with text, and let inspector labels wrap. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']:is(
+  :has([data-source-introduction-runtime='shared-nms002-l02-p001']),
+  :has([data-source-quiz-runtime='shared-nms002-l01-p047']),
+  :has(.runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'])
+) .lesson-shell2__modern-toolbar > :is(button, label, a) {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']:is(
+  :has([data-source-introduction-runtime='shared-nms002-l02-p001']),
+  :has([data-source-quiz-runtime='shared-nms002-l01-p047']),
+  :has(.runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'])
+) .lesson-shell2__modern-toolbar label > span {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+@media (max-width: 680px),
+  (orientation: landscape) and (max-height: 500px) and (max-width: 1279px) {
+  [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']:is(
+    :has([data-source-introduction-runtime='shared-nms002-l02-p001']),
+    :has([data-source-quiz-runtime='shared-nms002-l01-p047']),
+    :has(.runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'])
+  ) .lesson-shell2__modern-toolbar {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+  }
+}
+
+/* Long localized frame labels must reflow with enlarged user text. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-modern-control-presentation='true'] .lesson-shell2__modern-toolbar .lesson-shell2__modern-timeline > span {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Compact modern My Lesson keeps its full platform header in document flow.
+   At enlarged text sizes a floating header can cover the teaching canvas or
+   the control receiving keyboard focus, even with a reserved top offset. */
+@media (max-width: 1279px) {
+  [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'],
+  [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide'][data-mode-switch-available='false'] {
+    padding-top: 0;
+  }
+
+  [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__learning-nav[data-lesson-platform-header='true'] {
+    position: relative;
+    inset: auto;
+  }
+}
+
+
+/* HFR native text has a readable flow row and a separate source-coordinate
+   Canvas plane. This exact opt-in leaves existing frame-clocked pages alone. */
+[data-source-grade-scope='G6-G8-shared']
+  .lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(
+    .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true']
+  ) {
+  aspect-ratio: auto;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+
+  > .lesson-shell2__stage {
+    aspect-ratio: auto;
+    height: auto;
+    inset: auto;
+    max-height: none;
+    overflow: visible;
+    position: relative;
+  }
+}
+
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'],
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .runtime-stage,
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .runtime-stage > div,
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .runtime-stage .faithful-stage-wrap {
+  aspect-ratio: auto;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  overflow: visible;
+}
+
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-canvas-plane {
+  aspect-ratio: var(--flash-stage-aspect, 800 / 600);
+  height: auto;
+  overflow: visible;
+  position: relative;
+  width: 100%;
+}
+
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-canvas-plane > .faithful-stage {
+  aspect-ratio: var(--flash-stage-aspect, 800 / 600);
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-native-text-flow {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-native-text-prose > :is(h2, h3, p) {
+  line-height: 1.3;
+  margin: 0;
+  padding: .65rem 1rem;
+}
+
+/* HFR source-language notes remain readable beside enlarged lesson titles. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide']:has(.runtime-shell[data-hfr-native-presentation='true']) .lesson-shell2__page-heading > div:first-child {
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+}
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide']:has(.runtime-shell[data-hfr-native-presentation='true']) .lesson-shell2__page-heading h1 {
+  flex: 0 1 auto;
+  max-inline-size: 100%;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide']:has(.runtime-shell[data-hfr-native-presentation='true']) .lesson-shell2__page-heading p {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-host-presentation='modern-wide']:has(.runtime-shell[data-hfr-native-presentation='true']) .lesson-shell2__page-heading > div:first-child > p:not(:first-child) {
+  flex-basis: 100%;
+}
+
+/* HELP Math 1.0 shell Continue at a quiz hold (G6-G8). It takes Pause's flex
+   order in every layout and follows Pause in the DOM, so it sits directly after
+   Play/Pause both visually and in tab order. The shell renders it (and its
+   slot) only on pages that can be quiz-held. There, while it is not offered, an
+   empty slot of the same box keeps its place, so offering it never reflows the
+   toolbar. The values repeat the toolbar's secondary-button tokens. Outside the
+   G6-G8 toolbar the empty slot renders nothing. */
+.lesson-shell2__quiz-continue[data-quiz-continue='reserved'] {
+  display: none;
+}
+
+[data-source-grade-scope='G6-G8-shared']
+  .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+  .lesson-shell2__modern-toolbar > .lesson-shell2__quiz-continue {
+  align-items: center;
+  background: #fff;
+  border: 1.5px solid #c4d2e2;
+  border-radius: 999px;
+  box-sizing: border-box;
+  color: #183f73;
+  display: inline-flex;
+  flex: none;
+  font-size: .82rem;
+  font-weight: 850;
+  height: 3rem;
+  justify-content: center;
+  min-height: 3rem;
+  order: 1;
+  overflow: hidden;
+  padding: 0 .9rem;
+  white-space: nowrap;
+  width: 7.5rem;
+}
+
+[data-source-grade-scope='G6-G8-shared']
+  .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+  .lesson-shell2__modern-toolbar > .lesson-shell2__quiz-continue[data-quiz-continue='reserved'] {
+  visibility: hidden;
+}
+
+[data-source-grade-scope='G6-G8-shared']
+  .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+  .lesson-shell2__modern-toolbar > button.lesson-shell2__quiz-continue:hover {
+  background: #f7faff;
+  border-color: #9fb6d1;
+}
+
+/* Dark theme: the same tokens as the other dark toolbar buttons, also on hover
+   (they have no hover change). Specificity 0,7,2 and 0,8,2 beats the light
+   rules above (0,6,0 and 0,7,1). */
+:is(
+    [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-theme='dark'],
+    html[data-learning-platform-theme='dark'] [data-source-grade-scope='G6-G8-shared'] .lesson-shell2
+  )[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+  .lesson-shell2__modern-toolbar > button.lesson-shell2__quiz-continue,
+:is(
+    [data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-theme='dark'],
+    html[data-learning-platform-theme='dark'] [data-source-grade-scope='G6-G8-shared'] .lesson-shell2
+  )[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+  .lesson-shell2__modern-toolbar > button.lesson-shell2__quiz-continue:hover {
+  background: var(--lesson-platform-surface-soft);
+  border-color: var(--lesson-platform-hair);
+  color: var(--lesson-platform-ink);
+}
+
+@media (min-width: 1280px) {
+  [data-source-grade-scope='G6-G8-shared']
+    .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+    .lesson-shell2__modern-toolbar > .lesson-shell2__quiz-continue {
+    border: 2px solid #cbd9ea;
+    font-size: .95rem;
+    height: 60px;
+    min-height: 60px;
+    order: 2;
+    padding: 0 1rem;
+    width: 8.5rem;
+  }
+}
+
+@media (max-width: 680px) {
+  [data-source-grade-scope='G6-G8-shared']
+    .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
+    .lesson-shell2__modern-toolbar > .lesson-shell2__quiz-continue {
+    justify-self: stretch;
+    min-height: 44px;
+    padding: 0 .35rem;
+    width: 100%;
+  }
+}
+
+/* The desktop stage can be wider than the original 800 px page. The page canvas
+   redraws at any size, so let it fill the stage instead of leaving a grey strip. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2__stage .runtime-shell[data-runtime-clock='renderer'] {
+  max-width: none;
+}

@@ -8,6 +8,8 @@ import {
   CURRENT_JS_1751_PUBLIC_PRODUCTION,
   CURRENT_JS_1751_PUBLIC_PROJECT,
 } from '../lib/current-js-1751-public-production';
+import {CONTROLLED_CURRENT_JS_PREVIEW} from '../lib/controlled-current-js-preview';
+import {G678_VERCEL_PREVIEW_STORE_ID} from '../lib/g678-preview-policy';
 
 const require = createRequire(import.meta.url);
 const {pathToRegexp} = require('next/dist/compiled/path-to-regexp') as {
@@ -44,9 +46,20 @@ function lastCacheControl(rules: HeaderRule[], pathname: string) {
 
 let controlledHeaders: HeaderRule[] | undefined;
 
-function loadControlledHeaders(): HeaderRule[] {
-  if (controlledHeaders) return controlledHeaders;
-  const child = spawnSync(process.execPath, ['--import', 'tsx', thisFile], {
+const production = {
+  VERCEL: '1',
+  VERCEL_ENV: 'production',
+  VERCEL_TARGET_ENV: 'production',
+  VERCEL_PROJECT_ID: CURRENT_JS_1751_PUBLIC_PROJECT,
+  VERCEL_URL: 'staged-build.vercel.app',
+  HELP_MATH_1751_PUBLIC_PRODUCTION: CURRENT_JS_1751_PUBLIC_PRODUCTION,
+  CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED: 'true',
+  BLOB_STORE_ID: 'store_LocalTest',
+  HELP_MATH_G678_PRODUCTION_STORE_ID: 'store_LocalTest',
+};
+
+function evaluateConfig(profile: Record<string, string | undefined>) {
+  return spawnSync(process.execPath, ['--import', 'tsx', thisFile], {
     cwd: webRoot,
     encoding: 'utf8',
     env: {
@@ -54,12 +67,15 @@ function loadControlledHeaders(): HeaderRule[] {
       HOME: process.env.HOME,
       TMPDIR: process.env.TMPDIR,
       NODE_ENV: 'production',
-      VERCEL_ENV: 'production',
-      VERCEL_PROJECT_ID: CURRENT_JS_1751_PUBLIC_PROJECT,
-      HELP_MATH_1751_PUBLIC_PRODUCTION: CURRENT_JS_1751_PUBLIC_PRODUCTION,
+      ...profile,
       PRINT_CONTROLLED_CACHE_HEADERS: '1',
     },
   });
+}
+
+function loadControlledHeaders(): HeaderRule[] {
+  if (controlledHeaders) return controlledHeaders;
+  const child = evaluateConfig(production);
   assert.equal(child.status, 0, `${child.stderr}\n${child.stdout}`);
   const match = /--CACHE-RULES-START--\n([\s\S]*?)\n--CACHE-RULES-END--/u.exec(child.stdout);
   assert.ok(match, child.stdout);
@@ -69,12 +85,61 @@ function loadControlledHeaders(): HeaderRule[] {
 
 if (process.env.PRINT_CONTROLLED_CACHE_HEADERS === '1') {
   const {default: nextConfig} = await import('../next.config');
+  if (process.env.VERCEL_ENV === 'production') {
+    assert.equal(nextConfig.env?.HELP_MATH_1751_PUBLIC_PRODUCTION_BUILD, CURRENT_JS_1751_PUBLIC_PRODUCTION);
+    assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '1');
+  }
   const headers = nextConfig.headers;
   if (!headers) throw new Error('next.config headers() is missing');
   const rules = await headers();
   process.stdout.write(`\n--CACHE-RULES-START--\n${JSON.stringify(rules)}\n--CACHE-RULES-END--\n`);
   process.exit(0);
 }
+
+test('production config rejects a missing grade band, disabled G5 audio or disabled trial and demo', () => {
+  for (const [overrides, error] of [
+    [{HELP_MATH_1751_PUBLIC_PRODUCTION: undefined}, /requires both the G3-G5/],
+    [{HELP_MATH_G678_PRODUCTION_STORE_ID: undefined}, /G678_PRODUCTION_REQUIRES/],
+    [{VERCEL_TARGET_ENV: undefined, HELP_MATH_G678_PRODUCTION_STORE_ID: undefined}, /requires both the G3-G5/],
+    [{CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED: undefined}, /requires CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED/],
+    [{CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED: 'false'}, /requires CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED/],
+    [{LRS_ENABLED: 'true'}, /requires the guest trial and teacher demo/],
+    [{CLERK_LOCAL_AUTH_ENABLED: 'true'}, /requires the guest trial and teacher demo/],
+  ] as const) {
+    const child = evaluateConfig({...production, ...overrides});
+    assert.notEqual(child.status, 0, Object.keys(overrides).join(', '));
+    assert.match(child.stderr, error);
+  }
+});
+
+test('protected Preview and public loopback builds remain independent of production-only flags', () => {
+  for (const profile of [
+    {
+      VERCEL: '1',
+      VERCEL_ENV: 'preview',
+      VERCEL_TARGET_ENV: 'preview',
+      VERCEL_PROJECT_ID: CURRENT_JS_1751_PUBLIC_PROJECT,
+      VERCEL_URL: 'preview-build.vercel.app',
+      HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW: CONTROLLED_CURRENT_JS_PREVIEW,
+      HELP_MATH_G678_PROTECTED_VERCEL_PREVIEW: '1',
+      BLOB_STORE_ID: G678_VERCEL_PREVIEW_STORE_ID,
+    },
+    {
+      HELP_MATH_1751_PUBLIC_PRODUCTION: CURRENT_JS_1751_PUBLIC_PRODUCTION,
+      HELP_MATH_1751_PUBLIC_PRODUCTION_LOCAL: CURRENT_JS_1751_PUBLIC_PRODUCTION,
+    },
+    {
+      HELP_MATH_1751_PUBLIC_PRODUCTION: CURRENT_JS_1751_PUBLIC_PRODUCTION,
+      HELP_MATH_1751_PUBLIC_PRODUCTION_LOCAL: CURRENT_JS_1751_PUBLIC_PRODUCTION,
+      HELP_MATH_G678_COMPILED_LOCAL_QA: '1',
+      HELP_MATH_G678_LOCAL_PREVIEW: '1',
+      HELP_MATH_G678_LOCAL_PREVIEW_BIND: '127.0.0.1',
+    },
+  ]) {
+    const child = evaluateConfig(profile);
+    assert.equal(child.status, 0, child.stderr);
+  }
+});
 
 test('public 1751 course assets revalidate and are not immutable or no-store', () => {
   const rules = loadControlledHeaders();

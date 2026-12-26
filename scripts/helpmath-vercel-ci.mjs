@@ -178,11 +178,11 @@ async function smoke(values) {
   if (summaryPath) {
     await appendFile(
       summaryPath,
-      `### HELP Math ${mode} verification\n\n- Deployment: \`${receipt.vercel.deploymentId}\`\n- Git SHA: \`${receipt.source.commit}\`\n- Routes: ${receipt.checks.passed}/${receipt.checks.routeCount}\n- Strict-completion claim: \`false\`\n- Formal publication claim: \`false\`\n`,
+      `### HELP Math ${mode} verification\n\n- Deployment: \`${receipt.vercel.deploymentId}\`\n- Git SHA: \`${receipt.source.commit}\`\n- Routes: ${receipt.checks.passed}/${receipt.checks.routeCount}\n- Course resource checks passed ${receipt.checks.assets.passed}\n- Transport retries ${receipt.checks.transportRetries}\n- Strict-completion claim: \`false\`\n- Formal publication claim: \`false\`\n`,
       "utf8",
     );
   }
-  process.stdout.write(`PASS: ${mode} smoke ${receipt.checks.passed}/${receipt.checks.routeCount}.\n`);
+  process.stdout.write(`PASS: ${mode} smoke ${receipt.checks.passed}/${receipt.checks.routeCount}, ${receipt.checks.assets.passed} course resource checks.\n`);
 }
 
 const {command, values} = parseCommand(process.argv.slice(2));
