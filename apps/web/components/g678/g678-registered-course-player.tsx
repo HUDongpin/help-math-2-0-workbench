@@ -6,6 +6,7 @@ import './g678-lesson.css';
 import {notFound} from 'next/navigation';
 
 import type {PublicAuthStatus} from '@/lib/auth-session';
+import {OpeningPreloads} from './opening-preloads';
 import {openingResources} from '@/lib/g678-opening-resources';
 import {withSpanishG678Titles} from '@/lib/spanish-g678-titles';
 import type {PageOnlyLessonPlayerDescriptor} from '@/lib/whole-lesson-player-descriptor';
@@ -48,8 +49,10 @@ export async function G678RegisteredCoursePlayer({
     data-g678-current-js-experience={publicCurrentJsExperience ? 'true' : undefined}
     data-g678-grade-mapping-status={publicCurrentJsExperience ? 'pending' : undefined}
   >
-    {opening.map(({href, as}) => <link key={href} rel="preload" href={href} as={as}
-      crossOrigin={as === 'fetch' ? 'anonymous' : undefined} />)}
+    {opening.length > 0 && <OpeningPreloads
+      path={(locale === 'es' ? '/es' : '') + descriptor.course.href}
+      hints={opening}
+    />}
     <ul data-g678-unavailable-pages="true" hidden={unavailable.length === 0}>
       {unavailable.map((page) => <li key={page.animationId}>{page.animationId}</li>)}
     </ul>

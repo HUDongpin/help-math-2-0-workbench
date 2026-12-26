@@ -1,5 +1,6 @@
 // Use only public route names from the pinned manifest. Never serialize storage
 // keys, source records or private object bytes in the classroom document.
+export type OpeningHint = Readonly<{href: string; as: 'fetch' | 'image'}>;
 export type OpeningMedia = Readonly<Record<string, readonly string[]>>;
 
 export function openingMediaIndex(manifest: {
@@ -23,7 +24,7 @@ export function openingMediaIndex(manifest: {
 export function openingResources(id: string, audio: boolean, index: OpeningMedia) {
   if (!/^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u.test(id)) return [];
   const base = `/flash-assets/g678-local/${id}/hfr/`;
-  const hints = [{href: base + id + '.data.json', as: 'fetch'}];
+  const hints: OpeningHint[] = [{href: base + id + '.data.json', as: 'fetch'}];
   for (const file of index[id] ?? []) {
     if (/^media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(?:png|jpe?g)$/u.test(file)) {
       hints.push({href: base + file, as: 'image'});
