@@ -356,16 +356,15 @@ function MobileSurface({
         role="status"
       >
         <JumpHistory es={es} interaction={interaction} />
+      </p>
+      <p aria-live="polite" className="course-g04-l03-in-006-mobile-instruction">
         {currentOutOfRange ? (
           <strong>
             {es
-              ? " El punto está fuera de la recta. Invierte el último salto antes de dar otro."
-              : " The current position is outside the source number line. Reverse the last jump before placing another."}
+              ? "El punto está fuera de la recta. Invierte el último salto antes de dar otro."
+              : "The current position is outside the source number line. Reverse the last jump before placing another."}
           </strong>
-        ) : null}
-      </p>
-      <p className="course-g04-l03-in-006-mobile-instruction">
-        {es
+        ) : es
           ? "Llega a la meta con el menor número de saltos. Invierte un salto para ir a la izquierda."
           : "Reach the target in as few jumps as possible. Reverse a jump to go left."}
       </p>
@@ -959,6 +958,21 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
       COURSE_G04_L03_IN_006_CURRENT_JS_TIMING.correctFeedbackMs;
   }, [interaction.currentValue, interaction.questionRevision]);
 
+  // The exercise opens below the drawing. Fit the controls once on entry so
+  // reaching New Number doesn't push the question behind the fixed header.
+  useEffect(() => {
+    if (!controlsReady || !companionTarget) return;
+    const panel = mobileNewNumberRef.current?.closest<HTMLElement>(
+      '[data-interaction-companion-surface="mobile"]',
+    );
+    if (!panel || !isVisible(panel)) return;
+    const bounds = panel.getBoundingClientRect();
+    const inset = parseFloat(getComputedStyle(panel).scrollMarginTop);
+    if (bounds.top < inset || bounds.bottom > window.innerHeight) {
+      panel.scrollIntoView({block: "start", behavior: "instant"});
+    }
+  }, [controlsReady, companionTarget]);
+
   useEffect(() => {
     if (interaction.outcome !== "correct-feedback") return;
     if (props.reducedMotion) {
@@ -1163,6 +1177,7 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
             max-width: 100%;
             pointer-events: auto;
             position: relative;
+            scroll-margin-top: calc(var(--lesson-platform-header-offset, 0px) + 8px);
             width: 100%;
           }
 
@@ -1182,11 +1197,14 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           }
 
           .course-g04-l03-in-006-mobile-summary p {
+            align-items: center;
             background: #fff;
             border: 1px solid #99b4d8;
             border-radius: 8px;
-            display: grid;
-            gap: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
             margin: 0;
             min-width: 0;
             padding: 7px;
@@ -1198,12 +1216,8 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           }
 
           .course-g04-l03-in-006-mobile-summary p:last-of-type {
-            align-items: center;
-            display: flex;
-            flex-wrap: wrap;
             gap: 8px;
             grid-column: 1 / -1;
-            justify-content: center;
           }
 
           .course-g04-l03-in-006-mobile-summary strong {
@@ -1327,6 +1341,32 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           .course-g04-l03-in-006-mobile-correct,
           .course-g04-l03-in-006-mobile-loading {
             grid-column: 1 / -1;
+          }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+          /* The warning replaces the instructions. Reserve room for both so
+             reversing at the bottom of the page doesn't shorten the document. */
+          .course-g04-l03-in-006-mobile-instruction {
+            min-height: 3lh;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+
+          /* The left column must span the entire exercise so it can stay below
+             the measured platform header as the learner uses the lower buttons. */
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
+            align-self: start;
+            grid-column: 1;
+            grid-row: 1 / span 5;
+            position: sticky;
+            top: calc(var(--lesson-platform-header-offset, 0px) + 8px);
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal > :not(.course-g04-l03-in-006-mobile-summary) {
+            grid-column: 2;
           }
         }
 

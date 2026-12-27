@@ -314,26 +314,65 @@ test.describe('G4 L3 touch number line', () => {
       const nextQuestion = es ? '-8 a -15' : '-8 to -15';
       const button = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`);
       const tap = (key: string) => button(key).tap();
-      const fields = controls.locator('.course-g04-l03-in-006-mobile-summary strong');
+      const summary = controls.locator('.course-g04-l03-in-006-mobile-summary');
+      const fields = summary.locator('strong');
       const question = stage.locator('[data-dynamic-question-overlay]');
       const equation = stage.locator('[data-dynamic-equation-overlay]');
       const arc = stage.locator('g[data-jump-id] path');
       const touchArcs = controls.locator('[data-in006-touch-line] g[data-jump-id] path');
+      // A locator can scroll a button into view before the touch. Measure from
+      // the actual touch event so the check includes focus and feedback changes.
+      await controls.evaluate(panel => {
+        panel.addEventListener('touchstart', event => {
+          const target = event.target;
+          if (target instanceof Element && target.closest('[data-in006-focus-control]')) {
+            panel.setAttribute('data-test-touch-y', String(window.scrollY));
+            panel.setAttribute('data-test-document-height', String(document.documentElement.scrollHeight));
+          }
+        }, {capture: true, passive: true});
+      });
       const expectFeedback = async (value: string, label: string) => {
         await expect(equation).toHaveText(value);
         await expect(fields.last()).toHaveText(value);
         await expect(touchArcs.last()).toHaveAttribute('d', (await arc.last().getAttribute('d'))!);
-        // The fixed platform header can cover an element even when its bounding
-        // box is inside the viewport. Allow only subpixel rounding at the edges.
-        for (const item of [touchArcs.last(), fields.last()]) {
-          await expect(item).toBeVisible();
-          await expect.poll(() => item.evaluate(el => {
-            const rect = el.getBoundingClientRect();
-            const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
-            return rect.left >= -0.5 && rect.right <= innerWidth + 0.5 &&
-              rect.top >= header.bottom - 0.5 && rect.bottom <= innerHeight + 0.5;
-          }), {message: label + ' feedback must be visible without scrolling'}).toBe(true);
-        }
+        // Sample all four items in one frame, including label text and the
+        // fixed header. An intersection with the viewport alone misses occlusion.
+        const sample = await summary.evaluate(async el => {
+          await document.fonts.ready;
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
+          const panel = el.closest('[data-interaction-companion-surface]')!;
+          const touchY = panel.getAttribute('data-test-touch-y');
+          const elements = [...el.querySelectorAll('p, [data-in006-touch-line]')];
+          return {
+            viewport: [innerWidth, innerHeight],
+            headerBottom: header.bottom,
+            touchPoints: navigator.maxTouchPoints,
+            coarse: matchMedia('(any-pointer: coarse)').matches,
+            documentHeightAtTouch: Number(panel.getAttribute('data-test-document-height')),
+            documentHeight: document.documentElement.scrollHeight,
+            scrollY: window.scrollY,
+            scrollDelta: touchY === null ? null : window.scrollY - Number(touchY),
+            items: elements.map(item => {
+              const rect = item.getBoundingClientRect();
+              const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+              return {
+                name: item.textContent?.trim(),
+                top: rect.top,
+                bottom: rect.bottom,
+                visible: rect.width > 0 && rect.height > 0 && rect.left >= -0.5 &&
+                  rect.right <= innerWidth + 0.5 && rect.top >= header.bottom - 0.5 &&
+                  rect.bottom <= innerHeight + 0.5 && hit !== null && item.contains(hit),
+              };
+            }),
+          };
+        });
+        await testInfo.attach(label + '-bounds', {body: JSON.stringify(sample), contentType: 'application/json'});
+        expect(sample.touchPoints).toBeGreaterThan(0);
+        expect(sample.coarse).toBe(true);
+        expect(sample.scrollDelta, label + ' scrolled after the touch').toBe(0);
+        expect(sample.items, label).toHaveLength(4);
+        for (const item of sample.items) expect(item.visible, label + ' ' + item.name).toBe(true);
         await testInfo.attach(label, {body: await page.screenshot(), contentType: 'image/png'});
       };
       await expect(controls).toHaveAttribute('lang', locale);
@@ -401,6 +440,9 @@ test.describe('G4 L3 touch number line', () => {
       await tap('place');
       await tap('reverse');
       await expect(fields.nth(1)).toHaveText('-16');
+      await expect(controls.locator('.course-g04-l03-in-006-mobile-instruction')).toContainText(
+        es ? 'El punto está fuera de la recta.' : 'The current position is outside the source number line.',
+      );
       await tap('place');
       const alert = controls.getByRole('alertdialog');
       await expect(alert).toContainText(es ? 'El punto está fuera de la recta.' : 'The current point is outside the number line.');
