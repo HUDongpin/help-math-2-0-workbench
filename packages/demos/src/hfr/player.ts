@@ -241,7 +241,13 @@ export class HfrPlayer {
     this.progressClip = null;
     this.quizHoldMemory = hfrQuizHoldMemory(); this.quizHoldTick = -1;
     const renderer = this.renderer = new Renderer(this.canvas, baseUrl);
-    renderer.mathContent = options.mathContent;
+    if (options.mathContent) {
+      // Older callers supply just the reviewed page and language callback.
+      // Resolve their paint functions once, before the first frame or input.
+      const paint = options.mathContent.paint ?? (await import('./math-paint')).mathPaint;
+      if (this.destroyed || generation !== this.loadGeneration || !isPageSessionCurrent(options.session)) return false;
+      renderer.mathContent = {...options.mathContent, paint};
+    }
     renderer.shouldSuppressText = this.opts.shouldSuppressText;
     const p043FirstWrong = data.placement.animationId === "shared-nms002-l09-p043" &&
       data.source.sha256 === "beccc261daecd58a0aac25b6279e6af50ae4dd376e54cfb3548f777c0cfee25c" &&

@@ -7,7 +7,7 @@
 // end-of-page stop (doCheckPrevAndNext END state) after a shell resume on the page.
 // Nothing here starts, stops or reads the player clock.
 import {MovieClip, type Runtime} from './display';
-import {reviewedFeedbackActive} from './reviewed-practice';
+import {reviewedFeedbackActive} from './reviewed-holds';
 import type {PageData} from './types';
 import {DAT_L03_FEEDBACK_BINDINGS} from './dat-l03-feedback-source-binding';
 import {geoL06P052AnswerQuizBlocksShellContinue, nmsL10P045AnswerQuizBlocksShellContinue, algL09P020FeedbackBlocksShellContinue, datL04P024FeedbackBlocksShellContinue, datL04P036FeedbackBlocksShellContinue, nmsL07P025FeedbackBlocksShellContinue} from './dat-l03-feedback-host';

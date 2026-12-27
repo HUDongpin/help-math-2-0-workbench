@@ -3,7 +3,6 @@ import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {Analytics} from '@vercel/analytics/next';
 
-import {ClerkLocalAuthProvider} from '@/components/auth/clerk-local-auth-provider';
 import {SiteFooter} from '@/components/site-footer';
 import {SiteHeader} from '@/components/site-header';
 import {getSiteContent, isLocale} from '@/content';
@@ -88,6 +87,21 @@ export default async function LocaleLayout({
     availableLanguage: ['English', 'Spanish']
   }).replaceAll('<', '\\u003c');
 
+  let body = <LocaleProvider locale={appLocale}>
+    <a className="skip-link" href="#main-content">
+      {content.skipToContent}
+    </a>
+    <SiteHeader content={content} locale={appLocale} />
+    {contentSlot}
+    <SiteFooter content={content} locale={appLocale} />
+  </LocaleProvider>;
+  // Keep the local-only Clerk client dependencies out of production layouts.
+  // The provider still checks the full local configuration before mounting.
+  if (process.env.NODE_ENV !== 'production') {
+    const {ClerkLocalAuthProvider} = await import('@/components/auth/clerk-local-auth-provider');
+    body = <ClerkLocalAuthProvider locale={appLocale}>{body}</ClerkLocalAuthProvider>;
+  }
+
   return (
     <html data-scroll-behavior="smooth" lang={locale} suppressHydrationWarning>
       <head>
@@ -105,16 +119,7 @@ export default async function LocaleLayout({
         />
       </head>
       <body>
-        <ClerkLocalAuthProvider locale={appLocale}>
-          <LocaleProvider locale={appLocale}>
-            <a className="skip-link" href="#main-content">
-              {content.skipToContent}
-            </a>
-            <SiteHeader content={content} locale={appLocale} />
-            {contentSlot}
-            <SiteFooter content={content} locale={appLocale} />
-          </LocaleProvider>
-        </ClerkLocalAuthProvider>
+        {body}
         {process.env.NODE_ENV === 'production' && !isControlledCurrentJsPreview() ? <Analytics /> : null}
       </body>
     </html>

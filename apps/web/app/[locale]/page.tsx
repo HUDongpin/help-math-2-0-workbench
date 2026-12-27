@@ -4,7 +4,7 @@ import {notFound} from 'next/navigation';
 
 import {ControlledPreviewHome} from '@/components/controlled-preview-home';
 import {isControlledCurrentJsPreview} from '@/lib/controlled-current-js-preview';
-import {LearningPlatformWorkspace} from '@/components/learning-platform-workspace';
+import {LearningPlatformWorkspace} from '@/components/auth/trial-workspace';
 import {isLocale} from '@/content';
 import {readAuthSession} from '@/lib/clerk-auth-session.server';
 import {availableLearningLessons, sharedLessonCards} from '@/lib/learning-lesson-availability.server';

@@ -11,6 +11,8 @@ import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./li
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
 const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
+const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
+assert.equal(Object.keys(openings).length, 44);
 const port = "3467";
 const origin = "http://127.0.0.1:" + port;
 const server = spawn(process.execPath, [
@@ -174,7 +176,11 @@ async function checkClient() {
           const playerName = ["shared-nms002-l01-p001", "shared-alg001-l06-p001"].includes(id)
             ? "g678-source-lesson-player" : "descriptor-driven-whole-lesson-player";
           const playerKey = "components/g678/course-players.tsx -> ./" + playerName;
-          const programKey = "../../packages/demos/src/registry.local-only.generated.ts -> ./modules/" + id;
+          const programKey = "../../packages/demos/src/registry.openings.generated.ts -> ./modules/" + id;
+          const [entry, ...programs] = openings[id];
+          assert.deepEqual(programs, loadable[programKey].files);
+          const entryURL = "/_next/" + entry.split("/").map(encodeURIComponent).join("/");
+          assert(head.includes('href="' + entryURL + '"') || head.includes('src="' + entryURL + '"'), "late classroom entry: " + url);
           for (const key of [playerKey, programKey]) {
             const scripts = loadable[key]?.files.filter(file => file.endsWith(".js"));
             assert(scripts?.length, "missing script in build manifest: " + key);

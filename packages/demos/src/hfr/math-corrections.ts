@@ -4,16 +4,23 @@ import {correctAlgebraGraphs} from './algebra-graphs';
 import {alignRationalGame, rationalGameFactory} from './rational-game';
 import type {PageData, PageFactory, PageScripts} from './types';
 import {reviewedPage, type ReviewedPage} from './math-review-pages';
+import {mathPaint} from './math-paint';
+import {validatedPages} from './reviewed-holds';
+
+export {isReviewedPracticeHold} from './reviewed-holds';
 
 export type MathLanguage = 'en' | 'es';
 export interface MathContent {
   readonly page: ReviewedPage;
   readonly language: () => MathLanguage;
+  readonly paint?: typeof mathPaint;
 }
 
-export function bindMathContent(data: PageData, digest: string, language: () => MathLanguage) {
+export type BoundMathContent = MathContent & {readonly paint: typeof mathPaint};
+
+export function bindMathContent(data: PageData, digest: string, language: () => MathLanguage): BoundMathContent | undefined {
   const page = reviewedPage(data, digest);
-  return page && {page, language};
+  return page && {page, language, paint: mathPaint};
 }
 
 // The displayed option number is also the ID saved for review and disabled at submission.
@@ -30,19 +37,11 @@ const duplicateNames: Record<string, readonly [number, number][]> = {
   'shared-alg001-l10-p030': [[98,1],[100,1],[96,2],[102,1]],
   'shared-alg001-l10-p050': [[299,4],[291,4],[289,1],[301,4]],
 };
-const validatedPages = new WeakMap<PageData, ReviewedPage>();
-
 function fixQuizSymbols(text: string): string {
   return text.replaceAll('\xe2\x80\x93', '–').replaceAll('\xe2\x80\x99', '’')
     .replaceAll('\xe2\x80\xa6', '…').replaceAll('\xc3\x97', '×').replaceAll('\xc3\xb7', '÷')
     .replaceAll('\xc2\xb2', '²').replaceAll('\xc2\xb3', '³').replaceAll('\xc2\xb0', '°')
     .replaceAll('\xc2\xbd', '½');
-}
-
-// Some local Help buttons open their own clip without sending a shell call.
-export function isReviewedPracticeHold(data: PageData, frame: number): boolean {
-  const first = validatedPages.get(data)?.practice;
-  return first?.hold === frame || !!first?.following?.some(item => item.hold === frame);
 }
 
 export function correctLessonData(data: PageData, digest: string): PageData {

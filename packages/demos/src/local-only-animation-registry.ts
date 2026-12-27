@@ -3,27 +3,39 @@
 import './hfr/module';
 import {prepareCanvasGlossary} from './hfr/canvas-glossary-catalog';
 import type {AnimationModule} from './contract';
-import {localOnlyAnimationModuleLoaders} from './registry.local-only.generated';
+import {sharedLessons} from './registry.openings.generated';
 
 export type {AnimationModuleLoader} from './registry-metadata.generated';
 export type {AnimationModule, AnimationRendererProps} from './contract';
 
 /** Grades 6-8 pages. Empty in every build without an explicit Grades 6-8 profile. */
 export const registeredLocalOnlyAnimationKeys = Object.freeze(
-  Object.keys(localOnlyAnimationModuleLoaders),
+  Object.entries(sharedLessons).flatMap(([lesson, {count}]) =>
+    Array.from({length: count}, (_, index) => lesson + '-p' + String(index + 1).padStart(3, '0')),
+  ),
 );
 
+const registered = new Set(registeredLocalOnlyAnimationKeys);
+
 export function hasLocalOnlyAnimationModule(key: string): boolean {
-  return Object.hasOwn(localOnlyAnimationModuleLoaders, key);
+  return registered.has(key);
 }
 
 export async function loadLocalOnlyAnimationModule(
   key: string,
 ): Promise<AnimationModule | undefined> {
   if (!hasLocalOnlyAnimationModule(key)) return undefined;
-  // The wrapper binds its source metadata synchronously when it is imported.
-  const ready = prepareCanvasGlossary(key);
-  if (ready) await ready;
-  const {default: animationModule} = await localOnlyAnimationModuleLoaders[key]();
+  let animationModule: AnimationModule;
+  if (key.endsWith('-p001')) {
+    animationModule = (await sharedLessons[key.slice(0, -5)].open()).default;
+  } else {
+    // Load the table in parallel with any glossary. The page factory still
+    // binds metadata synchronously and must run after its glossary is ready.
+    const [registry] = await Promise.all([
+      import('./registry.local-only.generated'),
+      prepareCanvasGlossary(key),
+    ]);
+    animationModule = (await registry.localOnlyAnimationModuleLoaders[key]()).default;
+  }
   return Object.freeze({...animationModule, maturity: 'private-current-js' as const});
 }

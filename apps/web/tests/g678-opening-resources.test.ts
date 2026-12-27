@@ -48,12 +48,13 @@ test('only the exact opening files are hinted, with the existing same-lesson and
 
 test('only the admitted opening program is preloaded, with the active deployment query', () => {
   const id = 'shared-nms002-l01-p001';
-  const key = '../../packages/demos/src/registry.local-only.generated.ts -> ./modules/';
+  const route = 'static/chunks/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page-abc.js';
   const manifest = {
-    [key + id]: {files: ['static/chunks/123.abc.js', 'static/chunks/../other.js', 'https://other.invalid/file.js']},
-    [key + 'shared-nms002-l01-p002']: {files: ['static/chunks/456.js']},
+    [id]: [route, 'static/chunks/123.abc.js', 'static/chunks/../other.js', 'https://other.invalid/file.js'],
+    'shared-nms002-l01-p002': ['static/chunks/456.js'],
   };
   assert.deepEqual(openingScripts(id, manifest, '?dpl=active'), [
+    {as: 'script', href: '/_next/static/chunks/app/%5Blocale%5D/courses/shared/%5Blesson%5D/%5BmoduleLesson%5D/page-abc.js?dpl=active'},
     {as: 'script', href: '/_next/static/chunks/123.abc.js?dpl=active'},
   ]);
   assert.deepEqual(openingScripts('shared-nms002-l01-p002', manifest, ''), []);

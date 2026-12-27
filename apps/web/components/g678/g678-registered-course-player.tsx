@@ -17,10 +17,10 @@ import type {PageOnlyLessonPlayerDescriptor} from '@/lib/whole-lesson-player-des
 
 // The build manifest is immutable for the lifetime of the server. It contains
 // public script names only. Never include the entire manifest in client props.
-let loadable: Promise<Record<string, {files: string[]}>> | undefined;
+let loadable: Promise<Record<string, string[]>> | undefined;
 async function openingProgram(id: string) {
   const dist = process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1' ? '.next-g678-compiled-local-qa' : '.next';
-  loadable ??= readFile(path.join(getWorkspaceRoot(), 'apps/web', dist, 'react-loadable-manifest.json'), 'utf8')
+  loadable ??= readFile(path.join(getWorkspaceRoot(), 'apps/web', dist, 'g678-opening-programs.json'), 'utf8')
     .then(text => JSON.parse(text)).catch(() => ({}));
   const deployment = process.env.NEXT_SUPPORTS_IMMUTABLE_ASSETS ? undefined : process.env.NEXT_DEPLOYMENT_ID;
   return openingScripts(id, await loadable, deployment ? '?dpl=' + deployment : '');

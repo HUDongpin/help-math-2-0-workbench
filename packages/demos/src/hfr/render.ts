@@ -2,13 +2,8 @@
 // Coordinates are SWF twips (1/20 px); the stage transform maps them to device pixels.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { datP004UnboundHint, datP004Viewport, DisplayObject, MovieClip, ButtonObj, TextFieldObj, mul, invert, apply, type Matrix, type Runtime } from "./display";
-import type {MathContent} from './math-corrections';
+import type {BoundMathContent} from './math-corrections';
 import type {bindDatL07Q19} from './dat-l07-q19';
-import {hitsReviewedLabel, paintMathTitle, paintQuizResult, paintReviewedQuiz} from './math-quiz-paint';
-import {instructionHint, paintInstructionCopy} from './instruction-copy';
-import {paintNumberCopy} from './number-math-copy';
-import {paintGeometryCopy} from './geometry-math-copy';
-import {paintUnionPractice} from './union-practice';
 
 type CX = number[]; // [rm, gm, bm, am, ra, ga, ba, aa] (multipliers are /256)
 const IDCX: CX = [256, 256, 256, 256, 0, 0, 0, 0];
@@ -68,7 +63,7 @@ function editTextLines(text:string,d:{wordWrap?:boolean;multiline?:boolean},widt
 
 export class Renderer {
   datL07Q19?: ReturnType<typeof bindDatL07Q19>;
-  mathContent?: MathContent;
+  mathContent?: BoundMathContent;
   private readonly morphCache = new WeakMap<object, Map<string, MorphRender>>();
   /** Set only by an actual committed, current native presentation. */
   shouldSuppressText?: (runtime: Runtime, object: DisplayObject) => boolean;
@@ -139,11 +134,11 @@ export class Renderer {
     const content = this.mathContent;
     if (content && (!content.page.quiz || o.parentClip === this.rt.page_ || o.name === 'Mc_Finish') &&
         this.stageCopy(cx, () => content.page.quiz
-          ? paintQuizResult(this.ctx, o, content) || paintMathTitle(this.ctx, o, content)
-          : paintInstructionCopy(this.ctx, o, content.language(), m) ||
-            paintNumberCopy(this.ctx, o, content.language()) ||
-            paintGeometryCopy(this.ctx, o, content.language()) ||
-            paintUnionPractice(this.ctx, o, content.language(), m))) return;
+          ? content.paint.paintQuizResult(this.ctx, o, content) || content.paint.paintMathTitle(this.ctx, o, content)
+          : content.paint.paintInstructionCopy(this.ctx, o, content.language(), m) ||
+            content.paint.paintNumberCopy(this.ctx, o, content.language()) ||
+            content.paint.paintGeometryCopy(this.ctx, o, content.language()) ||
+            content.paint.paintUnionPractice(this.ctx, o, content.language(), m))) return;
     if (o instanceof MovieClip) this.drawClip(o, m, cx);
     else if (o instanceof ButtonObj) for (const c of o.stateChildren) this.drawObject(c, m, cx);
     else if (o instanceof TextFieldObj) this.drawEditText(o, m, cx);
@@ -152,7 +147,7 @@ export class Renderer {
   drawClip(c: MovieClip, m: Matrix, cx: CX): void {
     const content = this.mathContent;
     if (content?.page.quiz && c.charId === content.page.sprite &&
-        this.stageCopy(cx, () => paintReviewedQuiz(this.ctx,c,content,(child,parent) => {
+        this.stageCopy(cx, () => content.paint.paintReviewedQuiz(this.ctx,c,content,(child,parent) => {
           this.ctx.save();
           try { this.drawObject(child, parent ? mul(m,parent.m) : m, cx); }
           finally { this.ctx.restore(); }
@@ -312,7 +307,7 @@ export class Renderer {
     this.setM(m);
     if (o.border) { ctx.lineWidth = 20; ctx.strokeStyle = color([0, 0, 0, 255], cx); ctx.strokeRect(b.xmin, b.ymin, b.xmax - b.xmin, b.ymax - b.ymin); }
     const text = this.mathContent && !this.mathContent.page.quiz
-      ? instructionHint(o.rtx.page.placement.animationId, o.name, o.textValue, this.mathContent.language())
+      ? this.mathContent.paint.instructionHint(o.rtx.page.placement.animationId, o.name, o.textValue, this.mathContent.language())
       : o.textValue;
     if (!text) return;
     const size = (o.format.size ? Number(o.format.size) * 20 : d.fontHeight) || 240;
@@ -427,7 +422,7 @@ export class Renderer {
       const parent = o.parentClip, main = parent?.parentClip;
       if (parent?.name === 'Mc_Finish' && main?.charId === this.mathContent.page.sprite &&
           main.parentClip === this.rt.page_ && main.frame >= main.def.labels.Review) return false;
-      const answerHit = hitsReviewedLabel(o,x,y);
+      const answerHit = this.mathContent.paint.hitsReviewedLabel(o,x,y);
       if (answerHit !== undefined) return answerHit && !o.removed && o.ancestorsVisible();
     }
     const tw = [x * 20, y * 20];

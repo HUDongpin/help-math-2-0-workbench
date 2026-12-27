@@ -21,15 +21,12 @@ import {IndexMICalculatorToolsContext,connectIndexMICalculatorTools,isIndexMICal
 import {attachNmsL04TypedFields, nmsTypedSourceFor, startNmsL04RightFeedback, startNmsL08P050Q8WrongFeedback, nmsL03P024HeldClose, presentNmsL03P024Close} from "./nms-l04-p019-typed-fields";
 import {nmsL12CalculatorSourceFor, nmsL12CalculatorButtonInput, runNmsL12CalculatorRelease, type NmsL12CalculatorInput} from "./nms-l12-calculator-source-actions";
 import {createGeoL01P035FeedbackHost, hasGeoL01P035FeedbackSource} from "./geo-l01-p035-feedback-source";
-import {createGeoL01P059QuizAudio, createReviewedQuizAudio} from "./geo-l01-p059-fq-audio";
 import {createTiQuizFeedback} from "./geo-l01-ti-right-source";
 import {createGeoL01P055SourceFeedback, hasGeoL01P055FeedbackSource} from "./geo-l01-p055-feedback-source";
 import {createGeoL01P056SourceFeedback, hasGeoL01P056FeedbackSource} from "./geo-l01-p056-feedback-source";
 import {createGeoL4Feedback, hasGeoL4FeedbackSource} from "./geo-l04-feedback-source";
 import {createDatL3FeedbackHost} from "./dat-l03-feedback-host";
-import {bindMathContent, correctLessonData, correctQuizFactory} from './math-corrections';
-import {instructionGlossary} from './instruction-copy';
-import {reviewedPracticeCall} from './reviewed-practice';
+import {isReviewedPage, isReviewedQuizPage} from './reviewed-page-index';
 import {bindDatL07Q19, DAT_L07_QUIZ} from './dat-l07-q19';
 import {isDatL3FeedbackSource} from "./dat-l03-feedback-source-binding";
 import {DAT_L06_P026_SOURCE_FEEDBACK, GEO_L06_P052_SOURCE_FEEDBACK, isSourceFeedbackSuccessor, NMS_L10_P045_SOURCE_FEEDBACK, ALG_L09_P020_SOURCE_FEEDBACK, DAT_L04_P024_SOURCE_FEEDBACK, ALG_L09_P016_SOURCE_RIGHT, DAT_L04_P036_SOURCE_FEEDBACK, NMS_L07_P025_SOURCE_FEEDBACK} from "./source-feedback-successor-binding";
@@ -335,7 +332,14 @@ export function HfrRenderer({
     const tiRightFeedback = createTiQuizFeedback(meta.key, meta.sourceSha256);
     const p055Feedback = hasGeoL01P055FeedbackSource(meta.key, meta.sourceSha256) ? createGeoL01P055SourceFeedback() : null;
     const p056Feedback = hasGeoL01P056FeedbackSource(meta.key, meta.sourceSha256) ? createGeoL01P056SourceFeedback() : null;
-    const p059QuizAudio = (useReviewedMath ? createReviewedQuizAudio(meta) : null) ?? createGeoL01P059QuizAudio(meta);
+    const needsReview = useReviewedMath && isReviewedPage(meta.key);
+    // Only an exact quiz receiver owns source buttons. GEO L1 also has a
+    // legacy receiver when the reviewed math profile is disabled.
+    const needsQuizAudio = (useReviewedMath || meta.key === "shared-geo001-l01-p059") &&
+      isReviewedQuizPage(meta.key, meta.sourceSha256) &&
+      meta.dataUrl === `/flash-assets/g678-local/${meta.key}/hfr/${meta.key}.data.json`;
+    let review: typeof import('./reviewed-math') | undefined;
+    let p059QuizAudio: ReturnType<NonNullable<typeof review>['createReviewedQuizAudio']> = null;
     let lastPracticeKey = "";
     let projectedPractice:PracticeNativeFrame|null=null;
     let lastReport = "";
@@ -604,7 +608,7 @@ export function HfrRenderer({
         practice=isP010?new P010Product(runtime,options):new P009Product(runtime,options);
         practiceRef.current=practice;
       }} : {}),
-      ...((meta.sourceGlossary || isPractice || calculatorReceiverSite || isP024CloseSource || isP041ColorLimit || isP037Help || p044Feedback || tiRightFeedback || p055Feedback || p056Feedback || p059QuizAudio || p031Feedback) ? {sourceButtonInput: (runtime: Runtime, button: DisplayObject, point: readonly [number, number] | null) => {
+      ...((meta.sourceGlossary || isPractice || calculatorReceiverSite || isP024CloseSource || isP041ColorLimit || isP037Help || p044Feedback || tiRightFeedback || p055Feedback || p056Feedback || needsQuizAudio || p031Feedback) ? {sourceButtonInput: (runtime: Runtime, button: DisplayObject, point: readonly [number, number] | null) => {
         if(calculatorIsOpen()){
           return point===null
             ? receiver?.isPanelClose(button)?"allowed":"blocked"
@@ -763,8 +767,8 @@ export function HfrRenderer({
       onHost: (call) => {
         if (disposed || playerRef.current !== player || !lease || !isPageSessionCurrent(lease)) return;
         if (player.rt && p059QuizAudio?.handle(player.rt, call)) return;
-        if (useReviewedMath && player.rt && validatedDataSha256 && player.renderer.mathContent?.page.practice) {
-          const feedback = reviewedPracticeCall(player.rt,validatedDataSha256,call,live.current.language==='es'?'es':'en');
+        if (useReviewedMath && review && player.rt && validatedDataSha256 && player.renderer.mathContent?.page.practice) {
+          const feedback = review.reviewedPracticeCall(player.rt,validatedDataSha256,call,live.current.language==='es'?'es':'en');
           if (feedback) {live.current.onLessonHostRequest?.(feedback); return;}
         }
         if (player.rt && p031Feedback && p031Feedback.handle(player.rt, validatedDataSha256, call) !== undefined) return;
@@ -776,9 +780,9 @@ export function HfrRenderer({
             // Retarget only the corrected words, after the original release
             // and source button checks. Other uses keep their original links.
             const release = pendingGlossary.release;
-            if (useReviewedMath && player.renderer.mathContent && 'term' in release &&
+            if (useReviewedMath && review && player.renderer.mathContent && 'term' in release &&
                 selected.request.type === 'open-glossary') {
-              const entryId = instructionGlossary(meta.key, release.term.sourceButtonCharacterId, selected.request.entryId);
+              const entryId = review.instructionGlossary(meta.key, release.term.sourceButtonCharacterId, selected.request.entryId);
               pendingGlossary.action = {...selected, request: {...selected.request, entryId}};
             } else pendingGlossary.action = selected;
           }
@@ -926,7 +930,18 @@ export function HfrRenderer({
     (async () => {
       if (!rendererLessonSession) throw new HfrSessionError("HFR_SESSION_HOST_SCOPE_MISSING");
       lease = beginPageSession({hostScope: rendererLessonSession, lessonKey: meta.lessonKey, pageKey: meta.key, sourceSha256: meta.sourceSha256, compiler: meta.compiler, seed: effectiveSeed}, () => new LessonRuntime());
-      const response = await fetch(meta.dataUrl);
+      // The sampling page also needs its reviewed hints outside the release profiles.
+      const [response, loadedReview] = await Promise.all([
+        fetch(meta.dataUrl),
+        needsReview || isDatSamplingFeedback || needsQuizAudio
+          ? import('./reviewed-math') : undefined,
+      ]);
+      if (disposed || !isPageSessionCurrent(lease)) return;
+      review = loadedReview;
+      if (review) {
+        p059QuizAudio = (useReviewedMath ? review.createReviewedQuizAudio(meta) : null) ?? review.createGeoL01P059QuizAudio(meta);
+        if (Boolean(p059QuizAudio) !== needsQuizAudio) throw new HfrSessionError("HFR_QUIZ_AUDIO_INDEX_MISMATCH");
+      }
       if (!response.ok) throw new Error(`HFR page data ${response.status}`);
       const bytes = await response.arrayBuffer();
       const dataSha256 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(byte=>byte.toString(16).padStart(2,"0")).join("");
@@ -961,9 +976,9 @@ export function HfrRenderer({
           localQaProgramSha256 = "cb0339c06af6cc9a79055db7b3f80e8222518d7374aca00dc0fe76f9f55baf8b";
         }
       }
-      if (useReviewedMath) {
-        data = correctLessonData(data, dataSha256);
-        actualPage = correctQuizFactory(data, actualPage);
+      if (useReviewedMath && review) {
+        data = review.correctLessonData(data, dataSha256);
+        actualPage = review.correctQuizFactory(data, actualPage);
       }
       data = resolvePageSessionData(lease, data, actualPage, dataSha256);
       validatedDataSha256 = dataSha256;
@@ -972,8 +987,8 @@ export function HfrRenderer({
       const loaded = await player.load(data, actualPage, meta.dataUrl.replace(/[^/]*$/u, ""), {
         // The source feedback resumes the sampling page in every runtime profile.
         // Its localized hint and end-of-page stop use the same bound instruction.
-        mathContent: useReviewedMath || isDatSamplingFeedback
-          ? bindMathContent(data, dataSha256, () => live.current.language === "es" ? "es" : "en")
+        mathContent: review && (useReviewedMath || isDatSamplingFeedback)
+          ? review.bindMathContent(data, dataSha256, () => live.current.language === "es" ? "es" : "en")
           : undefined,
         audio: audioEnabled,
         replay,

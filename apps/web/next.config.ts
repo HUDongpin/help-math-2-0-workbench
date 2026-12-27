@@ -3,6 +3,7 @@ import {
   EMBEDDED_COURSE_ADAPTER_REPORT_ONLY_CSP,
 } from './lib/csp-report-only';
 import type {NextConfig} from 'next';
+import type {webpack as Webpack} from 'next/dist/compiled/webpack/webpack';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
@@ -406,7 +407,7 @@ const nextConfig: NextConfig = {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
     } : {}),
     ...(g678HostedRuntimeBuild ? {
-      '/**/courses/**': [...g678CourseInputs, './.next/react-loadable-manifest.json'],
+      '/**/courses/**': [...g678CourseInputs, './.next/g678-opening-programs.json'],
       '/flash-assets/g678-local/**': [
         ...g678CourseInputs,
         `./${G678_VERCEL_PREVIEW_INPUT_DIR}/assets/MANIFEST.json`,
@@ -539,6 +540,33 @@ const nextConfig: NextConfig = {
       // The host resolves animations in a client effect. Keep the empty SSR
       // stub so server functions never load or trace the 2,282 page programs.
       if (!isServer) {
+        // Webpack discovers the small route entry only after hydration starts.
+        // Collect its hashed URL alongside the 44 opening imports so the first
+        // document can request both without tracing the entire module catalog.
+        const plugin = 'SharedCourseOpenings';
+        config.plugins.push({
+          apply(compiler: Webpack.Compiler) {
+            compiler.hooks.thisCompilation.tap(plugin, (compilation: Webpack.Compilation) => {
+              compilation.hooks.processAssets.tap({
+                name: plugin,
+                stage: webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT,
+              }, () => {
+                const route = 'app/[locale]/courses/shared/[lesson]/[moduleLesson]/page';
+                const files: string[] = compilation.entrypoints.get(route)?.getFiles() ?? [];
+                const entry = files.find(file => file.startsWith('static/chunks/' + route + '-') && file.endsWith('.js'));
+                if (!entry) throw new Error('Missing shared lesson client entry');
+                const manifest = JSON.parse(compilation.getAsset('react-loadable-manifest.json').source.source().toString());
+                const programs: Record<string, string[]> = {};
+                const prefix = '../../packages/demos/src/registry.openings.generated.ts -> ./modules/';
+                for (const key of Object.keys(manifest)) {
+                  if (key.startsWith(prefix)) programs[key.slice(prefix.length)] = [entry, ...manifest[key].files];
+                }
+                if (Object.keys(programs).length !== 44) throw new Error('Missing shared lesson opening imports');
+                compilation.emitAsset('g678-opening-programs.json', new webpack.sources.RawSource(JSON.stringify(programs)));
+              });
+            });
+          },
+        });
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /^@helpmath\/demos\/local-only-animation-registry$/u,
           path.resolve(webDirectory, '../../packages/demos/src/local-only-animation-registry.ts'),
@@ -546,6 +574,10 @@ const nextConfig: NextConfig = {
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /^\.\/(?:hfr\/)?canvas-glossary-catalog$/u,
           path.resolve(webDirectory, '../../packages/demos/.g678-glossary/index.js'),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^\.\/reviewed-page-index$/u,
+          path.resolve(webDirectory, '../../packages/demos/.g678-glossary/reviewed-page-index.js'),
         ));
       }
       // A persistent cache of the full corpus is larger than the build itself.

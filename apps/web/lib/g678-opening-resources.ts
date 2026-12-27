@@ -38,11 +38,11 @@ export function openingResources(id: string, audio: boolean, index: OpeningMedia
 // Next emits the exact files for each literal registry import. Use only the
 // current opening's same-origin JS. The normal loader still verifies and runs
 // the module, including on builds without a Webpack loadable manifest.
-export function openingScripts(id: string, manifest: Record<string, {files: string[]}>, assetQuery: string) {
+export function openingScripts(id: string, manifest: Record<string, string[]>, assetQuery: string) {
   if (!/^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u.test(id)) return [];
-  const entry = manifest['../../packages/demos/src/registry.local-only.generated.ts -> ./modules/' + id];
-  if (!Array.isArray(entry?.files)) return [];
-  return entry.files
-    .filter(file => /^static\/chunks\/[a-zA-Z0-9_.-]+\.js$/u.test(file))
-    .map(file => ({href: '/_next/' + file + assetQuery, as: 'script' as const}));
+  const files = manifest[id];
+  if (!Array.isArray(files)) return [];
+  return files
+    .filter(file => /^static\/chunks\/(?:app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-)?[a-zA-Z0-9_.-]+\.js$/u.test(file))
+    .map(file => ({href: '/_next/' + file.split('/').map(encodeURIComponent).join('/') + assetQuery, as: 'script' as const}));
 }
