@@ -17,6 +17,9 @@ const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g6
 assert(core.length > 0 && core.length <= 8);
 const middlewareTrace = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/server/middleware.js.nft.json", "utf8"));
 assert(middlewareTrace.files.some(file => file.endsWith("/g678-core-scripts.json")), "startup scripts missing from middleware trace");
+assert.deepEqual(JSON.parse(await readFile(
+  "apps/web/.next-g678-compiled-local-qa/standalone/apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8",
+)), core, "standalone player scripts differ from the client build");
 const sharedTrace = JSON.parse(await readFile(
   "apps/web/.next-g678-compiled-local-qa/server/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page.js.nft.json", "utf8",
 ));

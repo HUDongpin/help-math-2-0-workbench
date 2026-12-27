@@ -91,6 +91,9 @@ if (process.env.PRINT_CONTROLLED_CACHE_HEADERS === '1') {
     assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_DEPLOYMENT_HOST, '');
     assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_BRANCH_HOST, '');
   }
+  if (process.env.VERCEL_ENV === 'preview' || process.env.VERCEL_ENV === 'production') {
+    assert.deepEqual(nextConfig.outputFileTracingIncludes?.middleware, ['./.next/g678-core-scripts.json']);
+  }
   if (process.env.VERCEL_ENV === 'preview') {
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '0');
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST, '');
