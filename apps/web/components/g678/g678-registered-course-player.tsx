@@ -9,8 +9,7 @@ import {notFound} from 'next/navigation';
 
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {OpeningPreloads} from './opening-preloads';
-import {G678SourceLessonPlayer} from './g678-source-lesson-player';
-import {DescriptorDrivenWholeLessonPlayer} from './descriptor-driven-whole-lesson-player';
+import {G678SourceLessonPlayer, DescriptorDrivenWholeLessonPlayer} from './course-players';
 import {openingResources, openingScripts} from '@/lib/g678-opening-resources';
 import {getWorkspaceRoot} from '@/lib/catalog';
 import {withSpanishG678Titles} from '@/lib/spanish-g678-titles';
