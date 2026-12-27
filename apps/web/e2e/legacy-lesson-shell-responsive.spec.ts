@@ -718,9 +718,32 @@ test.describe('G4 L3 touch number line', () => {
       await expect(stage).toHaveAttribute('data-animation-id', 'course-g04-l03-in-006');
       await expect(stage.locator('[data-current-js-controls-ready="true"]')).toBeVisible();
       const controls = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
-      const tap = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`).tap();
-      const fields = controls.locator('.course-g04-l03-in-006-mobile-summary strong');
-      await expect(fields).toHaveText(['-11 to -8', '-11', '—']);
+      const es = locale === 'es';
+      const firstQuestion = es ? '-11 a -8' : '-11 to -8';
+      const nextQuestion = es ? '-8 a -15' : '-8 to -15';
+      const question = stage.locator('[data-dynamic-question-overlay]');
+      const control = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`);
+      const tap = (key: string) => control(key).tap();
+      const expectButton = async (key: string, text: string, name = text) => {
+        const button = control(key);
+        await expect(button).toBeVisible();
+        await expect(button).toHaveText(text);
+        await expect(button).toHaveAccessibleName(name);
+      };
+      await expect(controls).toHaveAccessibleName(es ? 'Saltos en la recta numérica' : 'Number-line jump controls');
+      const summary = controls.locator('.course-g04-l03-in-006-mobile-summary');
+      const fields = summary.locator('strong');
+      await expect(summary.locator('span').nth(1)).toBeVisible();
+      await expect(summary.locator('span').nth(1)).toHaveText(es ? 'Posición actual' : 'Current position');
+      await expect(fields).toHaveText([firstQuestion, '-11', '—']);
+      if (es) {
+        await expect(question).toBeVisible();
+        await expect(question).toHaveText(firstQuestion);
+      }
+      await expectButton('jump-2', '+2', es ? 'Elige un salto de 2 hacia la derecha' : 'Select jump 2 to the right');
+      await expectButton('reverse', es ? 'Invertir salto' : 'Reverse last jump');
+      await expectButton('new-number', es ? 'Otro número' : 'New Number');
+      await expectButton('clear', es ? 'Borrar' : 'Clear');
       await tap('jump-1');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-10');
@@ -730,18 +753,42 @@ test.describe('G4 L3 touch number line', () => {
       await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
       await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-11 + 1 = -10');
       await tap('jump-2');
+      await expect(control('jump-2')).toHaveAttribute('aria-pressed', 'true');
+      await expectButton('place', es ? 'Salta +2' : 'Place +2 jump');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-8');
       await tap('new-number');
-      const question = stage.locator('[data-dynamic-question-overlay]');
-      await expect(fields.first()).toHaveText('-8 to -15');
-      await expect(question).toHaveText('-8 to -15');
+      await expect(fields.first()).toHaveText(nextQuestion);
+      await expect(question).toHaveText(nextQuestion);
       await expect(question).toBeVisible();
       await expect(stage.locator('g[data-jump-id]')).toHaveCount(0);
       await page.setViewportSize({width: 844, height: 390});
       await expect(question).toBeVisible();
+      await expect(question).toHaveText(nextQuestion);
       await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
       await expect(controls.locator('[data-in006-focus-control="jump-1"]')).toBeEnabled();
+
+      // Two leftward jumps land outside the line. The next placement
+      // should offer recovery in the UI language without discarding work.
+      await tap('clear');
+      await tap('jump-4');
+      for (let i = 0; i < 2; i++) {
+        await tap('place');
+        await tap('reverse');
+      }
+      await expect(fields.nth(1)).toHaveText('-16');
+      await tap('place');
+      const alert = controls.getByRole('alertdialog');
+      await expect(alert).toHaveAccessibleName(es ? 'Pista para corregir el salto' : 'Invalid jump placement feedback');
+      await expect(alert).toContainText(es ? 'El punto está fuera de la recta.' : 'The current point is outside the number line.');
+      await expectButton('close-wrong', es ? 'Cerrar' : 'Close',
+        es ? 'Cerrar y volver a la recta numérica' : 'Close feedback and return to the number line');
+      await tap('close-wrong');
+      await expect(alert).toHaveCount(0);
+      await expect(control('jump-4')).toBeFocused();
+      await expect(fields.nth(1)).toHaveText('-16');
+      await tap('reverse');
+      await expect(fields.nth(1)).toHaveText('-8');
     });
   }
 });
