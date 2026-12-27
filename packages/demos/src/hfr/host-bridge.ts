@@ -2,16 +2,11 @@
 // page makes into the modern lesson host's typed requests. Nothing here sends
 // data anywhere: legacy endpoints become blocked `legacy` requests, and any
 // call the bridge does not know stays inside the page (fail closed).
+import {canvasGlossaryRecord} from './canvas-glossary-catalog';
 import type {Runtime, MovieClip} from "./display";
 import {GEO_L03_P007_LOOP_SENTENCE} from "./geo-l03-p007-loop-source-binding";
 import {NMS_L06_P005_JOINED_QUESTION} from "./nms-l06-p005-joined-source-binding";
 import {HFR_VOCABULARY_SOURCE_BINDINGS} from './vocabulary-source-bindings';
-import {GEO_L04_P020_CANVAS_GLOSSARY_SOURCE_BINDINGS} from './geo-l04-p020-canvas-glossary-source-binding';
-import {NMS_L07_CANVAS_GLOSSARY_SOURCE_BINDINGS} from './nms-l07-canvas-glossary-source-binding';
-import {DAT_L03_CANVAS_GLOSSARY_SOURCE_BINDINGS} from './dat-l03-canvas-glossary-source-binding';
-import {NMH14_CANVAS_GLOSSARY_SOURCE_BINDINGS} from './nmh14-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_CANVAS_GLOSSARY_SOURCE_BINDINGS} from './keyterm-batch-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_7_CANVAS_GLOSSARY_SOURCE_BINDINGS} from './keyterm-batch-7-canvas-glossary-source-binding';
 import {sourceFeedbackSuccessorBinding} from './source-feedback-successor-binding';
 import { issueAlgL2SourceStart, issueDatP046SourceReload, issueDatPairedGameSourceAdvance, issueDatPairedGameSourceReload, issueGeoP046SourceReload, type LessonHostRequest } from "../lesson-host-contract";
 import type { HfrPageMeta, HostCall, HfrSourceGlossaryTerm } from "./types";
@@ -177,7 +172,7 @@ function hfrReviewedLoop(animationId: string): HfrReviewedLoop | null {
   // naturally wraps. Selection also requires its reviewed feedback mode;
   // paused/seek holds still depend on the captured resumeSource below.
   if (animationId === 'shared-alg001-l06-p033') {
-    const canvas = KEYTERM_BATCH_7_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId];
+    const canvas = canvasGlossaryRecord(animationId, 'KEYTERM_BATCH_7')?.binding;
     const source = 'fb11fd842f3f0948cf5b00bf3b7b63bde86f0af9bf41bb2f9e3a762a1daad071';
     const data = '2044347820bf5237cf150a255e600b709c832833ea68978a0ad21615f15ebf7a';
     const feedback = sourceFeedbackSuccessorBinding(animationId, source, data);
@@ -192,7 +187,7 @@ function hfrReviewedLoop(animationId: string): HfrReviewedLoop | null {
   // P026 sets quizSection at f251, then its action-free f253 wraps.
   // Only an owned glossary stop of the original playing primary may resume.
   if (animationId === 'shared-geo001-l01-p026') {
-    const canvas = KEYTERM_BATCH_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId];
+    const canvas = canvasGlossaryRecord(animationId, 'KEYTERM_BATCH')?.binding;
     if (canvas?.animationId === animationId &&
         canvas.sourceSwfSha256 === 'af68ee4aefc65e74b6531428c701b4fa2d4d35fda04fb0a5c5c0d8bda6a3432f' &&
         canvas.dataSha256 === '3cdecb71e465297f0bf5b041b405e32560bc702fa76754a09053b40856af81ba' &&
@@ -204,24 +199,24 @@ function hfrReviewedLoop(animationId: string): HfrReviewedLoop | null {
     return null;
   }
   // P020's original action-free #191 loop wraps after f542.
-  if (animationId === 'shared-geo001-l04-p020') return GEO_L04_P020_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId] ?? null;
+  if (animationId === 'shared-geo001-l04-p020') return canvasGlossaryRecord(animationId, 'GEO_L04_P020')?.binding ?? null;
   // Retained source loops with existing keyterm source/data bindings. Resolve
   // only these source placements; keep the strict action-free rule below.
   const keyterm = animationId === 'shared-geo001-l07-p006'
-    ? KEYTERM_BATCH_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId]
+    ? canvasGlossaryRecord(animationId, 'KEYTERM_BATCH')?.binding
     : animationId === 'shared-nms002-l01-p017' || animationId === 'shared-alg001-l06-p028'
-      ? KEYTERM_BATCH_7_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId] : undefined;
+      ? canvasGlossaryRecord(animationId, 'KEYTERM_BATCH_7')?.binding : undefined;
   if (keyterm?.animationId === animationId) return keyterm;
-  const canvas = NMS_L07_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId];
+  const canvas = canvasGlossaryRecord(animationId, 'NMS_L07')?.binding;
   if (canvas?.animationId === animationId) return canvas;
-  const dat = DAT_L03_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId];
+  const dat = canvasGlossaryRecord(animationId, 'DAT_L03')?.binding;
   // These exact DAT sources hold at the question, then naturally loop after
   // their action-free final frame. The captured pre-release playing flag is
   // still required; an authored question hold never gains permission to play.
   if (dat?.animationId === animationId) return {...dat, hasEarlierSourceActions: true};
   // These three exact ALG sources share the source-authored question hold and
   // action-free loop end. Other NMH sources retain their final source actions.
-  const nmh = NMH14_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId];
+  const nmh = canvasGlossaryRecord(animationId, 'NMH14')?.binding;
   if (['shared-alg001-l12-p037', 'shared-alg001-l12-p038', 'shared-alg001-l12-p039'].includes(animationId) && nmh?.animationId === animationId)
     return {...nmh, hasEarlierSourceActions: true};
   const geo = GEO_L03_P007_LOOP_SENTENCE, l6 = NMS_L06_P005_JOINED_QUESTION;

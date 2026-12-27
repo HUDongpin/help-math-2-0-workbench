@@ -343,11 +343,13 @@ function assetFixture(url, options, change) {
   assert(asset, "unexpected asset URL or course referer");
   assert.equal(options.redirect, "manual");
   assert.equal(options.headers["sec-fetch-site"], "same-origin");
+  assert.equal(options.headers["sec-fetch-dest"], asset.kind === "sharedImage" ? "image" : "empty");
   const page = {
     status: asset.kind === "denied" ? 404 : 200,
     body: asset.kind === "denied" ? null : testBytes,
     headers: {...provenanceHeaders(), "x-robots-tag": "noindex", "cache-control": "private, no-store",
-      "content-type": asset.kind === "script" ? "text/javascript" : asset.kind === "data" ? "application/json" : "audio/mpeg"},
+      "content-type": asset.kind === "script" ? "text/javascript" : asset.kind === "data" ? "application/json"
+        : asset.kind === "sharedImage" ? (asset.path.endsWith(".png") ? "image/png" : "image/jpeg") : "audio/mpeg"},
   };
   change?.(asset, page);
   const response = new Response(page.body, {status: page.status, headers: page.headers});
@@ -357,7 +359,7 @@ function assetFixture(url, options, change) {
 
 test("the release uses real manifest entries for every opening and probes cross-lesson denial", () => {
   const files = releasedAssets.filter(row => row.kind !== "denied");
-  assert.equal(new Set(files.map(row => row.path)).size, 187);
+  assert.equal(new Set(files.map(row => row.path)).size, 211);
   for (const {path} of activePolicy.routes.courses) {
     const lesson = files.filter(row => row.course === path);
     const shared = path.startsWith("/courses/shared/");
@@ -379,6 +381,8 @@ test("missing resources, same-size substitutions, redirects, wrong deployments a
     ["data", page => { page.headers["cache-control"] = "public"; }, /must be private/u],
     ["sharedAudio", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
     ["reading", page => { page.headers[DEPLOYMENT_PROVENANCE_HEADERS.gitSha] = "0".repeat(40); }, /provenance Git SHA/u],
+    ["sharedImage", page => { page.status = 404; }, /sharedImage status/u],
+    ["sharedImage", page => { page.headers["content-type"] = "image/svg+xml"; }, /content type/u],
     ["denied", page => { page.status = 200; }, /denied status/u],
   ];
   for (const [i, [kind, change, pattern]] of cases.entries()) {
@@ -410,8 +414,8 @@ function assertCompleteSweep(receipt) {
   assert.equal(receipt.schemaVersion, 4);
   assert.equal(receipt.checks.routeCount, 304);
   assert.equal(receipt.checks.passed, 304);
-  assert.deepEqual(receipt.checks.assets, {passed: 191, byKind: {
-    script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, reading: 8, denied: 4,
+  assert.deepEqual(receipt.checks.assets, {passed: 215, byKind: {
+    script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, sharedImage: 24, reading: 8, denied: 4,
   }});
   assert.equal(JSON.stringify(receipt).includes("small synthetic fixture"), false);
   assert.equal(JSON.stringify(receipt).includes("/hfr/"), false);
@@ -684,7 +688,7 @@ test("public postflight checks routes plus exact apex path and query preservatio
   assert.deepEqual(receipt.deploymentBinding, {
     comparedFields: ["projectId", "deploymentUrl", "gitSha"],
     eventToObservedDomainExactMatch: true,
-    responseCount: 495,
+    responseCount: 519,
   });
 });
 

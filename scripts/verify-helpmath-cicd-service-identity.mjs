@@ -25,6 +25,7 @@ export function validateCourseInputs(files) {
   invariant(inputs.length === allowed.length && allowed.every(name => inputs.includes(name)),
     "Only the two locked shared course indexes may be tracked");
   invariant(!files.some(name =>
+    name.startsWith("packages/demos/.g678-glossary/") ||
     /^apps\/web\/(?:server-assets\/math-corrections|candidate-assets|public\/current-js-preview-assets|(?:server-assets|public)\/flash-assets\/courses)\//iu.test(name) ||
     /^(?:apps\/web|packages\/demos)\/.*(?:\/objects\/|\.(?:mp3|m4a|wav|flac|ogg|mp4|swf|fla)$)/iu.test(name)),
   "Private course media must stay outside the public repository");
@@ -202,7 +203,7 @@ export function validateServiceIdentityDocuments(documents) {
     "workflow_ref",
     "146 bilingual course routes",
     "304 total",
-    "191 resource checks",
+    "215 resource checks",
   ], "service-identity documentation");
   includesAll(deploymentDoc, [
     "CI/CD service-identity successor",

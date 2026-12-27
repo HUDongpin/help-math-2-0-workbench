@@ -572,7 +572,8 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
     const requestUrl = new URL(path, baseOrigin);
     const response = await fetchImpl(requestUrl, {
       headers: {...headers, "sec-fetch-site": "same-origin",
-        "sec-fetch-mode": "cors", "sec-fetch-dest": "empty", referer: baseOrigin + referer},
+        "sec-fetch-mode": "cors", "sec-fetch-dest": check.kind === "sharedImage" ? "image" : "empty",
+        referer: baseOrigin + referer},
       redirect: "manual",
       signal: AbortSignal.timeout(45_000),
     });

@@ -5,7 +5,7 @@ import {readFile} from "node:fs/promises";
 import {G678_RELEASE_RUNTIME_LOCK as lock} from "../../apps/web/lib/g678-release-runtime-lock.ts";
 
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
-const expected = {script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, reading: 8, denied: 4};
+const expected = {script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, sharedImage: 24, reading: 8, denied: 4};
 
 export function countAssetChecks(checks) {
   const counts = {};
@@ -51,9 +51,11 @@ export async function openingAssets(courses) {
     assert.equal(shared.pages[id]?.dataResource, data, `${path} missing opening data`);
     add(path, "data", base + data, shared.assets[`${id}/${data}`]);
     for (const key of resources) {
-      if (key.startsWith(id + "/media/") && key.endsWith(".mp3")) {
-        add(path, "sharedAudio", base + key.slice(id.length + 1), shared.assets[key]);
-      }
+      if (!key.startsWith(id + "/media/")) continue;
+      const file = key.slice(id.length + 1);
+      if (file.endsWith(".mp3")) add(path, "sharedAudio", base + file, shared.assets[key]);
+      else if (/\.(?:png|jpe?g)$/u.test(file)) add(path, "sharedImage", base + file, shared.assets[key]);
+      else assert.fail(`${path} has an unverified opening resource type`);
     }
     // One reviewed English/Spanish pair per module. A different lesson must be refused.
     if (path.endsWith("/1")) {
@@ -88,8 +90,10 @@ export async function verifyAssetResponse(check, response, protectedOrigin) {
     return;
   }
   const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  const types = kind === "data" ? ["application/json"] : kind === "script"
-    ? ["application/javascript", "text/javascript"] : ["audio/mpeg", "audio/mp3"];
+  const types = kind === "data" ? ["application/json"]
+    : kind === "script" ? ["application/javascript", "text/javascript"]
+    : kind === "sharedImage" ? [check.path.endsWith(".png") ? "image/png" : "image/jpeg"]
+    : ["audio/mpeg", "audio/mp3"];
   assert(types.includes(type), label + " content type");
   const length = response.headers.get("content-length");
   if (length !== null) assert(Number(length) >= 0 && Number(length) <= bytes, label + " content-length");

@@ -3,16 +3,36 @@ import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import {loadClientAnimationModule} from '../lib/load-animation-module.client.ts';
 
-// next.config.ts replaces the non-public stub only in a build with a shared-course profile.
-const realTable = new URL('../../../packages/demos/src/local-only-animation-registry.ts', import.meta.url).href;
-registerHooks({resolve: (specifier, context, next) =>
-  next(specifier === '@helpmath/demos/local-only-animation-registry' ? realTable : specifier, context)});
+// Exercise the same two substitutions as the shared classroom client. The
+// server's synchronous catalog must not mask missing or broken client chunks.
+await import('../../../packages/demos/scripts/build-glossary-chunks.mjs');
+const demos = new URL('../../../packages/demos/', import.meta.url);
+const realTable = new URL('src/local-only-animation-registry.ts', demos).href;
+const catalog = new URL('.g678-glossary/index.js', demos).href;
+const glossaryChunks = new Set();
+registerHooks({resolve(specifier, context, next) {
+  if (specifier === '@helpmath/demos/local-only-animation-registry') return next(realTable, context);
+  if (/^\.\/(?:hfr\/)?canvas-glossary-catalog$/u.test(specifier) && context.parentURL?.startsWith(demos.href)) {
+    return next(catalog, context);
+  }
+  if (context.parentURL === catalog && specifier.endsWith('.json')) {
+    glossaryChunks.add(specifier);
+    return {...next(specifier, context), importAttributes: {type: 'json'}};
+  }
+  return next(specifier, context);
+}});
 
 const ids = JSON.parse(readFileSync(0, 'utf8'));
 assert.equal(ids.length, 4033);
-for (const id of new Set(ids)) {
+const distinct = [...new Set(ids)];
+const openings = new Set(distinct.filter(id => id.startsWith('shared-') && id.endsWith('-p001')));
+assert.equal(openings.size, 44);
+for (const id of [...openings, ...distinct.filter(id => !openings.has(id))]) {
   const loaded = await loadClientAnimationModule(id);
   assert.equal(loaded?.key, id, `Incorrect or missing module for ${id}`);
   assert(loaded.Renderer && loaded.movie?.frameCount > 0, `Unusable renderer for ${id}`);
+  if (openings.has(id)) assert.equal(glossaryChunks.size, 0, `Opening ${id} loaded a glossary chunk`);
 }
-console.log(`Loaded ${new Set(ids).size} distinct animation modules for ${ids.length} placements.`);
+assert.equal(glossaryChunks.size, 44, 'One glossary chunk per shared lesson');
+console.log(`Checked ${glossaryChunks.size} lesson glossary chunks with no opening bindings.`);
+console.log(`Loaded ${distinct.length} distinct animation modules for ${ids.length} placements.`);

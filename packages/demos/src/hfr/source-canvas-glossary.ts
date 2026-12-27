@@ -1,6 +1,4 @@
-import {GEO_L02_P027_CANVAS_GLOSSARY_ENTRIES, GEO_L02_P027_CANVAS_GLOSSARY_SOURCE_BINDINGS, GEO_L02_P027_CANVAS_GLOSSARY_METADATA} from './geo-l02-p027-canvas-glossary-source-binding';
-import {NMS_L02_P013_CANVAS_GLOSSARY_SOURCE_BINDINGS, NMS_L02_P013_CANVAS_GLOSSARY_METADATA, NMS_L02_P013_CANVAS_GLOSSARY_ENTRIES} from './nms-l02-p013-canvas-glossary-source-binding';
-import {GEO3_ENTRY_MAIN_CANVAS_GLOSSARY_ENTRIES, GEO3_ENTRY_MAIN_CANVAS_GLOSSARY_SOURCE_BINDINGS, GEO3_ENTRY_MAIN_CANVAS_GLOSSARY_METADATA} from './geo3-entry-main-canvas-glossary-source-binding';
+import {canvasGlossaryRecord} from './canvas-glossary-catalog';
 // Source-retained Canvas pages can use the same glossary release transaction
 // without acquiring a native text presentation. Only the exact reviewed source
 // configurations below may enter it; hit testing still belongs to the renderer.
@@ -10,33 +8,6 @@ import {sourceLogicalPath,sourceObjectFacts} from './source-observation';
 import {technicalObjectId} from '../technical-observation-v1';
 import type {Renderer,HfrSourceTextLinkGeometry} from './render';
 import type {HfrPageMeta, HfrSourceGlossaryTerm} from './types';
-import {NMS_L07_CANVAS_GLOSSARY_ENTRIES, NMS_L07_CANVAS_GLOSSARY_SOURCE_BINDINGS, NMS_L07_CANVAS_GLOSSARY_METADATA} from './nms-l07-canvas-glossary-source-binding';
-
-import {DAT_L03_CANVAS_GLOSSARY_ENTRIES, DAT_L03_CANVAS_GLOSSARY_SOURCE_BINDINGS, DAT_L03_CANVAS_GLOSSARY_METADATA} from './dat-l03-canvas-glossary-source-binding';
-import {DAT_L05_CANVAS_GLOSSARY_ENTRIES, DAT_L05_CANVAS_GLOSSARY_SOURCE_BINDINGS, DAT_L05_CANVAS_GLOSSARY_METADATA} from './dat-l05-canvas-glossary-source-binding';
-import {NMH14_CANVAS_GLOSSARY_ENTRIES, NMH14_CANVAS_GLOSSARY_SOURCE_BINDINGS, NMH14_CANVAS_GLOSSARY_METADATA} from './nmh14-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_2_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_2_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_2_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-2-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_3_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_3_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_3_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-3-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_4_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_4_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_4_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-4-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_5_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_5_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_5_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-5-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_6_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_6_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_6_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-6-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_7_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_7_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_7_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-7-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_8_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_8_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_8_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-8-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_9_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_9_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_9_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-9-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_10_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_10_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_10_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-10-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_11_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_11_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_11_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-11-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_13_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_13_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_13_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-13-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_14_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_14_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_14_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-14-canvas-glossary-source-binding';
-import {KEYTERM_BATCH_15_CANVAS_GLOSSARY_ENTRIES, KEYTERM_BATCH_15_CANVAS_GLOSSARY_SOURCE_BINDINGS, KEYTERM_BATCH_15_CANVAS_GLOSSARY_METADATA} from './keyterm-batch-15-canvas-glossary-source-binding';
-
-import {ALG_L09_P031_CANVAS_GLOSSARY_SOURCE_BINDINGS, ALG_L09_P031_CANVAS_GLOSSARY_METADATA, ALG_L09_P031_CANVAS_GLOSSARY_ENTRIES} from './alg-l09-p031-canvas-glossary-source-binding';
-
-import {ALG_L06_P038_CANVAS_GLOSSARY_SOURCE_BINDINGS, ALG_L06_P038_CANVAS_GLOSSARY_METADATA, ALG_L06_P038_CANVAS_GLOSSARY_ENTRIES} from './alg-l06-p038-canvas-glossary-source-binding';
-
-import {NMS_L02_P052_CANVAS_GLOSSARY_SOURCE_BINDINGS, NMS_L02_P052_CANVAS_GLOSSARY_METADATA, NMS_L02_P052_CANVAS_GLOSSARY_ENTRIES} from './nms-l02-p052-canvas-glossary-source-binding';
-
-import {GEO_L04_P020_CANVAS_GLOSSARY_SOURCE_BINDINGS, GEO_L04_P020_CANVAS_GLOSSARY_METADATA, GEO_L04_P020_CANVAS_GLOSSARY_ENTRIES} from './geo-l04-p020-canvas-glossary-source-binding';
 
 export interface HfrCanvasGlossaryPlacementState {
   readonly firstFrame: number; readonly lastFrameExclusive: number;
@@ -82,23 +53,8 @@ export interface HfrCanvasGlossaryControl extends HfrSourceGlossaryTerm {
   readonly sourceTimeline: MovieClip;
   readonly sourceClock?: CanvasGlossarySourceClock;
 }
-const SOURCE_BINDINGS: Readonly<Record<string, HfrCanvasGlossarySourceBinding>> = {
-  ...GEO_L04_P020_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...NMS_L02_P052_CANVAS_GLOSSARY_SOURCE_BINDINGS,...ALG_L06_P038_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...ALG_L09_P031_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...NMS_L02_P013_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...GEO3_ENTRY_MAIN_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...GEO_L02_P027_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...NMS_L07_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...DAT_L03_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...DAT_L05_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...NMH14_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...KEYTERM_BATCH_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_2_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-  ...KEYTERM_BATCH_3_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_4_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_5_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_6_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_7_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_8_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_9_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_10_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_11_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_13_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_14_CANVAS_GLOSSARY_SOURCE_BINDINGS, ...KEYTERM_BATCH_15_CANVAS_GLOSSARY_SOURCE_BINDINGS,
-};
-const SOURCE_METADATA = {...GEO_L04_P020_CANVAS_GLOSSARY_METADATA,
-  ...NMS_L02_P052_CANVAS_GLOSSARY_METADATA,...ALG_L06_P038_CANVAS_GLOSSARY_METADATA,...ALG_L09_P031_CANVAS_GLOSSARY_METADATA,...GEO_L02_P027_CANVAS_GLOSSARY_METADATA,...NMS_L02_P013_CANVAS_GLOSSARY_METADATA,...GEO3_ENTRY_MAIN_CANVAS_GLOSSARY_METADATA,...NMS_L07_CANVAS_GLOSSARY_METADATA, ...DAT_L03_CANVAS_GLOSSARY_METADATA, ...DAT_L05_CANVAS_GLOSSARY_METADATA, ...NMH14_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_2_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_3_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_4_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_5_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_6_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_7_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_8_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_9_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_10_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_11_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_13_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_14_CANVAS_GLOSSARY_METADATA, ...KEYTERM_BATCH_15_CANVAS_GLOSSARY_METADATA};
-const SOURCE_ENTRIES = {...GEO_L04_P020_CANVAS_GLOSSARY_ENTRIES,
-  ...NMS_L02_P052_CANVAS_GLOSSARY_ENTRIES,...ALG_L06_P038_CANVAS_GLOSSARY_ENTRIES,...ALG_L09_P031_CANVAS_GLOSSARY_ENTRIES,...GEO_L02_P027_CANVAS_GLOSSARY_ENTRIES,...NMS_L02_P013_CANVAS_GLOSSARY_ENTRIES,...GEO3_ENTRY_MAIN_CANVAS_GLOSSARY_ENTRIES,...NMS_L07_CANVAS_GLOSSARY_ENTRIES, ...DAT_L03_CANVAS_GLOSSARY_ENTRIES, ...DAT_L05_CANVAS_GLOSSARY_ENTRIES, ...NMH14_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_2_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_3_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_5_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_6_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_7_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_8_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_9_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_10_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_11_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_13_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_14_CANVAS_GLOSSARY_ENTRIES, ...KEYTERM_BATCH_15_CANVAS_GLOSSARY_ENTRIES};
 export function hfrCanvasGlossaryEntries(key: string) {
-  const existing=Object.hasOwn(SOURCE_ENTRIES,key)?SOURCE_ENTRIES[key as keyof typeof SOURCE_ENTRIES]:undefined;
+  const existing = canvasGlossaryRecord(key)?.entries;
   const html=hfrSourceHtmlGlossaryEntries(key);if(!html)return existing;
   const entries=html.map(({id,sourceKeyAttribute,labels,definitions,source})=>({id,sourceKeyAttribute,labels,definitions,source}));
   const existingIds=new Set<string>((existing??[]).map(entry=>entry.id));
@@ -116,9 +72,9 @@ const sameTerm = (actual: HfrSourceGlossaryTerm, expected: HfrSourceGlossaryTerm
 
 /** Bind only the calibrated retained source; never mutate a generated module's metadata. */
 export function hfrCanvasGlossaryBinding(meta: Readonly<Partial<HfrPageMeta>>) {
-  const key=meta.key, binding=key ? SOURCE_BINDINGS[key] : undefined;
-  if (!binding) return undefined;
-  const expected=SOURCE_METADATA[key!];
+  const record = meta.key ? canvasGlossaryRecord(meta.key) : undefined;
+  if (!record) return undefined;
+  const {binding, metadata: expected} = record;
   for (const field of ['key','lessonKey','sourceSha256','compiler','sourceRootFrameCount','progressTimeline','progressFrameCount','completionMode','hasSpanishNarration'] as const) {
     if (meta[field]!==expected[field]) throw new Error('HFR_CANVAS_GLOSSARY_METADATA_MISMATCH:'+field);
   }
@@ -136,7 +92,7 @@ export function requiresTrustedHfrP027Glossary(
   animationId: string | undefined, sourceSha256: string | undefined, dataSha256: string | null,
 ): boolean {
   if (animationId !== 'shared-geo001-l02-p027') return false;
-  const binding = GEO_L02_P027_CANVAS_GLOSSARY_SOURCE_BINDINGS[animationId];
+  const binding = canvasGlossaryRecord(animationId, 'GEO_L02_P027')?.binding;
   return Boolean(binding && sourceSha256 === binding.sourceSwfSha256 && dataSha256 === binding.dataSha256);
 }
 
@@ -152,7 +108,7 @@ export function resolveHfrCanvasGlossaryControl(
   meta: HfrPageMeta, runtime: Runtime, button: DisplayObject,
   point: readonly [number, number] | null, validatedDataSha256: string | null,
 ): HfrCanvasGlossaryControl | null {
-  const binding = SOURCE_BINDINGS[meta.key], glossary = meta.sourceGlossary;
+  const binding = canvasGlossaryRecord(meta.key)?.binding, glossary = meta.sourceGlossary;
   if (!binding || !glossary || validatedDataSha256 !== binding.dataSha256 ||
       meta.key !== binding.animationId || meta.sourceSha256 !== binding.sourceSwfSha256 ||
       runtime.page.placement.animationId !== binding.animationId || runtime.page.source.sha256 !== binding.sourceSwfSha256 ||

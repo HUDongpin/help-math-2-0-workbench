@@ -1,3 +1,7 @@
+// Every shared lesson needs this player. Bundle it with the shared route so
+// its download can overlap hydration. Individual page programs stay lazy.
+import './hfr/module';
+import {prepareCanvasGlossary} from './hfr/canvas-glossary-catalog';
 import type {AnimationModule} from './contract';
 import {localOnlyAnimationModuleLoaders} from './registry.local-only.generated';
 
@@ -16,5 +20,9 @@ export function hasLocalOnlyAnimationModule(key: string): boolean {
 export async function loadLocalOnlyAnimationModule(
   key: string,
 ): Promise<AnimationModule | undefined> {
-  return localOnlyAnimationModuleLoaders[key]?.();
+  if (!hasLocalOnlyAnimationModule(key)) return undefined;
+  // The wrapper binds its source metadata synchronously when it is imported.
+  const ready = prepareCanvasGlossary(key);
+  if (ready) await ready;
+  return localOnlyAnimationModuleLoaders[key]();
 }

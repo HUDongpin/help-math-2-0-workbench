@@ -498,14 +498,18 @@ export function SourceLessonCandidatePlayerV1({
     }
   }, [descriptor.persistence.storageKey, hydrated, progress]);
 
-  const nextModuleKey = nextPage?.rendererAvailability.kind === 'registered'
+  // The renderer reports a positive fps only after it has loaded the active
+  // page. Avoid competing for bandwidth with that page's data and narration.
+  const nextModuleKey = runtimeAvailable && playbackState.fps > 0 && nextPage?.rendererAvailability.kind === 'registered'
     ? nextPage.rendererAvailability.moduleKey
     : null;
   useEffect(() => {
-    if (runtimeAvailable && nextModuleKey) {
-      void loadClientAnimationModule(nextModuleKey);
+    if (nextModuleKey) {
+      // A failed speculative request must not interrupt this page. Navigation
+      // uses the normal loader, which retries and reports an actual failure.
+      void loadClientAnimationModule(nextModuleKey).catch(() => undefined);
     }
-  }, [nextModuleKey, runtimeAvailable]);
+  }, [nextModuleKey]);
 
   useEffect(() => {
     if (!hydrated) return;

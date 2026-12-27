@@ -130,6 +130,9 @@ if (operation === 'prepare-vercel-inputs') {
 } else {
   console.log(JSON.stringify(check));
 }
+if (operation === 'build') {
+  await import('../packages/demos/scripts/build-glossary-chunks.mjs');
+}
 if (operation === 'build' || operation === 'start') {
   const next = path.join(workspace, 'node_modules/next/dist/bin/next');
   const args = operation === 'build' ? ['build', '--webpack'] : ['start', '--hostname', '127.0.0.1', '--port', port];
