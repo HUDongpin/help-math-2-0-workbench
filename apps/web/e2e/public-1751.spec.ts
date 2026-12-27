@@ -253,11 +253,12 @@ test('branded 404 answers HEAD and non-GET requests and keeps the request locale
   }
 });
 
-for (const [lesson, id, domain] of [
-  [10, 'course-g04-l10-ts-006', 'sprite-13'],
-  [11, 'course-g04-l11-in-010', 'sprite-246'],
+for (const [lesson, id, domain, recording] of [
+  [3, 'course-g04-l03-rw-003', 'sprite-49', 'spanish-host-narration.mp3'],
+  [10, 'course-g04-l10-ts-006', 'sprite-13', 'spanish-host-narration.mp3'],
+  [11, 'course-g04-l11-in-010', 'sprite-246', 'source-spanish.mp3'],
 ] as const) {
-  test(`Spanish G4 L${lesson} draws ${id} and plays its Spanish recording`, async ({page}) => {
+  test(`Spanish G4 L${lesson} draws ${id} and starts and stops its Spanish recording`, async ({page}) => {
     test.setTimeout(60_000);
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.goto(`/es/courses/4/${lesson}?mode=focus`);
@@ -281,7 +282,7 @@ for (const [lesson, id, domain] of [
     await expect(narration).toHaveAttribute('data-narration-status', 'idle');
     const sound = page.waitForResponse(r => {
       const path = new URL(r.url()).pathname;
-      return path.startsWith('/flash-assets/courses/' + id + '/audio/') && path.endsWith('.mp3');
+      return path === '/flash-assets/courses/' + id + '/audio/' + recording;
     });
     await narration.click();
     const audio = await sound;
@@ -289,8 +290,14 @@ for (const [lesson, id, domain] of [
     expect(audio.headers()['cache-control']).toContain('no-store');
     await expect(narration).toHaveAttribute('data-narration-status', 'playing');
     await expect(runtime).toHaveAttribute('data-host-audio-timeline-paused', 'true');
+    const heldFrame = Number(await stage.getAttribute('data-flash-frame'));
+    // Stop must release the classroom clock well before the shortest clip ends.
     await narration.click();
+    await expect(narration).toHaveAttribute('data-narration-status', 'idle', {timeout: 2_000});
+    await expect(narration).toHaveAttribute('aria-pressed', 'false');
     await expect(runtime).toHaveAttribute('data-host-audio-timeline-paused', 'false');
+    await expect.poll(async () => Number(await stage.getAttribute('data-flash-frame')))
+      .toBeGreaterThan(heldFrame);
   });
 }
 

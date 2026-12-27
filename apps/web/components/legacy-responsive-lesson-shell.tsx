@@ -593,7 +593,7 @@ function LessonNarrationControl({
     data-narration-status={status}
     data-responsive-focus-key="narration"
     disabled={!actionable}
-    onClick={onToggle}
+    onClick={() => onToggle()}
     type="button"
   >
     <span aria-hidden="true" className="lesson-shell2__narration-icon">
