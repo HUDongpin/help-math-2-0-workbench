@@ -87,11 +87,11 @@ test('G4 L10 and L11 use the supported source drawing and keep the separate Span
     const query = renderer.runtimeQuery;
     assert.equal(query.language, 'fixed-en');
     assert.equal(query.frameDomain, frameDomain);
-    const module = await loadAnimationModule(renderer.moduleKey);
-    assert(module);
-    assert.equal(firstState(module, 'en', query).status, 'ready');
-    assert.equal(firstState(module, 'es', query).blocker, 'spanish-visual-and-audio-unvalidated');
-    const tracks = module.audioTracks?.filter(track => track.language === 'es');
+    const animationModule = await loadAnimationModule(renderer.moduleKey);
+    assert(animationModule);
+    assert.equal(firstState(animationModule, 'en', query).status, 'ready');
+    assert.equal(firstState(animationModule, 'es', query).blocker, 'spanish-visual-and-audio-unvalidated');
+    const tracks = animationModule.audioTracks?.filter(track => track.language === 'es');
     assert(tracks && tracks.length === 1);
     const [track] = tracks;
     assert.equal(track.activation, 'user');
