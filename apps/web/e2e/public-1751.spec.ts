@@ -331,46 +331,50 @@ test.describe('G4 L3 touch number line', () => {
           }
         }, {capture: true, passive: true});
       });
+      // Compare actual hit testing and bounds in the same frame as the fixed header.
+      const samplePanel = () => summary.evaluate(async el => {
+        await document.fonts.ready;
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
+        const panel = el.closest('[data-interaction-companion-surface]')!;
+        const touchY = panel.getAttribute('data-test-touch-y');
+        const elements = [...el.querySelectorAll('p, [data-in006-touch-line]')];
+        const bounds = (item: Element | null) => {
+          if (!item) throw new Error('Missing IN006 feedback or jump prompt');
+          const rect = item.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return {
+            name: item.textContent?.trim(),
+            top: rect.top,
+            bottom: rect.bottom,
+            visible: rect.width > 0 && rect.height > 0 && rect.left >= -0.5 &&
+              rect.right <= innerWidth + 0.5 && rect.top >= header.bottom - 0.5 &&
+              rect.bottom <= innerHeight + 0.5 && hit !== null && item.contains(hit),
+          };
+        };
+        return {
+          viewport: [innerWidth, innerHeight],
+          headerBottom: header.bottom,
+          touchPoints: navigator.maxTouchPoints,
+          coarse: matchMedia('(any-pointer: coarse)').matches,
+          documentHeightAtTouch: Number(panel.getAttribute('data-test-document-height')),
+          documentHeight: document.documentElement.scrollHeight,
+          scrollY: window.scrollY,
+          scrollDelta: touchY === null ? null : window.scrollY - Number(touchY),
+          prompt: bounds(panel.querySelector('legend')),
+          items: elements.map(bounds),
+        };
+      });
       const expectFeedback = async (value: string, label: string) => {
         await expect(equation).toHaveText(value);
         await expect(fields.last()).toHaveText(value);
         await expect(touchArcs.last()).toHaveAttribute('d', (await arc.last().getAttribute('d'))!);
-        // Sample all four items in one frame, including label text and the
-        // fixed header. An intersection with the viewport alone misses occlusion.
-        const sample = await summary.evaluate(async el => {
-          await document.fonts.ready;
-          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-          const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
-          const panel = el.closest('[data-interaction-companion-surface]')!;
-          const touchY = panel.getAttribute('data-test-touch-y');
-          const elements = [...el.querySelectorAll('p, [data-in006-touch-line]')];
-          return {
-            viewport: [innerWidth, innerHeight],
-            headerBottom: header.bottom,
-            touchPoints: navigator.maxTouchPoints,
-            coarse: matchMedia('(any-pointer: coarse)').matches,
-            documentHeightAtTouch: Number(panel.getAttribute('data-test-document-height')),
-            documentHeight: document.documentElement.scrollHeight,
-            scrollY: window.scrollY,
-            scrollDelta: touchY === null ? null : window.scrollY - Number(touchY),
-            items: elements.map(item => {
-              const rect = item.getBoundingClientRect();
-              const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-              return {
-                name: item.textContent?.trim(),
-                top: rect.top,
-                bottom: rect.bottom,
-                visible: rect.width > 0 && rect.height > 0 && rect.left >= -0.5 &&
-                  rect.right <= innerWidth + 0.5 && rect.top >= header.bottom - 0.5 &&
-                  rect.bottom <= innerHeight + 0.5 && hit !== null && item.contains(hit),
-              };
-            }),
-          };
-        });
+        const sample = await samplePanel();
         await testInfo.attach(label + '-bounds', {body: JSON.stringify(sample), contentType: 'application/json'});
         expect(sample.touchPoints).toBeGreaterThan(0);
         expect(sample.coarse).toBe(true);
         expect(sample.scrollDelta, label + ' scrolled after the touch').toBe(0);
+        expect(sample.prompt.visible, label + ' jump selection prompt').toBe(true);
         expect(sample.items, label).toHaveLength(4);
         for (const item of sample.items) expect(item.visible, label + ' ' + item.name).toBe(true);
         await testInfo.attach(label, {body: await page.screenshot(), contentType: 'image/png'});
@@ -427,6 +431,17 @@ test.describe('G4 L3 touch number line', () => {
       await expect(equation).toBeVisible();
       await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
       await expect(button('jump-1')).toBeEnabled();
+      await expect(controls.locator('legend')).toHaveText(es ? 'Elige un salto. Puedes usarlo varias veces.' : 'Select a reusable jump');
+      // Scroll past the drawing before using any locator that can reposition
+      // the viewport. The prompt must be readable even at the page bottom.
+      await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+      const scrolledPanel = await samplePanel();
+      await testInfo.attach('landscape-scrolled-bounds', {body: JSON.stringify(scrolledPanel), contentType: 'application/json'});
+      expect(scrolledPanel.scrollY).toBeGreaterThan(0);
+      expect(scrolledPanel.scrollY).toBe(scrolledPanel.documentHeight - scrolledPanel.viewport[1]);
+      expect(scrolledPanel.prompt.visible, 'jump selection prompt after scrolling').toBe(true);
+      expect(scrolledPanel.items.every(item => item.visible), 'feedback after scrolling').toBe(true);
+      await testInfo.attach('landscape-scrolled', {body: await page.screenshot(), contentType: 'image/png'});
       await tap('reverse');
       await expectFeedback('-8 + -2 = -10', 'landscape-reverse');
       await tap('clear');
