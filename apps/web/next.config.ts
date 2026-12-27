@@ -407,8 +407,8 @@ const nextConfig: NextConfig = {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
     } : {}),
     ...(g678ReleaseBuild ? {
-      // The Node proxy's trace entry is named middleware, without a route slash.
-      middleware: [g678CompiledLocalQaBuild ? './.next-g678-compiled-local-qa/g678-core-scripts.json' : './.next/g678-core-scripts.json'],
+      // Webpack traces the proxy entry before Next renames it to middleware.
+      proxy: [g678CompiledLocalQaBuild ? './.next-g678-compiled-local-qa/g678-core-scripts.json' : './.next/g678-core-scripts.json'],
     } : {}),
     ...(g678CompiledLocalQaBuild ? {
       '/**/courses/**': ['./.next-g678-compiled-local-qa/g678-opening-programs.json'],
