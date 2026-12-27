@@ -704,3 +704,44 @@ test.describe('coarse-pointer companion layout', () => {
     await expectNoRuntimeIssues(page, issues);
   });
 });
+
+test.describe('G4 L3 touch number line', () => {
+  test.use({hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}});
+
+  for (const locale of ['en', 'es'] as const) {
+    test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({baseURL, page}) => {
+      await page.emulateMedia({reducedMotion: 'reduce'});
+      await openLesson(page, baseURL!, `${locale === 'es' ? '/es' : ''}/courses/4/3?mode=focus`);
+      await selectPageFromCourseMap(page, PLAYER, 'course-g04-l03-in-006');
+      const host = page.locator(ROOT);
+      const stage = host.locator('.runtime-stage');
+      await expect(stage).toHaveAttribute('data-animation-id', 'course-g04-l03-in-006');
+      await expect(stage.locator('[data-current-js-controls-ready="true"]')).toBeVisible();
+      const controls = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
+      const tap = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`).tap();
+      const fields = controls.locator('.course-g04-l03-in-006-mobile-summary strong');
+      await expect(fields).toHaveText(['-11 to -8', '-11', '—']);
+      await tap('jump-1');
+      await tap('place');
+      await expect(fields.nth(1)).toHaveText('-10');
+      const jump = stage.locator('g[data-jump-id]');
+      await expect(jump.locator('path')).toBeVisible();
+      await expect(jump.locator('circle')).toHaveAttribute('cy', '324.1');
+      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
+      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-11 + 1 = -10');
+      await tap('jump-2');
+      await tap('place');
+      await expect(fields.nth(1)).toHaveText('-8');
+      await tap('new-number');
+      const question = stage.locator('[data-dynamic-question-overlay]');
+      await expect(fields.first()).toHaveText('-8 to -15');
+      await expect(question).toHaveText('-8 to -15');
+      await expect(question).toBeVisible();
+      await expect(stage.locator('g[data-jump-id]')).toHaveCount(0);
+      await page.setViewportSize({width: 844, height: 390});
+      await expect(question).toBeVisible();
+      await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
+      await expect(controls.locator('[data-in006-focus-control="jump-1"]')).toBeEnabled();
+    });
+  }
+});

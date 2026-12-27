@@ -13,6 +13,7 @@ import type {AnimationRendererProps} from "../contract";
 import {createSourceStaticCanvasCandidate} from "../source-static-canvas-candidate";
 import {
   COURSE_G04_L03_IN_006_CURRENT_JS_TIMING,
+  COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY,
   COURSE_G04_L03_IN_006_JUMP_MAGNITUDES,
   createCourseG04L03In006NumberLineJumpState,
   reduceCourseG04L03In006NumberLineJumpInteraction,
@@ -37,8 +38,7 @@ const RESPONSIVE_CONTROLS_MEDIA =
   "(max-width: 640px), (any-pointer: coarse)";
 const NUMBER_LINE_MIN = -15;
 const NUMBER_LINE_MAX = 15;
-const NUMBER_LINE_FIRST_TICK_X = 64;
-const NUMBER_LINE_TICK_SPACING = 22.5;
+const {firstTickX, tickSpacing, baselineY} = COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY;
 
 type CanvasStatus = "idle" | "loading" | "ready" | "error" | "blocked";
 type InteractionState = ReturnType<
@@ -106,8 +106,7 @@ function focusRenderedControl(
 }
 
 function numberLineX(value: number) {
-  return NUMBER_LINE_FIRST_TICK_X
-    + (value - NUMBER_LINE_MIN) * NUMBER_LINE_TICK_SPACING;
+  return firstTickX + (value - NUMBER_LINE_MIN) * tickSpacing;
 }
 
 function formatSigned(value: number) {
@@ -395,8 +394,9 @@ function StageSurface({
 
   // The drawing and its HTML controls use the same native coordinates.
   // A single viewBox also scales the focus and drag targets on narrow screens.
-  const controls = (
-    <div style={{height: 600, pointerEvents: "none", position: "relative", width: 800}}>
+  // The question, equation and jumps remain visible with either control set.
+  const drawing = (
+    <>
       <svg
         aria-hidden="true"
         height="100%"
@@ -432,14 +432,14 @@ function StageSurface({
           return (
             <g data-jump-id={jump.id} key={jump.id}>
               <path
-                d={`M ${x1} 310 Q ${midpoint} ${310 - lift} ${x2} 310`}
+                d={`M ${x1} ${baselineY} Q ${midpoint} ${baselineY - lift} ${x2} ${baselineY}`}
                 fill="none"
                 markerEnd={`url(#${markerId})`}
                 stroke="#b90000"
                 strokeLinecap="round"
                 strokeWidth="2.4"
               />
-              <circle cx={x1} cy="310" fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
+              <circle cx={x1} cy={baselineY} fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
             </g>
           );
         })}
@@ -493,7 +493,15 @@ function StageSurface({
           {interaction.equation}
         </div>
       ) : null}
+    </>
+  );
 
+  const controls = (
+    <div
+      aria-label="Jump along the number line"
+      className="course-g04-l03-in-006-desktop-controls"
+      role="group"
+    >
       {COURSE_G04_L03_IN_006_JUMP_MAGNITUDES.map((magnitude) => {
         const region = JUMP_SOURCE_HIT_REGIONS[magnitude];
         const disabled = controlsLocked || dialogOpen;
@@ -718,7 +726,6 @@ function StageSurface({
 
   return (
     <svg
-      aria-label="Source-script-bound current JavaScript number-line jump controls"
       className="course-g04-l03-in-006-stage-surface"
       data-audio-feedback="inventoried-unimplemented-unaccepted"
       data-behavior-parity-established="false"
@@ -727,7 +734,7 @@ function StageSurface({
       data-interaction-outcome={interaction.outcome}
       data-legacy-actionscript-executed="false"
       data-source-script-bound="true"
-      role="group"
+      role="presentation"
       style={{
         height: "auto",
         inset: 0,
@@ -739,7 +746,10 @@ function StageSurface({
       viewBox="0 0 800 600"
     >
       <foreignObject height="600" width="800" x="0" y="0">
-        {controls}
+        <div style={{height: 600, pointerEvents: "none", position: "relative", width: 800}}>
+          {drawing}
+          {controls}
+        </div>
       </foreignObject>
     </svg>
   );
@@ -1018,7 +1028,7 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
         }
 
         @media ${RESPONSIVE_CONTROLS_MEDIA} {
-          .course-g04-l03-in-006-stage-surface {
+          .course-g04-l03-in-006-desktop-controls {
             display: none;
           }
 

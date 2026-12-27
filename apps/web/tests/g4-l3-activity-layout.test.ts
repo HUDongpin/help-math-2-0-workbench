@@ -15,6 +15,10 @@ test('G4 L3 number-line buttons scale with their drawing after the lesson column
   const surface = markup.match(/<svg[^>]*class="course-g04-l03-in-006-stage-surface"[^>]*>([\s\S]*?)<\/foreignObject>/u);
   assert.ok(surface);
   assert.match(surface[0], /viewBox="0 0 800 600"[^>]*><foreignObject height="600" width="800" x="0" y="0">/u);
+  // Mobile users still need the live question, jump paths and equation.
+  assert.match(surface[1], /class="course-g04-l03-in-006-desktop-controls"/u);
+  assert.match(markup, /\.course-g04-l03-in-006-desktop-controls\s*\{\s*display:\s*none/u);
+  assert.doesNotMatch(markup, /\.course-g04-l03-in-006-stage-surface\s*\{\s*display:\s*none/u);
   for (const control of ['jump-1', 'jump-2', 'jump-4', 'jump-5', 'place', 'reverse', 'new-number', 'clear']) {
     assert.ok(surface[1].includes('data-in006-focus-control="' + control + '"'), control);
   }
