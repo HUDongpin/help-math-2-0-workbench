@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
-import {countAssetChecks, openingAssets} from "./lib/helpmath-course-assets.mjs";
+import {countAssetChecks, lessonBackground, openingAssets} from "./lib/helpmath-course-assets.mjs";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
@@ -286,9 +286,13 @@ function lessonCard(course, locale) {
 }
 
 function lessonHost(course) {
+  const background = course.path === "/courses/4/3"
+    ? `<img class="lesson-shell2__source-background-text-image" src="${lessonBackground}">` +
+      '<div class="lesson-shell2__stage" data-loaded-swf-host-composite="true"></div>' : "";
   const player = `<main class="whole-lesson-page lesson-shell2" data-current-animation-id="${course.firstAnimationId}" ` +
     `data-current-js-pages="${course.pageCount}" data-release-id="${course.releaseId}" ` +
-    'data-runtime-available="true">HELP Math</main>';
+    'data-host-presentation="modern-wide" data-map-open="false" data-legacy-hit-control-mode="inert-modern-surface" ' +
+    `data-runtime-available="true">HELP Math${background}</main>`;
   if (!course.path.startsWith("/courses/shared/")) return player;
   const [, , , moduleCode, lesson] = course.path.split("/");
   return `<div data-g678-course-lesson="${lesson}" data-g678-course-module="${moduleCode.toUpperCase()}" ` +
@@ -337,18 +341,25 @@ const testBytes = Buffer.from("small synthetic fixture");
 const fixtureAssets = releasedAssets.map(check => check.kind === "denied" ? check :
   {...check, bytes: testBytes.length, sha256: createHash("sha256").update(testBytes).digest("hex")});
 
+function isAsset(url) {
+  return url.pathname === lessonBackground ||
+    (url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized"));
+}
+
 function assetFixture(url, options, change) {
   const asset = fixtureAssets.find(row => row.path === url.pathname + url.search &&
     options.headers.referer === url.origin + row.course + "?mode=focus");
   assert(asset, "unexpected asset URL or course referer");
   assert.equal(options.redirect, "manual");
   assert.equal(options.headers["sec-fetch-site"], "same-origin");
-  assert.equal(options.headers["sec-fetch-dest"], asset.kind === "sharedImage" ? "image" : "empty");
+  assert.equal(options.headers["sec-fetch-dest"], asset.kind === "hostScript" ? "script"
+    : ["sharedImage", "hostBackground"].includes(asset.kind) ? "image" : "empty");
   const page = {
     status: asset.kind === "denied" ? 404 : 200,
     body: asset.kind === "denied" ? null : testBytes,
     headers: {...provenanceHeaders(), "x-robots-tag": "noindex", "cache-control": "private, no-store",
-      "content-type": asset.kind === "script" ? "text/javascript" : asset.kind === "data" ? "application/json"
+      "content-type": ["script", "hostScript"].includes(asset.kind) ? "text/javascript"
+        : asset.kind === "hostBackground" ? "image/svg+xml" : asset.kind === "data" ? "application/json"
         : asset.kind === "sharedImage" ? (asset.path.endsWith(".png") ? "image/png" : "image/jpeg") : "audio/mpeg"},
   };
   change?.(asset, page);
@@ -359,7 +370,10 @@ function assetFixture(url, options, change) {
 
 test("the release uses real manifest entries for every opening and probes cross-lesson denial", () => {
   const files = releasedAssets.filter(row => row.kind !== "denied");
-  assert.equal(new Set(files.map(row => row.path)).size, 211);
+  assert.equal(new Set(files.map(row => row.path)).size, 213);
+  const special = files.filter(row => row.course === "/courses/4/3" && row.kind.startsWith("host"));
+  assert.equal(special.find(row => row.kind === "hostBackground").path, lessonBackground);
+  assert(special.find(row => row.kind === "hostScript").path.includes("ir-001-loaded-swf-canvas-renderer.js?sha256="));
   for (const {path} of activePolicy.routes.courses) {
     const lesson = files.filter(row => row.course === path);
     const shared = path.startsWith("/courses/shared/");
@@ -373,6 +387,12 @@ test("the release uses real manifest entries for every opening and probes cross-
 
 test("missing resources, same-size substitutions, redirects, wrong deployments and broken privacy block release", async () => {
   const cases = [
+    ["hostScript", page => { page.status = 404; }, /hostScript status/u],
+    ["hostBackground", page => { page.body = Buffer.alloc(testBytes.length); }, /SHA-256 mismatch/u],
+    ["hostBackground", page => { page.headers["content-type"] = "text/html"; }, /content type/u],
+    ["hostScript", page => { page.headers["content-type"] = "image/svg+xml"; }, /content type/u],
+    ["hostScript", page => { page.headers["cache-control"] = "public"; }, /must be private/u],
+    ["hostScript", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
     ["script", page => { page.status = 404; }, /script status/u],
     ["elementaryAudio", page => { page.body = Buffer.alloc(testBytes.length); }, /SHA-256 mismatch/u],
     ["data", page => { page.status = 302; page.headers.location = "https://attacker.invalid"; }, /data status/u],
@@ -393,7 +413,7 @@ test("missing resources, same-size substitutions, redirects, wrong deployments a
       deployment: {deploymentId, deploymentUrl, gitSha, githubAppInstallationId: "12345678", githubAppSenderId: "35613825", eventInstallationId: null},
       oidcToken: candidate ? "x".repeat(160) : undefined,
       loadAssets: () => fixtureAssets,
-      fetchImpl: async (url, options) => url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")
+      fetchImpl: async (url, options) => isAsset(url)
         ? assetFixture(url, options, (asset, page) => { if (asset.kind === kind) change(page); })
         : responseFor(url, {candidate}),
     }), pattern, kind);
@@ -414,8 +434,8 @@ function assertCompleteSweep(receipt) {
   assert.equal(receipt.schemaVersion, 4);
   assert.equal(receipt.checks.routeCount, 304);
   assert.equal(receipt.checks.passed, 304);
-  assert.deepEqual(receipt.checks.assets, {passed: 215, byKind: {
-    script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, sharedImage: 24, reading: 8, denied: 4,
+  assert.deepEqual(receipt.checks.assets, {passed: 217, byKind: {
+    script: 29, elementaryAudio: 64, hostScript: 1, hostBackground: 1, data: 44, sharedAudio: 42, sharedImage: 24, reading: 8, denied: 4,
   }});
   assert.equal(JSON.stringify(receipt).includes("small synthetic fixture"), false);
   assert.equal(JSON.stringify(receipt).includes("/hfr/"), false);
@@ -435,7 +455,7 @@ test("candidate smoke checks all 304 protected routes and emits no token or resp
       assert.equal(url.origin, deploymentUrl);
       assert.equal(options.headers[activePolicy.trustedSource.header], secret);
       assert.equal(options.redirect, "manual");
-      if (url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")) return assetFixture(url, options);
+      if (isAsset(url)) return assetFixture(url, options);
       return responseFor(url, {candidate: true});
     },
     now: () => new Date("2026-08-29T08:00:00.000Z"),
@@ -489,7 +509,7 @@ test("a connection reset can retry once, but a lost lesson or second failure sto
           if (mode === "missing") return assetFixture(url, options, (_, page) => {page.status = 404;});
           if (count === 1 || mode === "twice") throw new TypeError("fetch failed", {cause: {code: "ECONNRESET"}});
         }
-        return url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")
+        return isAsset(url)
           ? assetFixture(url, options) : responseFor(url, {candidate: true});
       },
     });
@@ -571,6 +591,11 @@ test("a successful HTTP response needs the exact rendered course host and locale
   for (const [original, replacement] of [
     ['lang="es"', 'lang="en"'],
     ["lesson-shell2", "lesson-shell2__placeholder"],
+    ["modern-wide", "legacy-composite"],
+    ['data-map-open="false"', 'data-map-open="true"'],
+    ["inert-modern-surface", "active-visible-stage"],
+    [lessonBackground, "/lesson-backgrounds/unknown.svg"],
+    ['data-loaded-swf-host-composite="true"', 'data-loaded-swf-host-composite="false"'],
     ['data-current-js-pages="39"', 'data-current-js-pages="38"'],
     ["lesson-g04-l03-negative-numbers", "lesson-g04-l04-addition-subtraction-page-only"],
     ["course-g04-l03-ir-001-341242cc", "course-g04-l03-ir-001-deadbeef"],
@@ -580,6 +605,10 @@ test("a successful HTTP response needs the exact rendered course host and locale
       page.body = page.body.replace(original, replacement);
     });
   }
+  await rejectChangedPage("postflight", "/courses/4/3?mode=focus", page => {
+    const image = page.body.match(/<img\b[^>]*>/u)[0];
+    page.body = page.body.replace(image, "").replace("</main>", "</main>" + image);
+  });
   await rejectChangedPage("candidate", "/courses/5/13", page => {
     page.body = page.body.replace(/<main.*?<\/main>/u, '<script type="text/plain">$&</script>');
   });
@@ -590,6 +619,8 @@ test("a successful HTTP response needs the exact rendered course host and locale
 
 test("shared routes bind the module, lesson, complete renderer count and public experience", async () => {
   for (const [original, replacement] of [
+    ["modern-wide", "legacy-composite"],
+    ['data-map-open="false"', 'data-map-open="true"'],
     ['data-g678-course-module="ALG001"', 'data-g678-course-module="GEO001"'],
     ['data-g678-course-lesson="1"', 'data-g678-course-lesson="2"'],
     ['data-g678-hfr-pages="56"', 'data-g678-hfr-pages="55"'],
@@ -665,7 +696,7 @@ test("public postflight checks routes plus exact apex path and query preservatio
     loadAssets: () => fixtureAssets,
     fetchImpl: async (url, options) => {
       assert.equal(options.headers[activePolicy.trustedSource.header], undefined);
-      if (url.pathname.startsWith("/flash-assets/") && !url.pathname.includes("not-authorized")) return assetFixture(url, options);
+      if (isAsset(url)) return assetFixture(url, options);
       return responseFor(url, {candidate: false});
     },
     now: () => new Date("2026-08-29T08:01:00.000Z"),
@@ -688,7 +719,7 @@ test("public postflight checks routes plus exact apex path and query preservatio
   assert.deepEqual(receipt.deploymentBinding, {
     comparedFields: ["projectId", "deploymentUrl", "gitSha"],
     eventToObservedDomainExactMatch: true,
-    responseCount: 519,
+    responseCount: 521,
   });
 });
 

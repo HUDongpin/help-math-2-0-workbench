@@ -93,6 +93,7 @@ async function checkCardNavigation(page, locale, course, requests) {
   await card.click();
   await page.waitForURL(origin + href);
   await page.locator(`[data-hfr-page="${id}"] canvas[data-canvas-status="failed"]`).waitFor({state: "attached"});
+  await checkModernPlayer(page, href);
   assert(requests.some(request => new URL(request.url()).pathname === assetRoot + id + ".data.json"), href);
   for (const request of requests) {
     const ref = new URL(await request.headerValue("referer"));
@@ -103,10 +104,21 @@ async function checkCardNavigation(page, locale, course, requests) {
   console.log(locale, course.path, "directory click uses the active lesson for every resource");
 }
 
+async function checkModernPlayer(page, url) {
+  const host = page.locator("main.lesson-shell2");
+  // A stale caller used to open a duplicate map on the next frame on wide screens.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  assert.equal(await host.getAttribute("data-host-presentation"), "modern-wide", url);
+  assert.equal(await host.getAttribute("data-map-open"), "false", url);
+  assert.equal(await host.locator(".lesson-shell2__modern-toolbar:visible").count(), 1, url);
+  assert.equal(await host.locator(".lesson-shell2__spine:visible").count(), 1, url);
+  assert.equal(await host.locator(".lesson-shell2__source-chrome, .lesson-shell2__legacy-hit").count(), 0, url);
+}
+
 async function checkClient() {
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({viewport: {width: 1280, height: 900}, serviceWorkers: "block"});
+    const page = await browser.newPage({viewport: {width: 1680, height: 1050}, serviceWorkers: "block"});
     const errors = [];
     const privateRequests = [];
     page.on("request", request => {
@@ -128,9 +140,9 @@ async function checkClient() {
     }
     const resources = await openingAssets(policy.routes.courses);
     let largestScript = 0;
-    const courses = policy.routes.courses.filter(row => row.path.startsWith("/courses/shared/") || row.path.endsWith("/1"));
-    for (const {path, firstAnimationId: id} of courses) {
-      for (const locale of ["en", "es"]) {
+    for (const locale of ["en", "es"]) {
+      if (locale === "es") await page.setViewportSize({width: 390, height: 844});
+      for (const {path, firstAnimationId: id} of policy.routes.courses) {
         const url = origin + (locale === "es" ? "/es" : "") + path + "?mode=focus";
         const shared = path.startsWith("/courses/shared/");
         const expected = `${origin}/flash-assets/g678-local/${id}/hfr/${id}.data.json`;
@@ -162,6 +174,7 @@ async function checkClient() {
         } else {
           await page.locator('.runtime-stage[data-runtime-first-paint="ready"]').first().waitFor();
         }
+        await checkModernPlayer(page, url);
         assert.deepEqual(errors, [], url);
         console.log(locale, path, shared ? "requested opening data" : "reported first paint");
       }

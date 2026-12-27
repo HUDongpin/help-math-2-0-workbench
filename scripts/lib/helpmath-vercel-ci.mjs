@@ -1,4 +1,4 @@
-import {countAssetChecks, openingAssets, verifyAssetResponse} from "./helpmath-course-assets.mjs";
+import {countAssetChecks, lessonBackground, openingAssets, verifyAssetResponse} from "./helpmath-course-assets.mjs";
 import {verifyRoster} from "../../apps/web/scripts/release-roster.mjs";
 import {readFile} from "node:fs/promises";
 
@@ -379,6 +379,21 @@ export function checkLessonResponse(check, body, headers, courses) {
     attribute(player, "data-release-id") === course.releaseId &&
     attribute(player, "data-current-animation-id") === course.firstAnimationId &&
     attribute(player, "data-reviewer-mode") !== "true", `route ${path} lesson player does not match the release`);
+  invariant(attribute(player, "data-host-presentation") === "modern-wide" &&
+    attribute(player, "data-map-open") === "false" &&
+    attribute(player, "data-legacy-hit-control-mode") === "inert-modern-surface",
+  `route ${path} must open in the modern lesson player`);
+  if (course.path === "/courses/4/3") {
+    const start = html.indexOf(player) + player.length;
+    const end = html.indexOf("</main>", start);
+    const content = end < 0 ? "" : html.slice(start, end);
+    const background = content.match(/<img\b[^>]*>/gu)?.find(tag =>
+      attribute(tag, "class")?.split(/\s+/u).includes("lesson-shell2__source-background-text-image"));
+    const stage = content.match(/<div\b[^>]*>/gu)?.find(tag =>
+      attribute(tag, "class")?.split(/\s+/u).includes("lesson-shell2__stage"));
+    invariant(attribute(background, "src") === lessonBackground &&
+      attribute(stage, "data-loaded-swf-host-composite") === "true", `route ${path} missing G4 L3 host assets`);
+  }
   if (course.path.startsWith("/courses/shared/")) {
     const [, , , module, lesson] = course.path.split("/");
     const wrapper = html.match(/<div\b[^>]*\sdata-g678-course-module="[^"]+"[^>]*>/u)?.[0];
@@ -568,11 +583,15 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
     const label = check.course + " " + check.kind;
     const path = validateRoutePath(check.path, "course asset");
     const referer = validateRoutePath(check.course + "?mode=focus", "lesson referer");
-    invariant(path.startsWith("/flash-assets/") && path === check.path, "asset path escaped the release");
+    const allowed = check.kind === "hostBackground"
+      ? check.course === "/courses/4/3" && path === lessonBackground
+      : path.startsWith("/flash-assets/");
+    invariant(allowed && path === check.path, "asset path escaped the release");
     const requestUrl = new URL(path, baseOrigin);
     const response = await fetchImpl(requestUrl, {
       headers: {...headers, "sec-fetch-site": "same-origin",
-        "sec-fetch-mode": "cors", "sec-fetch-dest": check.kind === "sharedImage" ? "image" : "empty",
+        "sec-fetch-mode": "cors", "sec-fetch-dest": check.kind === "hostScript" ? "script"
+          : ["sharedImage", "hostBackground"].includes(check.kind) ? "image" : "empty",
         referer: baseOrigin + referer},
       redirect: "manual",
       signal: AbortSignal.timeout(45_000),
