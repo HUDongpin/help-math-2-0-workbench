@@ -315,7 +315,16 @@ test.describe('G4 L3 touch number line', () => {
       await tap('jump-1');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-10');
-      await expect(stage.locator('g[data-jump-id] path')).toBeVisible();
+      const arc = stage.locator('g[data-jump-id] path');
+      await expect(arc).toBeVisible();
+      // Native 800 x 600 coordinates, bound to the horizontal stroke of shape 16.
+      const endpoints = () => arc.evaluate(path => {
+        if (!(path instanceof SVGPathElement)) throw new Error('Missing number-line arc');
+        const start = path.getPointAtLength(0);
+        const end = path.getPointAtLength(path.getTotalLength());
+        return [start.x, start.y, end.x, end.y].map(n => Number(n.toFixed(1)));
+      });
+      expect(await endpoints()).toEqual([154, 324.1, 176.5, 324.1]);
       await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
       await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-11 + 1 = -10');
       await tap('jump-2');
@@ -332,7 +341,8 @@ test.describe('G4 L3 touch number line', () => {
       await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-8 + 2 = -6');
       await page.setViewportSize({width: 844, height: 390});
       await expect(question).toBeVisible();
-      await expect(stage.locator('g[data-jump-id] path')).toBeVisible();
+      await expect(arc).toBeVisible();
+      expect(await endpoints()).toEqual([221.5, 324.1, 266.5, 324.1]);
       await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
       await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
       await expect(controls.locator('[data-in006-focus-control="jump-1"]')).toBeEnabled();

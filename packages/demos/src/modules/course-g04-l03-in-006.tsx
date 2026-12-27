@@ -13,6 +13,7 @@ import type {AnimationRendererProps} from "../contract";
 import {createSourceStaticCanvasCandidate} from "../source-static-canvas-candidate";
 import {
   COURSE_G04_L03_IN_006_CURRENT_JS_TIMING,
+  COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY,
   COURSE_G04_L03_IN_006_JUMP_MAGNITUDES,
   createCourseG04L03In006NumberLineJumpState,
   reduceCourseG04L03In006NumberLineJumpInteraction,
@@ -37,8 +38,7 @@ const RESPONSIVE_CONTROLS_MEDIA =
   "(max-width: 640px), (any-pointer: coarse)";
 const NUMBER_LINE_MIN = -15;
 const NUMBER_LINE_MAX = 15;
-const NUMBER_LINE_FIRST_TICK_X = 64;
-const NUMBER_LINE_TICK_SPACING = 22.5;
+const {firstTickX, tickSpacing, baselineY} = COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY;
 
 type CanvasStatus = "idle" | "loading" | "ready" | "error" | "blocked";
 type InteractionState = ReturnType<
@@ -106,8 +106,7 @@ function focusRenderedControl(
 }
 
 function numberLineX(value: number) {
-  return NUMBER_LINE_FIRST_TICK_X
-    + (value - NUMBER_LINE_MIN) * NUMBER_LINE_TICK_SPACING;
+  return firstTickX + (value - NUMBER_LINE_MIN) * tickSpacing;
 }
 
 function formatSigned(value: number) {
@@ -433,14 +432,14 @@ function StageSurface({
           return (
             <g data-jump-id={jump.id} key={jump.id}>
               <path
-                d={`M ${x1} 310 Q ${midpoint} ${310 - lift} ${x2} 310`}
+                d={`M ${x1} ${baselineY} Q ${midpoint} ${baselineY - lift} ${x2} ${baselineY}`}
                 fill="none"
                 markerEnd={`url(#${markerId})`}
                 stroke="#b90000"
                 strokeLinecap="round"
                 strokeWidth="2.4"
               />
-              <circle cx={x1} cy="310" fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
+              <circle cx={x1} cy={baselineY} fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
             </g>
           );
         })}
