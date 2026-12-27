@@ -406,6 +406,9 @@ const nextConfig: NextConfig = {
     ...(g678ProtectedPreviewBuild ? {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
     } : {}),
+    ...(g678ReleaseBuild ? {
+      '/middleware': [g678CompiledLocalQaBuild ? './.next-g678-compiled-local-qa/g678-core-scripts.json' : './.next/g678-core-scripts.json'],
+    } : {}),
     ...(g678CompiledLocalQaBuild ? {
       '/**/courses/**': ['./.next-g678-compiled-local-qa/g678-opening-programs.json'],
     } : {}),
@@ -505,6 +508,10 @@ const nextConfig: NextConfig = {
       ...(controlledCourseBuild ? [{
         source: '/flash-assets/courses/:path*',
         headers: [{key: 'Cache-Control', value: 'public, max-age=0, must-revalidate'}],
+      }, {
+        // Recording responses must never inherit the public script policy.
+        source: '/flash-assets/courses/:recording(.*\\.mp3)',
+        headers: [{key: 'Cache-Control', value: 'private, no-store, max-age=0'}],
       }] : []),
       {
         source:
@@ -566,6 +573,16 @@ const nextConfig: NextConfig = {
                 }
                 if (Object.keys(programs).length !== 44) throw new Error('Missing shared lesson opening imports');
                 compilation.emitAsset('g678-opening-programs.json', new webpack.sources.RawSource(JSON.stringify(programs)));
+                // Send only large, always-used public scripts with the document headers.
+                // Each player and the HTML still use their original hashed filenames.
+                const runtime = compilation.entrypoints.get('main-app')?.getFiles() ?? [];
+                const playerFiles = (name: string): string[] =>
+                  manifest['components/g678/course-players.tsx -> ./' + name].files;
+                const generic = playerFiles('descriptor-driven-whole-lesson-player');
+                const shared = playerFiles('g678-source-lesson-player').filter(file => generic.includes(file));
+                const core = [...new Set<string>([...shared, ...runtime])].filter(file =>
+                  file.endsWith('.js') && compilation.getAsset(file).source.size() >= 96_000);
+                compilation.emitAsset('g678-core-scripts.json', new webpack.sources.RawSource(JSON.stringify(core)));
               });
             });
           },

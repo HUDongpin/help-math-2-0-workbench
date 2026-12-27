@@ -13,6 +13,10 @@ const policy = await readPolicy(".github/helpmath-vercel-production-policy.json"
 const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
 const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
 assert.equal(Object.keys(openings).length, 44);
+const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8"));
+assert(core.length > 0 && core.length <= 8);
+const middlewareTrace = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/server/middleware.js.nft.json", "utf8"));
+assert(middlewareTrace.files.some(file => file.endsWith("/g678-core-scripts.json")), "startup scripts missing from middleware trace");
 const sharedTrace = JSON.parse(await readFile(
   "apps/web/.next-g678-compiled-local-qa/server/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page.js.nft.json", "utf8",
 ));
@@ -209,6 +213,13 @@ async function checkClient() {
           // Verify discovery in the original document, before any client effect.
           const html = await response.text();
           const head = html.split("</head>")[0];
+          const links = response.headers().link ?? "";
+          for (const file of core) {
+            const url = "/_next/" + file;
+            assert(links.includes("<" + url + ">; rel=preload; as=script"), "missing early script " + url);
+            assert(head.includes('href="' + url + '"') || head.includes('src="' + url + '"'), "unused early script " + url);
+          }
+          assert(!links.includes("/flash-assets/"), "private media in HTTP link header");
           const playerName = ["shared-nms002-l01-p001", "shared-alg001-l06-p001"].includes(id)
             ? "g678-source-lesson-player" : "descriptor-driven-whole-lesson-player";
           const playerKey = "components/g678/course-players.tsx -> ./" + playerName;

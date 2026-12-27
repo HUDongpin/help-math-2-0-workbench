@@ -35,6 +35,20 @@ export function openingResources(id: string, audio: boolean, index: OpeningMedia
   return hints;
 }
 
+export function openingAssetQuery() {
+  const deployment = process.env.NEXT_SUPPORTS_IMMUTABLE_ASSETS ? undefined : process.env.NEXT_DEPLOYMENT_ID;
+  return deployment && /^[A-Za-z0-9_-]+$/u.test(deployment) ? '?dpl=' + deployment : '';
+}
+
+// The browser can begin fetching these before the first HTML chunk arrives.
+// Only the same-origin app runtime and shared player are eligible.
+export function coreScriptLinks(files: unknown) {
+  if (!Array.isArray(files) || files.length > 8 ||
+    !files.every(file => typeof file === 'string' && /^static\/chunks\/[A-Za-z0-9_-]+[.-][a-f0-9]+\.js$/u.test(file))) return '';
+  const suffix = openingAssetQuery();
+  return [...new Set(files)].map(file => '</_next/' + file + suffix + '>; rel=preload; as=script; fetchpriority=high').join(', ');
+}
+
 // Next emits the exact files for each literal registry import. Use only the
 // current opening's same-origin JS. The normal loader still verifies and runs
 // the module, including on builds without a Webpack loadable manifest.

@@ -67,6 +67,15 @@ test('both recording routes deny direct, cross-site and other-lesson access befo
         assert.match(result.headers.get('cache-control') ?? '', /private, no-store/);
         assert.match(result.headers.get('x-robots-tag') ?? '', /noindex/);
       }
+      // The local Next rewrite changes Host on its second hop only.
+      const forwarded = new Headers(audio);
+      forwarded.set('host', 'localhost:' + local.port);
+      forwarded.set('x-forwarded-host', local.host);
+      assert.equal((await request(forwarded)).status, prefix === '/current-js-preview-assets/' ? 200 : 404);
+      for (const host of ['127.0.0.1:1234', 'example.invalid', '127.0.0.1:3467, example.invalid']) {
+        forwarded.set('x-forwarded-host', host);
+        assert.equal((await request(forwarded)).status, 404);
+      }
       const bare = new Headers({host: local.host});
       assert.equal((await request(bare)).status, 404);
       assert.equal((await request(bare, 'HEAD')).status, 404);
