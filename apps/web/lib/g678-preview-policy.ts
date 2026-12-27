@@ -71,10 +71,13 @@ export function g678ProtectedVercelPreviewOrigin(
 ): string | null {
   env = previewEnvironment(env);
   if (!isG678ProtectedVercelPreviewEnabled(env)) return null;
-  const host = env.VERCEL_URL!;
+  const host = headers.get('host');
+  // The PR link uses the branch alias. Accept only this deployment and the
+  // exact branch hostname supplied by Vercel, never an arbitrary preview.
+  if (!host || !VERCEL_DEPLOYMENT_HOST.test(host) ||
+      (host !== env.VERCEL_URL && host !== env.VERCEL_BRANCH_URL)) return null;
   const origin = `https://${host}`;
-  if (headers.get('host') !== host ||
-      (headers.get('x-forwarded-host') ?? host) !== host ||
+  if ((headers.get('x-forwarded-host') ?? host) !== host ||
       (headers.get('x-forwarded-proto') ?? 'https') !== 'https' ||
       (url && (url.origin !== origin || url.username || url.password || url.hash))) return null;
   return origin;
@@ -137,10 +140,8 @@ export function g678VercelProductionOrigin(
 }
 
 /**
- * Origin allowed to open /courses/shared/<module>/<lesson>. The public site needs
- * the exact production profile above. The only other origin is this computer's own
- * loopback address in the compiled local QA build, which never runs on Vercel, so
- * the page students use can be tested without provider settings.
+ * The shared lesson keeps the same route on the public site, the protected
+ * preview and the compiled loopback build. Each profile checks its own origin.
  */
 export function g678SharedCourseOrigin(
   headers: Pick<Headers, 'get'>,
@@ -148,6 +149,7 @@ export function g678SharedCourseOrigin(
   env: G678PreviewEnvironment = compiledPreviewEnvironment(),
 ): string | null {
   if (isG678CurrentJsExperienceEnabled(env)) return g678VercelProductionOrigin(headers, url, env);
+  if (isG678ProtectedVercelPreviewEnabled(env)) return g678ProtectedVercelPreviewOrigin(headers, url, env);
   if (!isG678CompiledLocalQaEnabled(env)) return null;
   const host = headers.get('host');
   if (!host || host.includes(',') || (headers.get('x-forwarded-proto') ?? 'http') !== 'http') return null;
@@ -168,7 +170,8 @@ export function g678SharedCourseOrigin(
 
 /** Whether this build serves the shared course at all; the request check above still applies. */
 export function isG678SharedCourseServed(env: G678PreviewEnvironment = compiledPreviewEnvironment()): boolean {
-  return isG678CurrentJsExperienceEnabled(env) || isG678CompiledLocalQaEnabled(env);
+  return isG678CurrentJsExperienceEnabled(env) ||
+    isG678ProtectedVercelPreviewEnabled(env) || isG678CompiledLocalQaEnabled(env);
 }
 
 /** Separate from a deployable production build: explicit compiled loopback QA. */

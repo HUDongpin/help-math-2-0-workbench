@@ -14,6 +14,7 @@ export async function bindLearningEventIdentities(
   candidate?: LearningIdentityBinding,
   factory: IDBFactory = indexedDB,
   nowMs = Date.now(),
+  rejectedToken?: string,
 ): Promise<ReadonlyMap<string, LearningIdentityBinding>> {
   const database = await new Promise<IDBDatabase>((resolve, reject) => {
     const request = factory.open('helpmath-learning-identities-v1', 1);
@@ -36,7 +37,10 @@ export async function bindLearningEventIdentities(
       const currentRequest = browser.get('current');
       currentRequest.onsuccess = () => {
         const current = currentRequest.result as LearningIdentityBinding | undefined;
-        const selected = current && current.expiresAt > nowMs ? current : candidate;
+        // Compare-and-replace only the rejected browser token. A late response
+        // from another tab cannot overwrite a newer selected identity.
+        const selected = current && current.expiresAt > nowMs && current.token !== rejectedToken
+          ? current : candidate;
         if (selected && selected.expiresAt > nowMs && selected !== current) browser.put(selected, 'current');
         for (const eventId of eventIds) {
           const request = events.get(eventId);
@@ -65,6 +69,27 @@ export async function bindLearningEventIdentities(
   }
 }
 
+/** Replace the browser default only; previously pinned UUIDs are immutable. */
+export async function recoverLearningEventIdentity(
+  rejectedToken: string,
+  candidate: LearningIdentityBinding,
+  factory: IDBFactory = indexedDB,
+): Promise<void> {
+  await bindLearningEventIdentities([], candidate, factory, Date.now(), rejectedToken);
+}
+
+async function handshakeBinding(response: Response): Promise<LearningIdentityBinding> {
+  if (response.status !== 202) throw new Error('Learning identity recovery unavailable');
+  const body = await response.json() as {identity?: LearningIdentityBinding};
+  const identity = body?.identity;
+  if (!identity || typeof identity.token !== 'string' || !identity.token || identity.token.length > 256 ||
+      !Number.isSafeInteger(identity.expiresAt) || identity.expiresAt <= Date.now() ||
+      identity.expiresAt > Date.now() + LEARNING_IDENTITY_LIFETIME_MS + 5 * 60_000) {
+    throw new Error('Invalid learning identity handshake');
+  }
+  return identity;
+}
+
 export async function postLearningEventsWithIdentity(
   events: readonly HelpMathLearningEvent[],
   options: {
@@ -72,8 +97,9 @@ export async function postLearningEventsWithIdentity(
     keepalive: boolean;
     fetchImpl?: typeof fetch;
     bind?: typeof bindLearningEventIdentities;
+    recover?: typeof recoverLearningEventIdentity;
   },
-): Promise<{response: Response; eventIds: readonly string[]}> {
+): Promise<{response: Response; eventIds: readonly string[]; identityRejected?: boolean}> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const bind = options.bind ?? bindLearningEventIdentities;
   const ids = events.map(event => event.eventId);
@@ -87,17 +113,26 @@ export async function postLearningEventsWithIdentity(
   if (bindings.size !== ids.length) {
     const response = await post(events);
     if (response.status !== 202) return {response, eventIds: ids};
-    const body = await response.json() as {identity?: LearningIdentityBinding};
-    const identity = body.identity;
-    if (!identity || typeof identity.token !== 'string' || identity.token.length > 256 ||
-        !Number.isSafeInteger(identity.expiresAt) || identity.expiresAt <= Date.now()) {
-      throw new Error('Invalid learning identity handshake');
-    }
+    const identity = await handshakeBinding(response);
     bindings = await bind(ids, identity);
   }
   const binding = bindings.get(ids[0]!);
   if (!binding || bindings.size !== ids.length) throw new Error('Learning identity was not persisted');
   // Old queued events keep their actor across the browser identity's rotation.
   const batch = events.filter(event => bindings.get(event.eventId)?.token === binding.token);
-  return {response: await post(batch, binding.token), eventIds: batch.map(event => event.eventId)};
+  const response = await post(batch, binding.token);
+  let identityRejected = false;
+  if (response.status === 503) {
+    // This exact classification proves only this request was not delivered.
+    // Earlier lost acknowledgements or concurrent requests remain ambiguous.
+    const body = await response.clone().json().catch(() => null);
+    identityRejected = body?.error?.code === 'IDENTITY_INVALID';
+  }
+  if (identityRejected) {
+    // Token-free POST is the write-free handshake, never a delivery fallback.
+    // Recovery changes only the browser default; retry UUIDs retain their actor.
+    const candidate = await handshakeBinding(await post(batch));
+    await (options.recover ?? recoverLearningEventIdentity)(binding.token, candidate);
+  }
+  return {response, eventIds: batch.map(event => event.eventId), identityRejected};
 }

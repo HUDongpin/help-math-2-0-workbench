@@ -1593,6 +1593,7 @@ export function LegacyResponsiveLessonShell({
   ]);
 
   const toggleMap = useCallback((trigger?: HTMLButtonElement) => {
+    resolveStageOverlayForControl();
     if (trigger) mapButtonRef.current = trigger;
     const open = !mapOpen;
     if (open && mapOverlay) {
@@ -1606,6 +1607,7 @@ export function LegacyResponsiveLessonShell({
     onMapOpenChange,
     onToolChange,
     dismissTutor,
+    resolveStageOverlayForControl,
   ]);
 
   const toggleTool = useCallback((

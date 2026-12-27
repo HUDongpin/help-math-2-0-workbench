@@ -1,3 +1,4 @@
+import type {PreviousLrsIdentityKey} from './lrs-config.server';
 import {LEARNING_IDENTITY_LIFETIME_MS, LEARNING_IDENTITY_RETRY_RETENTION_MS, type LearningIdentityBinding} from './learning-event-identity';
 import {createHmac, randomBytes, timingSafeEqual} from 'node:crypto';
 
@@ -110,6 +111,7 @@ export function verifyLearningIdentityBinding(
   secret: string,
   occurredAt: readonly string[],
   nowMs = Date.now(),
+  previousKeys: readonly PreviousLrsIdentityKey[] = [],
 ): AnonymousLearningActor | null {
   const match = /^v1\.([A-Za-z0-9_-]{43})\.(\d{13,16})\.([A-Za-z0-9_-]{43})$/.exec(token);
   if (!match || Buffer.byteLength(secret, 'utf8') < 32) return null;
@@ -118,7 +120,16 @@ export function verifyLearningIdentityBinding(
       nowMs > expiresAt + LEARNING_IDENTITY_RETRY_RETENTION_MS ||
       occurredAt.some(value => !Number.isFinite(Date.parse(value)) || Date.parse(value) > expiresAt)) return null;
   const payload = token.slice(0, token.lastIndexOf('.'));
-  const expected = createHmac('sha256', secret).update(`help-math-delivery-identity-v1\0${payload}`).digest('base64url');
-  if (!timingSafeEqual(Buffer.from(expected), Buffer.from(match[3]!))) return null;
+  const matchesKey = (key: string) => {
+    if (Buffer.byteLength(key, 'utf8') < 32) return false;
+    const expected = createHmac('sha256', key).update(`help-math-delivery-identity-v1\0${payload}`).digest('base64url');
+    return timingSafeEqual(Buffer.from(expected), Buffer.from(match[3]!));
+  };
+  if (!matchesKey(secret) && !previousKeys.slice(0, 3).some(key =>
+    Number.isSafeInteger(key.retiredAtMs) &&
+    expiresAt <= key.retiredAtMs + LEARNING_IDENTITY_LIFETIME_MS &&
+    nowMs <= key.retiredAtMs + LEARNING_IDENTITY_LIFETIME_MS + LEARNING_IDENTITY_RETRY_RETENTION_MS &&
+    matchesKey(key.secret)
+  )) return null;
   return {objectType: 'Agent', account: {homePage: ANONYMOUS_LEARNING_ACTOR_HOME_PAGE, name: `anonymous-${match[1]}`}};
 }

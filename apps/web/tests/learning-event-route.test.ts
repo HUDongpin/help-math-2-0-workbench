@@ -4,6 +4,7 @@ import test, {afterEach} from 'node:test';
 import {buildAnonymousLearningActor, issueLearningIdentityBinding} from '../lib/anonymous-learning-actor.server';
 import {LEARNING_IDENTITY_HEADER} from '../lib/learning-event-identity';
 import {POST} from '../app/api/learning-events/route';
+import {MAX_LEARNING_EVENT_REQUEST_BYTES} from '../lib/learning-event-schema';
 import {learningEventDeliveryOutcomes} from '../hooks/use-learning-event-recorder';
 import {applyLearningEventDeliveryOutcomes, enqueueLearningEvent} from '../lib/learning-event-outbox';
 import {learningEventSchema} from '../lib/learning-event-schema';
@@ -17,6 +18,7 @@ const envKeys = [
   'LRS_USERNAME',
   'LRS_PASSWORD',
   'LRS_ACTOR_HMAC_SECRET',
+  'LRS_IDENTITY_PREVIOUS_KEYS',
   'LRS_RATE_LIMIT_PER_MINUTE',
 ] as const;
 const originalEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
@@ -84,6 +86,25 @@ function learningEventRequest(
     body: JSON.stringify(validBatch()),
   });
 }
+
+test('transient LRS HTTP failures remain queued through the route and client reconciliation', async () => {
+  configureLrs();
+  const event = learningEventSchema.parse(validBatch().events[0]);
+  const now = Date.parse(event.occurredAt);
+  for (const status of [408, 425]) {
+    globalThis.fetch = async () => new Response(null, {status});
+    const response = await POST(learningEventRequest());
+    assert.equal(response.status, 503);
+    const outcomes = learningEventDeliveryOutcomes([event.eventId], response.status, await response.json());
+    const settled = applyLearningEventDeliveryOutcomes(
+      enqueueLearningEvent([], event, now), outcomes, now, () => 0,
+    );
+    assert.equal(settled.length, 1, 'A transient upstream failure must not discard the event');
+    assert.equal(settled[0]!.event.eventId, event.eventId);
+    assert.equal(settled[0]!.attempts, 1);
+    assert.ok(settled[0]!.nextAttemptAtMs > now);
+  }
+});
 
 test('learning-event route allows HTTPS same-origin and exact loopback HTTP', () => {
   assert.equal(isSameOriginLearningEventRequest(request(
@@ -176,6 +197,67 @@ test('learning-event POST enforces its IP budget before another LRS delivery', a
   assert.equal(deliveryCalls, 1);
 });
 
+test('learning-event POST cancels an oversized stream before reading its remainder', async () => {
+  configureLrs();
+  let cancelled = false;
+  let chunksRead = 0;
+  let deliveryCalls = 0;
+  globalThis.fetch = async () => {
+    deliveryCalls += 1;
+    return new Response(null, {status: 204});
+  };
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      chunksRead += 1;
+      controller.enqueue(new Uint8Array(MAX_LEARNING_EVENT_REQUEST_BYTES));
+      if (chunksRead === 10) controller.close();
+    },
+    cancel() { cancelled = true; },
+  }, {highWaterMark: 0});
+  const incoming = new Request('https://www.helpmath.ai/api/learning-events', {
+    method: 'POST',
+    headers: {origin: 'https://www.helpmath.ai', 'content-type': 'application/json'},
+    body,
+    duplex: 'half',
+  } as RequestInit);
+  const response = await POST(incoming);
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).error.code, 'PAYLOAD_TOO_LARGE');
+  assert.equal(cancelled, true);
+  assert.equal(chunksRead, 2);
+  assert.equal(deliveryCalls, 0);
+});
+
+test('learning-event POST rejects invalid UTF-8 before LRS delivery', async () => {
+  configureLrs();
+  let deliveryCalls = 0;
+  globalThis.fetch = async () => {
+    deliveryCalls += 1;
+    return new Response(null, {status: 204});
+  };
+  const incoming = new Request('https://www.helpmath.ai/api/learning-events', {
+    method: 'POST',
+    headers: {origin: 'https://www.helpmath.ai'},
+    body: new Uint8Array([0xff]),
+  });
+  const response = await POST(incoming);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error.code, 'INVALID_JSON');
+  assert.equal(deliveryCalls, 0);
+});
+
+test('learning-event POST rejects deeply nested JSON without a stack overflow', async () => {
+  const depth = 4_000;
+  const incoming = new Request('https://www.helpmath.ai/api/learning-events', {
+    method: 'POST',
+    headers: {origin: 'https://www.helpmath.ai'},
+    body: '{"x":'.repeat(depth) + '0' + '}'.repeat(depth),
+  });
+  const response = await POST(incoming);
+  assert.equal(response.status, 422);
+  assert.equal((await response.json()).error.code, 'VALIDATION_ERROR');
+});
+
 
 test('a lost bootstrap response cannot commit an actor; lost delivery acknowledgements retry idempotently', async () => {
   configureLrs();
@@ -224,4 +306,55 @@ test('forged actor bindings never reach the LRS or permanently discard queued ev
   const outcomes = learningEventDeliveryOutcomes([event.eventId], response.status, await response.json());
   assert.equal(outcomes[0]!.status, 'retryable');
   assert.equal(applyLearningEventDeliveryOutcomes(enqueueLearningEvent([], event, Date.now()), outcomes, Date.now()).length, 1);
+});
+
+test('provider authentication outages preserve events with backoff and recover after credentials are repaired', async () => {
+  configureLrs();
+  const event = learningEventSchema.parse(validBatch().events[0]);
+  const now = Date.parse(event.occurredAt);
+  for (const status of [401, 403]) {
+    for (const conflict of [false, true]) {
+      globalThis.fetch = async (_url, init) => new Response(null, {
+        status: conflict && init?.method === 'PUT' ? 409 : status,
+        headers: {'retry-after': '45'},
+      });
+      const response = await POST(learningEventRequest());
+      assert.equal(response.status, 503);
+      const outcomes = learningEventDeliveryOutcomes([event.eventId], response.status, await response.json());
+      const pending = applyLearningEventDeliveryOutcomes(enqueueLearningEvent([], event, now), outcomes, now, () => 0);
+      assert.equal(pending.length, 1);
+      assert.equal(pending[0]!.nextAttemptAtMs, now + 45_000);
+      assert.equal(pending[0]!.event.eventId, event.eventId);
+      globalThis.fetch = async () => new Response(null, {status: 204});
+      const recovered = await POST(learningEventRequest());
+      const acknowledgement = learningEventDeliveryOutcomes([event.eventId], recovered.status, await recovered.json());
+      assert.equal(applyLearningEventDeliveryOutcomes(pending, acknowledgement, now + 45_000).length, 0);
+    }
+  }
+});
+
+test('planned signing-key rotation keeps a lost-acknowledgement UUID and actor idempotent', async () => {
+  configureLrs();
+  const previousSecret = process.env.LRS_ACTOR_HMAC_SECRET!;
+  const actor = buildAnonymousLearningActor('A'.repeat(43), previousSecret);
+  const binding = issueLearningIdentityBinding(actor, previousSecret, Date.now() - 1_000);
+  let stored: unknown;
+  globalThis.fetch = async (_url, init) => {
+    if (init?.method === 'GET') return Response.json(stored);
+    if (stored) return new Response(null, {status: 409});
+    stored = JSON.parse(String(init?.body));
+    return new Response(null, {status: 204});
+  };
+  assert.equal((await POST(learningEventRequest({[LEARNING_IDENTITY_HEADER]: binding.token}))).status, 200);
+  process.env.LRS_ACTOR_HMAC_SECRET = previousSecret + '-current';
+  process.env.LRS_IDENTITY_PREVIOUS_KEYS = JSON.stringify([{secret: previousSecret, retiredAt: new Date().toISOString()}]);
+  const retry = await POST(learningEventRequest({[LEARNING_IDENTITY_HEADER]: binding.token, cookie: `hm_lrs_anon_v1=${'B'.repeat(43)}`}));
+  assert.equal(retry.status, 200);
+  assert.equal((await retry.json()).results[0].status, 'already-stored');
+  assert.deepEqual((stored as {actor: unknown}).actor, actor);
+  delete process.env.LRS_IDENTITY_PREVIOUS_KEYS;
+  const revoked = await POST(learningEventRequest({[LEARNING_IDENTITY_HEADER]: binding.token}));
+  assert.equal(revoked.status, 503);
+  assert.equal(revoked.headers.get('retry-after'), '300');
+  assert.equal((await revoked.json()).error.code, 'IDENTITY_INVALID');
 });
