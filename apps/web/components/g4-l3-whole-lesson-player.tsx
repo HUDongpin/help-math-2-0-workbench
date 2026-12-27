@@ -31,6 +31,7 @@ import {
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
 import {useLearningEventRecorder} from '@/hooks/use-learning-event-recorder';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import {useTrialLesson} from '@/components/auth/trial-demo';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {
@@ -67,10 +68,12 @@ import {
   appendLegacyLessonHistory,
   takeLegacyLessonHistory,
 } from '@/lib/legacy-shell-controls';
-import {LEGACY_MAP_RAIL_MIN_WIDTH} from '@/lib/legacy-lesson-layout';
-import type {WholeLessonHostPresentation} from '@/lib/whole-lesson-host-presentation';
+import {DEFAULT_WHOLE_LESSON_HOST_PRESENTATION} from '@/lib/whole-lesson-host-presentation';
 
-const G4_L3_LEGACY_VISUAL_SKIN: LegacyLessonShellVisualSkin = Object.freeze({
+// G4 L3 is registered as page-only. Retain the authored 109/76 pixel band
+// measurements for cropping and asset alignment without rendering shell art.
+const G4_L3_VISUAL_SKIN: LegacyLessonShellVisualSkin = Object.freeze({
+  presentation: DEFAULT_WHOLE_LESSON_HOST_PRESENTATION,
   authoredStage: G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.stage,
   chromeAsset: G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.visualSkin.chromeAsset,
   chromeEvidence:
@@ -147,7 +150,6 @@ function learningSupportKind(tool: Exclude<LessonShellTool, null>) {
 export function G4L3WholeLessonPlayer({
   authStatus = 'disabled',
   candidateMode,
-  hostPresentation = 'legacy-composite',
   learningEventsEnabled = false,
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
@@ -158,7 +160,6 @@ export function G4L3WholeLessonPlayer({
 }: {
   authStatus?: PublicAuthStatus;
   candidateMode: boolean;
-  hostPresentation?: WholeLessonHostPresentation;
   learningEventsEnabled?: boolean;
   locale: G4L3Locale;
   novaCapabilities?: NovaClientCapabilities;
@@ -167,13 +168,6 @@ export function G4L3WholeLessonPlayer({
   reviewerMode?: boolean;
   strictCompleteMemberCount: number;
 }) {
-  const visualSkin = useMemo<LegacyLessonShellVisualSkin>(
-    () => Object.freeze({
-      ...G4_L3_LEGACY_VISUAL_SKIN,
-      presentation: hostPresentation,
-    }),
-    [hostPresentation],
-  );
   const [progress, setProgress] = useState(
     createInitialG4L3WholeLessonProgress(locale),
   );
@@ -253,7 +247,7 @@ export function G4L3WholeLessonPlayer({
     enabled: learningEventsEnabled,
     locale: progress.language,
     mode: novaTutorMode,
-    presentation: hostPresentation,
+    presentation: DEFAULT_WHOLE_LESSON_HOST_PRESENTATION,
   });
   const learningEventContextRef = useRef({
     activeTool,
@@ -466,18 +460,6 @@ export function G4L3WholeLessonPlayer({
       active = false;
     };
   }, [locale]);
-
-  useEffect(() => {
-    if (resumeDecision !== 'resolved') return;
-    // The widescreen presentation shows the section spine permanently, so
-    // opening the course map as well duplicates it and covers the spine. The
-    // map stays reachable from the control bar.
-    if (hostPresentation === 'modern-wide') return;
-    const frame = window.requestAnimationFrame(() => {
-      if (window.innerWidth >= LEGACY_MAP_RAIL_MIN_WIDTH) setMapOpen(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [hostPresentation, resumeDecision]);
 
   useEffect(() => {
     if (!hydrated || resumeDecision !== 'resolved') return;
@@ -898,16 +880,21 @@ export function G4L3WholeLessonPlayer({
         pageTitleUsesEnglishFallback: currentLabel.usesEnglishFallback,
       })
     : undefined;
+  const translatedHeading = spanish && currentLabel.usesEnglishFallback
+    ? spanishLessonTitle(currentLabel.text)
+    : undefined;
   const pageHeading = <div>
     <p lang={currentSectionLabel.sourceLanguage}>
-      {currentSectionLabel.text}
+      {(spanish && spanishLessonTitle(currentSectionLabel.text)) || currentSectionLabel.text}
       <span aria-hidden="true" className="lesson-shell2__section-position">
         {' · '}{currentSectionPosition} {spanish ? 'de' : 'of'}{' '}
         {currentSectionPages.length}
       </span>
     </p>
-    <h1 lang={currentLabel.sourceLanguage} ref={pageHeadingRef} tabIndex={-1}>{currentLabel.text}</h1>
-    {currentLabel.usesEnglishFallback
+    <h1 lang={translatedHeading ? 'es' : currentLabel.sourceLanguage} ref={pageHeadingRef} tabIndex={-1}>
+      {translatedHeading ?? currentLabel.text}
+    </h1>
+    {currentLabel.usesEnglishFallback && !translatedHeading
       ? <p
           className={currentPage.animationId === G4_L3_TS006_PRODUCT.animationId
             ? 'g4-l3-ts006-language-note'
@@ -1253,7 +1240,8 @@ export function G4L3WholeLessonPlayer({
       </>}
       totalPages={G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.activePageCount}
       tutorContext={tutorContext}
-      visualSkin={visualSkin}
+      visualLanguage={productLanguages.visualLanguage}
+      visualSkin={G4_L3_VISUAL_SKIN}
       volume={volume}
     />
   </div>;

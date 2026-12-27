@@ -2,6 +2,24 @@
 
 These instructions apply to the whole project. Treat the original FLA/SWF files as irreplaceable source evidence and this repository as a reusable migration workbench.
 
+## My Lesson 2.0 presentation — 2026-12-26
+
+- In every checkout, launcher, classroom, preview and ordinary course entry,
+  honor the registered lesson's presentation list. A page-only lesson declaring
+  only `modern-wide` must use it on desktop and mobile, in English and Spanish.
+  Missing, false or malformed `MODERN_WIDE_SHELL_ENABLED`, old caller props and
+  the G4 L3 custom player must never select `legacy-composite` for these lessons.
+  Keep Nova, access and publication checks independent.
+- Keep the authored teaching area. The modern My Lesson UI owns navigation,
+  progress, tools, playback and exit. Do not mount the Flash header, footer,
+  old hit targets or exit artwork, or auto-open a duplicate map. Preserve
+  original assets for evidence. Avoid launcher-only fixes and CSS concealment.
+- Before reusing or handing off a branch or build, verify its actual host code
+  and relevant tests. Exercise the registered players with the flag absent and
+  stale overrides. For layout changes check G4 L3 and a generic lesson in both
+  languages, including a narrow screen, first paint and visible controls.
+  Treat any legacy fallback as a regression. See `PROJECT_MEMORY.md`.
+
 ## Start Here
 
 Before changing an animation:

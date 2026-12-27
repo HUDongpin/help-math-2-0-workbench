@@ -3,9 +3,17 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {G678_RELEASE_RUNTIME_LOCK as lock} from "../../apps/web/lib/g678-release-runtime-lock.ts";
+import {G4_L3_HOST_COMPOSITE_SHA256} from "../../apps/web/lib/g4-l3-host-composite-asset-policy.ts";
+import {hashedLessonBackgroundPath} from "../../apps/web/lib/lesson-background-path.mjs";
 
 const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
-const expected = {script: 29, elementaryAudio: 64, data: 44, sharedAudio: 42, sharedImage: 24, reading: 8, denied: 4};
+const expected = {script: 29, elementaryAudio: 64, hostScript: 1, hostBackground: 1, data: 44, sharedAudio: 42, sharedImage: 24, reading: 8, denied: 4};
+
+// G4 L3 also uses a registered canvas and a separately loaded background.
+// Only this exact background may be requested outside /flash-assets/.
+const hostAssets = Object.entries(G4_L3_HOST_COMPOSITE_SHA256);
+const [backgroundPath, backgroundHash] = hostAssets.find(([key]) => key.endsWith(".svg"));
+export const lessonBackground = hashedLessonBackgroundPath(backgroundPath, backgroundHash);
 
 export function countAssetChecks(checks) {
   const counts = {};
@@ -44,6 +52,14 @@ export async function openingAssets(courses) {
         if (!script && !/^audio\/[a-zA-Z0-9_-]+\.mp3$/u.test(file.assetPath.slice(root.length))) continue;
         add(path, script ? "script" : "elementaryAudio", `/flash-assets/${file.assetPath}?sha256=${file.sha256}`, file);
       }
+      if (path === "/courses/4/3") {
+        for (const [key, digest] of hostAssets) {
+          const file = elementary.entries.find(row => row.assetPath === key);
+          assert.equal(file?.sha256, digest, "G4 L3 host asset mismatch");
+          if (key === backgroundPath) add(path, "hostBackground", lessonBackground, file);
+          else add(path, "hostScript", `/flash-assets/${key}?sha256=${digest}`, file);
+        }
+      }
       continue;
     }
     const base = `/flash-assets/g678-local/${id}/hfr/`;
@@ -79,7 +95,7 @@ export async function openingAssets(courses) {
 export async function verifyAssetResponse(check, response, protectedOrigin) {
   const {kind, course, bytes} = check;
   const label = course + " " + kind;
-  const shared = kind !== "script" && kind !== "elementaryAudio";
+  const shared = !["script", "elementaryAudio", "hostScript", "hostBackground"].includes(kind);
   assert.equal(response.status, kind === "denied" ? 404 : 200, label + " status");
   if (protectedOrigin || shared) {
     assert(/(?:^|[,\s])noindex(?:[,\s]|$)/iu.test(response.headers.get("x-robots-tag") ?? ""), label + " missing noindex");
@@ -91,7 +107,8 @@ export async function verifyAssetResponse(check, response, protectedOrigin) {
   }
   const type = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   const types = kind === "data" ? ["application/json"]
-    : kind === "script" ? ["application/javascript", "text/javascript"]
+    : kind === "script" || kind === "hostScript" ? ["application/javascript", "text/javascript"]
+    : kind === "hostBackground" ? ["image/svg+xml"]
     : kind === "sharedImage" ? [check.path.endsWith(".png") ? "image/png" : "image/jpeg"]
     : ["audio/mpeg", "audio/mp3"];
   assert(types.includes(type), label + " content type");

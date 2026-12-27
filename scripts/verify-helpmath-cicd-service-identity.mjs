@@ -203,7 +203,7 @@ export function validateServiceIdentityDocuments(documents) {
     "workflow_ref",
     "146 bilingual course routes",
     "304 total",
-    "215 resource checks",
+    "217 resource checks",
   ], "service-identity documentation");
   includesAll(deploymentDoc, [
     "CI/CD service-identity successor",

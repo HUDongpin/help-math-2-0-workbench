@@ -16,6 +16,7 @@ import {trialLimitsCourse} from '@/lib/trial-demo-access';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
 import {SHARED_MODULE_TITLES, type SharedLessonCard} from '@/lib/shared-lesson-card';
@@ -218,6 +219,7 @@ function StudentToday({
   const spanish = locale === 'es';
   const trial = useTrialDemo();
   const guest = trial && !trial.role;
+  const translatedTitle = spanish ? spanishLessonTitle(G4_L3_LESSON.titleEnglish) : undefined;
   const currentSection = G4_L3_LESSON.sections.find(
     (section) => section.code === progress.currentSectionCode,
   ) ?? G4_L3_LESSON.sections[0]!;
@@ -300,8 +302,8 @@ function StudentToday({
           <span className={`${styles.sectionIconLarge} ${tintClass('sun')}`}><Emoji>💡</Emoji></span>
           <div className={styles.nextCopy}>
             <p className={styles.eyebrow}>{spanish ? 'Grado 4 · Lección 3' : 'Grade 4 · Lesson 3'} · {getG4L3SectionLabel(currentSection, locale).text}</p>
-            <h2 lang="en">Negative Numbers</h2>
-            {spanish && !G4_L3_LESSON.titleSpanish
+            <h2 lang={translatedTitle ? 'es' : 'en'}>{translatedTitle ?? G4_L3_LESSON.titleEnglish}</h2>
+            {spanish && !translatedTitle && !G4_L3_LESSON.titleSpanish
               ? <span className={styles.sourceGapLabel}>⚠️ inglés · la fuente no tiene español</span>
               : null}
             <p>{spanish
@@ -594,13 +596,17 @@ function LessonsScreen({
         const key = `${lesson.grade}-${lesson.lesson}`;
         const availableLesson = availableByKey.get(key);
         const lessonHref = availableLesson?.href ?? null;
+        const translatedTitle = spanish
+          ? availableLesson?.titleSpanish ?? spanishLessonTitle(lesson.title)
+          : undefined;
+        const lessonTitle = translatedTitle ?? lesson.title;
         const learnerRunnable = availableLesson !== undefined;
         const content = <>
           <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><Emoji>{lessonEmoji[lesson.title] ?? '🔢'}</Emoji></span>
           <span className={styles.lessonTileCopy} data-lesson-card-copy>
             <small>G{lesson.grade} · L{lesson.lesson}</small>
-            <strong lang="en">{lesson.title}</strong>
-            {spanish && availableLesson && !availableLesson.titleSpanish
+            <strong lang={translatedTitle ? 'es' : 'en'}>{lessonTitle}</strong>
+            {spanish && availableLesson && !translatedTitle
               ? <em className={styles.sourceGapLabel}>⚠️ inglés · sin título español en la fuente</em>
               : null}
             <span>{availableLesson?.activePageCount ?? lesson.pages} {spanish ? 'páginas · 8 pasos' : 'pages · 8 steps'}</span>
@@ -611,7 +617,7 @@ function LessonsScreen({
         </>;
         return lessonHref
           ? <Link className={styles.lessonTile} href={lessonHref} key={key}>{content}</Link>
-          : <article aria-label={`${lesson.title}: ${spanish ? 'no disponible' : 'not available'}`} className={`${styles.lessonTile} ${styles.lessonTileLocked}`} key={key}>{content}</article>;
+          : <article aria-label={`${lessonTitle}: ${spanish ? 'no disponible' : 'not available'}`} className={`${styles.lessonTile} ${styles.lessonTileLocked}`} key={key}>{content}</article>;
         })}
       </div>
       : <div className={styles.lessonEmptyState} role="status">

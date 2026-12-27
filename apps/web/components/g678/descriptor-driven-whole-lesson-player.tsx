@@ -516,14 +516,13 @@ export function DescriptorDrivenWholeLessonPlayer({
   }, [descriptor, initialPlacementId, locale]);
 
   useEffect(() => {
-    // See the G4 L3 player: a permanent section spine makes an auto-opened
-    // course map a duplicate that covers it.
-    if (hostPresentation === 'modern-wide') return;
+    // A modern-only lesson already has a directory, even for a stale caller.
+    if (skin.presentation === 'modern-wide') return;
     const frame = window.requestAnimationFrame(() => {
       if (window.innerWidth >= LEGACY_MAP_RAIL_MIN_WIDTH) setMapOpen(true);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [hostPresentation]);
+  }, [skin.presentation]);
 
   useEffect(() => {
     if (!hydrated) return;

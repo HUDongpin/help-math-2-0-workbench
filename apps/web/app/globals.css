@@ -3494,6 +3494,81 @@ body:has(.lesson-shell2) {
   width: 100%;
 }
 
+/* RW003's Positive label starts at native y=100, just above the shared
+   y=109 content crop. Keep that teaching label inside the modern viewport. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas='course-g04-l03-rw-003'])
+  .runtime-shell {
+  translate: 0 min(12px, 1.5cqw);
+}
+
+/* Keep these teaching headings and questions below the shared y=109 crop. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas:is(
+    [data-course-canvas='course-g04-l03-in-002'],
+    [data-course-canvas='course-g04-l03-in-008'],
+    [data-course-canvas='course-g04-l03-in-010'],
+    [data-course-canvas='course-g04-l03-in-012'],
+    [data-course-canvas='course-g04-l03-ti-002'],
+    [data-course-canvas='course-g04-l03-ti-003'],
+    [data-course-canvas='course-g04-l03-ti-004'],
+    [data-course-canvas='course-g04-l03-ti-005'],
+    [data-course-canvas='course-g04-l03-ti-006'],
+    [data-course-canvas='course-g04-l03-ts-002'],
+    [data-course-canvas='course-g04-l03-ts-003'],
+    [data-course-canvas='course-g04-l03-ts-004'],
+    [data-course-canvas='course-g04-l03-ts-005'],
+    [data-course-canvas='course-g04-l03-ts-006'],
+    [data-course-canvas='course-g04-l03-ts-007']
+  ))
+  .runtime-shell {
+  translate: 0 min(32px, 4cqw);
+}
+
+/* TS008's prompt begins at native y=90. The crop scales with the host, while
+   its canvas stops growing at 800px; retain 13px above the complete prompt. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas='course-g04-l03-ts-008'])
+  .runtime-shell {
+  translate: 0 max(4cqw, calc(13.625cqw - 77px));
+}
+
+/* IN007's definition starts near native y=91. Keep the complete rule visible. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas='course-g04-l03-in-007'])
+  .runtime-shell {
+  translate: 0 min(24px, 3cqw);
+}
+
+/* These instructions begin above the shared crop near native y=97. */
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__legacy-stage:has(canvas:is(
+    [data-course-canvas='course-g04-l03-in-005'],
+    [data-course-canvas='course-g04-l03-in-006']
+  ))
+  .runtime-shell {
+  translate: 0 min(16px, 2cqw);
+}
+
+/* The number-line game reaches y=80 at +7 and y=476 at -7.
+   Its source canvas stops growing at 800px. Move the controls with it. */
+.lesson-shell2[data-host-presentation='modern-wide'][data-current-animation-id='course-g04-l03-gs-002']
+  .lesson-shell2__legacy-stage:has(canvas[data-course-canvas])
+  .runtime-shell {
+  translate: 0 min(33px, 4.125cqw);
+}
+
+/* Keep the source canvas centered when the directory collapses before
+   the wide breakpoint. The 800px artwork and 415px crop scale separately. */
+@media (max-width: 1279px) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-current-animation-id^='course-g04-l03-']
+    .lesson-shell2__legacy-stage:has(canvas[data-course-canvas])
+    .runtime-shell {
+    margin-inline: auto;
+    top: max(0px, calc(39.5625cqw - 316.5px));
+  }
+}
+
 .lesson-shell2__stage .runtime-stage,
 .lesson-shell2__stage .runtime-stage > div,
 .lesson-shell2__stage .faithful-conversion,
@@ -8053,11 +8128,21 @@ body:has(.lesson-shell2) {
     margin: 0;
   }
 
+  /* Stack the touch form under the modern toolbar. The old 800px stage and
+     right-side form would create an implicit second column and squeeze the lesson. */
+  .lesson-shell2[data-host-presentation='modern-wide'][data-coarse-pointer='true']
+    .lesson-shell2__page-interaction-companion:not(:empty) {
+    display: block;
+    grid-column: 1;
+    grid-row: 6;
+    min-width: 0;
+  }
+
   /* Wide coarse-pointer page-interaction companion contract. Keep the
      source-native stage at 800 × 600 while an authored page interaction uses
      the right column. The true three-column tool-rail layout remains governed
      by its existing rail rules above. */
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8077,7 +8162,7 @@ body:has(.lesson-shell2) {
     width: 100%;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8088,7 +8173,7 @@ body:has(.lesson-shell2) {
     grid-row: 1 / span 5;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8099,7 +8184,7 @@ body:has(.lesson-shell2) {
     grid-row: 3;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8110,7 +8195,7 @@ body:has(.lesson-shell2) {
     grid-row: 4;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8121,7 +8206,7 @@ body:has(.lesson-shell2) {
     grid-row: 5;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8129,7 +8214,7 @@ body:has(.lesson-shell2) {
       > .lesson-shell2__page-interaction-companion:not(:empty)
     )
     > .lesson-shell2__finished,
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -10347,6 +10432,40 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
   .lesson-shell2[data-host-presentation='modern-wide']
     .lesson-shell2__spine-home {
     max-width: min(100%, 15rem);
+  }
+}
+
+/* Keep the expanded directory readable when a translated title is wider than
+   the space next to the collapse button. The button retains its accessible name. */
+@media (min-width: 681px) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-spine-collapsed='false'][data-spine-calculator-open='false'] {
+    --lesson-spine-track: min(32vw, clamp(216px, 21vw, 248px));
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] .lesson-shell2__spine-mark {
+    letter-spacing: .01em;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] .lesson-shell2__spine-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] button.lesson-shell2__spine-toggle {
+    padding-inline: 0;
+    width: 44px;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] button.lesson-shell2__spine-toggle > span {
+    display: none;
   }
 }
 
