@@ -253,6 +253,47 @@ test('branded 404 answers HEAD and non-GET requests and keeps the request locale
   }
 });
 
+for (const [lesson, id, domain] of [
+  [10, 'course-g04-l10-ts-006', 'sprite-13'],
+  [11, 'course-g04-l11-in-010', 'sprite-246'],
+] as const) {
+  test(`Spanish G4 L${lesson} draws ${id} and plays its Spanish recording`, async ({page}) => {
+    test.setTimeout(60_000);
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await page.goto(`/es/courses/4/${lesson}?mode=focus`);
+    const host = page.locator('main.lesson-shell2');
+    await expectModernHost(host, 'es');
+    const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+    await toolbar.locator('[data-responsive-focus-key="map"]').click();
+    await host.locator(`.lesson-shell2__side-panel--map button[data-animation-id="${id}"]`).click();
+    const stage = host.locator(`.runtime-stage[data-animation-id="${id}"]`);
+    await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 20_000});
+    await expect(stage).toHaveAttribute('data-flash-lang', 'en');
+    await expect(stage).toHaveAttribute('data-flash-frame-domain', domain);
+    await expect(stage.locator('canvas[data-render-state="ready"]')).toBeVisible();
+    await expect(stage.locator('[data-fail-closed-reason]')).toHaveCount(0);
+    if (lesson === 11) {
+      await expect(host.getByText('¿Qué punto está en la línea?', {exact: true})).toBeVisible();
+    }
+    const runtime = host.locator('.runtime-shell');
+    await expect(runtime).toHaveAttribute('data-runtime-audio-language', 'es');
+    const narration = toolbar.locator('button[data-responsive-focus-key="narration"]');
+    await expect(narration).toHaveAttribute('data-narration-status', 'idle');
+    const sound = page.waitForResponse(r => {
+      const path = new URL(r.url()).pathname;
+      return path.startsWith('/flash-assets/courses/' + id + '/audio/') && path.endsWith('.mp3');
+    });
+    await narration.click();
+    const audio = await sound;
+    expect([200, 206]).toContain(audio.status());
+    expect(audio.headers()['cache-control']).toContain('no-store');
+    await expect(narration).toHaveAttribute('data-narration-status', 'playing');
+    await expect(runtime).toHaveAttribute('data-host-audio-timeline-paused', 'true');
+    await narration.click();
+    await expect(runtime).toHaveAttribute('data-host-audio-timeline-paused', 'false');
+  });
+}
+
 test.describe('wide touch layouts', () => {
   // GS002 exposes its input panel at frame 427 after the narrated lead-in.
   // The page's reduced-motion state opens directly at this interactive frame.
