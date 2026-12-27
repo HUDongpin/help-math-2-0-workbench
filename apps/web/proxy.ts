@@ -23,6 +23,7 @@ import {
   matchG678CurrentJsExperienceCoursePath,
 } from './lib/g678-preview-policy';
 import {hfrAssetRequest} from './lib/hfr-local-access';
+import {elementaryRecordingAllowed} from './lib/elementary-recording-access';
 import {currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
 import {
   isG4L3ShowcaseAssetAuthorized,
@@ -308,20 +309,34 @@ function lessonBackgroundAllowed(request: NextRequest, pathname: string) {
   return isAllowed(legacyUrl.pathname, new NextRequest(legacyUrl, {headers: request.headers}));
 }
 
+function privateCourseAsset(response: NextResponse) {
+  response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return response;
+}
+
 export async function proxyForRequest(request: NextRequest) {
   const originalPath = normalizePath(request.nextUrl.pathname);
   const normalizedLocaleFree = normalizePath(localeFreePath(originalPath));
   const previewArtifact = process.env.HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW_BUILD === CONTROLLED_CURRENT_JS_PREVIEW;
   if (previewArtifact && !controlledPreviewRequestAllowed(request.nextUrl, request.headers.get('host'))) return notFoundResponse();
   const previewAssetPrefix = '/current-js-preview-assets/';
+  const elementaryAudio = previewArtifact &&
+    /^\/(?:flash-assets|current-js-preview-assets)\/(?:audio\/)?courses\/.+\.mp3$/iu.test(originalPath);
+  if (elementaryAudio) {
+    // NextURL normalizes loopback names, so use the verified Host header.
+    const origin = request.nextUrl.protocol + '//' + request.headers.get('host');
+    const segments = originalPath.split('/').slice(2);
+    if (!elementaryRecordingAllowed(segments, request.method, request.headers, origin)) {
+      return privateCourseAsset(notFoundResponse());
+    }
+  }
   if (originalPath.startsWith(previewAssetPrefix)) {
     const segments = originalPath.slice(previewAssetPrefix.length).split('/');
     const record = controlledPreviewSupplementRecord(segments) ?? currentJsCandidateAssetRecordForSegments(segments);
     if (!previewArtifact || !record || !currentJsShowcasePublication(record.releaseId).enabled) return notFoundResponse();
-    const response = NextResponse.next();
-    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
-    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
-    return response;
+    return privateCourseAsset(NextResponse.next());
   }
   if (/^\/flash-assets\/g678-local\//u.test(originalPath)) {
     if (!hfrAssetRequest(request.nextUrl, request.headers, request.method)) return notFoundResponse();
@@ -341,12 +356,10 @@ export async function proxyForRequest(request: NextRequest) {
     if (controlledPreviewSupplementRecord(segments) ?? currentJsCandidateAssetRecordForSegments(segments)) {
       const target = request.nextUrl.clone();
       target.pathname = `${previewAssetPrefix}${segments.join('/')}`;
-      const response = NextResponse.rewrite(target);
-      response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
-      response.headers.set('Cache-Control', 'private, no-store, max-age=0');
-      return response;
+      return privateCourseAsset(NextResponse.rewrite(target));
     }
   }
+  if (elementaryAudio) return privateCourseAsset(NextResponse.next());
   // The flash-asset route is intentionally locale-free. Rewriting it through
   // the default locale turns `/flash-assets/<x>` into `/en/flash-assets/<x>`,
   // where no route exists, so source-bound images and Canvas runtimes fail as

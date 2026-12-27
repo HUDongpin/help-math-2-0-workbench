@@ -47,6 +47,38 @@ async function checkDocuments() {
   console.log(`Combined build passed ${checks.length} direct, focus, directory and negative route checks.`);
 }
 
+// The rewrite and its static destination must both refuse a bare media URL.
+// The ordinary lesson player still exercises its native Audio requests below.
+async function checkRecordingAccess() {
+  const assets = await openingAssets(policy.routes.courses);
+  const recordings = assets.filter(asset => asset.kind === "elementaryAudio");
+  for (const recording of recordings) {
+    const url = new URL(recording.path, origin);
+    const result = await fetch(url, {redirect: "manual"});
+    await result.body?.cancel();
+    assert.equal(result.status, 404, recording.course + " direct recording");
+    const alias = new URL(url);
+    alias.pathname = alias.pathname.replace("/flash-assets/", "/current-js-preview-assets/");
+    const direct = await fetch(alias, {redirect: "manual"});
+    await direct.body?.cancel();
+    assert.equal(direct.status, 404, recording.course + " direct recording alias");
+    const response = await fetch(url, {
+      headers: {
+        referer: origin + "/es" + recording.course + "?mode=focus",
+        "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty",
+        range: "bytes=0-31",
+      },
+      redirect: "manual",
+    });
+    assert.equal(response.status, 206, recording.course + " lesson audio range");
+    assert.equal(response.headers.get("content-range"), "bytes 0-31/" + recording.bytes);
+    assert.match(response.headers.get("cache-control") ?? "", /private.*no-store/u);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/u);
+    assert.equal((await response.arrayBuffer()).byteLength, 32);
+  }
+  console.log("Verified classroom ranges and both direct-link denials for", recordings.length, "elementary recordings.");
+}
+
 // The server can list all the links while a client-side grade filter hides them.
 async function checkDirectoryFilters(page, locale) {
   const es = locale === "es";
@@ -216,6 +248,7 @@ async function checkClient() {
 try {
   await start();
   await checkDocuments();
+  await checkRecordingAccess();
   await checkClient();
 } finally {
   if (server.exitCode === null) server.kill();
