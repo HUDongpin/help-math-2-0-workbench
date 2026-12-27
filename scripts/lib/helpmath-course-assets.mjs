@@ -95,12 +95,12 @@ export async function openingAssets(courses) {
 export async function verifyAssetResponse(check, response, protectedOrigin) {
   const {kind, course, bytes} = check;
   const label = course + " " + kind;
-  const shared = !["script", "elementaryAudio", "hostScript", "hostBackground"].includes(kind);
+  const mustStayPrivate = !["script", "elementaryAudio", "hostBackground"].includes(kind);
   assert.equal(response.status, kind === "denied" ? 404 : 200, label + " status");
-  if (protectedOrigin || shared) {
+  if (protectedOrigin || mustStayPrivate) {
     assert(/(?:^|[,\s])noindex(?:[,\s]|$)/iu.test(response.headers.get("x-robots-tag") ?? ""), label + " missing noindex");
   }
-  if (shared) assert(/\bno-store\b/iu.test(response.headers.get("cache-control") ?? ""), label + " must be private");
+  if (mustStayPrivate) assert(/\bno-store\b/iu.test(response.headers.get("cache-control") ?? ""), label + " must be private");
   if (kind === "denied") {
     await response.body?.cancel();
     return;

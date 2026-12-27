@@ -287,7 +287,8 @@ function lessonCard(course, locale) {
 
 function lessonHost(course) {
   const background = course.path === "/courses/4/3"
-    ? `<img class="lesson-shell2__source-background-text-image" src="${lessonBackground}">` : "";
+    ? `<img class="lesson-shell2__source-background-text-image" src="${lessonBackground}">` +
+      '<div class="lesson-shell2__stage" data-loaded-swf-host-composite="true"></div>' : "";
   const player = `<main class="whole-lesson-page lesson-shell2" data-current-animation-id="${course.firstAnimationId}" ` +
     `data-current-js-pages="${course.pageCount}" data-release-id="${course.releaseId}" ` +
     'data-host-presentation="modern-wide" data-map-open="false" data-legacy-hit-control-mode="inert-modern-surface" ' +
@@ -351,7 +352,8 @@ function assetFixture(url, options, change) {
   assert(asset, "unexpected asset URL or course referer");
   assert.equal(options.redirect, "manual");
   assert.equal(options.headers["sec-fetch-site"], "same-origin");
-  assert.equal(options.headers["sec-fetch-dest"], ["sharedImage", "hostBackground"].includes(asset.kind) ? "image" : "empty");
+  assert.equal(options.headers["sec-fetch-dest"], asset.kind === "hostScript" ? "script"
+    : ["sharedImage", "hostBackground"].includes(asset.kind) ? "image" : "empty");
   const page = {
     status: asset.kind === "denied" ? 404 : 200,
     body: asset.kind === "denied" ? null : testBytes,
@@ -389,6 +391,8 @@ test("missing resources, same-size substitutions, redirects, wrong deployments a
     ["hostBackground", page => { page.body = Buffer.alloc(testBytes.length); }, /SHA-256 mismatch/u],
     ["hostBackground", page => { page.headers["content-type"] = "text/html"; }, /content type/u],
     ["hostScript", page => { page.headers["content-type"] = "image/svg+xml"; }, /content type/u],
+    ["hostScript", page => { page.headers["cache-control"] = "public"; }, /must be private/u],
+    ["hostScript", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
     ["script", page => { page.status = 404; }, /script status/u],
     ["elementaryAudio", page => { page.body = Buffer.alloc(testBytes.length); }, /SHA-256 mismatch/u],
     ["data", page => { page.status = 302; page.headers.location = "https://attacker.invalid"; }, /data status/u],
@@ -591,6 +595,7 @@ test("a successful HTTP response needs the exact rendered course host and locale
     ['data-map-open="false"', 'data-map-open="true"'],
     ["inert-modern-surface", "active-visible-stage"],
     [lessonBackground, "/lesson-backgrounds/unknown.svg"],
+    ['data-loaded-swf-host-composite="true"', 'data-loaded-swf-host-composite="false"'],
     ['data-current-js-pages="39"', 'data-current-js-pages="38"'],
     ["lesson-g04-l03-negative-numbers", "lesson-g04-l04-addition-subtraction-page-only"],
     ["course-g04-l03-ir-001-341242cc", "course-g04-l03-ir-001-deadbeef"],
@@ -600,6 +605,10 @@ test("a successful HTTP response needs the exact rendered course host and locale
       page.body = page.body.replace(original, replacement);
     });
   }
+  await rejectChangedPage("postflight", "/courses/4/3?mode=focus", page => {
+    const image = page.body.match(/<img\b[^>]*>/u)[0];
+    page.body = page.body.replace(image, "").replace("</main>", "</main>" + image);
+  });
   await rejectChangedPage("candidate", "/courses/5/13", page => {
     page.body = page.body.replace(/<main.*?<\/main>/u, '<script type="text/plain">$&</script>');
   });

@@ -384,9 +384,15 @@ export function checkLessonResponse(check, body, headers, courses) {
     attribute(player, "data-legacy-hit-control-mode") === "inert-modern-surface",
   `route ${path} must open in the modern lesson player`);
   if (course.path === "/courses/4/3") {
-    const background = [...html.matchAll(/<img\b[^>]*>/gu)].map(m => m[0])
-      .find(tag => attribute(tag, "class")?.split(/\s+/u).includes("lesson-shell2__source-background-text-image"));
-    invariant(attribute(background, "src") === lessonBackground, `route ${path} missing G4 L3 lesson background`);
+    const start = html.indexOf(player) + player.length;
+    const end = html.indexOf("</main>", start);
+    const content = end < 0 ? "" : html.slice(start, end);
+    const background = content.match(/<img\b[^>]*>/gu)?.find(tag =>
+      attribute(tag, "class")?.split(/\s+/u).includes("lesson-shell2__source-background-text-image"));
+    const stage = content.match(/<div\b[^>]*>/gu)?.find(tag =>
+      attribute(tag, "class")?.split(/\s+/u).includes("lesson-shell2__stage"));
+    invariant(attribute(background, "src") === lessonBackground &&
+      attribute(stage, "data-loaded-swf-host-composite") === "true", `route ${path} missing G4 L3 host assets`);
   }
   if (course.path.startsWith("/courses/shared/")) {
     const [, , , module, lesson] = course.path.split("/");
@@ -584,7 +590,8 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
     const requestUrl = new URL(path, baseOrigin);
     const response = await fetchImpl(requestUrl, {
       headers: {...headers, "sec-fetch-site": "same-origin",
-        "sec-fetch-mode": "cors", "sec-fetch-dest": ["sharedImage", "hostBackground"].includes(check.kind) ? "image" : "empty",
+        "sec-fetch-mode": "cors", "sec-fetch-dest": check.kind === "hostScript" ? "script"
+          : ["sharedImage", "hostBackground"].includes(check.kind) ? "image" : "empty",
         referer: baseOrigin + referer},
       redirect: "manual",
       signal: AbortSignal.timeout(45_000),
