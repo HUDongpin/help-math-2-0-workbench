@@ -287,6 +287,59 @@ test.describe('wide touch layouts', () => {
   });
 });
 
+test.describe('G4 L3 touch number line', () => {
+  test.use({hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}});
+
+  for (const locale of ['en', 'es'] as const) {
+    test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({page}) => {
+      // The narrated introduction runs for about 88 seconds at its source rate.
+      test.setTimeout(155000);
+      await page.emulateMedia({reducedMotion: 'no-preference'});
+      await page.goto(`${locale === 'es' ? '/es' : ''}/courses/4/3?mode=focus`);
+      const host = page.locator('main.lesson-shell2');
+      await expect(page.locator('[data-lesson-player][data-hydrated="true"]')).toBeVisible();
+      await expectModernHost(host, locale);
+      await host.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="map"]').tap();
+      const id = 'course-g04-l03-in-006';
+      await host.locator(`.lesson-shell2__side-panel--map button[data-animation-id="${id}"]`).tap();
+      const stage = host.locator('.runtime-stage');
+      await expect(stage).toHaveAttribute('data-animation-id', id);
+      await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready');
+      await expect(stage.locator('[data-current-js-functional-scope="in006-number-line-jumps-source-script-bound"]'))
+        .toHaveAttribute('data-current-js-controls-ready', 'true', {timeout: 120000});
+      await expect(host.locator('.lesson-shell2__motion-prompt')).toHaveCount(0);
+      const controls = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
+      const tap = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`).tap();
+      const fields = controls.locator('.course-g04-l03-in-006-mobile-summary strong');
+      await expect(fields).toHaveText(['-11 to -8', '-11', '—']);
+      await tap('jump-1');
+      await tap('place');
+      await expect(fields.nth(1)).toHaveText('-10');
+      await expect(stage.locator('g[data-jump-id] path')).toBeVisible();
+      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
+      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-11 + 1 = -10');
+      await tap('jump-2');
+      await tap('place');
+      await tap('new-number');
+      const question = stage.locator('[data-dynamic-question-overlay]');
+      await expect(fields.first()).toHaveText('-8 to -15');
+      await expect(question).toHaveText('-8 to -15');
+      await expect(question).toBeVisible();
+      await expect(stage.locator('g[data-jump-id]')).toHaveCount(0);
+      await tap('jump-2');
+      await tap('place');
+      await expect(fields.nth(1)).toHaveText('-6');
+      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-8 + 2 = -6');
+      await page.setViewportSize({width: 844, height: 390});
+      await expect(question).toBeVisible();
+      await expect(stage.locator('g[data-jump-id] path')).toBeVisible();
+      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
+      await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
+      await expect(controls.locator('[data-in006-focus-control="jump-1"]')).toBeEnabled();
+    });
+  }
+});
+
 test.describe('lesson playback waits for rendering and recovers failed assets', () => {
   test.use({contextOptions: {reducedMotion: 'no-preference'}, viewport: {width: 1440, height: 1000}});
 
