@@ -1,6 +1,6 @@
 // Use only public route names from the pinned manifest. Never serialize storage
 // keys, source records or private object bytes in the classroom document.
-export type OpeningHint = Readonly<{href: string; as: 'fetch' | 'image'}>;
+export type OpeningHint = Readonly<{href: string; as: 'fetch' | 'image' | 'script'}>;
 export type OpeningMedia = Readonly<Record<string, readonly string[]>>;
 
 export function openingMediaIndex(manifest: {
@@ -33,4 +33,16 @@ export function openingResources(id: string, audio: boolean, index: OpeningMedia
     }
   }
   return hints;
+}
+
+// Next emits the exact files for each literal registry import. Use only the
+// current opening's same-origin JS. The normal loader still verifies and runs
+// the module, including on builds without a Webpack loadable manifest.
+export function openingScripts(id: string, manifest: Record<string, {files: string[]}>, assetQuery: string) {
+  if (!/^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u.test(id)) return [];
+  const entry = manifest['../../packages/demos/src/registry.local-only.generated.ts -> ./modules/' + id];
+  if (!Array.isArray(entry?.files)) return [];
+  return entry.files
+    .filter(file => /^static\/chunks\/[a-zA-Z0-9_.-]+\.js$/u.test(file))
+    .map(file => ({href: '/_next/' + file + assetQuery, as: 'script' as const}));
 }

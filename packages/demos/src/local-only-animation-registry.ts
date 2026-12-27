@@ -24,5 +24,6 @@ export async function loadLocalOnlyAnimationModule(
   // The wrapper binds its source metadata synchronously when it is imported.
   const ready = prepareCanvasGlossary(key);
   if (ready) await ready;
-  return localOnlyAnimationModuleLoaders[key]();
+  const {default: animationModule} = await localOnlyAnimationModuleLoaders[key]();
+  return Object.freeze({...animationModule, maturity: 'private-current-js' as const});
 }
