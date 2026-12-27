@@ -6,7 +6,11 @@ import type {OpeningHint} from '@/lib/g678-opening-resources';
 
 function preloadOpening(hints: readonly OpeningHint[]) {
   for (const {href, as} of hints) {
-    preload(href, {as, crossOrigin: as === 'fetch' ? 'anonymous' : undefined});
+    preload(href, {
+      as,
+      crossOrigin: as === 'fetch' ? 'anonymous' : undefined,
+      fetchPriority: as === 'script' ? 'high' : undefined,
+    });
   }
 }
 

@@ -406,7 +406,7 @@ const nextConfig: NextConfig = {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
     } : {}),
     ...(g678HostedRuntimeBuild ? {
-      '/**/courses/**': g678CourseInputs,
+      '/**/courses/**': [...g678CourseInputs, './.next/react-loadable-manifest.json'],
       '/flash-assets/g678-local/**': [
         ...g678CourseInputs,
         `./${G678_VERCEL_PREVIEW_INPUT_DIR}/assets/MANIFEST.json`,

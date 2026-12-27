@@ -2,6 +2,7 @@
 // Only the protected candidate and public postflight can prove private media delivery.
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
+import {readFile} from "node:fs/promises";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
 import {chromium} from "@playwright/test";
@@ -9,6 +10,7 @@ import {openingAssets} from "./lib/helpmath-course-assets.mjs";
 import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./lib/helpmath-vercel-ci.mjs";
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
+const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
 const port = "3467";
 const origin = "http://127.0.0.1:" + port;
 const server = spawn(process.execPath, [
@@ -166,6 +168,22 @@ async function checkClient() {
             ["data", "sharedAudio", "sharedImage"].includes(row.kind)).map(row =>
             row.kind === "sharedImage" ? [row.path, "image", null] : [row.path, "fetch", "anonymous"]);
           assert.deepEqual(hints, planned.sort(), "incorrect or duplicate opening hints for " + url);
+          // Verify discovery in the original document, before any client effect.
+          const html = await response.text();
+          const head = html.split("</head>")[0];
+          const playerName = ["shared-nms002-l01-p001", "shared-alg001-l06-p001"].includes(id)
+            ? "g678-source-lesson-player" : "descriptor-driven-whole-lesson-player";
+          const playerKey = "components/g678/course-players.tsx -> ./" + playerName;
+          const programKey = "../../packages/demos/src/registry.local-only.generated.ts -> ./modules/" + id;
+          for (const key of [playerKey, programKey]) {
+            const scripts = loadable[key]?.files.filter(file => file.endsWith(".js"));
+            assert(scripts?.length, "missing script in build manifest: " + key);
+            for (const file of scripts) {
+              assert(head.includes('href="/_next/' + file + '"') || head.includes('src="/_next/' + file + '"'),
+                "late script discovery: " + url + " " + file);
+            }
+          }
+          assert(!head.includes("/courses/%5Bgrade%5D/%5Blesson%5D/page-"), "elementary player on shared route");
           const bytes = await page.evaluate(() => Math.max(0, ...performance.getEntriesByType("resource")
             .filter(r => new URL(r.name).pathname.endsWith(".js")).map(r => r.decodedBodySize)));
           // The previous monolithic shared script decoded to 22.6 MB on every first visit.

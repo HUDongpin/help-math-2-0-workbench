@@ -5,9 +5,6 @@
 // host's pause, volume, language and narration controls, routes the page's
 // shell calls through the host bridge and reports playback back to the host.
 import React, {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from "react";
-import {P019Renderer} from "./nms-l11-p019-renderer";
-import {P020Renderer} from "./nms-l11-p020-renderer";
-import {P014Renderer} from "./nms-l11-p014-renderer";
 import {flushSync} from "react-dom";
 
 import type { AnimationRendererProps, RendererPlaybackReport } from "../contract";
@@ -218,7 +215,7 @@ function p041ColorLimitDenial(call: HostCall, decision: LessonHostDecision | voi
     call.args[0] === "javascript:alert('" + P041_COLOR_LIMIT_TEXT[limit] + "');" && call.args[1] === "" && call.args[2] === 0;
 }
 
-function DefaultHfrRenderer({
+export function HfrRenderer({
   audioEnabled = false,
   audioLanguage,
   rendererLessonSession,
@@ -1197,11 +1194,4 @@ function DefaultHfrRenderer({
       ) : null}
     </div>
   );
-}
-
-export function HfrRenderer(props:HfrRendererProps){
-  if(props.meta.key==="shared-nms002-l11-p020" && props.meta.sourceSha256==="4f3da6d49a2281938ea9a064eb6376a961ba705654f96b11633c7e4ae8990f59")return <P020Renderer {...props}/>;
-  if(props.meta.key==="shared-nms002-l11-p019" && props.meta.sourceSha256==="2953b69c2fd544e580eda2a87153e2010177f83a229e67e0d07824b7bcdb209d")return <P019Renderer {...props}/>;
-  if(props.meta.key==="shared-nms002-l11-p014" && props.meta.sourceSha256==="9d79c185ac136146d1106d8f9082707646d2f0b3990d739ee06a00bac73a6092")return <P014Renderer {...props}/>;
-  return <DefaultHfrRenderer {...props}/>;
 }

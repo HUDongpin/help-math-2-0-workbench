@@ -2652,7 +2652,7 @@ export function LegacyResponsiveLessonShell({
             type="button"
           >×</button>
         </header>
-        <div className="lesson-shell2__map-content">{mapPanel}</div>
+        <div className="lesson-shell2__map-content">{mapOpen ? mapPanel : null}</div>
       </div>
 
       {sectionSpine}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {openingMediaIndex, openingResources} from '../lib/g678-opening-resources';
+import {openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
@@ -44,4 +44,18 @@ test('only the exact opening files are hinted, with the existing same-lesson and
   assert.deepEqual(openingResources('course-g03-l01-ir-001', true, media), []);
   assert.deepEqual(openingResources('../other', true, media), []);
   assert(!JSON.stringify(media).includes('objects/'));
+});
+
+test('only the admitted opening program is preloaded, with the active deployment query', () => {
+  const id = 'shared-nms002-l01-p001';
+  const key = '../../packages/demos/src/registry.local-only.generated.ts -> ./modules/';
+  const manifest = {
+    [key + id]: {files: ['static/chunks/123.abc.js', 'static/chunks/../other.js', 'https://other.invalid/file.js']},
+    [key + 'shared-nms002-l01-p002']: {files: ['static/chunks/456.js']},
+  };
+  assert.deepEqual(openingScripts(id, manifest, '?dpl=active'), [
+    {as: 'script', href: '/_next/static/chunks/123.abc.js?dpl=active'},
+  ]);
+  assert.deepEqual(openingScripts('shared-nms002-l01-p002', manifest, ''), []);
+  assert.deepEqual(openingScripts('shared-nms002-l02-p001', manifest, ''), []);
 });
