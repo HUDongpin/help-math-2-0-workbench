@@ -1,24 +1,11 @@
 import {MovieClip, type Runtime} from './display';
 import type {HostCall} from './types';
-import {isReviewedPracticeHold, type MathLanguage} from './math-corrections';
+import type {MathLanguage} from './math-corrections';
 import {reviewedPage} from './math-review-pages';
+import {practiceHolds, reviewedFeedbackActive} from './reviewed-holds';
 import {selectHostFeedback} from '../g678-advanced-manual/host-feedback-selector';
 
-// The UI invokes these calls only for the local, verified lesson profile.
-// The active overlay belongs to a particular instance, not to an animation ID.
-const practiceHolds = new WeakMap<MovieClip, number>();
-
-export function reviewedFeedbackActive(animation: MovieClip) {
-  if (practiceHolds.get(animation) !== animation.frame &&
-      !isReviewedPracticeHold(animation.rtx.page, animation.frame)) return false;
-  // A few four-step pages also carry an offstage Mc_PopUp from a different
-  // example. Resolve the same instance as the authored NMHBtn release.
-  const page = animation.rtx.page.placement.animationId;
-  const help = animation.childByName(page === 'shared-geo001-l01-p057' ? 'Mc_Popup1' :
-    page === 'shared-geo001-l01-p045' || page === 'shared-geo001-l01-p046' ? 'protact1' : 'Mc_Popup');
-  return Boolean(animation.sortedChildren().some(o => o instanceof MovieClip && o.visible &&
-    (o === help || (o.frame > 1 && /^Mc_(?:Right|Wrong)_Feed[1-4]$/.test(o.name)))));
-}
+export {reviewedFeedbackActive} from './reviewed-holds';
 
 // Source handlers decide whether the chosen answer is correct. Preserve the
 // original popup, retry counter, Close action and worked-solution timeline.

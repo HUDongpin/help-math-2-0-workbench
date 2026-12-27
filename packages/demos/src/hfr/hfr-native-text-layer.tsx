@@ -1,5 +1,4 @@
 import type {MathContent} from './math-corrections';
-import {rationalVocabularyNote} from './rational-number-copy';
 import {buildP001ReadableCompanion,P001ReadableCompanionView} from './p001-readable-companion';
 import React, {useLayoutEffect, type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
@@ -72,7 +71,7 @@ export function HfrNativeTextLayer({frame,runtime,identity,onCommitted,proseHost
     else if(b.role==='title')prose.push(<h2 key={b.id} {...common} style={{...style,fontFamily:'var(--lesson-font-display, "Fredoka", sans-serif)',fontSize:'var(--lesson-text-title, 1.75rem)'}}>{b.text}</h2>);
     else if(b.role==='heading')prose.push(<h3 key={b.id} {...common} style={style}>{b.text}</h3>);
     else if(frame.vocabularyDecision){
-      const note = rationalVocabularyNote(frame.vocabularyDecision.animationId, b.id, mathContent);
+      const note = mathContent?.paint?.rationalVocabularyNote(frame.vocabularyDecision.animationId, b.id, mathContent);
       const tokens=frame.tokensByBlock[b.id]??[];prose.push(<p key={b.id} {...common} style={{...style,lineHeight:1.6}}>{tokens.map((token,index)=>{
       if(token.glossaryButtonCharacterId!==undefined&&index>0&&tokens[index-1].glossaryButtonCharacterId===token.glossaryButtonCharacterId)return null;
       const group=[token];if(token.glossaryButtonCharacterId!==undefined)for(let next=index+1;next<tokens.length&&tokens[next].glossaryButtonCharacterId===token.glossaryButtonCharacterId;next++)group.push(tokens[next]);

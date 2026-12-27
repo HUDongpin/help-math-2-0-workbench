@@ -1,3 +1,6 @@
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+
 import {NextRequest} from 'next/server';
 import type {NextFetchEvent} from 'next/server';
 import {NextResponse} from 'next/server';
@@ -23,6 +26,8 @@ import {
   matchG678CurrentJsExperienceCoursePath,
 } from './lib/g678-preview-policy';
 import {hfrAssetRequest} from './lib/hfr-local-access';
+import {coreScriptLinks} from './lib/g678-opening-resources';
+import {elementaryRecordingAllowed} from './lib/elementary-recording-access';
 import {currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
 import {
   isG4L3ShowcaseAssetAuthorized,
@@ -308,20 +313,49 @@ function lessonBackgroundAllowed(request: NextRequest, pathname: string) {
   return isAllowed(legacyUrl.pathname, new NextRequest(legacyUrl, {headers: request.headers}));
 }
 
+let coreScripts: Promise<string> | undefined;
+function sharedScriptHeader() {
+  // The file is immutable for one build. With no manifest, rely on the HTML.
+  const dist = process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1' ? '.next-g678-compiled-local-qa' : '.next';
+  coreScripts ??= readFile(path.join(process.cwd(), dist, 'g678-core-scripts.json'), 'utf8')
+    .then(text => coreScriptLinks(JSON.parse(text))).catch(() => '');
+  return coreScripts;
+}
+
+function privateCourseAsset(response: NextResponse) {
+  response.headers.set('Cache-Control', 'private, no-store, max-age=0');
+  response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return response;
+}
+
 export async function proxyForRequest(request: NextRequest) {
   const originalPath = normalizePath(request.nextUrl.pathname);
   const normalizedLocaleFree = normalizePath(localeFreePath(originalPath));
   const previewArtifact = process.env.HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW_BUILD === CONTROLLED_CURRENT_JS_PREVIEW;
   if (previewArtifact && !controlledPreviewRequestAllowed(request.nextUrl, request.headers.get('host'))) return notFoundResponse();
   const previewAssetPrefix = '/current-js-preview-assets/';
+  const elementaryAudio = previewArtifact &&
+    /^\/(?:flash-assets|current-js-preview-assets)\/(?:audio\/)?courses\/.+\.mp3$/iu.test(originalPath);
+  if (elementaryAudio) {
+    // On the local static rewrite only, Next forwards 127.0.0.1 to localhost
+    // on the same port. The browser's origin remains the original loopback IP.
+    const host = request.headers.get('host');
+    const forwarded = request.headers.get('x-forwarded-host');
+    const port = request.nextUrl.port;
+    const localRewrite = originalPath.startsWith(previewAssetPrefix) && process.env.VERCEL_ENV === undefined &&
+      request.nextUrl.protocol === 'http:' && port && host === 'localhost:' + port && forwarded === '127.0.0.1:' + port;
+    const origin = request.nextUrl.protocol + '//' + (localRewrite ? forwarded : host);
+    const segments = originalPath.split('/').slice(2);
+    if (!elementaryRecordingAllowed(segments, request.method, request.headers, origin)) {
+      return privateCourseAsset(notFoundResponse());
+    }
+  }
   if (originalPath.startsWith(previewAssetPrefix)) {
     const segments = originalPath.slice(previewAssetPrefix.length).split('/');
     const record = controlledPreviewSupplementRecord(segments) ?? currentJsCandidateAssetRecordForSegments(segments);
     if (!previewArtifact || !record || !currentJsShowcasePublication(record.releaseId).enabled) return notFoundResponse();
-    const response = NextResponse.next();
-    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
-    response.headers.set('Cache-Control', 'private, no-store, max-age=0');
-    return response;
+    return privateCourseAsset(NextResponse.next());
   }
   if (/^\/flash-assets\/g678-local\//u.test(originalPath)) {
     if (!hfrAssetRequest(request.nextUrl, request.headers, request.method)) return notFoundResponse();
@@ -341,12 +375,10 @@ export async function proxyForRequest(request: NextRequest) {
     if (controlledPreviewSupplementRecord(segments) ?? currentJsCandidateAssetRecordForSegments(segments)) {
       const target = request.nextUrl.clone();
       target.pathname = `${previewAssetPrefix}${segments.join('/')}`;
-      const response = NextResponse.rewrite(target);
-      response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive, noimageindex');
-      response.headers.set('Cache-Control', 'private, no-store, max-age=0');
-      return response;
+      return privateCourseAsset(NextResponse.rewrite(target));
     }
   }
+  if (elementaryAudio) return privateCourseAsset(NextResponse.next());
   // The flash-asset route is intentionally locale-free. Rewriting it through
   // the default locale turns `/flash-assets/<x>` into `/en/flash-assets/<x>`,
   // where no route exists, so source-bound images and Canvas runtimes fail as
@@ -390,6 +422,11 @@ export async function proxyForRequest(request: NextRequest) {
   if (reportOnlyCsp) response.headers.set('Content-Security-Policy-Report-Only', reportOnlyCsp);
 
   if (g678Course || matchG678CurrentJsExperienceCoursePath(normalizedLocaleFree)) {
+    if (request.method === 'GET' && request.headers.get('sec-fetch-dest') === 'document' &&
+        !request.headers.has('rsc') && isG678SharedCourseRequest(normalizedLocaleFree, request)) {
+      const link = await sharedScriptHeader();
+      if (link) response.headers.set('Link', link);
+    }
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
     return response;

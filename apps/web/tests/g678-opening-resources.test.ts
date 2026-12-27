@@ -1,12 +1,25 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
+import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
 const courses = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/REGISTERED-COURSES.json', import.meta.url), 'utf8'));
 const media = openingMediaIndex(manifest);
+
+test('early response links contain only shared client scripts and reject malformed build records', () => {
+  const file = 'static/chunks/45410.a4d84f261444bf7d.js';
+  const link = coreScriptLinks([file, file]);
+  assert.equal(link.split('rel=preload; as=script').length, 2);
+  assert(link.startsWith('</_next/' + file));
+  for (const invalid of ['../other.js', 'https://other.invalid/a.js', 'static/chunks/file.mp3',
+    'static/chunks/a.b.js?private=1', 'static/chunks/a.b.js\r\nx: 1', '/flash-assets/index.js']) {
+    assert.equal(coreScriptLinks([file, invalid]), '');
+  }
+  assert.equal(coreScriptLinks({}), '');
+  assert.equal(coreScriptLinks(Array(9).fill(file)), '');
+});
 
 test('only the exact opening files are hinted, with the existing same-lesson and audio gates', () => {
   const origin = 'http://127.0.0.1:3467';
@@ -48,12 +61,13 @@ test('only the exact opening files are hinted, with the existing same-lesson and
 
 test('only the admitted opening program is preloaded, with the active deployment query', () => {
   const id = 'shared-nms002-l01-p001';
-  const key = '../../packages/demos/src/registry.local-only.generated.ts -> ./modules/';
+  const route = 'static/chunks/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page-abc.js';
   const manifest = {
-    [key + id]: {files: ['static/chunks/123.abc.js', 'static/chunks/../other.js', 'https://other.invalid/file.js']},
-    [key + 'shared-nms002-l01-p002']: {files: ['static/chunks/456.js']},
+    [id]: [route, 'static/chunks/123.abc.js', 'static/chunks/../other.js', 'https://other.invalid/file.js'],
+    'shared-nms002-l01-p002': ['static/chunks/456.js'],
   };
   assert.deepEqual(openingScripts(id, manifest, '?dpl=active'), [
+    {as: 'script', href: '/_next/static/chunks/app/%5Blocale%5D/courses/shared/%5Blesson%5D/%5BmoduleLesson%5D/page-abc.js?dpl=active'},
     {as: 'script', href: '/_next/static/chunks/123.abc.js?dpl=active'},
   ]);
   assert.deepEqual(openingScripts('shared-nms002-l01-p002', manifest, ''), []);

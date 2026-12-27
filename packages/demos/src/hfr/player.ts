@@ -20,7 +20,7 @@ import {hasGeoL06P044SpanishFeedback} from "./geo-l06-p044-feedback-source";
 import {hasDatL06P026SpanishFeedback, isActiveDatL06P026FeedbackStream, hasGeoL03P046SpanishFeedback, isActiveGeoL03P046FeedbackStream, hasGeoL06P052SpanishFeedback, isActiveGeoL06P052FeedbackStream, hasAlgL09P016SpanishFeedback, hasAlgL09P020SpanishFeedback, hasDatL04P024SpanishFeedback, hasDatL04P036SpanishFeedback, hasNmsL07P025SpanishFeedback, hasP038SpanishFeedback,
   isActiveAlgL09P016FeedbackStream, isActiveAlgL09P020FeedbackStream, isActiveDatL04P024FeedbackStream, isActiveDatL04P036FeedbackStream, isActiveNmsL07P025FeedbackStream, isActiveP038FeedbackStream} from "./dat-l03-feedback-host";
 import type { HostCall, PageData, PageFactory, StreamInfo } from "./types";
-import {initializeHfrReducedMotion, type HfrReducedMotionState} from "./reduced-motion";
+import type {HfrReducedMotionState} from "./reduced-motion";
 import {hfrEndOfPageStop, hfrForgetQuizHold, hfrNoteQuizSectionAtEntry, hfrQuizHeld, hfrQuizHoldAutoResume, hfrQuizHoldMemory, hfrShellContinue} from "./quiz-hold";
 import {HFR_SOURCE_POINTER_LIMIT,sourceObservationRequested,snapshotHfrSource,locateHfrSourceControl,readHfrSourcePaths,ownSourcePointer,sourceObjectFacts,sourceActionTrace,sourcePointerOutcome,type OwnedSourcePointer,type SourcePointerOutcome} from "./source-observation";
 
@@ -234,14 +234,21 @@ export class HfrPlayer {
     this.audioAllowed = options.audio;
     this.narrationStopped = false;
     this.spanishBlocked = false;
-    this.staticSourceState = Boolean(options.reducedMotionState);
+    const {reducedMotionState} = options;
+    this.staticSourceState = Boolean(reducedMotionState);
     this.progressTimeline = options.progressTimeline ?? 0;
     this.settledTicks = 0;
     this.reachedEnd = false;
     this.progressClip = null;
     this.quizHoldMemory = hfrQuizHoldMemory(); this.quizHoldTick = -1;
     const renderer = this.renderer = new Renderer(this.canvas, baseUrl);
-    renderer.mathContent = options.mathContent;
+    if (options.mathContent) {
+      // Older callers supply just the reviewed page and language callback.
+      // Resolve their paint functions once, before the first frame or input.
+      const paint = options.mathContent.paint ?? (await import('./math-paint')).mathPaint;
+      if (this.destroyed || generation !== this.loadGeneration || !isPageSessionCurrent(options.session)) return false;
+      renderer.mathContent = {...options.mathContent, paint};
+    }
     renderer.shouldSuppressText = this.opts.shouldSuppressText;
     const p043FirstWrong = data.placement.animationId === "shared-nms002-l09-p043" &&
       data.source.sha256 === "beccc261daecd58a0aac25b6279e6af50ae4dd376e54cfb3548f777c0cfee25c" &&
@@ -275,7 +282,14 @@ export class HfrPlayer {
       ...Object.values<any>(data.dictionary).filter((d) => d.kind === "sound").map((d) => d.src)];
     if (narration) audioSrcs.push("media/math-main-en.mp3", "media/math-main-es.mp3");
     try {
-      await Promise.all([renderer.preload(data), audio.suspend(), this.audioAllowed ? audio.preload(audioSrcs) : Promise.resolve()]);
+      // The audited static states carry their own practice bindings. Load
+      // them with the page assets only when the learner requests that mode.
+      const [reducedMotion] = await Promise.all([
+        reducedMotionState ? import('./reduced-motion') : undefined,
+        renderer.preload(data),
+        audio.suspend(),
+        this.audioAllowed ? audio.preload(audioSrcs) : undefined,
+      ]);
       if (this.destroyed || generation !== this.loadGeneration || !isPageSessionCurrent(options.session)) {audio.close(); return false;}
       if (narration && this.audioAllowed) {
         if (!data.streams.some(s => s.src === narration)) throw new Error('MATH_STREAM_BINDING_MISMATCH');
@@ -298,7 +312,9 @@ export class HfrPlayer {
       hfrNoteQuizSectionAtEntry(rt, this.quizHoldMemory); // quizSection the page starts with (quiz-hold.ts)
       this.opts.onRuntimeActivated?.(rt,options.dataSha256);
       this.bindInput(options.dataSha256);
-      if (options.reducedMotionState) initializeHfrReducedMotion(rt, options.reducedMotionState, options.dataSha256);
+      if (reducedMotionState && reducedMotion) {
+        reducedMotion.initializeHfrReducedMotion(rt, reducedMotionState, options.dataSha256);
+      }
       this.applyVolume();
       this.redraw();
       return true;

@@ -3,17 +3,21 @@ import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import {loadClientAnimationModule} from '../lib/load-animation-module.client.ts';
 
-// Exercise the same two substitutions as the shared classroom client. The
+// Exercise the same substitutions as the shared classroom client. The
 // server's synchronous catalog must not mask missing or broken client chunks.
 await import('../../../packages/demos/scripts/build-glossary-chunks.mjs');
 const demos = new URL('../../../packages/demos/', import.meta.url);
 const realTable = new URL('src/local-only-animation-registry.ts', demos).href;
 const catalog = new URL('.g678-glossary/index.js', demos).href;
+const reviewIndex = new URL('.g678-glossary/reviewed-page-index.js', demos).href;
 const glossaryChunks = new Set();
 registerHooks({resolve(specifier, context, next) {
   if (specifier === '@helpmath/demos/local-only-animation-registry') return next(realTable, context);
   if (/^\.\/(?:hfr\/)?canvas-glossary-catalog$/u.test(specifier) && context.parentURL?.startsWith(demos.href)) {
     return next(catalog, context);
+  }
+  if (specifier === './reviewed-page-index' && context.parentURL?.startsWith(demos.href)) {
+    return next(reviewIndex, context);
   }
   if (context.parentURL === catalog && specifier.endsWith('.json')) {
     glossaryChunks.add(specifier);
@@ -22,12 +26,18 @@ registerHooks({resolve(specifier, context, next) {
   return next(specifier, context);
 }});
 
+const reviewed = await import(new URL('src/hfr/math-review-pages.ts', demos).href);
+const clientIndex = await import(reviewIndex);
 const ids = JSON.parse(readFileSync(0, 'utf8'));
 assert.equal(ids.length, 4033);
 const distinct = [...new Set(ids)];
 const openings = new Set(distinct.filter(id => id.startsWith('shared-') && id.endsWith('-p001')));
 assert.equal(openings.size, 44);
 for (const id of [...openings, ...distinct.filter(id => !openings.has(id))]) {
+  assert.equal(clientIndex.isReviewedPage(id), reviewed.isReviewedPage(id), id);
+  assert.equal(clientIndex.isReviewedQuizPage(id, 'invalid'), false, id);
+  const quizSource = reviewed.reviewedQuizSources[id];
+  if (quizSource) assert(clientIndex.isReviewedQuizPage(id, quizSource), id);
   const loaded = await loadClientAnimationModule(id);
   assert.equal(loaded?.key, id, `Incorrect or missing module for ${id}`);
   assert(loaded.Renderer && loaded.movie?.frameCount > 0, `Unusable renderer for ${id}`);
