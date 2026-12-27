@@ -1,7 +1,7 @@
 import {p018NativeGlyphOffsets} from './nms-l11-p018-native-layout';
 import {P001_READABLE_SOURCE_BINDINGS} from './p001-readable-source-bindings';
 import {L8_P006_STYLED_SENTENCE} from './p006-styled-sentence-source-binding';
-import {HFR_VOCABULARY_SOURCE_BINDINGS} from './vocabulary-source-bindings';
+import {vocabularyBinding} from './canvas-glossary-catalog';
 import {GEO_L03_P007_LOOP_SENTENCE} from './geo-l03-p007-loop-source-binding';
 import {NMS_L06_P005_JOINED_QUESTION} from './nms-l06-p005-joined-source-binding';
 import {NMS_L11_P005_JOINED_QUESTION} from './nms-l11-p005-joined-source-binding';
@@ -298,7 +298,7 @@ export async function prepareHfrNativeTextAsync(page:HfrTextRuntime['page'],sour
   }
   let vocabularyJson:string|undefined;
   const vocabulary=decisions?.vocabulary;
-  const vocabularyProfile=vocabulary?HFR_VOCABULARY_SOURCE_BINDINGS[vocabulary.animationId]:undefined;
+  const vocabularyProfile=vocabulary?vocabularyBinding(vocabulary.animationId):undefined;
   const {vocabulary:_vocabulary,...vocabularyDecisions}=decisions??{sourceSwfSha256:''};
   if(vocabulary&&vocabularyProfile&&same(vocabulary,vocabularyProfile)&&
       vocabulary.sourceSwfSha256===source.sourceSha256&&vocabulary.animationId===binding.animationId&&
@@ -843,7 +843,7 @@ export function buildHfrNativeTextFrame(prepared: PreparedHfrNativeText, runtime
       const q=decisions?.vocabulary,run=t.runs?.[0],live=n.object.def.runs?.[0];
       const text=n.object.charId===20?'= 0.3':'= 0.'+'1'.repeat(n.object.charId-21),offsets:number[]=[];let advance=0;
       const qualified=Boolean(vocabulary?.complete.has(n.object)&&prepared.vocabularyJson&&
-        q&&same(q,HFR_VOCABULARY_SOURCE_BINDINGS['shared-nms002-l11-p011'])&&
+        q&&same(q,vocabularyBinding('shared-nms002-l11-p011'))&&
         page.source.sha256==='08a31899ced03455e03b51ce846f57108a6b98a8e442f6799b6a5cc4b46b8471'&&
         source.sourceSha256===page.source.sha256&&binding.sourceSwfSha256===page.source.sha256&&
         page.stage.width===800&&page.stage.height===600&&frameDomain==='sprite-58'&&
@@ -867,7 +867,7 @@ export function buildHfrNativeTextFrame(prepared: PreparedHfrNativeText, runtime
       const q=decisions?.vocabulary,run=t.runs?.[0],live=n.object.def.runs?.[0];
       const text=({15:'Word Form',18:'Decimal Form',21:'Fractional Form',24:'Decimal Form',26:'Fractional Form'} as Record<number,string>)[n.object.charId],offsets:number[]=[];let advance=0;
       const qualified=Boolean(vocabulary?.complete.has(n.object)&&prepared.vocabularyJson&&
-        q&&same(q,HFR_VOCABULARY_SOURCE_BINDINGS['shared-nms002-l11-p012'])&&
+        q&&same(q,vocabularyBinding('shared-nms002-l11-p012'))&&
         page.source.sha256==='6a374691151f299737f718a17921db4d50b68040c6516df1d779279f17a002a5'&&
         source.sourceSha256===page.source.sha256&&binding.sourceSwfSha256===page.source.sha256&&
         page.stage.width===800&&page.stage.height===600&&frameDomain==='sprite-43'&&
@@ -891,7 +891,7 @@ export function buildHfrNativeTextFrame(prepared: PreparedHfrNativeText, runtime
       const q=decisions?.vocabulary,run=t.runs?.[0],live=n.object.def.runs?.[0];
       const text=({50:'3.1,'} as Record<number,string>)[n.object.charId],offsets:number[]=[];let advance=0;
       const qualified=Boolean(vocabulary?.complete.has(n.object)&&prepared.vocabularyJson&&
-        q&&same(q,HFR_VOCABULARY_SOURCE_BINDINGS['shared-nms002-l11-p013'])&&
+        q&&same(q,vocabularyBinding('shared-nms002-l11-p013'))&&
         page.source.sha256==='4428cd1ec3380278a15310580187a282d0ee148eef943379cf7e6be8835111c0'&&
         source.sourceSha256===page.source.sha256&&binding.sourceSwfSha256===page.source.sha256&&
         page.stage.width===800&&page.stage.height===600&&frameDomain==='sprite-55'&&
@@ -915,7 +915,7 @@ export function buildHfrNativeTextFrame(prepared: PreparedHfrNativeText, runtime
       const q=decisions?.vocabulary,live=n.object.def.runs,
         expected=({16:'12',19:'3 x 2',20:'12 x 2',27:'12'} as Record<number,string>)[n.object.charId],offsets:number[]=[];
       let cursor=0,origin:number|null=null,qualified=Boolean(vocabulary?.complete.has(n.object)&&prepared.vocabularyJson&&
-        q&&same(q,HFR_VOCABULARY_SOURCE_BINDINGS['shared-nms002-l11-p015'])&&
+        q&&same(q,vocabularyBinding('shared-nms002-l11-p015'))&&
         page.source.sha256==='8c58397c556153b5f2104398939a179af077babafb469caba63ef214818c9b55'&&source.sourceSha256===page.source.sha256&&binding.sourceSwfSha256===page.source.sha256&&
         frameDomain==='sprite-36'&&page.stage.width===800&&page.stage.height===600&&
         t.kind==='static-text'&&n.object.def.kind==='text'&&t.characterId===n.object.charId&&same(m.slice(0,4),[1,0,0,1])&&
@@ -937,7 +937,7 @@ export function buildHfrNativeTextFrame(prepared: PreparedHfrNativeText, runtime
     // glossary labels and decimal/fraction expressions through the existing SVG affine path.
     if(page.placement.animationId==='shared-nms002-l11-p018'){
       const q=decisions?.vocabulary;
-      const offsets=vocabulary?.complete.has(n.object)&&prepared.vocabularyJson&&q&&same(q,HFR_VOCABULARY_SOURCE_BINDINGS['shared-nms002-l11-p018'])&&
+      const offsets=vocabulary?.complete.has(n.object)&&prepared.vocabularyJson&&q&&same(q,vocabularyBinding('shared-nms002-l11-p018'))&&
         page.source.sha256==='9bc7bdad82be899cde533f17144de0fd45f643d16b890ea6bf70252d2f89be3d'&&source.sourceSha256===page.source.sha256&&binding.sourceSwfSha256===page.source.sha256&&
         frameDomain==='sprite-47'&&page.stage.width===800&&page.stage.height===600&&t.characterId===n.object.charId?
         p018NativeGlyphOffsets(t,n.object.def,tokensByBlock[block.id]?.map(token=>token.text).join('')??''):null;

@@ -10,7 +10,7 @@ import {notFound} from 'next/navigation';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {OpeningPreloads} from './opening-preloads';
 import {G678SourceLessonPlayer, DescriptorDrivenWholeLessonPlayer} from './course-players';
-import {openingAssetQuery, openingResources, openingScripts} from '@/lib/g678-opening-resources';
+import {openingAssetQuery, openingPlayerName, openingResources, openingScripts} from '@/lib/g678-opening-resources';
 import {getWorkspaceRoot} from '@/lib/catalog';
 import {withSpanishG678Titles} from '@/lib/spanish-g678-titles';
 import type {PageOnlyLessonPlayerDescriptor} from '@/lib/whole-lesson-player-descriptor';
@@ -54,8 +54,8 @@ export async function G678RegisteredCoursePlayer({
     : [];
   const unavailable = descriptor.pages.filter((page) => page.rendererAvailability.kind !== 'registered');
   // NMS002 L1 and ALG001 L6 keep the source-lesson player they were checked with.
-  const sourceLesson = (moduleCode === 'NMS002' && lessonNumber === 1) || (moduleCode === 'ALG001' && lessonNumber === 6);
-  const Player = sourceLesson ? G678SourceLessonPlayer : DescriptorDrivenWholeLessonPlayer;
+  const Player = openingPlayerName(moduleCode, lessonNumber) === 'g678-source-lesson-player'
+    ? G678SourceLessonPlayer : DescriptorDrivenWholeLessonPlayer;
   return <div
     data-g678-course-lesson={lessonNumber}
     data-g678-course-module={moduleCode}

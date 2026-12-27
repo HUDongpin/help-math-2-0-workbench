@@ -3,7 +3,6 @@ import type {
   AnimationModule,
   AnimationRendererProps,
 } from '@helpmath/demos/animation-registry';
-import {matchPrototype} from '@helpmath/demos/prototype-manifest';
 import {prepareG678LessonTypography} from '@/lib/g678-lesson-typography-presentation';
 import {lessonTypographyLanguages} from '@/lib/lesson-typography-policy';
 import {
@@ -645,6 +644,7 @@ export function HostAudioControls(options: HostAudioTracksOptions & {module: Ani
 
 function FrameClockedAnimationRuntime({
   resolvedModule,
+  prototypeRuntime,
   audioEnabled = true,
   audioLanguage,
   animationId,
@@ -667,6 +667,7 @@ function FrameClockedAnimationRuntime({
   volume = 1,
 }: {
   resolvedModule?: AnimationModule;
+  prototypeRuntime?: AnimationModule['runtime'];
   audioEnabled?: boolean;
   audioLanguage?: AnimationRendererProps['lang'];
   animationId: string;
@@ -711,10 +712,9 @@ function FrameClockedAnimationRuntime({
   // Keep visual/runtime identity intact while stripping every audio declaration
   // from the executable path when the server publication gate is closed.
   const audioModule = audioEnabled ? animationModule : undefined;
-  const prototype = matchPrototype({animationId: moduleKey});
   useEffect(() => {let cancelled = false; (resolvedModule ? Promise.resolve(resolvedModule) : loadClientAnimationModule(moduleKey)).then(value => prepareG678LessonTypography(value, typographyCapture)).then((value) => {if (!cancelled) setLoaded({key: moduleKey, module: value, failed: !value});}).catch(() => {if (!cancelled) setLoaded({key: moduleKey, failed: true});}); return () => {cancelled = true;};}, [moduleKey, typographyCapture, resolvedModule]);
   useEffect(() => {const media = matchMedia('(prefers-reduced-motion: reduce)'), update = () => setReduced(media.matches); update(); media.addEventListener('change', update); return () => media.removeEventListener('change', update);}, []);
-  const runtimeMetadata = prototype?.runtime ?? animationModule?.runtime ?? animationModule?.movie;
+  const runtimeMetadata = prototypeRuntime ?? animationModule?.runtime ?? animationModule?.movie;
   const context = animationModule && runtimeMetadata
     ? createRuntimeContext(
         typographyPresentation ? {...query, lang: typographyLanguages.visualLanguage} : query,
@@ -1245,7 +1245,9 @@ function FrameClockedAnimationRuntime({
 }
 
 
-export type AnimationRuntimeProps = Omit<Parameters<typeof FrameClockedAnimationRuntime>[0], 'resolvedModule'> & {
+export type AnimationRuntimeProps = Omit<
+  Parameters<typeof FrameClockedAnimationRuntime>[0], 'resolvedModule' | 'prototypeRuntime'
+> & {
   /** Exact renderer-clocked lesson finish signal; separate from page completion. */
   onLessonFinished?: () => void;
   /** A renderer narration gesture may explicitly resume the controlled host. */
@@ -1256,30 +1258,53 @@ export type AnimationRuntimeProps = Omit<Parameters<typeof FrameClockedAnimation
   rendererLessonSession?: AnimationRendererProps['rendererLessonSession'];
 };
 
+type PreparedAnimationRuntime = Readonly<{
+  module: AnimationModule;
+  prototypeRuntime?: AnimationModule['runtime'];
+}>;
+
+export async function prepareAnimationRuntimeModule(
+  module: AnimationModule | undefined,
+  moduleKey: string,
+  typographyCapture: boolean,
+): Promise<PreparedAnimationRuntime | undefined> {
+  if (!module || module.key !== moduleKey) return;
+  if (module.clock === 'renderer') {
+    const prepared = await prepareG678LessonTypography(module, typographyCapture);
+    return prepared && {module: prepared};
+  }
+  if (module.clock !== undefined && module.clock !== 'host') return;
+  // Host-clocked prototypes can supply more specific timeline metadata.
+  // Registered HFR pages use their own renderer clock and never need it.
+  const {matchPrototype} = await import('@helpmath/demos/prototype-manifest');
+  return {module, prototypeRuntime: matchPrototype({animationId: moduleKey})?.runtime};
+}
+
 /** Resolve through the existing local-only guarded loader before selecting a clock. */
 export function AnimationRuntime({onLessonFinished, rendererLessonSession, ...props}: AnimationRuntimeProps) {
   const typographyCapture = props.query.capture === "1" || Boolean(props.query.entryStateSha256);
-  const [resolved, setResolved] = useState<{key: string; module?: AnimationModule; failed?: boolean}>({key: props.moduleKey});
+  const [resolved, setResolved] = useState<{key: string; prepared?: PreparedAnimationRuntime; failed?: boolean}>({key: props.moduleKey});
   useEffect(() => {
     let cancelled = false;
-    loadClientAnimationModule(props.moduleKey).then((module) => module?.clock === "renderer"
-      ? prepareG678LessonTypography(module, typographyCapture) : module).then((module) => {
-      if (!cancelled) setResolved({key: props.moduleKey, module, failed: !module || module.key !== props.moduleKey});
-    }).catch(() => {
-      if (!cancelled) setResolved({key: props.moduleKey, failed: true});
-    });
+    loadClientAnimationModule(props.moduleKey)
+      .then((module) => cancelled ? undefined : prepareAnimationRuntimeModule(module, props.moduleKey, typographyCapture))
+      .then((prepared) => {
+        if (!cancelled) setResolved({key: props.moduleKey, prepared, failed: !prepared});
+      })
+      .catch(() => {
+        if (!cancelled) setResolved({key: props.moduleKey, failed: true});
+      });
     return () => {cancelled = true;};
   }, [props.moduleKey, typographyCapture]);
   if (resolved.key !== props.moduleKey) return <p aria-live="polite" className="runtime-unavailable">{props.labels.loading}</p>;
   if (resolved.failed) return <p className="runtime-unavailable">{props.labels.unavailable}</p>;
-  const animationModule = resolved.module;
-  if (!animationModule) return <p aria-live="polite" className="runtime-unavailable">{props.labels.loading}</p>;
+  if (!resolved.prepared) return <p aria-live="polite" className="runtime-unavailable">{props.labels.loading}</p>;
+  const {module: animationModule, prototypeRuntime} = resolved.prepared;
   if (animationModule.clock === 'renderer') {
     return <RendererClockedRuntime {...props} animationModule={animationModule}
       key={JSON.stringify([animationModule.key, props.query.lang, props.query.scenario, props.query.seed])}
       rendererLessonSession={rendererLessonSession}
       onLessonFinished={onLessonFinished} />;
   }
-  if (animationModule.clock !== undefined && animationModule.clock !== 'host') return <p className="runtime-unavailable">{props.labels.unavailable}</p>;
-  return <FrameClockedAnimationRuntime {...props} resolvedModule={animationModule} />;
+  return <FrameClockedAnimationRuntime {...props} resolvedModule={animationModule} prototypeRuntime={prototypeRuntime} />;
 }

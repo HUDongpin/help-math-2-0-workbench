@@ -15,9 +15,8 @@ import {DAT_L06_P026_SOURCE_FEEDBACK, GEO_L06_P052_SOURCE_FEEDBACK, NMS_L10_P045
 import {geoL01P035AnswerQuizBlocksShellContinue} from './geo-l01-p035-feedback-source';
 import {geoL01P056AnswerQuizBlocksShellContinue} from './geo-l01-p056-feedback-source';
 import {SOURCE_COMPLETION_PROFILES} from './source-page-completion';
-import {HFR_QUIZ_SECTION_FRAME_SCRIPTS} from './quiz-section-frames.generated';
-import {P009} from './nms-l11-p009-source-binding';
-import {P010} from './nms-l11-p010-source-binding';
+import {quizSectionScripts} from './canvas-glossary-catalog';
+import {P009_PRACTICE_ID, P010_PRACTICE_ID} from './nms-l11-practice-ids';
 import {P014_META} from './nms-l11-p014-meta';
 import {P019_META} from './nms-l11-p019-meta';
 import {P020_META} from './nms-l11-p020-meta';
@@ -32,7 +31,7 @@ const HOST_OWNED_PAGE_IDS: ReadonlySet<string> = new Set([
   ...DAT_L03_FEEDBACK_BINDINGS.map(binding => binding.animationId),
   ...SOURCE_FEEDBACK_SUCCESSOR_BINDINGS.filter(binding => binding !== NMS_L07_P025_SOURCE_FEEDBACK && binding !== DAT_L04_P036_SOURCE_FEEDBACK && binding !== DAT_L04_P024_SOURCE_FEEDBACK && binding !== ALG_L09_P020_SOURCE_FEEDBACK && binding !== NMS_L10_P045_SOURCE_FEEDBACK && binding !== GEO_L06_P052_SOURCE_FEEDBACK && binding !== DAT_L06_P026_SOURCE_FEEDBACK).map(binding => binding.animationId),
   ...SOURCE_COMPLETION_PROFILES.map(profile => profile.animationId),
-  P009.animationId, P010.animationId,
+  P009_PRACTICE_ID, P010_PRACTICE_ID,
   // The hold rule needs only the registered IDs. Load practice geometry and
   // answer bindings with the page that owns those controls.
   P014_META.key, P019_META.key, P020_META.key, P022_META.key, P026_META.key, P027_META.key,
@@ -74,7 +73,7 @@ function mainFrameSetsQuizSection(rt: Runtime, animation: MovieClip): boolean {
   let names = frameScripts.get(rt.page);
   if (!names) {
     const id = String(rt.page.placement?.animationId);
-    names = new Set(Object.hasOwn(HFR_QUIZ_SECTION_FRAME_SCRIPTS, id) ? HFR_QUIZ_SECTION_FRAME_SCRIPTS[id].split(' ') : []);
+    names = new Set(quizSectionScripts(id)?.split(' ') ?? []);
     frameScripts.set(rt.page, names);
   }
   if (names.size === 0) return false;

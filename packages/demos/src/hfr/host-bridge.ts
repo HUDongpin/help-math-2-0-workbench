@@ -2,11 +2,10 @@
 // page makes into the modern lesson host's typed requests. Nothing here sends
 // data anywhere: legacy endpoints become blocked `legacy` requests, and any
 // call the bridge does not know stays inside the page (fail closed).
-import {canvasGlossaryRecord} from './canvas-glossary-catalog';
+import {canvasGlossaryRecord, vocabularyBinding} from './canvas-glossary-catalog';
 import type {Runtime, MovieClip} from "./display";
 import {GEO_L03_P007_LOOP_SENTENCE} from "./geo-l03-p007-loop-source-binding";
 import {NMS_L06_P005_JOINED_QUESTION} from "./nms-l06-p005-joined-source-binding";
-import {HFR_VOCABULARY_SOURCE_BINDINGS} from './vocabulary-source-bindings';
 import {sourceFeedbackSuccessorBinding} from './source-feedback-successor-binding';
 import { issueAlgL2SourceStart, issueDatP046SourceReload, issueDatPairedGameSourceAdvance, issueDatPairedGameSourceReload, issueGeoP046SourceReload, type LessonHostRequest } from "../lesson-host-contract";
 import type { HfrPageMeta, HostCall, HfrSourceGlossaryTerm } from "./types";
@@ -223,7 +222,7 @@ function hfrReviewedLoop(animationId: string): HfrReviewedLoop | null {
   if (animationId === geo.animationId) return {animationId, sourceSwfSha256: geo.sourceSwfSha256, rootFrame: geo.rootFrame,
     characterId: spriteId(geo.sourceFrameDomain), depth: Number(/^root:(\d+):/u.exec(geo.sourceTextInstanceId)?.[1] ?? NaN),
     frames: geo.lastCompleteFrame, primaryMatrix: geo.primaryMatrix};
-  const q = animationId === l6.animationId ? l6 : HFR_VOCABULARY_SOURCE_BINDINGS[animationId];
+  const q = animationId === l6.animationId ? l6 : vocabularyBinding(animationId);
   return q && q.animationId === animationId ? {animationId, sourceSwfSha256: q.sourceSwfSha256, rootFrame: q.rootFrame,
     characterId: spriteId(q.frameDomain), depth: q.primaryDepth, frames: q.mainFrames, primaryMatrix: q.primaryMatrix} : null;
 }
