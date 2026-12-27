@@ -13,6 +13,10 @@ const policy = await readPolicy(".github/helpmath-vercel-production-policy.json"
 const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
 const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
 assert.equal(Object.keys(openings).length, 44);
+const sharedTrace = JSON.parse(await readFile(
+  "apps/web/.next-g678-compiled-local-qa/server/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page.js.nft.json", "utf8",
+));
+assert(sharedTrace.files.some(file => file.endsWith("/g678-opening-programs.json")), "shared course startup manifest missing from server trace");
 const port = "3467";
 const origin = "http://127.0.0.1:" + port;
 const server = spawn(process.execPath, [

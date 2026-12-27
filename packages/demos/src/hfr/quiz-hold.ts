@@ -18,12 +18,12 @@ import {SOURCE_COMPLETION_PROFILES} from './source-page-completion';
 import {HFR_QUIZ_SECTION_FRAME_SCRIPTS} from './quiz-section-frames.generated';
 import {P009} from './nms-l11-p009-source-binding';
 import {P010} from './nms-l11-p010-source-binding';
-import {P014} from './nms-l11-p014-source-binding';
-import {P019} from './nms-l11-p019-source-binding';
-import {P020} from './nms-l11-p020-source-binding';
-import {P022} from './nms-l11-p022-source-binding';
-import {P026} from './nms-l11-p026-source-binding';
-import {P027} from './nms-l11-p027-source-binding';
+import {P014_META} from './nms-l11-p014-meta';
+import {P019_META} from './nms-l11-p019-meta';
+import {P020_META} from './nms-l11-p020-meta';
+import {P022_META} from './nms-l11-p022-meta';
+import {P026_META} from './nms-l11-p026-meta';
+import {P027_META} from './nms-l11-p027-meta';
 
 /** Pages whose question protocol is owned by a maintained host, by animation id
  * (any source revision): the DAT L3 feedback host and its successor bindings, the
@@ -32,7 +32,10 @@ const HOST_OWNED_PAGE_IDS: ReadonlySet<string> = new Set([
   ...DAT_L03_FEEDBACK_BINDINGS.map(binding => binding.animationId),
   ...SOURCE_FEEDBACK_SUCCESSOR_BINDINGS.filter(binding => binding !== NMS_L07_P025_SOURCE_FEEDBACK && binding !== DAT_L04_P036_SOURCE_FEEDBACK && binding !== DAT_L04_P024_SOURCE_FEEDBACK && binding !== ALG_L09_P020_SOURCE_FEEDBACK && binding !== NMS_L10_P045_SOURCE_FEEDBACK && binding !== GEO_L06_P052_SOURCE_FEEDBACK && binding !== DAT_L06_P026_SOURCE_FEEDBACK).map(binding => binding.animationId),
   ...SOURCE_COMPLETION_PROFILES.map(profile => profile.animationId),
-  ...[P009, P010, P014, P019, P020, P022, P026, P027].map(binding => binding.animationId),
+  P009.animationId, P010.animationId,
+  // The hold rule needs only the registered IDs. Load practice geometry and
+  // answer bindings with the page that owns those controls.
+  P014_META.key, P019_META.key, P020_META.key, P022_META.key, P026_META.key, P027_META.key,
 ]);
 
 const excludedPages = new WeakMap<PageData, boolean>();

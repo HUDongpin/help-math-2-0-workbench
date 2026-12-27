@@ -28,7 +28,22 @@ test('a reviewed page must match the source, data and sprite before synchronous 
   const animationId = 'shared-nms002-l11-p015';
   const source = {sha256: '8c58397c556153b5f2104398939a179af077babafb469caba63ef214818c9b55'};
   const digest = '58d95cb96ab20981f2adfb66c693cf73848e28978a3222fb200c8545426fab3d';
-  const data = {placement: {animationId}, source, dictionary: {36: {kind: 'sprite'}}} as PageData;
+  const data: PageData = {
+    schema: 'hfr-page/1',
+    compiler: 'test',
+    placement: {
+      animationId, module: 'NMS002', course: 'shared', lesson: 11,
+      lessonTitle: 'Rational numbers', sectionCode: 'IN', ordinal: 15,
+    },
+    source: {...source, path: 'fixture', bytes: 1, swfVersion: 8},
+    stage: {width: 800, height: 600, fps: 12, background: []},
+    module: animationId,
+    dictionary: {36: {kind: 'sprite'}},
+    root: {frameCount: 1, frames: [[]], labels: {}},
+    exports: {},
+    streams: [],
+    stats: {scripts: 0, codeBodies: 0, fallbackBodies: 0, characters: 1, mediaFiles: 0},
+  };
   let lang: 'en' | 'es' = 'en';
   const bind = (page: PageData, sha = digest) => bindMathContent(page, sha, () => lang);
   assert.throws(() => bind(data, 'wrong'), /MATH_REVIEW_DATA_MISMATCH/);

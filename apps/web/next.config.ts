@@ -406,6 +406,9 @@ const nextConfig: NextConfig = {
     ...(g678ProtectedPreviewBuild ? {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
     } : {}),
+    ...(g678CompiledLocalQaBuild ? {
+      '/**/courses/**': ['./.next-g678-compiled-local-qa/g678-opening-programs.json'],
+    } : {}),
     ...(g678HostedRuntimeBuild ? {
       '/**/courses/**': [...g678CourseInputs, './.next/g678-opening-programs.json'],
       '/flash-assets/g678-local/**': [
