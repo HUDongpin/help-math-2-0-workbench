@@ -291,7 +291,7 @@ test.describe('G4 L3 touch number line', () => {
   test.use({hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}});
 
   for (const locale of ['en', 'es'] as const) {
-    test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({page}) => {
+    test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({page}, testInfo) => {
       // The narrated introduction runs for about 88 seconds at its source rate.
       test.setTimeout(155000);
       await page.emulateMedia({reducedMotion: 'no-preference'});
@@ -309,13 +309,50 @@ test.describe('G4 L3 touch number line', () => {
         .toHaveAttribute('data-current-js-controls-ready', 'true', {timeout: 120000});
       await expect(host.locator('.lesson-shell2__motion-prompt')).toHaveCount(0);
       const controls = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
-      const tap = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`).tap();
+      const es = locale === 'es';
+      const firstQuestion = es ? '-11 a -8' : '-11 to -8';
+      const nextQuestion = es ? '-8 a -15' : '-8 to -15';
+      const button = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`);
+      const tap = (key: string) => button(key).tap();
       const fields = controls.locator('.course-g04-l03-in-006-mobile-summary strong');
-      await expect(fields).toHaveText(['-11 to -8', '-11', '—']);
+      const question = stage.locator('[data-dynamic-question-overlay]');
+      const equation = stage.locator('[data-dynamic-equation-overlay]');
+      const arc = stage.locator('g[data-jump-id] path');
+      const touchArcs = controls.locator('[data-in006-touch-line] g[data-jump-id] path');
+      const expectFeedback = async (value: string, label: string) => {
+        await expect(equation).toHaveText(value);
+        await expect(fields.last()).toHaveText(value);
+        await expect(touchArcs.last()).toHaveAttribute('d', (await arc.last().getAttribute('d'))!);
+        // The fixed platform header can cover an element even when its bounding
+        // box is inside the viewport. Allow only subpixel rounding at the edges.
+        for (const item of [touchArcs.last(), fields.last()]) {
+          await expect(item).toBeVisible();
+          await expect.poll(() => item.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
+            return rect.left >= -0.5 && rect.right <= innerWidth + 0.5 &&
+              rect.top >= header.bottom - 0.5 && rect.bottom <= innerHeight + 0.5;
+          }), {message: label + ' feedback must be visible without scrolling'}).toBe(true);
+        }
+        await testInfo.attach(label, {body: await page.screenshot(), contentType: 'image/png'});
+      };
+      await expect(controls).toHaveAttribute('lang', locale);
+      await expect(controls).toHaveAccessibleName(es ? 'Saltos en la recta numérica' : 'Number-line jump controls');
+      await expect(controls.locator('.course-g04-l03-in-006-mobile-summary span')).toHaveText(
+        es ? ['Recorrido', 'Posición actual', 'Ecuación'] : ['Question', 'Current position', 'Equation'],
+      );
+      await expect(fields).toHaveText([firstQuestion, '-11', '—']);
+      await expect(button('jump-2')).toHaveAccessibleName(es ? 'Elige un salto de 2 hacia la derecha' : 'Select jump 2 to the right');
+      await expect(button('reverse')).toHaveText(es ? 'Invertir salto' : 'Reverse last jump');
+      await expect(button('new-number')).toHaveText(es ? 'Otro número' : 'New Number');
+      await expect(button('clear')).toHaveText(es ? 'Borrar' : 'Clear');
+      if (es) {
+        await expect(question).toHaveText(firstQuestion);
+        await expect(host.locator('.lesson-shell2__page-heading h1')).toHaveText('Los números en la recta numérica');
+      }
       await tap('jump-1');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-10');
-      const arc = stage.locator('g[data-jump-id] path');
       await expect(arc).toBeVisible();
       // Native 800 x 600 coordinates, bound to the horizontal stroke of shape 16.
       const endpoints = () => arc.evaluate(path => {
@@ -325,27 +362,58 @@ test.describe('G4 L3 touch number line', () => {
         return [start.x, start.y, end.x, end.y].map(n => Number(n.toFixed(1)));
       });
       expect(await endpoints()).toEqual([154, 324.1, 176.5, 324.1]);
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-11 + 1 = -10');
+      await expect(equation).toBeVisible();
+      await expectFeedback('-11 + 1 = -10', 'portrait-first-jump');
       await tap('jump-2');
+      await expect(button('place')).toHaveText(es ? 'Salta +2' : 'Place +2 jump');
       await tap('place');
+      await expect(controls.locator('.course-g04-l03-in-006-mobile-correct')).toHaveText(es ? '¡Correcto!' : 'Correct!!!');
+      await expect(touchArcs).toHaveCount(2);
+      await expectFeedback('-11 + 3 = -8', 'portrait-correct');
       await tap('new-number');
-      const question = stage.locator('[data-dynamic-question-overlay]');
-      await expect(fields.first()).toHaveText('-8 to -15');
-      await expect(question).toHaveText('-8 to -15');
+      await expect(fields).toHaveText([nextQuestion, '-8', '—']);
+      await expect(question).toHaveText(nextQuestion);
       await expect(question).toBeVisible();
       await expect(stage.locator('g[data-jump-id]')).toHaveCount(0);
+      await expect(touchArcs).toHaveCount(0);
+      await expect(equation).toHaveCount(0);
       await tap('jump-2');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-6');
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-8 + 2 = -6');
+      await expectFeedback('-8 + 2 = -6', 'portrait-next-question');
       await page.setViewportSize({width: 844, height: 390});
       await expect(question).toBeVisible();
       await expect(arc).toBeVisible();
       expect(await endpoints()).toEqual([221.5, 324.1, 266.5, 324.1]);
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
+      await expect(equation).toBeVisible();
       await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
-      await expect(controls.locator('[data-in006-focus-control="jump-1"]')).toBeEnabled();
+      await expect(button('jump-1')).toBeEnabled();
+      await tap('reverse');
+      await expectFeedback('-8 + -2 = -10', 'landscape-reverse');
+      await tap('clear');
+      await expect(fields).toHaveText([nextQuestion, '-8', '—']);
+      await expect(touchArcs).toHaveCount(0);
+      await tap('jump-4');
+      await tap('place');
+      await expectFeedback('-8 + 4 = -4', 'landscape-place');
+      // The source permits one step beyond the end before asking for recovery.
+      await tap('reverse');
+      await tap('place');
+      await tap('reverse');
+      await expect(fields.nth(1)).toHaveText('-16');
+      await tap('place');
+      const alert = controls.getByRole('alertdialog');
+      await expect(alert).toContainText(es ? 'El punto está fuera de la recta.' : 'The current point is outside the number line.');
+      await expect(button('close-wrong')).toHaveAccessibleName(
+        es ? 'Cerrar y volver a la recta numérica' : 'Close feedback and return to the number line',
+      );
+      await tap('close-wrong');
+      await expect(alert).toHaveCount(0);
+      await expect(button('jump-4')).toBeFocused();
+      await tap('reverse');
+      await expectFeedback('-8 + 0 = -8', 'landscape-recovery');
+      await expect(host).toHaveAttribute('data-current-animation-id', id);
+      await expect(page.locator('html')).toHaveJSProperty('lang', locale);
     });
   }
 });
