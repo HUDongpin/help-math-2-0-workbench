@@ -86,7 +86,8 @@ export function hfrAssetRequest(url: URL, headers: Pick<Headers, 'get'>, method:
   const match = ASSET.exec(url.pathname);
   const loopback = localOrigin(url, headers, env);
   const production = g678VercelProductionOrigin(headers, url, env);
-  const origin = loopback ?? g678ProtectedVercelPreviewOrigin(headers, url, env) ?? production;
+  const preview = g678ProtectedVercelPreviewOrigin(headers, url, env);
+  const origin = loopback ?? preview ?? production;
   if (!match || !origin || !['GET', 'HEAD'].includes(method) || url.search || headers.get('sec-fetch-site') !== 'same-origin') return null;
   const animationId = match[1]!, resource = match[2]!;
   const isData = resource === `${animationId}.data.json`;
@@ -104,25 +105,17 @@ export function hfrAssetRequest(url: URL, headers: Pick<Headers, 'get'>, method:
   try {
     const ref = new URL(headers.get('referer') ?? '');
     if (ref.origin !== origin || ref.username || ref.password || ref.hash) return null;
-    if (production) {
-      const shared = matchG678CurrentJsExperienceCoursePath(ref.pathname);
-      if (shared) {
-        if (!isG678CurrentJsExperienceEnabled(env) ||
-            shared.moduleCode.toLowerCase() + ':' + shared.lessonNumber !== placementLesson(animationId)) return null;
-        experienceCourse = shared;
-      } else {
-        publishedCourse = publishedCourseReferer(ref, animationId);
-        if (!publishedCourse) return null;
-      }
-    } else {
-      // The local QA build opens the same shared route and takes the same membership check.
-      const shared = loopback && isG678CompiledLocalQaEnabled(env)
-        ? matchG678CurrentJsExperienceCoursePath(ref.pathname) : null;
-      if (shared) {
-        if (shared.moduleCode.toLowerCase() + ':' + shared.lessonNumber !== placementLesson(animationId)) return null;
-        experienceCourse = shared;
-      } else if (!sameLessonReferer(ref, animationId, loopback !== null)) return null;
-    }
+    const shared = matchG678CurrentJsExperienceCoursePath(ref.pathname);
+    if (shared) {
+      const enabled = preview !== null ||
+        (production !== null && isG678CurrentJsExperienceEnabled(env)) ||
+        (loopback !== null && isG678CompiledLocalQaEnabled(env));
+      if (!enabled || shared.moduleCode.toLowerCase() + ':' + shared.lessonNumber !== placementLesson(animationId)) return null;
+      experienceCourse = shared;
+    } else if (production) {
+      publishedCourse = publishedCourseReferer(ref, animationId);
+      if (!publishedCourse) return null;
+    } else if (!sameLessonReferer(ref, animationId, loopback !== null)) return null;
     const suppliedOrigin = headers.get('origin');
     if (suppliedOrigin !== null && suppliedOrigin !== origin) return null;
   } catch {return null;}

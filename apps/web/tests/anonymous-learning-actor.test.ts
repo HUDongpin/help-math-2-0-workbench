@@ -74,3 +74,22 @@ test('identity rotation retains old queued events only within their retry retent
   assert.equal(verifyLearningIdentityBinding(binding.token, secret, [new Date(binding.expiresAt + 1).toISOString()], binding.expiresAt + 1000), null);
   assert.equal(verifyLearningIdentityBinding(binding.token, secret, [oldEvent], binding.expiresAt + LEARNING_IDENTITY_RETRY_RETENTION_MS + 1), null);
 });
+
+test('planned key overlap verifies the original actor without extending a retired key issuance window', () => {
+  const issuedAt = Date.parse('2026-10-03T00:00:00Z');
+  const retiredAtMs = issuedAt + 1000;
+  const actor = buildAnonymousLearningActor(seed, secret);
+  const old = issueLearningIdentityBinding(actor, secret, issuedAt);
+  const currentSecret = secret + '-rotated';
+  const previous = [{secret, retiredAtMs}];
+  const eventTime = new Date(issuedAt).toISOString();
+  assert.equal(verifyLearningIdentityBinding(old.token, currentSecret, [eventTime], retiredAtMs), null);
+  assert.deepEqual(verifyLearningIdentityBinding(old.token, currentSecret, [eventTime], retiredAtMs, previous), actor);
+  assert.deepEqual(verifyLearningIdentityBinding(old.token, currentSecret, [eventTime], old.expiresAt + LEARNING_IDENTITY_RETRY_RETENTION_MS, previous), actor);
+  assert.equal(verifyLearningIdentityBinding(old.token, currentSecret, [eventTime], old.expiresAt + LEARNING_IDENTITY_RETRY_RETENTION_MS + 1, previous), null);
+  const mintedAfterRetirement = issueLearningIdentityBinding(actor, secret, retiredAtMs + 1);
+  assert.equal(verifyLearningIdentityBinding(mintedAfterRetirement.token, currentSecret, [eventTime], retiredAtMs + 1, previous), null);
+  const current = issueLearningIdentityBinding(actor, currentSecret, retiredAtMs + 1);
+  assert.deepEqual(verifyLearningIdentityBinding(current.token, currentSecret, [eventTime], retiredAtMs + 1, previous), actor);
+  assert.equal(verifyLearningIdentityBinding(old.token.replace(/.$/, old.token.endsWith('A') ? 'B' : 'A'), currentSecret, [eventTime], retiredAtMs, previous), null);
+});

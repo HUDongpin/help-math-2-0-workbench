@@ -1,3 +1,8 @@
+export interface PreviousLrsIdentityKey {
+  readonly secret: string;
+  readonly retiredAtMs: number;
+}
+
 export const DEFAULT_LRS_XAPI_VERSION = '1.0.3' as const;
 export const DEFAULT_LRS_REQUEST_TIMEOUT_MS = 8_000;
 
@@ -7,6 +12,7 @@ export interface LrsConfig {
   readonly password: string;
   readonly xapiVersion: typeof DEFAULT_LRS_XAPI_VERSION;
   readonly actorHmacSecret: string;
+  readonly previousIdentityKeys?: readonly PreviousLrsIdentityKey[];
   readonly requestTimeoutMs: number;
 }
 
@@ -20,6 +26,7 @@ export type LrsConfigResult =
         | 'invalid-endpoint'
         | 'invalid-version'
         | 'invalid-actor-secret'
+        | 'invalid-previous-identity-keys'
         | 'invalid-timeout';
     }>;
 
@@ -47,6 +54,35 @@ function normalizeEndpoint(value: string): string | null {
 
   if (!endpoint.pathname.endsWith('/')) endpoint.pathname += '/';
   return endpoint.toString();
+}
+
+// Previous keys only verify already-issued bindings. A retirement timestamp
+// bounds their authority; they can never mint a later 180-day identity window.
+function previousIdentityKeys(raw: string | undefined): readonly PreviousLrsIdentityKey[] | null {
+  if (raw === undefined) return [];
+  if (Buffer.byteLength(raw, 'utf8') > 16_384) return null;
+  try {
+    const entries: unknown = JSON.parse(raw);
+    if (!Array.isArray(entries) || entries.length > 3) return null;
+    const keys: PreviousLrsIdentityKey[] = [];
+    const seen = new Set<string>();
+    for (const entry of entries) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+          Object.keys(entry).some(key => key !== 'secret' && key !== 'retiredAt') ||
+          typeof entry.secret !== 'string' || entry.secret !== entry.secret.trim() ||
+          Buffer.byteLength(entry.secret, 'utf8') < 32 || Buffer.byteLength(entry.secret, 'utf8') > 4_096 ||
+          seen.has(entry.secret) || typeof entry.retiredAt !== 'string') return null;
+      const retiredAtMs = Date.parse(entry.retiredAt);
+      if (!Number.isSafeInteger(retiredAtMs) || retiredAtMs < 0 ||
+          new Date(retiredAtMs).toISOString() !== entry.retiredAt ||
+          retiredAtMs > Date.now() + 5 * 60_000) return null;
+      seen.add(entry.secret);
+      keys.push(Object.freeze({secret: entry.secret, retiredAtMs}));
+    }
+    return Object.freeze(keys);
+  } catch {
+    return null;
+  }
 }
 
 /** Loads only the explicit server-side LRS variables. No aliases are accepted. */
@@ -79,6 +115,9 @@ export function loadLrsConfig(
     return {ok: false, reason: 'invalid-actor-secret'};
   }
 
+  const previousKeys = previousIdentityKeys(environment.LRS_IDENTITY_PREVIOUS_KEYS);
+  if (!previousKeys) return {ok: false, reason: 'invalid-previous-identity-keys'};
+
   const timeoutText = environment.LRS_REQUEST_TIMEOUT_MS?.trim();
   const requestTimeoutMs = timeoutText
     ? Number(timeoutText)
@@ -99,6 +138,7 @@ export function loadLrsConfig(
       password,
       xapiVersion: DEFAULT_LRS_XAPI_VERSION,
       actorHmacSecret,
+      previousIdentityKeys: previousKeys,
       requestTimeoutMs,
     }),
   };

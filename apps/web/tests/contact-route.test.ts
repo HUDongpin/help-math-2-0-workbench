@@ -5,7 +5,7 @@ import {
   buildContactEmail,
   DEVELOPMENT_TURNSTILE_TOKEN,
 } from '../lib/contact-route-support.server';
-import {contactRequestSchema} from '../lib/contact-schema';
+import {MAX_CONTACT_REQUEST_BYTES, contactRequestSchema} from '../lib/contact-schema';
 
 const envKeys = [
   'NODE_ENV',
@@ -65,6 +65,36 @@ afterEach(() => {
 });
 
 describe('POST /api/contact', () => {
+  it('cancels an oversized body before reading its remainder or calling a provider', async () => {
+    enableContactForm();
+    let cancelled = false;
+    let chunksRead = 0;
+    let providerCalls = 0;
+    globalThis.fetch = async () => {
+      providerCalls += 1;
+      throw new Error('provider must not be called');
+    };
+    const incoming = new Request('https://www.helpmath.ai/api/contact', {
+      method: 'POST',
+      headers: {'content-type': 'application/json'},
+      body: new ReadableStream<Uint8Array>({
+        pull(controller) {
+          chunksRead += 1;
+          controller.enqueue(new Uint8Array(MAX_CONTACT_REQUEST_BYTES));
+          if (chunksRead === 10) controller.close();
+        },
+        cancel() { cancelled = true; },
+      }, {highWaterMark: 0}),
+      duplex: 'half',
+    } as RequestInit);
+    const response = await POST(incoming);
+    assert.equal(response.status, 413);
+    assert.equal((await response.json()).error.code, 'REQUEST_TOO_LARGE');
+    assert.equal(cancelled, true);
+    assert.equal(chunksRead, 2);
+    assert.equal(providerCalls, 0);
+  });
+
   it('addresses email to support and sets Reply-To to the validated sender', () => {
     const email = buildContactEmail(
       contactRequestSchema.parse(validRequest()),

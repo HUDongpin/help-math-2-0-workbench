@@ -8053,11 +8053,21 @@ body:has(.lesson-shell2) {
     margin: 0;
   }
 
+  /* Stack the touch form under the modern toolbar. The old 800px stage and
+     right-side form would create an implicit second column and squeeze the lesson. */
+  .lesson-shell2[data-host-presentation='modern-wide'][data-coarse-pointer='true']
+    .lesson-shell2__page-interaction-companion:not(:empty) {
+    display: block;
+    grid-column: 1;
+    grid-row: 6;
+    min-width: 0;
+  }
+
   /* Wide coarse-pointer page-interaction companion contract. Keep the
      source-native stage at 800 × 600 while an authored page interaction uses
      the right column. The true three-column tool-rail layout remains governed
      by its existing rail rules above. */
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8077,7 +8087,7 @@ body:has(.lesson-shell2) {
     width: 100%;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8088,7 +8098,7 @@ body:has(.lesson-shell2) {
     grid-row: 1 / span 5;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8099,7 +8109,7 @@ body:has(.lesson-shell2) {
     grid-row: 3;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8110,7 +8120,7 @@ body:has(.lesson-shell2) {
     grid-row: 4;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8121,7 +8131,7 @@ body:has(.lesson-shell2) {
     grid-row: 5;
   }
 
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -8129,7 +8139,7 @@ body:has(.lesson-shell2) {
       > .lesson-shell2__page-interaction-companion:not(:empty)
     )
     > .lesson-shell2__finished,
-  .lesson-shell2[data-coarse-pointer='true']:is(
+  .lesson-shell2[data-host-presentation='legacy-composite'][data-coarse-pointer='true']:is(
       [data-tool-open='false'],
       [data-tool-presentation='overlay']
     )
@@ -10347,6 +10357,40 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
   .lesson-shell2[data-host-presentation='modern-wide']
     .lesson-shell2__spine-home {
     max-width: min(100%, 15rem);
+  }
+}
+
+/* Keep the expanded directory readable when a translated title is wider than
+   the space next to the collapse button. The button retains its accessible name. */
+@media (min-width: 681px) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-spine-collapsed='false'][data-spine-calculator-open='false'] {
+    --lesson-spine-track: min(32vw, clamp(216px, 21vw, 248px));
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] .lesson-shell2__spine-mark {
+    letter-spacing: .01em;
+    overflow-wrap: anywhere;
+    text-transform: none;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] .lesson-shell2__spine-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] button.lesson-shell2__spine-toggle {
+    padding-inline: 0;
+    width: 44px;
+  }
+
+  .lesson-shell2[data-host-presentation='modern-wide']
+    .lesson-shell2__spine[data-spine-state='expanded'] button.lesson-shell2__spine-toggle > span {
+    display: none;
   }
 }
 

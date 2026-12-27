@@ -274,7 +274,7 @@ function CourseG04L03Gs002InteractionOverlay({
           display: none;
         }
 
-        @media (max-width: 640px) {
+        @media (max-width: 640px), (any-pointer: coarse) {
           .course-g04-l03-gs-002-stage-control {
             display: none !important;
           }
