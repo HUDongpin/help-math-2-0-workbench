@@ -15,7 +15,6 @@ import {
   prepareNovaFrame,
   type NovaConversationEntry,
 } from '@/lib/nova-client';
-import {NovaMarkdown} from '@/components/nova-markdown';
 import {
   NOVA_TUTOR_DISPLAY_NAME,
   NOVA_TUTOR_GATEWAY,
@@ -225,6 +224,7 @@ function useNovaConversation({
   onProviderConfirmed?: (model: NovaTutorModel) => void;
 }) {
   const [conversation, setConversation] = useState<NovaConversationEntry[]>([]);
+  const [ReplyMarkdown, setReplyMarkdown] = useState<typeof import('./nova-markdown').NovaMarkdown>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [lastModel, setLastModel] = useState<NovaTutorModel | null>(null);
@@ -318,6 +318,13 @@ function useNovaConversation({
         throw new NovaClientError('INVALID_RESPONSE');
       }
 
+      // Classroom mode shows plain text. In Focus and Study, keep the thread
+      // busy until the first verified answer can render and scroll as one update.
+      if (mode !== 'classroom' && !ReplyMarkdown) {
+        const {NovaMarkdown} = await import('./nova-markdown');
+        if (controller.signal.aborted || !mountedRef.current) return false;
+        setReplyMarkdown(() => NovaMarkdown);
+      }
       appendConversation({role: 'assistant', text: payload.reply.trim()});
       if (mountedRef.current) {
         setLastModel(NOVA_TUTOR_MODEL);
@@ -336,9 +343,9 @@ function useNovaConversation({
       busyRef.current = false;
       if (mountedRef.current) setBusy(false);
     }
-  }, [appendConversation, context, locale, mode, onProviderConfirmed]);
+  }, [appendConversation, context, locale, mode, onProviderConfirmed, ReplyMarkdown]);
 
-  return {askNova, busy, conversation, error, lastModel};
+  return {askNova, busy, conversation, error, lastModel, ReplyMarkdown};
 }
 
 function useNovaSpeech({
@@ -819,7 +826,7 @@ export function LessonNovaTutor({
                 : (spanish ? 'Tú' : 'You')}</strong>
               {' '}
               {entry.role === 'assistant'
-                ? <NovaMarkdown text={entry.text} />
+                ? nova.ReplyMarkdown && <nova.ReplyMarkdown text={entry.text} />
                 : <span>{entry.text}</span>}
               {entry.role === 'assistant'
                 ? <p className="lesson-shell2__nova-message-meta">

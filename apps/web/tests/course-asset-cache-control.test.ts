@@ -91,6 +91,9 @@ if (process.env.PRINT_CONTROLLED_CACHE_HEADERS === '1') {
     assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_DEPLOYMENT_HOST, '');
     assert.equal(nextConfig.env?.HELP_MATH_G678_PREVIEW_BRANCH_HOST, '');
   }
+  if (process.env.VERCEL_ENV === 'preview' || process.env.VERCEL_ENV === 'production') {
+    assert.deepEqual(nextConfig.outputFileTracingIncludes?.proxy, ['./.next/g678-core-scripts.json']);
+  }
   if (process.env.VERCEL_ENV === 'preview') {
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_EXPERIENCE, '0');
     assert.equal(nextConfig.env?.HELP_MATH_G678_CURRENT_JS_DEPLOYMENT_HOST, '');
@@ -160,6 +163,11 @@ test('public 1751 course assets revalidate and are not immutable or no-store', (
   assert.equal(lastCacheControl(rules, canvasRenderer), COURSE_REVALIDATE);
   assert.equal(lastCacheControl(rules, '/flash-assets/courses/course-g03-l02-in-024/canvas-renderer.js'), COURSE_REVALIDATE);
   assert.doesNotMatch(COURSE_REVALIDATE, /immutable|no-store/u);
+  for (const recording of ['courses/course-g03-l01-ir-001-f1ec7620/audio/source-intro-0.mp3',
+    'audio/courses/course-g03-l01-ts-008/es.mp3', 'courses/course-g05-l04-fq-audio/audio/EA/Q1.mp3']) {
+    assert.equal(lastCacheControl(rules, '/flash-assets/' + recording), NO_STORE);
+    assert.equal(lastCacheControl(rules, '/current-js-preview-assets/' + recording), NO_STORE);
+  }
   assert.equal(lastCacheControl(rules, hostComposite), NO_STORE);
   assert.equal(lastCacheControl(rules, lessonBackground), 'public, max-age=31536000, immutable');
   assert.equal(rules.at(-1)?.source, '/lesson-backgrounds/:file*');

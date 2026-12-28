@@ -11,6 +11,19 @@ import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./li
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
 const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
+const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
+assert.equal(Object.keys(openings).length, 44);
+const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8"));
+assert(core.length > 0 && core.length <= 8);
+const middlewareTrace = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/server/middleware.js.nft.json", "utf8"));
+assert(middlewareTrace.files.some(file => file.endsWith("/g678-core-scripts.json")), "startup scripts missing from middleware trace");
+assert.deepEqual(JSON.parse(await readFile(
+  "apps/web/.next-g678-compiled-local-qa/standalone/apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8",
+)), core, "standalone player scripts differ from the client build");
+const sharedTrace = JSON.parse(await readFile(
+  "apps/web/.next-g678-compiled-local-qa/server/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page.js.nft.json", "utf8",
+));
+assert(sharedTrace.files.some(file => file.endsWith("/g678-opening-programs.json")), "shared course startup manifest missing from server trace");
 const port = "3467";
 const origin = "http://127.0.0.1:" + port;
 const server = spawn(process.execPath, [
@@ -39,6 +52,38 @@ async function checkDocuments() {
     checkLessonResponse(check, await boundedBody(response), response.headers, policy.routes.courses);
   }
   console.log(`Combined build passed ${checks.length} direct, focus, directory and negative route checks.`);
+}
+
+// The rewrite and its static destination must both refuse a bare media URL.
+// The ordinary lesson player still exercises its native Audio requests below.
+async function checkRecordingAccess() {
+  const assets = await openingAssets(policy.routes.courses);
+  const recordings = assets.filter(asset => asset.kind === "elementaryAudio");
+  for (const recording of recordings) {
+    const url = new URL(recording.path, origin);
+    const result = await fetch(url, {redirect: "manual"});
+    await result.body?.cancel();
+    assert.equal(result.status, 404, recording.course + " direct recording");
+    const alias = new URL(url);
+    alias.pathname = alias.pathname.replace("/flash-assets/", "/current-js-preview-assets/");
+    const direct = await fetch(alias, {redirect: "manual"});
+    await direct.body?.cancel();
+    assert.equal(direct.status, 404, recording.course + " direct recording alias");
+    const response = await fetch(url, {
+      headers: {
+        referer: origin + "/es" + recording.course + "?mode=focus",
+        "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty",
+        range: "bytes=0-31",
+      },
+      redirect: "manual",
+    });
+    assert.equal(response.status, 206, recording.course + " lesson audio range");
+    assert.equal(response.headers.get("content-range"), "bytes 0-31/" + recording.bytes);
+    assert.match(response.headers.get("cache-control") ?? "", /private.*no-store/u);
+    assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/u);
+    assert.equal((await response.arrayBuffer()).byteLength, 32);
+  }
+  console.log("Verified classroom ranges and both direct-link denials for", recordings.length, "elementary recordings.");
 }
 
 // The server can list all the links while a client-side grade filter hides them.
@@ -171,10 +216,21 @@ async function checkClient() {
           // Verify discovery in the original document, before any client effect.
           const html = await response.text();
           const head = html.split("</head>")[0];
+          const links = response.headers().link ?? "";
+          for (const file of core) {
+            const url = "/_next/" + file;
+            assert(links.includes("<" + url + ">; rel=preload; as=script"), "missing early script " + url);
+            assert(head.includes('href="' + url + '"') || head.includes('src="' + url + '"'), "unused early script " + url);
+          }
+          assert(!links.includes("/flash-assets/"), "private media in HTTP link header");
           const playerName = ["shared-nms002-l01-p001", "shared-alg001-l06-p001"].includes(id)
             ? "g678-source-lesson-player" : "descriptor-driven-whole-lesson-player";
           const playerKey = "components/g678/course-players.tsx -> ./" + playerName;
-          const programKey = "../../packages/demos/src/registry.local-only.generated.ts -> ./modules/" + id;
+          const programKey = "../../packages/demos/src/registry.openings.generated.ts -> ./modules/" + id;
+          const [entry, ...programs] = openings[id];
+          assert.deepEqual(programs, loadable[programKey].files);
+          const entryURL = "/_next/" + entry.split("/").map(encodeURIComponent).join("/");
+          assert(head.includes('href="' + entryURL + '"') || head.includes('src="' + entryURL + '"'), "late classroom entry: " + url);
           for (const key of [playerKey, programKey]) {
             const scripts = loadable[key]?.files.filter(file => file.endsWith(".js"));
             assert(scripts?.length, "missing script in build manifest: " + key);
@@ -206,6 +262,7 @@ async function checkClient() {
 try {
   await start();
   await checkDocuments();
+  await checkRecordingAccess();
   await checkClient();
 } finally {
   if (server.exitCode === null) server.kill();

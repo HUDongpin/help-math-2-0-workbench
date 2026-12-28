@@ -395,6 +395,8 @@ test("missing resources, same-size substitutions, redirects, wrong deployments a
     ["hostScript", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
     ["script", page => { page.status = 404; }, /script status/u],
     ["elementaryAudio", page => { page.body = Buffer.alloc(testBytes.length); }, /SHA-256 mismatch/u],
+    ["elementaryAudio", page => { page.headers["cache-control"] = "public"; }, /must be private/u],
+    ["elementaryAudio", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
     ["data", page => { page.status = 302; page.headers.location = "https://attacker.invalid"; }, /data status/u],
     ["data", page => { page.headers["content-type"] = "text/html"; }, /data content type/u],
     ["data", page => { page.body = Buffer.alloc(testBytes.length + 1); }, /oversized response/u],

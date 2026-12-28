@@ -95,7 +95,7 @@ export async function openingAssets(courses) {
 export async function verifyAssetResponse(check, response, protectedOrigin) {
   const {kind, course, bytes} = check;
   const label = course + " " + kind;
-  const mustStayPrivate = !["script", "elementaryAudio", "hostBackground"].includes(kind);
+  const mustStayPrivate = !["script", "hostBackground"].includes(kind);
   assert.equal(response.status, kind === "denied" ? 404 : 200, label + " status");
   if (protectedOrigin || mustStayPrivate) {
     assert(/(?:^|[,\s])noindex(?:[,\s]|$)/iu.test(response.headers.get("x-robots-tag") ?? ""), label + " missing noindex");

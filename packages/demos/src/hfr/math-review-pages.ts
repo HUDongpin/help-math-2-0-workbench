@@ -285,6 +285,19 @@ const pages: Readonly<Record<string, ReviewedPage>> = {
   },
 };
 
+export const reviewedPageIds = Object.keys(pages);
+export const reviewedQuizSources: Readonly<Record<string, string>> = Object.fromEntries(
+  reviewedPageIds.filter(id => pages[id].quiz).map(id => [id, pages[id].source]),
+);
+
+export function isReviewedPage(id: string): boolean {
+  return Object.hasOwn(pages, id);
+}
+
+export function isReviewedQuizPage(id: string, source: string): boolean {
+  return Object.hasOwn(reviewedQuizSources, id) && reviewedQuizSources[id] === source;
+}
+
 export function reviewedPage(data: PageData, digest: string): ReviewedPage | undefined {
   const page = pages[data.placement.animationId];
   if (!page) return;

@@ -238,7 +238,8 @@ export async function GET(
       notFound();
     }
     const extension = path.extname(target).toLowerCase();
-    const cacheControl = exactCurrentJsRecord?.profile === 'candidate'
+    const cacheControl = extension === '.mp3'
+      || exactCurrentJsRecord?.profile === 'candidate'
       || policy.controlled
       || g4HostCompositePolicy.controlled
       ? 'private, no-store, max-age=0'
