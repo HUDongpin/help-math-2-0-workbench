@@ -351,99 +351,99 @@ function MobileSurface({
             {es ? "Invertir salto" : "Reverse last jump"}
           </button>
         </div>
-        <div className="course-g04-l03-in-006-mobile-details">
-          <p
-            aria-live="polite"
-            className="course-g04-l03-in-006-mobile-history"
-            role="status"
+        <div className="course-g04-l03-in-006-mobile-secondary-actions">
+          <button
+            data-in006-focus-control="clear"
+            disabled={!controlsReady || dialogOpen}
+            onClick={onClear}
+            type="button"
           >
-            <JumpHistory es={es} interaction={interaction} />
-          </p>
-          <p aria-live="polite" className="course-g04-l03-in-006-mobile-instruction">
-            {currentOutOfRange ? (
-              <strong>
-                {es
-                  ? "El punto está fuera de la recta. Invierte el último salto antes de dar otro."
-                  : "The current position is outside the source number line. Reverse the last jump before placing another."}
-              </strong>
-            ) : es
-              ? "Llega a la meta con el menor número de saltos. Invierte un salto para ir a la izquierda."
-              : "Reach the target in as few jumps as possible. Reverse a jump to go left."}
-          </p>
-          <div className="course-g04-l03-in-006-mobile-secondary-actions">
+            {es ? "Borrar" : "Clear"}
+          </button>
+          <button
+            data-in006-focus-control="new-number"
+            disabled={
+              !controlsReady
+              || dialogOpen
+              || !interaction.newNumberEnabled
+            }
+            onClick={onNewNumber}
+            ref={newNumberRef}
+            type="button"
+          >
+            {es ? "Otro número" : "New Number"}
+          </button>
+        </div>
+        {wrongFeedback ? (
+          <div
+            aria-describedby="course-g04-l03-in-006-mobile-wrong-copy"
+            aria-label={es ? "Pista para corregir el salto" : "Invalid jump placement feedback"}
+            className="course-g04-l03-in-006-mobile-dialog"
+            role="alertdialog"
+          >
+            <p id="course-g04-l03-in-006-mobile-wrong-copy">
+              {wrongFeedback.message}
+            </p>
+            {!es ? (
+              <small>
+                This text is a modern accessible companion; the source used audio
+                for an invalid drop.
+              </small>
+            ) : null}
             <button
-              data-in006-focus-control="clear"
-              disabled={!controlsReady || dialogOpen}
-              onClick={onClear}
+              aria-label={wrongFeedback.closeLabel}
+              data-in006-focus-control="close-wrong"
+              onClick={onCloseWrong}
+              ref={closeWrongRef}
               type="button"
             >
-              {es ? "Borrar" : "Clear"}
-            </button>
-            <button
-              data-in006-focus-control="new-number"
-              disabled={
-                !controlsReady
-                || dialogOpen
-                || !interaction.newNumberEnabled
-              }
-              onClick={onNewNumber}
-              ref={newNumberRef}
-              type="button"
-            >
-              {es ? "Otro número" : "New Number"}
+              {es ? "Cerrar" : "Close"}
             </button>
           </div>
-          {!controlsReady ? (
-            <p aria-live="polite" className="course-g04-l03-in-006-mobile-loading">
-              {es ? spanishDrawingStatus(canvasStatus)
-                : canvasStatus === "error" || canvasStatus === "blocked"
-                  ? "The source visual is unavailable, so answer controls remain disabled."
-                  : "Loading the source visual…"}
-            </p>
-          ) : null}
-          {interaction.outcome === "correct-feedback" ? (
-            <div
-              aria-live="assertive"
-              className="course-g04-l03-in-006-mobile-correct"
-              role="status"
-            >
-              <strong>{es ? "¡Correcto!" : "Correct!!!"}</strong>
-            </div>
-          ) : null}
-          {interaction.outcome === "complete" ? (
-            <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
-              {es ? "¡Correcto! Elige Otro número para continuar o Borrar para volver a empezar."
-                : "Correct. Choose New Number to continue, or Clear to try this question again."}
-            </span>
-          ) : null}
-          {wrongFeedback ? (
-            <div
-              aria-describedby="course-g04-l03-in-006-mobile-wrong-copy"
-              aria-label={es ? "Pista para corregir el salto" : "Invalid jump placement feedback"}
-              className="course-g04-l03-in-006-mobile-dialog"
-              role="alertdialog"
-            >
-              <p id="course-g04-l03-in-006-mobile-wrong-copy">
-                {wrongFeedback.message}
-              </p>
-              {!es ? (
-                <small>
-                  This text is a modern accessible companion; the source used audio
-                  for an invalid drop.
-                </small>
-              ) : null}
-              <button
-                aria-label={wrongFeedback.closeLabel}
-                data-in006-focus-control="close-wrong"
-                onClick={onCloseWrong}
-                ref={closeWrongRef}
-                type="button"
-              >
-                {es ? "Cerrar" : "Close"}
-              </button>
-            </div>
-          ) : null}
-        </div>
+        ) : null}
+      </div>
+      <div className="course-g04-l03-in-006-mobile-details">
+        <p
+          aria-live="polite"
+          className="course-g04-l03-in-006-mobile-history"
+          role="status"
+        >
+          <JumpHistory es={es} interaction={interaction} />
+        </p>
+        <p aria-live="polite" className="course-g04-l03-in-006-mobile-instruction">
+          {currentOutOfRange ? (
+            <strong>
+              {es
+                ? "El punto está fuera de la recta. Invierte el último salto antes de dar otro."
+                : "The current position is outside the source number line. Reverse the last jump before placing another."}
+            </strong>
+          ) : es
+            ? "Llega a la meta con el menor número de saltos. Invierte un salto para ir a la izquierda."
+            : "Reach the target in as few jumps as possible. Reverse a jump to go left."}
+        </p>
+        {!controlsReady ? (
+          <p aria-live="polite" className="course-g04-l03-in-006-mobile-loading">
+            {es ? spanishDrawingStatus(canvasStatus)
+              : canvasStatus === "error" || canvasStatus === "blocked"
+                ? "The source visual is unavailable, so answer controls remain disabled."
+                : "Loading the source visual…"}
+          </p>
+        ) : null}
+        {interaction.outcome === "correct-feedback" ? (
+          <div
+            aria-live="assertive"
+            className="course-g04-l03-in-006-mobile-correct"
+            role="status"
+          >
+            <strong>{es ? "¡Correcto!" : "Correct!!!"}</strong>
+          </div>
+        ) : null}
+        {interaction.outcome === "complete" ? (
+          <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
+            {es ? "¡Correcto! Elige Otro número para continuar o Borrar para volver a empezar."
+              : "Correct. Choose New Number to continue, or Clear to try this question again."}
+          </span>
+        ) : null}
       </div>
     </section>
   );
@@ -962,19 +962,50 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
       COURSE_G04_L03_IN_006_CURRENT_JS_TIMING.correctFeedbackMs;
   }, [interaction.currentValue, interaction.questionRevision]);
 
-  // The exercise opens below the drawing. Fit the controls once on entry so
-  // reaching New Number doesn't push the question behind the fixed header.
+  // The exercise opens below the drawing. Width changes can move it behind
+  // the fixed header when the toolbar reflows or the text size changes.
   useEffect(() => {
     if (!controlsReady || !companionTarget) return;
     const panel = mobileNewNumberRef.current?.closest<HTMLElement>(
       '[data-interaction-companion-surface="mobile"]',
     );
     if (!panel || !isVisible(panel)) return;
-    const bounds = panel.getBoundingClientRect();
-    const inset = parseFloat(getComputedStyle(panel).scrollMarginTop);
-    if (bounds.top < inset || bounds.bottom > window.innerHeight) {
-      panel.scrollIntoView({block: "start", behavior: "instant"});
-    }
+    const fitPanel = (opening: boolean) => {
+      const bounds = panel.getBoundingClientRect();
+      const inset = parseFloat(getComputedStyle(panel).scrollMarginTop);
+      const onScreen = bounds.top < window.innerHeight && bounds.bottom > inset;
+      if (!opening && !onScreen && !panel.contains(document.activeElement)) return;
+      if (bounds.top < inset - 0.5 || bounds.bottom > window.innerHeight + 0.5) {
+        panel.scrollIntoView({block: "start", behavior: "instant"});
+      }
+    };
+    fitPanel(true);
+
+    let width = panel.offsetWidth;
+    let frame = 0;
+    const refit = () => {
+      window.cancelAnimationFrame(frame);
+      // The header measurement and stage sizing land in successive frames.
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (isVisible(panel)) fitPanel(false);
+        });
+      });
+    };
+    const landscape = window.matchMedia("(orientation: landscape)");
+    landscape.addEventListener("change", refit);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      // A new jump can grow the history. That must never move the document.
+      if (panel.offsetWidth === width) return;
+      width = panel.offsetWidth;
+      refit();
+    });
+    observer?.observe(panel);
+    return () => {
+      landscape.removeEventListener("change", refit);
+      observer?.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
   }, [controlsReady, companionTarget]);
 
   useEffect(() => {
@@ -1341,7 +1372,7 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
 
           .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
             align-self: center;
-            grid-row: span 2;
+            grid-row: span 3;
           }
 
           .course-g04-l03-in-006-mobile-instruction,
@@ -1353,42 +1384,124 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           }
         }
 
-        @media (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
-          /* The warning replaces the instructions. Reserve room for both so
-             reversing at the bottom of the page doesn't shorten the document. */
-          .course-g04-l03-in-006-mobile-instruction {
-            min-height: 3lh;
+        /* Only instructions and history may scroll inside a short panel.
+           Keep the controls and recovery message outside the clipping region. */
+        @media (max-width: 680px), (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-dialog {
+            grid-column: 1 / -1;
+            grid-row: 1 / -1;
+            inset: 0;
+            margin: auto;
+            max-block-size: 100%;
+            max-inline-size: 30rem;
+            block-size: max-content;
+            overflow-y: auto;
+            position: absolute;
+            z-index: 1;
           }
+        }
 
+        @media (max-height: 740px) and (orientation: portrait) and (max-width: 680px),
+          (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
           .course-g04-l03-in-006-mobile-controls--portal {
-            --in006-landscape-top: calc(var(--lesson-platform-header-offset, 0px) + 8px);
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            grid-template-rows: minmax(0, 1fr);
-            /* Leave room below the panel for its margin and the host padding. */
-            max-block-size: calc(100dvh - var(--in006-landscape-top) - 2.5rem);
+            --in006-panel-top: calc(var(--lesson-platform-header-offset, 0px) + 8px);
+            gap: 6px;
+            padding: 6px;
           }
 
           .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
-            align-self: start;
-            grid-row: 1;
-            position: sticky;
-            top: var(--in006-landscape-top);
+            gap: 4px;
           }
 
-          /* Keep jump selection and the primary actions above the scrollable
-             history, instructions, and secondary actions. */
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary p {
+            line-height: 1.2;
+            padding: 2px 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary svg {
+            height: 46px;
+          }
+
           .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-jumps {
             display: grid;
-            gap: 8px;
-            grid-template-rows: auto auto minmax(0, 1fr);
+            gap: 6px;
             min-inline-size: 0;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal legend {
+            font: 700 14px/1.2 system-ui, sans-serif;
+            margin-bottom: 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-jump-grid {
+            gap: 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal button {
+            font-size: 15px;
+            line-height: 1.1;
+            padding: 3px;
           }
 
           .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-details {
             align-content: start;
             display: grid;
-            gap: 8px;
+            gap: 6px;
             overflow-y: auto;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-history {
+            padding: 3px 6px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-instruction {
+            line-height: 1.2;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-correct {
+            font-size: 20px;
+            order: -1;
+            padding: 4px;
+          }
+        }
+
+        @media (max-height: 740px) and (orientation: portrait) and (max-width: 680px) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            grid-template-rows: auto auto minmax(48px, 1fr);
+            max-block-size: calc(100dvh - var(--in006-panel-top) - 8px);
+          }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            /* The side directory and its larger bottom inset appear at 681px. */
+            block-size: min(18rem, calc(100dvh - var(--in006-panel-top) - var(--in006-bottom-space, 1.5rem)));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: auto minmax(0, 1fr);
+            margin-block: 4px;
+            order: 1;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
+            grid-column: 1;
+            grid-row: 1;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-jumps {
+            align-content: start;
+            grid-column: 2;
+            grid-row: 1 / -1;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-details {
+            grid-column: 1;
+            grid-row: 2;
+          }
+        }
+
+        @media (min-width: 681px) and (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            --in006-bottom-space: 2.5rem;
           }
         }
 
