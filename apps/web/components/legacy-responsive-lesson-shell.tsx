@@ -19,7 +19,7 @@ import {
   LegacyCalculator,
   type LegacyCalculatorEvidence,
 } from '@/components/legacy-calculator';
-import {LegacyExitPrompt} from '@/components/legacy-exit-prompt';
+import {LegacyExitPrompt, restoreLessonExitFocus} from '@/components/legacy-exit-prompt';
 import {
   LessonNovaClassroomBand,
   LessonNovaTutor,
@@ -1705,7 +1705,9 @@ export function LegacyResponsiveLessonShell({
     // Restore unconditionally so an immediate Escape/No cannot race the
     // parent's batched pause update from the opening click.
     onPausedChange(pausedBeforeOpen);
-    window.requestAnimationFrame(() => exitTriggerRef.current?.focus());
+    window.requestAnimationFrame(() => {
+      restoreLessonExitFocus(exitTriggerRef.current, platformHeaderRef.current);
+    });
   }, [onPausedChange]);
 
   const toggleMute = useCallback(() => {

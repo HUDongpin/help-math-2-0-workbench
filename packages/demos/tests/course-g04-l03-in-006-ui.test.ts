@@ -20,6 +20,17 @@ for (const uiLanguage of ["en", "es", undefined] as const) {
     assert.match(html, /<canvas\b/u);
     const mobile = html.match(/<section\b[^>]*data-interaction-companion-surface="mobile"[^>]*>[\s\S]*?<\/section>/u)?.[0];
     assert.ok(mobile, "Missing number-line touch controls");
+    const [actions, details] = mobile.split('class="course-g04-l03-in-006-mobile-details"');
+    assert.ok(details, "Missing jump history");
+    assert.match(actions, /class="course-g04-l03-in-006-mobile-jumps"[\s\S]*?<legend>[\s\S]*?data-in006-focus-control="place"[\s\S]*?data-in006-focus-control="clear"[\s\S]*?data-in006-focus-control="new-number"/u);
+    assert.doesNotMatch(details, /<button\b/u, "The scrollable text area must never clip an action");
+    // The accessible fields describe the decorative touch drawing. Each SVG
+    // needs its own marker so the desktop and mobile arrows cannot collide.
+    assert.match(mobile, /<svg\b[^>]*aria-hidden="true"[^>]*data-in006-touch-line="true"/u);
+    const markers = [...html.matchAll(/<marker\b[^>]*\bid="([^"]+)"/gu)].map(match => match[1]);
+    assert.equal(markers.length, 2);
+    assert.equal(new Set(markers).size, 2);
+    assert.match(mobile, /<p aria-live="polite" class="course-g04-l03-in-006-mobile-instruction">/u);
     if (uiLanguage === "es") {
       assert.match(mobile, /<strong>-11 a -8<\/strong>/u);
       assert.match(mobile, /Cargando el dibujo/u);
@@ -53,6 +64,7 @@ test("IN006 Spanish UI preserves the source frame, drawing language and capture 
   for (const html of [render({uiLanguage: "es", frame: 1053}), render({uiLanguage: "es", lang: "es"}), capture]) {
     assert.match(html, /data-current-js-controls-enabled="false"/u);
     assert.match(html, /data-source-canvas-accessibility-isolated="false"/u);
+    assert.doesNotMatch(html, /data-in006-touch-line=/u);
     assert.doesNotMatch(html, /<button\b|data-in006-focus-control=|data-interaction-companion-surface=/u);
   }
 });

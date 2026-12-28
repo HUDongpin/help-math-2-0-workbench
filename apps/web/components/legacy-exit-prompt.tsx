@@ -63,6 +63,26 @@ function sourceHitStyle(target: ExitHitTarget, stage: AuthoredStage) {
   } as CSSProperties;
 }
 
+// After a rotation the old button position can be behind the fixed header.
+// Preserve the source player's focus behavior and only move a covered control.
+export function restoreLessonExitFocus(
+  trigger: HTMLButtonElement | null,
+  header: HTMLElement | null,
+) {
+  if (!trigger?.isConnected) return;
+  if (trigger.dataset.exitTrigger !== 'modern-accessible-control') {
+    trigger.focus();
+    return;
+  }
+  trigger.focus({preventScroll: true});
+  if (document.activeElement !== trigger) return;
+  const rect = trigger.getBoundingClientRect();
+  const top = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+  if (rect.top < top || rect.bottom > window.innerHeight) {
+    trigger.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+  }
+}
+
 export function LegacyExitPrompt({
   authoredStage,
   evidence,

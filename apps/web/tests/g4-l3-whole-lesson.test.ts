@@ -452,7 +452,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   assert.match(shellSource, /exitPausedBeforeOpenRef\.current = paused/);
   assert.match(shellSource, /if \(!paused\) onPausedChange\(true\)/);
   assert.match(shellSource, /onPausedChange\(pausedBeforeOpen\)/);
-  assert.match(shellSource, /requestAnimationFrame\(\(\) => exitTriggerRef\.current\?\.focus\(\)\)/);
+  assert.match(shellSource, /requestAnimationFrame\(\(\) => \{\s*restoreLessonExitFocus\(exitTriggerRef\.current, platformHeaderRef\.current\)/);
   assert.match(shellSource, /data-exit-trigger="legacy-source-hit-area"/);
   assert.match(shellSource, /data-exit-trigger="modern-accessible-control"/);
   assert.match(shellSource, /data-learning-home-nav="directory"/);

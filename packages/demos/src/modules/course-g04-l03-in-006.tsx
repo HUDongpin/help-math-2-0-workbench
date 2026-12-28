@@ -2,6 +2,7 @@
 
 import React, {
   useEffect,
+  useId,
   useReducer,
   useRef,
   useState,
@@ -102,7 +103,7 @@ function focusRenderedControl(
     const control = preferredControl && isVisible(preferredControl)
       ? preferredControl
       : fallback.current;
-    control?.focus();
+    control?.focus({preventScroll: control === preferredControl});
   });
 }
 
@@ -112,6 +113,88 @@ function numberLineX(value: number) {
 
 function formatSigned(value: number) {
   return value >= 0 ? `+${value}` : `${value}`;
+}
+
+// Both surfaces draw from the same ordered jumps and authored tick positions.
+function JumpArcs({jumps, compact = false}: {
+  readonly jumps: InteractionState["jumps"];
+  readonly compact?: boolean;
+}) {
+  const markerId = useId();
+  return (
+    <>
+      <defs>
+        <marker
+          id={markerId}
+          markerHeight={compact ? 3.5 : 7}
+          markerUnits="strokeWidth"
+          markerWidth={compact ? 4 : 8}
+          orient="auto"
+          refX="7"
+          refY="3.5"
+          viewBox="0 0 8 7"
+        >
+          <path d="M0 0 L8 3.5 L0 7 Z" fill="#b90000" />
+        </marker>
+      </defs>
+      {jumps.map((jump, index) => {
+        const x1 = numberLineX(jump.start);
+        const x2 = numberLineX(jump.end);
+        const lift = 21 + jump.magnitude * 4 + (index % 3) * 7;
+        const midpoint = (x1 + x2) / 2;
+        return (
+          <g data-jump-id={jump.id} key={jump.id}>
+            <path
+              d={`M ${x1} ${baselineY} Q ${midpoint} ${baselineY - lift} ${x2} ${baselineY}`}
+              fill="none"
+              markerEnd={`url(#${markerId})`}
+              stroke="#b90000"
+              strokeLinecap="round"
+              strokeWidth="2.4"
+            />
+            <circle cx={x1} cy={baselineY} fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+const numberLineTicks = Array.from(
+  {length: NUMBER_LINE_MAX - NUMBER_LINE_MIN + 1},
+  (_, i) => NUMBER_LINE_MIN + i,
+);
+
+function TouchNumberLine({interaction}: {readonly interaction: InteractionState}) {
+  // Allow a final jump to overshoot either end, as the exercise permits.
+  const left = numberLineX(Math.min(NUMBER_LINE_MIN, interaction.currentValue)) - 48;
+  const right = numberLineX(Math.max(NUMBER_LINE_MAX, interaction.currentValue)) + 48;
+  return (
+    <svg
+      aria-hidden="true"
+      data-in006-touch-line="true"
+      viewBox={`${left} ${baselineY - 46} ${right - left} 104`}
+    >
+      <path
+        d={`M ${firstTickX} ${baselineY} H ${numberLineX(NUMBER_LINE_MAX)}`}
+        stroke="#25476e"
+        strokeWidth="3"
+      />
+      {numberLineTicks.map(value => (
+        <g key={value} transform={`translate(${numberLineX(value)} ${baselineY})`}>
+          <path
+            d={value % 5 === 0 ? "M 0 -9 V 11" : "M 0 -4 V 6"}
+            stroke="#25476e"
+            strokeWidth="2"
+          />
+          {value % 5 === 0 ? (
+            <text fill="#142d4d" fontSize="28" textAnchor="middle" y="43">{value}</text>
+          ) : null}
+        </g>
+      ))}
+      <JumpArcs jumps={interaction.jumps} compact />
+    </svg>
+  );
 }
 
 interface JumpHistoryProps {
@@ -207,11 +290,8 @@ function MobileSurface({
       data-interaction-outcome={interaction.outcome}
       data-source-script-bound="true"
     >
-      <p className="course-g04-l03-in-006-mobile-instruction">
-        {es
-          ? "Llega a la meta. Intenta usar el menor número de saltos. Invierte un salto para ir a la izquierda."
-          : "Reach the target. Try to use as few jumps as possible. Reverse a jump to go left."}
-      </p>
+      {/* The teaching plane can be above the viewport while the touch buttons
+          are in use. Keep the live equation and jumps together beside them. */}
       <div className="course-g04-l03-in-006-mobile-summary">
         <p>
           <span>{es ? "Recorrido" : "Question"}</span>
@@ -225,137 +305,146 @@ function MobileSurface({
           <span>{es ? "Ecuación" : "Equation"}</span>
           <strong>{interaction.equation || "—"}</strong>
         </p>
+        <TouchNumberLine interaction={interaction} />
       </div>
-      <fieldset disabled={controlsLocked || dialogOpen}>
-        <legend>{es ? "Elige un salto. Puedes usarlo varias veces." : "Select a reusable jump"}</legend>
-        <div className="course-g04-l03-in-006-mobile-jump-grid">
-          {COURSE_G04_L03_IN_006_JUMP_MAGNITUDES.map((magnitude) => (
-            <button
-              aria-label={es ? `Elige un salto de ${magnitude} hacia la derecha` : `Select jump ${magnitude} to the right`}
-              aria-pressed={selectedMagnitude === magnitude}
-              data-in006-focus-control={`jump-${magnitude}`}
-              key={magnitude}
-              onClick={() => onSelectMagnitude(magnitude)}
-              type="button"
-            >
-              +{magnitude}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <div className="course-g04-l03-in-006-mobile-primary-actions">
-        <button
-          data-in006-focus-control="place"
-          disabled={
-            controlsLocked || dialogOpen || selectedMagnitude === null
-          }
-          onClick={onPlace}
-          type="button"
-        >
-          {selectedMagnitude === null
-            ? es ? "Elige un salto" : "Select a jump"
-            : es ? `Salta +${selectedMagnitude}` : `Place +${selectedMagnitude} jump`}
-        </button>
-        <button
-          data-in006-focus-control="reverse"
-          disabled={
-            controlsLocked
-            || dialogOpen
-            || interaction.lastJumpId === null
-          }
-          onClick={onReverse}
-          type="button"
-        >
-          {es ? "Invertir salto" : "Reverse last jump"}
-        </button>
-      </div>
-      <p
-        aria-live="polite"
-        className="course-g04-l03-in-006-mobile-history"
-        role="status"
-      >
-        <JumpHistory es={es} interaction={interaction} />
-        {currentOutOfRange ? (
-          <strong>
-            {es
-              ? " El punto está fuera de la recta. Invierte el último salto antes de dar otro."
-              : " The current position is outside the source number line. Reverse the last jump before placing another."}
-          </strong>
-        ) : null}
-      </p>
-      <div className="course-g04-l03-in-006-mobile-secondary-actions">
-        <button
-          data-in006-focus-control="clear"
-          disabled={!controlsReady || dialogOpen}
-          onClick={onClear}
-          type="button"
-        >
-          {es ? "Borrar" : "Clear"}
-        </button>
-        <button
-          data-in006-focus-control="new-number"
-          disabled={
-            !controlsReady
-            || dialogOpen
-            || !interaction.newNumberEnabled
-          }
-          onClick={onNewNumber}
-          ref={newNumberRef}
-          type="button"
-        >
-          {es ? "Otro número" : "New Number"}
-        </button>
-      </div>
-      {!controlsReady ? (
-        <p aria-live="polite" className="course-g04-l03-in-006-mobile-loading">
-          {es ? spanishDrawingStatus(canvasStatus)
-            : canvasStatus === "error" || canvasStatus === "blocked"
-              ? "The source visual is unavailable, so answer controls remain disabled."
-              : "Loading the source visual…"}
-        </p>
-      ) : null}
-      {interaction.outcome === "correct-feedback" ? (
-        <div
-          aria-live="assertive"
-          className="course-g04-l03-in-006-mobile-correct"
-          role="status"
-        >
-          <strong>{es ? "¡Correcto!" : "Correct!!!"}</strong>
-        </div>
-      ) : null}
-      {interaction.outcome === "complete" ? (
-        <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
-          {es ? "¡Correcto! Elige Otro número para continuar o Borrar para volver a empezar."
-            : "Correct. Choose New Number to continue, or Clear to try this question again."}
-        </span>
-      ) : null}
-      {wrongFeedback ? (
-        <div
-          aria-describedby="course-g04-l03-in-006-mobile-wrong-copy"
-          aria-label={es ? "Pista para corregir el salto" : "Invalid jump placement feedback"}
-          className="course-g04-l03-in-006-mobile-dialog"
-          role="alertdialog"
-        >
-          <p id="course-g04-l03-in-006-mobile-wrong-copy">
-            {wrongFeedback.message}
-          </p>
-          {!es ? (
-            <small>
-              This text is a modern accessible companion; the source used audio
-              for an invalid drop.
-            </small>
-          ) : null}
+      <div className="course-g04-l03-in-006-mobile-jumps">
+        <fieldset disabled={controlsLocked || dialogOpen}>
+          <legend>{es ? "Elige un salto. Puedes usarlo varias veces." : "Select a reusable jump"}</legend>
+          <div className="course-g04-l03-in-006-mobile-jump-grid">
+            {COURSE_G04_L03_IN_006_JUMP_MAGNITUDES.map((magnitude) => (
+              <button
+                aria-label={es ? `Elige un salto de ${magnitude} hacia la derecha` : `Select jump ${magnitude} to the right`}
+                aria-pressed={selectedMagnitude === magnitude}
+                data-in006-focus-control={`jump-${magnitude}`}
+                key={magnitude}
+                onClick={() => onSelectMagnitude(magnitude)}
+                type="button"
+              >
+                +{magnitude}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <div className="course-g04-l03-in-006-mobile-primary-actions">
           <button
-            aria-label={wrongFeedback.closeLabel}
-            data-in006-focus-control="close-wrong"
-            onClick={onCloseWrong}
-            ref={closeWrongRef}
+            data-in006-focus-control="place"
+            disabled={
+              controlsLocked || dialogOpen || selectedMagnitude === null
+            }
+            onClick={onPlace}
             type="button"
           >
-            {es ? "Cerrar" : "Close"}
+            {selectedMagnitude === null
+              ? es ? "Elige un salto" : "Select a jump"
+              : es ? `Salta +${selectedMagnitude}` : `Place +${selectedMagnitude} jump`}
+          </button>
+          <button
+            data-in006-focus-control="reverse"
+            disabled={
+              controlsLocked
+              || dialogOpen
+              || interaction.lastJumpId === null
+            }
+            onClick={onReverse}
+            type="button"
+          >
+            {es ? "Invertir salto" : "Reverse last jump"}
           </button>
         </div>
-      ) : null}
+        <div className="course-g04-l03-in-006-mobile-secondary-actions">
+          <button
+            data-in006-focus-control="clear"
+            disabled={!controlsReady || dialogOpen}
+            onClick={onClear}
+            type="button"
+          >
+            {es ? "Borrar" : "Clear"}
+          </button>
+          <button
+            data-in006-focus-control="new-number"
+            disabled={
+              !controlsReady
+              || dialogOpen
+              || !interaction.newNumberEnabled
+            }
+            onClick={onNewNumber}
+            ref={newNumberRef}
+            type="button"
+          >
+            {es ? "Otro número" : "New Number"}
+          </button>
+        </div>
+        {wrongFeedback ? (
+          <div
+            aria-describedby="course-g04-l03-in-006-mobile-wrong-copy"
+            aria-label={es ? "Pista para corregir el salto" : "Invalid jump placement feedback"}
+            className="course-g04-l03-in-006-mobile-dialog"
+            role="alertdialog"
+          >
+            <p id="course-g04-l03-in-006-mobile-wrong-copy">
+              {wrongFeedback.message}
+            </p>
+            {!es ? (
+              <small>
+                This text is a modern accessible companion; the source used audio
+                for an invalid drop.
+              </small>
+            ) : null}
+            <button
+              aria-label={wrongFeedback.closeLabel}
+              data-in006-focus-control="close-wrong"
+              onClick={onCloseWrong}
+              ref={closeWrongRef}
+              type="button"
+            >
+              {es ? "Cerrar" : "Close"}
+            </button>
+          </div>
+        ) : null}
+      </div>
+      <div className="course-g04-l03-in-006-mobile-details">
+        <p
+          aria-live="polite"
+          className="course-g04-l03-in-006-mobile-history"
+          role="status"
+        >
+          <JumpHistory es={es} interaction={interaction} />
+        </p>
+        <p aria-live="polite" className="course-g04-l03-in-006-mobile-instruction">
+          {currentOutOfRange ? (
+            <strong>
+              {es
+                ? "El punto está fuera de la recta. Invierte el último salto antes de dar otro."
+                : "The current position is outside the source number line. Reverse the last jump before placing another."}
+            </strong>
+          ) : es
+            ? "Llega a la meta con el menor número de saltos. Invierte un salto para ir a la izquierda."
+            : "Reach the target in as few jumps as possible. Reverse a jump to go left."}
+        </p>
+        {!controlsReady ? (
+          <p aria-live="polite" className="course-g04-l03-in-006-mobile-loading">
+            {es ? spanishDrawingStatus(canvasStatus)
+              : canvasStatus === "error" || canvasStatus === "blocked"
+                ? "The source visual is unavailable, so answer controls remain disabled."
+                : "Loading the source visual…"}
+          </p>
+        ) : null}
+        {interaction.outcome === "correct-feedback" ? (
+          <div
+            aria-live="assertive"
+            className="course-g04-l03-in-006-mobile-correct"
+            role="status"
+          >
+            <strong>{es ? "¡Correcto!" : "Correct!!!"}</strong>
+          </div>
+        ) : null}
+        {interaction.outcome === "complete" ? (
+          <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
+            {es ? "¡Correcto! Elige Otro número para continuar o Borrar para volver a empezar."
+              : "Correct. Choose New Number to continue, or Clear to try this question again."}
+          </span>
+        ) : null}
+      </div>
     </section>
   );
 }
@@ -398,7 +487,6 @@ function StageSurface({
   const controlsLocked = !controlsReady || interaction.locked;
   const dialogOpen = interaction.outcome === "wrong";
   const wrongFeedback = dialogOpen ? jumpFeedback(interaction.feedback, es) : null;
-  const markerId = "course-g04-l03-in-006-jump-arrowhead";
 
   const startDrag = (
     event: DragEvent<HTMLButtonElement>,
@@ -429,7 +517,6 @@ function StageSurface({
 
   // The drawing and its HTML controls use the same native coordinates.
   // A single viewBox also scales the focus and drag targets on narrow screens.
-  // The question, equation and jumps remain visible with either control set.
   const drawing = (
     <>
       <svg
@@ -445,39 +532,7 @@ function StageSurface({
         viewBox="0 0 800 600"
         width="100%"
       >
-        <defs>
-          <marker
-            id={markerId}
-            markerHeight="7"
-            markerUnits="strokeWidth"
-            markerWidth="8"
-            orient="auto"
-            refX="7"
-            refY="3.5"
-            viewBox="0 0 8 7"
-          >
-            <path d="M0 0 L8 3.5 L0 7 Z" fill="#b90000" />
-          </marker>
-        </defs>
-        {interaction.jumps.map((jump, index) => {
-          const x1 = numberLineX(jump.start);
-          const x2 = numberLineX(jump.end);
-          const lift = 21 + jump.magnitude * 4 + (index % 3) * 7;
-          const midpoint = (x1 + x2) / 2;
-          return (
-            <g data-jump-id={jump.id} key={jump.id}>
-              <path
-                d={`M ${x1} ${baselineY} Q ${midpoint} ${baselineY - lift} ${x2} ${baselineY}`}
-                fill="none"
-                markerEnd={`url(#${markerId})`}
-                stroke="#b90000"
-                strokeLinecap="round"
-                strokeWidth="2.4"
-              />
-              <circle cx={x1} cy={baselineY} fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
-            </g>
-          );
-        })}
+        <JumpArcs jumps={interaction.jumps} />
       </svg>
 
       {es || interaction.questionRevision > 0 ? (
@@ -848,7 +903,7 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
         .find((element) =>
           isVisible(element) && !element.hasAttribute("disabled")
         );
-      control?.focus();
+      control?.focus({preventScroll: Boolean(control?.closest("[data-interaction-companion-surface]"))});
     });
   };
 
@@ -906,6 +961,53 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
     correctFeedbackRemainingMs.current =
       COURSE_G04_L03_IN_006_CURRENT_JS_TIMING.correctFeedbackMs;
   }, [interaction.currentValue, interaction.questionRevision]);
+
+  // The exercise opens below the drawing. Width changes can move it behind
+  // the fixed header when the toolbar reflows or the text size changes.
+  useEffect(() => {
+    if (!controlsReady || !companionTarget) return;
+    const panel = mobileNewNumberRef.current?.closest<HTMLElement>(
+      '[data-interaction-companion-surface="mobile"]',
+    );
+    if (!panel || !isVisible(panel)) return;
+    const fitPanel = (opening: boolean) => {
+      if (panel.closest("[inert]")) return;
+      const bounds = panel.getBoundingClientRect();
+      const inset = parseFloat(getComputedStyle(panel).scrollMarginTop);
+      const onScreen = bounds.top < window.innerHeight && bounds.bottom > inset;
+      if (!opening && !onScreen && !panel.contains(document.activeElement)) return;
+      if (bounds.top < inset - 0.5 || bounds.bottom > window.innerHeight + 0.5) {
+        panel.scrollIntoView({block: "start", behavior: "instant"});
+      }
+    };
+    fitPanel(true);
+
+    let width = panel.offsetWidth;
+    let frame = 0;
+    const refit = () => {
+      window.cancelAnimationFrame(frame);
+      // The header measurement and stage sizing land in successive frames.
+      frame = window.requestAnimationFrame(() => {
+        frame = window.requestAnimationFrame(() => {
+          if (isVisible(panel)) fitPanel(false);
+        });
+      });
+    };
+    const landscape = window.matchMedia("(orientation: landscape)");
+    landscape.addEventListener("change", refit);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      // A new jump can grow the history. That must never move the document.
+      if (panel.offsetWidth === width) return;
+      width = panel.offsetWidth;
+      refit();
+    });
+    observer?.observe(panel);
+    return () => {
+      landscape.removeEventListener("change", refit);
+      observer?.disconnect();
+      window.cancelAnimationFrame(frame);
+    };
+  }, [controlsReady, companionTarget]);
 
   useEffect(() => {
     if (interaction.outcome !== "correct-feedback") return;
@@ -1111,7 +1213,13 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
             max-width: 100%;
             pointer-events: auto;
             position: relative;
+            scroll-margin-top: calc(var(--lesson-platform-header-offset, 0px) + 8px);
             width: 100%;
+          }
+
+          .course-g04-l03-in-006-mobile-jumps,
+          .course-g04-l03-in-006-mobile-details {
+            display: contents;
           }
 
           .course-g04-l03-in-006-mobile-instruction,
@@ -1126,15 +1234,18 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           .course-g04-l03-in-006-mobile-summary {
             display: grid;
             gap: 7px;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
           }
 
           .course-g04-l03-in-006-mobile-summary p {
+            align-items: center;
             background: #fff;
             border: 1px solid #99b4d8;
             border-radius: 8px;
-            display: grid;
-            gap: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
             margin: 0;
             min-width: 0;
             padding: 7px;
@@ -1145,8 +1256,26 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
             font: 700 12px/1.1 system-ui, sans-serif;
           }
 
+          .course-g04-l03-in-006-mobile-summary p:last-of-type {
+            gap: 8px;
+            grid-column: 1 / -1;
+          }
+
           .course-g04-l03-in-006-mobile-summary strong {
             overflow-wrap: anywhere;
+          }
+
+          .course-g04-l03-in-006-mobile-summary svg {
+            background: #fff;
+            border-radius: 8px;
+            display: block;
+            grid-column: 1 / -1;
+            height: 64px;
+            width: 100%;
+          }
+
+          .course-g04-l03-in-006-mobile-summary svg [data-jump-id] path {
+            stroke-width: 3;
           }
 
           .course-g04-l03-in-006-mobile-controls fieldset {
@@ -1237,24 +1366,143 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           }
         }
 
-        @media (max-width: 430px) {
-          .course-g04-l03-in-006-mobile-summary {
-            grid-template-columns: 1fr;
-          }
-        }
-
-        @media (min-width: 900px) and (any-pointer: coarse) {
+        @media (min-width: 681px) and (any-pointer: coarse) {
           .course-g04-l03-in-006-mobile-controls--portal {
             grid-template-columns: repeat(2, minmax(0, 1fr));
           }
 
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
+            align-self: center;
+            grid-row: span 3;
+          }
+
           .course-g04-l03-in-006-mobile-instruction,
-          .course-g04-l03-in-006-mobile-summary,
           .course-g04-l03-in-006-mobile-history,
           .course-g04-l03-in-006-mobile-dialog,
           .course-g04-l03-in-006-mobile-correct,
           .course-g04-l03-in-006-mobile-loading {
             grid-column: 1 / -1;
+          }
+        }
+
+        /* Only instructions and history may scroll inside a short panel.
+           Keep the controls and recovery message outside the clipping region. */
+        @media (max-width: 680px), (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-dialog {
+            grid-column: 1 / -1;
+            grid-row: 1 / -1;
+            inset: 0;
+            margin: auto;
+            max-block-size: 100%;
+            max-inline-size: 30rem;
+            block-size: max-content;
+            overflow-y: auto;
+            position: absolute;
+            z-index: 1;
+          }
+        }
+
+        @media (max-height: 740px) and (orientation: portrait) and (max-width: 680px),
+          (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            --in006-panel-top: calc(var(--lesson-platform-header-offset, 0px) + 8px);
+            gap: 6px;
+            padding: 6px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
+            gap: 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary p {
+            line-height: 1.2;
+            padding: 2px 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary svg {
+            height: 46px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-jumps {
+            display: grid;
+            gap: 6px;
+            min-inline-size: 0;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal legend {
+            font: 700 14px/1.2 system-ui, sans-serif;
+            margin-bottom: 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-jump-grid {
+            gap: 4px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal button {
+            font-size: 15px;
+            line-height: 1.1;
+            padding: 3px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-details {
+            align-content: start;
+            display: grid;
+            gap: 6px;
+            overflow-y: auto;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-history {
+            padding: 3px 6px;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-instruction {
+            line-height: 1.2;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-correct {
+            font-size: 20px;
+            order: -1;
+            padding: 4px;
+          }
+        }
+
+        @media (max-height: 740px) and (orientation: portrait) and (max-width: 680px) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            grid-template-rows: auto auto minmax(48px, 1fr);
+            max-block-size: calc(100dvh - var(--in006-panel-top) - 8px);
+          }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            /* The side directory and its larger bottom inset appear at 681px. */
+            block-size: min(18rem, calc(100dvh - var(--in006-panel-top) - var(--in006-bottom-space, 1.5rem)));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: auto minmax(0, 1fr);
+            margin-block: 4px;
+            order: 1;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-summary {
+            grid-column: 1;
+            grid-row: 1;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-jumps {
+            align-content: start;
+            grid-column: 2;
+            grid-row: 1 / -1;
+          }
+
+          .course-g04-l03-in-006-mobile-controls--portal .course-g04-l03-in-006-mobile-details {
+            grid-column: 1;
+            grid-row: 2;
+          }
+        }
+
+        @media (min-width: 681px) and (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+          .course-g04-l03-in-006-mobile-controls--portal {
+            --in006-bottom-space: 2.5rem;
           }
         }
 
