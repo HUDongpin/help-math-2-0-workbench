@@ -14,7 +14,8 @@ const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-q
 const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
 assert.equal(Object.keys(openings).length, 44);
 const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8"));
-assert(core.length > 0 && core.length <= 8);
+assert(core.common.length > 0 && core.common.length <= 16);
+assert.deepEqual(Object.keys(core.courses).sort(), Object.keys(openings).sort());
 const middlewareTrace = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/server/middleware.js.nft.json", "utf8"));
 assert(middlewareTrace.files.some(file => file.endsWith("/g678-core-scripts.json")), "startup scripts missing from middleware trace");
 assert.deepEqual(JSON.parse(await readFile(
@@ -50,6 +51,19 @@ async function checkDocuments() {
     const response = await fetch(origin + check.path, {redirect: "manual", signal: AbortSignal.timeout(20_000)});
     assert.equal(response.status, check.status, check.path);
     checkLessonResponse(check, await boundedBody(response), response.headers, policy.routes.courses);
+  }
+  // Only an admitted top-level lesson document gets the extended script links.
+  const shared = "/courses/shared/nms002/1?mode=focus";
+  for (const [path, headers] of [
+    ["/?screen=lessons", {"sec-fetch-dest": "document"}],
+    ["/courses/3/1?mode=focus", {"sec-fetch-dest": "document"}],
+    ["/courses/shared/dat001/9", {"sec-fetch-dest": "document"}],
+    [shared, {"sec-fetch-dest": "empty", rsc: "1"}],
+  ]) {
+    const response = await fetch(origin + path, {headers, redirect: "manual", signal: AbortSignal.timeout(20_000)});
+    const links = response.headers.get("link") ?? "";
+    assert(core.common.every(file => !links.includes("</_next/" + file + ">; rel=preload; as=script")), path);
+    await response.body?.cancel();
   }
   console.log(`Combined build passed ${checks.length} direct, focus, directory and negative route checks.`);
 }
@@ -217,15 +231,23 @@ async function checkClient() {
           const html = await response.text();
           const head = html.split("</head>")[0];
           const links = response.headers().link ?? "";
-          for (const file of core) {
-            const url = "/_next/" + file;
-            assert(links.includes("<" + url + ">; rel=preload; as=script"), "missing early script " + url);
-            assert(head.includes('href="' + url + '"') || head.includes('src="' + url + '"'), "unused early script " + url);
-          }
           assert(!links.includes("/flash-assets/"), "private media in HTTP link header");
           const playerName = ["shared-nms002-l01-p001", "shared-alg001-l06-p001"].includes(id)
             ? "g678-source-lesson-player" : "descriptor-driven-whole-lesson-player";
           const playerKey = "components/g678/course-players.tsx -> ./" + playerName;
+          const playerFiles = loadable[playerKey].files.filter(file => file.endsWith(".js"));
+          const plannedFiles = [...new Set([...playerFiles, ...openings[id]])].filter(file => !core.common.includes(file));
+          assert.deepEqual(core.courses[id], plannedFiles);
+          const plannedUrls = [...core.common, ...plannedFiles].map(file =>
+            "/_next/" + file.split("/").map(encodeURIComponent).join("/"));
+          const earlyLinks = [...links.matchAll(/<([^>]+)>; rel=preload; as=script; fetchpriority=high/gu)];
+          const earlyUrls = earlyLinks.map(([, url]) => url);
+          assert.deepEqual(earlyUrls, plannedUrls, "wrong early scripts for " + url);
+          assert(earlyLinks.length <= 16 && earlyLinks.map(([link]) => link).join(", ").length <= 2048,
+            "oversized startup links");
+          for (const url of earlyUrls) {
+            assert(head.includes('href="' + url + '"') || head.includes('src="' + url + '"'), "unused early script " + url);
+          }
           const programKey = "../../packages/demos/src/registry.openings.generated.ts -> ./modules/" + id;
           const [entry, ...programs] = openings[id];
           assert.deepEqual(programs, loadable[programKey].files);

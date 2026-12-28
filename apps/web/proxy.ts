@@ -313,13 +313,14 @@ function lessonBackgroundAllowed(request: NextRequest, pathname: string) {
   return isAllowed(legacyUrl.pathname, new NextRequest(legacyUrl, {headers: request.headers}));
 }
 
-let coreScripts: Promise<string> | undefined;
-function sharedScriptHeader() {
+let coreScripts: Promise<unknown> | undefined;
+async function sharedScriptHeader(moduleCode: string, lessonNumber: number) {
   // The file is immutable for one build. With no manifest, rely on the HTML.
   const dist = process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1' ? '.next-g678-compiled-local-qa' : '.next';
   coreScripts ??= readFile(path.join(process.cwd(), dist, 'g678-core-scripts.json'), 'utf8')
-    .then(text => coreScriptLinks(JSON.parse(text))).catch(() => '');
-  return coreScripts;
+    .then(text => JSON.parse(text)).catch(() => null);
+  const id = 'shared-' + moduleCode.toLowerCase() + '-l' + String(lessonNumber).padStart(2, '0') + '-p001';
+  return coreScriptLinks(id, await coreScripts);
 }
 
 function privateCourseAsset(response: NextResponse) {
@@ -421,10 +422,11 @@ export async function proxyForRequest(request: NextRequest) {
       })();
   if (reportOnlyCsp) response.headers.set('Content-Security-Policy-Report-Only', reportOnlyCsp);
 
-  if (g678Course || matchG678CurrentJsExperienceCoursePath(normalizedLocaleFree)) {
-    if (request.method === 'GET' && request.headers.get('sec-fetch-dest') === 'document' &&
+  const sharedCourse = matchG678CurrentJsExperienceCoursePath(normalizedLocaleFree);
+  if (g678Course || sharedCourse) {
+    if (sharedCourse && request.method === 'GET' && request.headers.get('sec-fetch-dest') === 'document' &&
         !request.headers.has('rsc') && isG678SharedCourseRequest(normalizedLocaleFree, request)) {
-      const link = await sharedScriptHeader();
+      const link = await sharedScriptHeader(sharedCourse.moduleCode, sharedCourse.lessonNumber);
       if (link) response.headers.set('Link', link);
     }
     response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');

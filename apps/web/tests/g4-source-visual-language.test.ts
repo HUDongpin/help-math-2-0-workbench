@@ -4,7 +4,11 @@ import {loadAnimationModule, type AnimationModule} from '@helpmath/demos/animati
 import {createPlaybackContext, createRuntimeContext, resolveFrameDomain} from '@helpmath/demos/runtime';
 import {G4_L3_LESSON} from '../lib/g4-l3-lesson-navigation';
 import {g4L3ProductLanguages} from '../lib/g4-l3-ts006-product';
-import {G4_L5_PAGE_ONLY_COURSE_DESCRIPTOR} from '../lib/g4-page-only-course-descriptors.server';
+import {
+  G4_L5_PAGE_ONLY_COURSE_DESCRIPTOR,
+  G4_L10_PAGE_ONLY_COURSE_DESCRIPTOR,
+  G4_L11_PAGE_ONLY_COURSE_DESCRIPTOR,
+} from '../lib/g4-page-only-course-descriptors.server';
 
 function firstState(animationModule: AnimationModule, lang: 'en' | 'es', query = {}) {
   const metadata = animationModule.runtime ?? animationModule.movie;
@@ -69,4 +73,34 @@ test('G4 L5 requests English for its 47 English-only drawings and preserves six 
   }
   assert.equal(fixedEnglish, 47);
   assert.equal(preserved, 6);
+});
+
+test('G4 L10 and L11 use the supported source drawing and keep the separate Spanish narration', async () => {
+  for (const [lesson, ordinal, id, frameDomain, duration] of [
+    [G4_L10_PAGE_ONLY_COURSE_DESCRIPTOR, 41, 'course-g04-l10-ts-006', 'sprite-13', 7632],
+    [G4_L11_PAGE_ONLY_COURSE_DESCRIPTOR, 22, 'course-g04-l11-in-010', 'sprite-246', 32592],
+  ] as const) {
+    const page = lesson.pages[ordinal - 1]!;
+    assert.equal(page.animationId, id);
+    const renderer = page.rendererAvailability;
+    assert(renderer.kind === 'registered' && renderer.runtimeQuery);
+    const query = renderer.runtimeQuery;
+    assert.equal(query.language, 'fixed-en');
+    assert.equal(query.frameDomain, frameDomain);
+    const animationModule = await loadAnimationModule(renderer.moduleKey);
+    assert(animationModule);
+    assert.equal(firstState(animationModule, 'en', query).status, 'ready');
+    assert.equal(firstState(animationModule, 'es', query).blocker, 'spanish-visual-and-audio-unvalidated');
+    const tracks = animationModule.audioTracks?.filter(track => track.language === 'es');
+    assert(tracks && tracks.length === 1);
+    const [track] = tracks;
+    assert.equal(track.activation, 'user');
+    assert.equal(track.timelineBehavior, 'pause-while-playing');
+    assert.equal(track.durationMs, duration);
+    assert.deepEqual(track.frameDomains, [frameDomain]);
+    assert.deepEqual(track.visibleWhen, ['es']);
+  }
+  const native = G4_L11_PAGE_ONLY_COURSE_DESCRIPTOR.pages.find(p => p.animationId === 'course-g04-l11-ts-002')!;
+  assert(native.rendererAvailability.kind === 'registered');
+  assert.equal(native.rendererAvailability.runtimeQuery?.language, 'route-locale');
 });

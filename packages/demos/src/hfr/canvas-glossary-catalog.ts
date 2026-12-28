@@ -1,6 +1,8 @@
 // Eager catalog for server projections, Node tools and tests. Webpack replaces
 // this module in the shared lesson client with a checked, lesson-split copy.
 import type {HfrPageMeta} from './types';
+import {HFR_VOCABULARY_SOURCE_BINDINGS} from './vocabulary-source-bindings';
+import {HFR_QUIZ_SECTION_FRAME_SCRIPTS} from './quiz-section-frames.generated';
 import type {HfrCanvasGlossarySourceBinding} from './source-canvas-glossary';
 import {GEO_L02_P027_CANVAS_GLOSSARY_ENTRIES, GEO_L02_P027_CANVAS_GLOSSARY_SOURCE_BINDINGS, GEO_L02_P027_CANVAS_GLOSSARY_METADATA} from './geo-l02-p027-canvas-glossary-source-binding';
 import {NMS_L02_P013_CANVAS_GLOSSARY_SOURCE_BINDINGS, NMS_L02_P013_CANVAS_GLOSSARY_METADATA, NMS_L02_P013_CANVAS_GLOSSARY_ENTRIES} from './nms-l02-p013-canvas-glossary-source-binding';
@@ -77,6 +79,14 @@ add('GEO_L04_P020', GEO_L04_P020_CANVAS_GLOSSARY_SOURCE_BINDINGS, GEO_L04_P020_C
 export function canvasGlossaryRecord(key: string, family?: string): CanvasGlossaryRecord | undefined {
   const row = records.get(key);
   return !family || row?.family === family ? row : undefined;
+}
+
+export function vocabularyBinding(id: string) {
+  return Object.hasOwn(HFR_VOCABULARY_SOURCE_BINDINGS, id) ? HFR_VOCABULARY_SOURCE_BINDINGS[id] : undefined;
+}
+
+export function quizSectionScripts(id: string) {
+  return Object.hasOwn(HFR_QUIZ_SECTION_FRAME_SCRIPTS, id) ? HFR_QUIZ_SECTION_FRAME_SCRIPTS[id] : undefined;
 }
 
 export function prepareCanvasGlossary(_key: string): Promise<void> | undefined {

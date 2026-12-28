@@ -8,17 +8,36 @@ const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets
 const courses = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/REGISTERED-COURSES.json', import.meta.url), 'utf8'));
 const media = openingMediaIndex(manifest);
 
-test('early response links contain only shared client scripts and reject malformed build records', () => {
+test('early response links contain only shared dependencies and the active opening scripts', () => {
+  const id = 'shared-nms002-l01-p001';
+  const other = 'shared-geo001-l03-p001';
   const file = 'static/chunks/45410.a4d84f261444bf7d.js';
-  const link = coreScriptLinks([file, file]);
-  assert.equal(link.split('rel=preload; as=script').length, 2);
-  assert(link.startsWith('</_next/' + file));
+  const player = 'static/chunks/72107.b7bb319559fb89db.js';
+  const entry = 'static/chunks/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page-abc.js';
+  const opening = 'static/chunks/123.abc.js';
+  const manifest = {common: [file], courses: {[id]: [file, player, entry, opening], [other]: ['static/chunks/456.def.js']}};
+  const link = coreScriptLinks(id, manifest, '?dpl=active');
+  assert.deepEqual([...link.matchAll(/<([^>]+)>; rel=preload; as=script/gu)].map(match => match[1]), [
+    '/_next/' + file + '?dpl=active',
+    '/_next/' + player + '?dpl=active',
+    '/_next/static/chunks/app/%5Blocale%5D/courses/shared/%5Blesson%5D/%5BmoduleLesson%5D/page-abc.js?dpl=active',
+    '/_next/' + opening + '?dpl=active',
+  ]);
+  assert.equal(coreScriptLinks('shared-nms002-l01-p002', manifest), '');
+  assert.equal(coreScriptLinks('shared-nms002-l02-p001', manifest), '');
   for (const invalid of ['../other.js', 'https://other.invalid/a.js', 'static/chunks/file.mp3',
     'static/chunks/a.b.js?private=1', 'static/chunks/a.b.js\r\nx: 1', '/flash-assets/index.js']) {
-    assert.equal(coreScriptLinks([file, invalid]), '');
+    assert.equal(coreScriptLinks(id, {common: [file], courses: {[id]: [invalid]}}), '');
   }
-  assert.equal(coreScriptLinks({}), '');
-  assert.equal(coreScriptLinks(Array(9).fill(file)), '');
+  assert.equal(coreScriptLinks(id, {}, ''), '');
+  assert.equal(coreScriptLinks(id, {
+    common: Array.from({length: 16}, (_, i) => 'static/chunks/' + i + '.abc.js'),
+    courses: {[id]: [player]},
+  }), '');
+  assert.equal(coreScriptLinks(id, {
+    common: ['static/chunks/' + 'z'.repeat(2048) + '.abc.js'],
+    courses: {[id]: [player]},
+  }), '');
 });
 
 test('only the exact opening files are hinted, with the existing same-lesson and audio gates', () => {

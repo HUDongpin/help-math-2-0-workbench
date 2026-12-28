@@ -41,18 +41,14 @@ import {buildHfrNativeTextFrame, prepareHfrNativeTextAsync, shouldSuppressHfrOri
 import {HfrNativeTextLayer} from "./hfr-native-text-layer";
 import {resolveHfrCanvasGlossaryControl,holdHfrPlayingCanvasGlossary,hfrCanvasGlossaryBinding,hfrSourceHtmlGlossaryEntries,attachHfrSourceHtmlGlossaryRenderer,resolveHfrSourceHtmlGlossaryControls,hitHfrSourceHtmlGlossaryControl,readHfrSourceHtmlKeyAttribute,readHfrSourceHtmlGlossaryControl,type HfrSourceHtmlGlossaryControl, type HfrCanvasGlossaryControl} from "./source-canvas-glossary";
 import type {HfrNativeTextOptions} from "./native-presentation";
-import {P009Product, type P009ProductView} from "./nms-l11-p009-product";
-import {P009NativePractice, type P009NativeIntent} from "./nms-l11-p009-native-practice";
-import {P009} from "./nms-l11-p009-source-binding";
-import {P009_NATIVE} from "./nms-l11-p009-native-binding";
-import {isP009NativeCurrent,suppressP009Native,type P009NativeFrame} from "./nms-l11-p009-native";
-import {settleP009ReducedMotion} from "./nms-l11-p009-reduced-motion";
-import {P010Product,type P010ProductView} from "./nms-l11-p010-product";
-import {P010NativePractice,type P010NativeIntent} from "./nms-l11-p010-native-practice";
-import {P010} from "./nms-l11-p010-source-binding";
-import {P010_NATIVE} from "./nms-l11-p010-native-binding";
-import {isP010NativeCurrent,suppressP010Native,type P010NativeFrame} from "./nms-l11-p010-native";
-import {settleP010ReducedMotion} from "./nms-l11-p010-reduced-motion";
+import {readHfrNativePractice} from "./nms-l11-native-practice";
+import type {NativePracticeSupport} from "./nms-l11-practice-ids";
+import type {P009Product, P009ProductView} from "./nms-l11-p009-product";
+import type {P009NativeIntent} from "./nms-l11-p009-native-practice";
+import type {P009NativeFrame} from "./nms-l11-p009-native";
+import type {P010Product, P010ProductView} from "./nms-l11-p010-product";
+import type {P010NativeIntent} from "./nms-l11-p010-native-practice";
+import type {P010NativeFrame} from "./nms-l11-p010-native";
 import {findIntroductionReducedMotion} from "./introduction-reduced-motion";
 
 // Next sets each flag only after validating the serving profile. All three
@@ -93,11 +89,29 @@ function matchesRegisteredLesson(href: string, moduleCode: string, lesson: numbe
     url.searchParams.get("moduleCode")?.toLowerCase() === moduleCode;
 }
 
-type PracticeNativeFrame=P009NativeFrame|P010NativeFrame;
-function isPracticeNativeCurrent(frame:PracticeNativeFrame,runtime:Runtime,identity:HfrTextIdentity){return frame.kind==='p010-native-frame-v1'?isP010NativeCurrent(frame,runtime,identity):isP009NativeCurrent(frame,runtime,identity);}
-function suppressPracticeNative(frame:PracticeNativeFrame|null,runtime:Runtime,object:DisplayObject,identity:HfrTextIdentity){return frame?.kind==='p010-native-frame-v1'?suppressP010Native(frame,runtime,object,identity):suppressP009Native(frame,runtime,object,identity);}
-function settlePracticeReducedMotion(runtime:Runtime,practice:P009Product|P010Product){if(practice instanceof P010Product)settleP010ReducedMotion(runtime,practice.adapter);else settleP009ReducedMotion(runtime,practice.adapter);}
+type PracticeNativeFrame = P009NativeFrame | P010NativeFrame;
 
+function isPracticeNativeCurrent(support: NativePracticeSupport | undefined, frame: PracticeNativeFrame,
+    runtime: Runtime, identity: HfrTextIdentity): boolean {
+  if (support?.kind === 'p010' && frame.kind === 'p010-native-frame-v1') return support.isCurrent(frame, runtime, identity);
+  return support?.kind === 'p009' && frame.kind === 'p009-native-frame-v1' && support.isCurrent(frame, runtime, identity);
+}
+
+function suppressPracticeNative(support: NativePracticeSupport | undefined, frame: PracticeNativeFrame | null,
+    runtime: Runtime, object: DisplayObject, identity: HfrTextIdentity): boolean {
+  if (support?.kind === 'p010' && frame?.kind === 'p010-native-frame-v1') return support.suppressText(frame, runtime, object, identity);
+  return support?.kind === 'p009' && frame?.kind === 'p009-native-frame-v1' && support.suppressText(frame, runtime, object, identity);
+}
+
+function settlePracticeReducedMotion(support: NativePracticeSupport | undefined, runtime: Runtime, practice: P009Product | P010Product) {
+  if (support?.kind === 'p010' && practice instanceof support.Product) {
+    support.settleReducedMotion(runtime, practice.adapter);
+  } else if (support?.kind === 'p009' && practice instanceof support.Product) {
+    support.settleReducedMotion(runtime, practice.adapter);
+  } else {
+    throw new Error('HFR_NATIVE_PRACTICE_OWNER_MISMATCH');
+  }
+}
 
 /** P010 native anchors use the same source-stage fit as its actual Canvas. */
 export function p010NativePlaneFit(
@@ -244,9 +258,9 @@ export function HfrRenderer({
   const activatePractice = useRef<((intent:P009NativeIntent|P010NativeIntent,trigger:HTMLElement,frame:PracticeNativeFrame)=>void)|null>(null);
   const committedPractice = useRef<PracticeNativeFrame|null>(null);
   const [practiceView,setPracticeView] = useState<P009ProductView|P010ProductView|null>(null);
-  const isP009 = meta.key === P009.animationId;
-  const isP010 = meta.key === P010.animationId;
-  const isPractice=isP009||isP010;
+  const practiceSupport = readHfrNativePractice(meta.key);
+  const isP010 = practiceSupport?.kind === 'p010';
+  const isPractice = Boolean(practiceSupport);
   const isP035Feedback = hasGeoL01P035FeedbackSource(meta.key, meta.sourceSha256);
   const isGeoL4Feedback = hasGeoL4FeedbackSource(meta.key, meta.sourceSha256);
   const isDatFeedback = isDatL3FeedbackSource(meta.key, meta.sourceSha256) || isSourceFeedbackSuccessor(meta.key, meta.sourceSha256);
@@ -294,9 +308,7 @@ export function HfrRenderer({
   const narrationLanguage = audioLanguage ?? lang;
   const introduction = reducedMotion ? findIntroductionReducedMotion(meta.key, meta.sourceSha256) : undefined;
   const reducedMotionState = reducedMotion
-    ? (isPractice
-        ? (isP010 ? P010_NATIVE.reducedMotion : P009_NATIVE.reducedMotion)
-        : nativeText?.reducedMotionState ?? introduction?.state)
+    ? practiceSupport?.native.reducedMotion ?? nativeText?.reducedMotionState ?? introduction?.state
     : undefined;
   const actualHostPaused = hostPaused ?? paused;
   const narrationIntent = useRef<"play" | "stop">(narrationRequest?.action === "stop" ? "stop" : "play");
@@ -477,7 +489,7 @@ export function HfrRenderer({
       setGlossaryDenied(!allowed);setPracticeView(practice!.view(nativeIdentityRef.current));
     }
     function practiceSourceInput(runtime:Runtime,button:DisplayObject,point?:readonly [number,number]|null):"allowed"|"blocked" {
-      if(point && committedPractice.current && isPracticeNativeCurrent(committedPractice.current,runtime,nativeIdentityRef.current) && (([9,10].includes(button.charId) && committedPractice.current.prompt) || (button.charId===(isP010?42:45) && committedPractice.current.feedback)))return "blocked";
+      if(point && committedPractice.current && isPracticeNativeCurrent(practiceSupport, committedPractice.current,runtime,nativeIdentityRef.current) && (([9,10].includes(button.charId) && committedPractice.current.prompt) || (button.charId===(isP010?42:45) && committedPractice.current.feedback)))return "blocked";
       if(!practiceInputAllowed() || practice!.runtime !== runtime)return "blocked";
       const view=practice!.view();
       return practice!.mainGlossary().some(i=>i.button===button) || view.choices.some(i=>i.button===button) || view.feedback?.close.button===button ? "allowed" : "blocked";
@@ -602,10 +614,10 @@ export function HfrRenderer({
         },
         onSourceHtmlLinkRelease:(runtime:Runtime,control:HfrSourceHtmlGlossaryControl,_point:readonly[number,number],release:()=>ReturnType<HfrPlayer['runSourceHtmlLinkRelease']>)=>executeHtmlGlossary(runtime,control,release),
       }:{}),
-      ...(isPractice ? {onRuntimeActivated:(runtime:Runtime,actualDataSha256:string)=>{
+      ...(practiceSupport ? {onRuntimeActivated:(runtime:Runtime,actualDataSha256:string)=>{
         if(meta.completionMode!=="activity" || !lease)throw Error("P009_ACTIVITY_RUNTIME_REQUIRED");
         const options={validatedDataSha256:actualDataSha256,seed:lease.seed,onRequest:(request:import("../lesson-host-contract").LessonHostRequest)=>live.current.onLessonHostRequest?.(request)};
-        practice=isP010?new P010Product(runtime,options):new P009Product(runtime,options);
+        practice = new practiceSupport.Product(runtime, options);
         practiceRef.current=practice;
       }} : {}),
       ...((meta.sourceGlossary || isPractice || calculatorReceiverSite || isP024CloseSource || isP041ColorLimit || isP037Help || p044Feedback || tiRightFeedback || p055Feedback || p056Feedback || needsQuizAudio || p031Feedback) ? {sourceButtonInput: (runtime: Runtime, button: DisplayObject, point: readonly [number, number] | null) => {
@@ -689,7 +701,7 @@ export function HfrRenderer({
           try{
             if(main){const result=practice!.releaseMainGlossary(main,()=>{player.runSourceButtonRelease(runtime,button,point,release);});if(result)openPracticeGlossary(result.request,result.clip,result.frame,result.resumeSource,canvas);}
             else player.runSourceButtonRelease(runtime,button,point,release);
-            if(live.current.reducedMotion && !glossaryHold.current)settlePracticeReducedMotion(runtime,practice!);
+            if(live.current.reducedMotion && !glossaryHold.current)settlePracticeReducedMotion(practiceSupport, runtime, practice!);
             player.redraw();
           }catch(error){player.destroy();player.opts.onError?.(error);}
           return;
@@ -752,7 +764,7 @@ export function HfrRenderer({
       onBeforeRender: () => {
         if (disposed || playerRef.current !== player) return;
         const runtime = player.rt;
-        if(runtime && committedPractice.current && isPracticeNativeCurrent(committedPractice.current,runtime,nativeIdentityRef.current))return;
+        if(runtime && committedPractice.current && isPracticeNativeCurrent(practiceSupport, committedPractice.current,runtime,nativeIdentityRef.current))return;
         committedPractice.current=null;
         // RAF/resize may repaint without a source tick. Keep the committed DOM
         // until its exact source state or identity actually becomes stale.
@@ -762,7 +774,7 @@ export function HfrRenderer({
         committedNative.current = null;
         for (const host of [nativeProseHost.current, nativeLabelsHost.current]) if (host) host.style.visibility = "hidden";
       },
-      shouldSuppressText: (runtime, object) => suppressPracticeNative(committedPractice.current,runtime,object,nativeIdentityRef.current) || Boolean(committedNative.current &&
+      shouldSuppressText: (runtime, object) => suppressPracticeNative(practiceSupport, committedPractice.current,runtime,object,nativeIdentityRef.current) || Boolean(committedNative.current &&
         shouldSuppressHfrOriginalText(committedNative.current, runtime, object, nativeIdentityRef.current)),
       onHost: (call) => {
         if (disposed || playerRef.current !== player || !lease || !isPageSessionCurrent(lease)) return;
@@ -866,7 +878,7 @@ export function HfrRenderer({
         }
         if(practiceCurrent()){
           const view=practice!.view(nativeIdentityRef.current),key=JSON.stringify([view.native?.tick,view.state,view.prompt,view.mainGlossary.map(i=>i.button.charId)]);
-          if(key!==lastPracticeKey || !projectedPractice || !isPracticeNativeCurrent(projectedPractice,practice!.runtime,nativeIdentityRef.current)){const sourceTickChanged=projectedPractice!==null && projectedPractice.tick!==view.native?.tick;projectedPractice=view.native;lastPracticeKey=key;if(sourceTickChanged)flushSync(()=>setPracticeView(view));else setPracticeView(view);}
+          if(key!==lastPracticeKey || !projectedPractice || !isPracticeNativeCurrent(practiceSupport, projectedPractice,practice!.runtime,nativeIdentityRef.current)){const sourceTickChanged=projectedPractice!==null && projectedPractice.tick!==view.native?.tick;projectedPractice=view.native;lastPracticeKey=key;if(sourceTickChanged)flushSync(()=>setPracticeView(view));else setPracticeView(view);}
         }
         publishQuizHold(!player.running);
         report();
@@ -894,7 +906,7 @@ export function HfrRenderer({
       if (typedFit && typedHost) Object.assign(typedHost.style, typedFit);
     };
     activatePractice.current=(intent,trigger,frame)=>{
-      if(!practiceInputAllowed()||!trigger.isConnected||frame!==committedPractice.current||!isPracticeNativeCurrent(frame,practice!.runtime,nativeIdentityRef.current))return;
+      if(!practiceInputAllowed()||!trigger.isConnected||frame!==committedPractice.current||!isPracticeNativeCurrent(practiceSupport, frame,practice!.runtime,nativeIdentityRef.current))return;
       const runtime=practice!.runtime;
       try{
         if(!("kind" in intent)){
@@ -906,7 +918,7 @@ export function HfrRenderer({
           const request=practice!.adapter.releaseFeedbackLink(intent),main=practice!.main();
           if(request&&main)openPracticeGlossary(request,main,main.frame,false,trigger);
         }
-        if(live.current.reducedMotion && !glossaryHold.current)settlePracticeReducedMotion(runtime,practice!);
+        if(live.current.reducedMotion && !glossaryHold.current)settlePracticeReducedMotion(practiceSupport, runtime, practice!);
         player.redraw();
       }catch(error){player.destroy();player.opts.onError?.(error);}
     };
@@ -1041,12 +1053,12 @@ export function HfrRenderer({
       try {player.destroy();} finally {if (lease) releasePageSession(lease);}
       if (playerRef.current === player) playerRef.current = null;
     };
-  }, [audioEnabled, meta, page, effectiveSeed, replay, rendererLessonSession, nativeText, reducedMotionState, isPractice,isP010,isDatFeedback,connectsP016Right,isGeoL4Feedback,isP035Feedback,shellContinueEligible,typedSource,connectCalculator,isP041ColorLimit]);
+  }, [audioEnabled, meta, page, effectiveSeed, replay, rendererLessonSession, nativeText, reducedMotionState, practiceSupport,isPractice,isP010,isDatFeedback,connectsP016Right,isGeoL4Feedback,isP035Feedback,shellContinueEligible,typedSource,connectCalculator,isP041ColorLimit]);
 
   const resumeHeldSource = (hold:NonNullable<typeof glossaryHold.current>) => {
     const practice=practiceRef.current;
     if(practice && (practice.runtime!==hold.runtime || practice.main()!==hold.clip))return false;
-    if(practice instanceof P010Product)return practice.resumeHeldSource(hold);
+    if (practiceSupport?.kind === 'p010' && practice instanceof practiceSupport.Product) return practice.resumeHeldSource(hold);
     return resumeHfrGlossarySource(hold.runtime,{...hold,resumeSource:hold.resumeSource && (!practice || practice.adapter.mayResumeMainSource())});
   };
   useEffect(() => {
@@ -1128,11 +1140,11 @@ export function HfrRenderer({
   };
 
   const commitPracticeFrame = useCallback((frame:PracticeNativeFrame|null)=>{
-    const player=playerRef.current,current=frame && player?.rt && isPracticeNativeCurrent(frame,player.rt,nativeIdentityRef.current)?frame:null;
+    const player=playerRef.current,current=frame && player?.rt && isPracticeNativeCurrent(practiceSupport, frame,player.rt,nativeIdentityRef.current)?frame:null;
     committedPractice.current=current;
     for(const host of [nativeProseHost.current,nativeLabelsHost.current])if(host)host.style.visibility=current?"visible":"hidden";
     if(player?.rt)player.renderer.render(player.rt);
-  },[]);
+  },[practiceSupport]);
   const commitNativeFrame = useCallback((frame: HfrNativeTextFrame | null) => {
     const player = playerRef.current;
     const current = frame && player?.rt && isHfrNativeTextFrameCurrent(frame, player.rt, nativeIdentityRef.current) ? frame : null;
@@ -1178,7 +1190,15 @@ export function HfrRenderer({
       data-hfr-seed={effectiveSeed}
       data-hfr-source-sha256={meta.sourceSha256}
     >
-      {isPractice ? <div ref={nativeProseHost} style={{visibility:"hidden"}}>{practiceView ? isP010?<P010NativePractice view={practiceView as P010ProductView} blocked={actualHostPaused || Boolean(glossaryHold.current)} labelsHost={nativeLabelsHost.current} onCommitted={commitPracticeFrame} onActivate={(intent,trigger,frame)=>activatePractice.current?.(intent,trigger,frame)} />:<P009NativePractice view={practiceView as P009ProductView} blocked={actualHostPaused || Boolean(glossaryHold.current)} labelsHost={nativeLabelsHost.current} onCommitted={commitPracticeFrame} onActivate={(intent,trigger,frame)=>activatePractice.current?.(intent,trigger,frame)} /> : null}</div> : null}
+      {practiceSupport ? <div ref={nativeProseHost} style={{visibility: "hidden"}}>
+        {practiceView && (practiceSupport.kind === 'p010'
+          ? <practiceSupport.PracticeView view={practiceView as P010ProductView} blocked={actualHostPaused || Boolean(glossaryHold.current)}
+              labelsHost={nativeLabelsHost.current} onCommitted={commitPracticeFrame}
+              onActivate={(intent, trigger, frame) => activatePractice.current?.(intent, trigger, frame)} />
+          : <practiceSupport.PracticeView view={practiceView as P009ProductView} blocked={actualHostPaused || Boolean(glossaryHold.current)}
+              labelsHost={nativeLabelsHost.current} onCommitted={commitPracticeFrame}
+              onActivate={(intent, trigger, frame) => activatePractice.current?.(intent, trigger, frame)} />)}
+      </div> : null}
       {nativeText ? <div ref={nativeProseHost} className="hfr-native-text-flow" style={{visibility: "hidden"}} /> : null}
       {(isPractice || nativeText?.sourceDecisions?.vocabulary) ? <div data-hfr-vocabulary-figure-scroll="true" style={{overflowX:"auto",maxWidth:"100%",width:"100%"}}>{figure}</div> : figure}
       {nativeText && nativeFrame && playerRef.current?.rt ?

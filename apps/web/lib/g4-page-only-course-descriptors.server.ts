@@ -131,12 +131,27 @@ function formalCourseParts({
   });
 }
 
+// These two source canvases accept English drawing commands only. The
+// classroom supplies the UI and narration languages independently.
+function classroomRenderer(page: WholeLessonPlayerPage) {
+  const renderer = page.rendererAvailability;
+  if (renderer.kind !== 'registered' || !renderer.runtimeQuery ||
+      (page.animationId !== 'course-g04-l10-ts-006' && page.animationId !== 'course-g04-l11-in-010')) {
+    return renderer;
+  }
+  return Object.freeze({
+    ...renderer,
+    runtimeQuery: Object.freeze({...renderer.runtimeQuery, language: 'fixed-en' as const}),
+  });
+}
+
 function withPlacementIdentity(
   lesson: number,
   pages: readonly WholeLessonPlayerPage[],
 ): readonly WholeLessonPlayerPage[] {
   return Object.freeze(pages.map((page, index) => Object.freeze({
     ...page,
+    rendererAvailability: classroomRenderer(page),
     placementId: placementId(lesson, index + 1),
     previousPlacementId: index === 0
       ? null

@@ -2,6 +2,7 @@
 // its download can overlap hydration. Individual page programs stay lazy.
 import './hfr/module';
 import {prepareCanvasGlossary} from './hfr/canvas-glossary-catalog';
+import {prepareHfrNativePractice} from './hfr/nms-l11-native-practice';
 import type {AnimationModule} from './contract';
 import {sharedLessons} from './registry.openings.generated';
 
@@ -29,11 +30,12 @@ export async function loadLocalOnlyAnimationModule(
   if (key.endsWith('-p001')) {
     animationModule = (await sharedLessons[key.slice(0, -5)].open()).default;
   } else {
-    // Load the table in parallel with any glossary. The page factory still
-    // binds metadata synchronously and must run after its glossary is ready.
+    // Resolve the page's static controls in parallel with the registry.
+    // Its factory binds the verified definitions synchronously.
     const [registry] = await Promise.all([
       import('./registry.local-only.generated'),
       prepareCanvasGlossary(key),
+      prepareHfrNativePractice(key),
     ]);
     animationModule = (await registry.localOnlyAnimationModuleLoaders[key]()).default;
   }

@@ -10,7 +10,7 @@ import {P010_NATIVE} from './nms-l11-p010-native-binding';
 import {P009_NATIVE} from './nms-l11-p009-native-binding';
 import {ButtonObj, MovieClip, type Runtime, type DisplayObject} from './display';
 import type {HfrJoinedQuestionDecision, HfrStyledSentenceDecision, HfrVocabularyDecision} from './hfr-native-text';
-import {HFR_VOCABULARY_SOURCE_BINDINGS} from './vocabulary-source-bindings';
+import {vocabularyBinding} from './canvas-glossary-catalog';
 import {GEO_L03_P007_LOOP_SENTENCE} from './geo-l03-p007-loop-source-binding';
 import {ALG_L02_P007_STYLED_SENTENCE} from './alg-l02-p007-styled-sentence-source-binding';
 import {L8_P006_STYLED_SENTENCE} from './p006-styled-sentence-source-binding';
@@ -97,7 +97,7 @@ export const HFR_REDUCED_MOTION_REGISTERED_SOURCES: Readonly<Record<string, HfrR
 };
 function hfrReducedMotionSource(state: HfrReducedMotionState, looping: boolean): HfrReducedMotionSource | null {
   if (state.sourceBehavior === 'audited-looping-source-vocabulary' || state.sourceBehavior === 'audited-stopped-source-vocabulary') {
-    const vocabulary = Object.hasOwn(HFR_VOCABULARY_SOURCE_BINDINGS, state.animationId) ? HFR_VOCABULARY_SOURCE_BINDINGS[state.animationId] : undefined;
+    const vocabulary = vocabularyBinding(state.animationId);
     return vocabulary && vocabulary.animationId === state.animationId ? vocabularySource(vocabulary) : null;
   }
   if (state.sourceBehavior !== 'audited-source-statement-glossary' && state.sourceBehavior !== 'audited-looping-source-statement-glossary') return null;
