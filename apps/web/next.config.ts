@@ -30,7 +30,7 @@ import {
   public1751BuildRequested,
   public1751EnvironmentAllowed,
 } from './lib/current-js-1751-public-production';
-import {openingMediaIndex, type OpeningMedia} from './lib/g678-opening-resources';
+import {openingMediaIndex, openingPlayerName, type OpeningMedia} from './lib/g678-opening-resources';
 import {NOINDEX_HEADER_VALUE, NON_INDEXABLE_HOST_CONDITION} from './lib/search-indexing';
 import {
   assertG678CompiledLocalQaConfiguration,
@@ -574,16 +574,23 @@ const nextConfig: NextConfig = {
                 }
                 if (Object.keys(programs).length !== 44) throw new Error('Missing shared lesson opening imports');
                 compilation.emitAsset('g678-opening-programs.json', new webpack.sources.RawSource(JSON.stringify(programs)));
-                // Send only large, always-used public scripts with the document headers.
-                // Each player and the HTML still use their original hashed filenames.
-                const runtime = compilation.entrypoints.get('main-app')?.getFiles() ?? [];
+                // Reuse the same public chunks requested by the HTML. Send only
+                // the active player's extra files and the active opening program.
+                const runtime: string[] = compilation.entrypoints.get('main-app')?.getFiles() ?? [];
                 const playerFiles = (name: string): string[] =>
                   manifest['components/g678/course-players.tsx -> ./' + name].files;
                 const generic = playerFiles('descriptor-driven-whole-lesson-player');
                 const shared = playerFiles('g678-source-lesson-player').filter(file => generic.includes(file));
-                const core = [...new Set<string>([...shared, ...runtime])].filter(file =>
-                  file.endsWith('.js') && compilation.getAsset(file).source.size() >= 96_000);
-                compilation.emitAsset('g678-core-scripts.json', new webpack.sources.RawSource(JSON.stringify(core)));
+                const common = [...new Set([...shared, ...runtime])].filter(file => file.endsWith('.js'));
+                const courses: Record<string, string[]> = {};
+                for (const [id, opening] of Object.entries(programs)) {
+                  const [, moduleCode, lesson] = id.split('-');
+                  const player = playerFiles(openingPlayerName(moduleCode, Number(lesson.slice(1))));
+                  courses[id] = [...new Set([...player, ...opening])].filter(file =>
+                    file.endsWith('.js') && !common.includes(file));
+                }
+                compilation.emitAsset('g678-core-scripts.json',
+                  new webpack.sources.RawSource(JSON.stringify({common, courses})));
               });
             });
           },
@@ -595,6 +602,10 @@ const nextConfig: NextConfig = {
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /^\.\/(?:hfr\/)?canvas-glossary-catalog$/u,
           path.resolve(webDirectory, '../../packages/demos/.g678-glossary/index.js'),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^\.\/(?:hfr\/)?nms-l11-native-practice$/u,
+          path.resolve(webDirectory, '../../packages/demos/src/hfr/nms-l11-native-practice.client.ts'),
         ));
         config.plugins.push(new webpack.NormalModuleReplacementPlugin(
           /^\.\/reviewed-page-index$/u,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {canvasGlossaryKeys, canvasGlossaryRecord, type CanvasGlossaryRecord} from '../src/hfr/canvas-glossary-catalog';
+import {canvasGlossaryKeys, canvasGlossaryRecord, quizSectionScripts, vocabularyBinding, type CanvasGlossaryRecord} from '../src/hfr/canvas-glossary-catalog';
 import {createCanvasGlossaryClient} from '../src/hfr/canvas-glossary-client';
 import {hfrCanvasGlossaryBinding, hfrCanvasGlossaryEntries, requiresTrustedHfrP027Glossary} from '../src/hfr/source-canvas-glossary';
 
@@ -22,9 +22,9 @@ test('the lazy catalog preserves all source bindings and the exact host-bridge f
     const keys = Object.keys(records);
     let requests = 0;
     const client = createCanvasGlossaryClient({
-      [lesson]: [keys.map(key => Number(key.slice(-3))), async () => {
+      [lesson]: [{glossary: keys.map(key => Number(key.slice(-3))), quiz: [], vocabulary: []}, async () => {
         requests++;
-        return JSON.parse(JSON.stringify(records));
+        return {glossary: JSON.parse(JSON.stringify(records)), vocabulary: {}, quiz: {}};
       }],
     });
     await client.prepareCanvasGlossary(lesson + '-p001');
@@ -49,10 +49,10 @@ test('a failed or incorrect lesson chunk cannot silently unbind a control, and c
   assert(!requiresTrustedHfrP027Glossary(key, sourceSwfSha256, 'wrong'));
   let calls = 0;
   const client = createCanvasGlossaryClient({
-    'shared-geo001-l02': [[27], async () => {
+    'shared-geo001-l02': [{glossary: [27], quiz: [], vocabulary: []}, async () => {
       if (++calls === 1) throw new Error('offline');
-      if (calls === 3) return {[key]: {...row, family: 'KEYTERM_BATCH'}};
-      return {[key]: calls === 2 ? canvasGlossaryRecord('shared-nms002-l08-p050')! : row};
+      if (calls === 3) return {glossary: {[key]: {...row, family: 'KEYTERM_BATCH'}}, vocabulary: {}, quiz: {}};
+      return {glossary: {[key]: calls === 2 ? canvasGlossaryRecord('shared-nms002-l08-p050')! : row}, vocabulary: {}, quiz: {}};
     }],
   });
   await assert.rejects(client.prepareCanvasGlossary(key)!, /offline/);
@@ -76,4 +76,38 @@ test('native fallback, cross-batch dictionary entries and source loops keep thei
   ]) {
     assert.equal(canvasGlossaryRecord(id, family)?.binding.animationId, id);
   }
+});
+
+test('quiz and vocabulary pages wait for their own lesson, reject missing entries and share a retry', async () => {
+  const id = 'shared-nms002-l11-p015';
+  const row = vocabularyBinding(id)!;
+  assert.equal(row.animationId, id);
+  const quiz = 'shared-alg001-l01-p010';
+  assert(quizSectionScripts(quiz));
+  let calls = 0;
+  const client = createCanvasGlossaryClient({
+    'shared-nms002-l11': [{glossary: [], vocabulary: [15], quiz: []}, async () => {
+      calls++;
+      return {glossary: {}, vocabulary: {[id]: calls === 1 ? {...row, animationId: 'wrong'} : row}, quiz: {}};
+    }],
+    'shared-alg001-l01': [{glossary: [], vocabulary: [], quiz: [10]}, async () => {
+      const scripts: Record<string, string> = {};
+      if (++calls > 3) scripts[quiz] = quizSectionScripts(quiz)!;
+      return {glossary: {}, vocabulary: {}, quiz: scripts};
+    }],
+  });
+  await client.prepareCanvasGlossary('shared-nms002-l11-p001');
+  assert.equal(calls, 0);
+  assert.equal(client.vocabularyBinding('shared-nms002-l11-p001'), undefined);
+  assert.throws(() => client.vocabularyBinding(id), /NOT_READY/);
+  await assert.rejects(client.prepareCanvasGlossary(id)!, /CHUNK_MISMATCH/);
+  await Promise.all([client.prepareCanvasGlossary(id), client.prepareCanvasGlossary(id)]);
+  assert.equal(calls, 2);
+  assert.equal(client.vocabularyBinding(id), row);
+  assert.equal(client.canvasGlossaryRecord(id), undefined);
+  assert.throws(() => client.quizSectionScripts(quiz), /NOT_READY/);
+  await assert.rejects(client.prepareCanvasGlossary(quiz)!, /CHUNK_MISMATCH/);
+  assert.throws(() => client.quizSectionScripts(quiz), /NOT_READY/);
+  await client.prepareCanvasGlossary(quiz);
+  assert.equal(client.quizSectionScripts(quiz), quizSectionScripts(quiz));
 });

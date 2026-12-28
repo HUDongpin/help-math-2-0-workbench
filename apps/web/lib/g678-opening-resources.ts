@@ -40,23 +40,44 @@ export function openingAssetQuery() {
   return deployment && /^[A-Za-z0-9_-]+$/u.test(deployment) ? '?dpl=' + deployment : '';
 }
 
+const OPENING_ID = /^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u;
+const OPENING_SCRIPT = /^static\/chunks\/(?:[A-Za-z0-9_-]+[.-][a-f0-9]+|app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-[a-f0-9]+)\.js$/u;
+
+export function openingPlayerName(moduleCode: string, lessonNumber: number) {
+  const code = moduleCode.toUpperCase();
+  return (code === 'NMS002' && lessonNumber === 1) || (code === 'ALG001' && lessonNumber === 6)
+    ? 'g678-source-lesson-player'
+    : 'descriptor-driven-whole-lesson-player';
+}
+
+function openingScriptUrl(file: string, assetQuery: string) {
+  return '/_next/' + file.split('/').map(encodeURIComponent).join('/') + assetQuery;
+}
+
 // The browser can begin fetching these before the first HTML chunk arrives.
-// Only the same-origin app runtime and shared player are eligible.
-export function coreScriptLinks(files: unknown) {
-  if (!Array.isArray(files) || files.length > 8 ||
-    !files.every(file => typeof file === 'string' && /^static\/chunks\/[A-Za-z0-9_-]+[.-][a-f0-9]+\.js$/u.test(file))) return '';
-  const suffix = openingAssetQuery();
-  return [...new Set(files)].map(file => '</_next/' + file + suffix + '>; rel=preload; as=script; fetchpriority=high').join(', ');
+// Fall back to the HTML hints when the build manifest is missing or too large.
+export function coreScriptLinks(id: string, manifest: unknown, assetQuery = openingAssetQuery()) {
+  if (!OPENING_ID.test(id) || !manifest || typeof manifest !== 'object' ||
+      !('common' in manifest) || !Array.isArray(manifest.common) ||
+      !('courses' in manifest) || !manifest.courses || typeof manifest.courses !== 'object') return '';
+  const course = (manifest.courses as Record<string, unknown>)[id];
+  if (!Array.isArray(course) || !course.length) return '';
+  const files = [...new Set([...manifest.common, ...course])];
+  if (files.length > 16 ||
+      !files.every(file => typeof file === 'string' && OPENING_SCRIPT.test(file))) return '';
+  const link = files.map(file =>
+    '<' + openingScriptUrl(file, assetQuery) + '>; rel=preload; as=script; fetchpriority=high').join(', ');
+  return link.length <= 2048 ? link : '';
 }
 
 // Next emits the exact files for each literal registry import. Use only the
 // current opening's same-origin JS. The normal loader still verifies and runs
 // the module, including on builds without a Webpack loadable manifest.
 export function openingScripts(id: string, manifest: Record<string, string[]>, assetQuery: string) {
-  if (!/^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u.test(id)) return [];
+  if (!OPENING_ID.test(id)) return [];
   const files = manifest[id];
   if (!Array.isArray(files)) return [];
   return files
-    .filter(file => /^static\/chunks\/(?:app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-)?[a-zA-Z0-9_.-]+\.js$/u.test(file))
-    .map(file => ({href: '/_next/' + file.split('/').map(encodeURIComponent).join('/') + assetQuery, as: 'script' as const}));
+    .filter(file => OPENING_SCRIPT.test(file))
+    .map(file => ({href: openingScriptUrl(file, assetQuery), as: 'script' as const}));
 }

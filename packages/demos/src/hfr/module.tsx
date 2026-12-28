@@ -8,10 +8,7 @@ import {withSourceEntryMainProgress} from './source-entry-main-progress';
 import React from "react";
 import type { AnimationModule, AnimationRendererProps } from "../contract";
 import type { LessonHostCapabilityDescriptor } from "../lesson-host-contract";
-import {P009_NATIVE_BINDING,p009NativeSnapshot} from "./nms-l11-p009-native";
-import {P009_NATIVE} from "./nms-l11-p009-native-binding";
-import {P010_NATIVE_BINDING,p010NativeSnapshot} from "./nms-l11-p010-native";
-import {P010_NATIVE} from "./nms-l11-p010-native-binding";
+import {readHfrNativePractice} from "./nms-l11-native-practice";
 import { HfrRenderer } from "./renderer";
 import {isIndexMICalculatorSite} from "./nms-l12-calculator-tools";
 import {hfrLiveTextSnapshot, type HfrNativeTextOptions} from "./native-presentation";
@@ -35,10 +32,10 @@ export function createHfrAnimationModule(sourceMeta: HfrPageMeta, page: PageFact
       (meta.progressTimeline === 0 && meta.progressFrameCount !== meta.sourceRootFrameCount)) {
     throw new Error("HFR_SOURCE_RUNTIME_METADATA_INVALID");
   }
-  const isP009=meta.key===P009_NATIVE.animationId;
-  const isP010=meta.key===P010_NATIVE.animationId;
-  if(isP010 && (meta.sourceSha256!==P010_NATIVE.sourceSha256 || meta.completionMode!=="activity"))throw Error("P010_MODULE_SOURCE_ACTIVITY_REQUIRED");
-  if(isP009 && (meta.sourceSha256!==P009_NATIVE.sourceSha256 || meta.completionMode!=="activity"))throw Error("P009_MODULE_SOURCE_ACTIVITY_REQUIRED");
+  const practice = readHfrNativePractice(meta.key);
+  if (practice && (meta.sourceSha256 !== practice.native.sourceSha256 || meta.completionMode !== "activity")) {
+    throw new Error(practice.kind === 'p010' ? "P010_MODULE_SOURCE_ACTIVITY_REQUIRED" : "P009_MODULE_SOURCE_ACTIVITY_REQUIRED");
+  }
   const frameCount = meta.sourceRootFrameCount;
   const fps = meta.stage.fps;
   if (!Number.isFinite(fps) || fps <= 0 || !Number.isFinite(meta.stage.width) || meta.stage.width <= 0 || !Number.isFinite(meta.stage.height) || meta.stage.height <= 0) throw new Error("HFR_SOURCE_STAGE_METADATA_INVALID");
@@ -53,7 +50,13 @@ export function createHfrAnimationModule(sourceMeta: HfrPageMeta, page: PageFact
     return <HfrRenderer {...props} meta={meta} page={page} nativeText={nativeText} />;
   }
   HfrNativePageRenderer.displayName = `HfrNativePage(${meta.key})`;
-  const textPresentation = isP010 ? Object.freeze({schemaVersion:1 as const,binding:P010_NATIVE_BINDING,Renderer:HfrPageRenderer,reducedMotionFrameByDomain:Object.freeze({"sprite-204":47}),getSnapshot:p010NativeSnapshot}) : isP009 ? Object.freeze({schemaVersion:1 as const,binding:P009_NATIVE_BINDING,Renderer:HfrPageRenderer,reducedMotionFrameByDomain:Object.freeze({"sprite-221":64}),getSnapshot:p009NativeSnapshot}) : nativeText ? Object.freeze({schemaVersion: 1 as const,
+  const textPresentation = practice ? Object.freeze({
+    schemaVersion: 1 as const,
+    binding: practice.binding,
+    Renderer: HfrPageRenderer,
+    reducedMotionFrameByDomain: Object.freeze({[practice.native.reducedMotion.frameDomain]: practice.native.reducedMotion.frame}),
+    getSnapshot: practice.getSnapshot,
+  }) : nativeText ? Object.freeze({schemaVersion: 1 as const,
     binding: nativeText.binding, Renderer: HfrNativePageRenderer,
     ...(nativeText.reducedMotionState ? {reducedMotionFrameByDomain: Object.freeze({[nativeText.reducedMotionState.frameDomain]: nativeText.reducedMotionState.frame})} : {}),
     prepare: async () => {
