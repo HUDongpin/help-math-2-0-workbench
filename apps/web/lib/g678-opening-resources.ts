@@ -42,6 +42,7 @@ export function openingAssetQuery() {
 
 const OPENING_ID = /^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u;
 const OPENING_SCRIPT = /^static\/chunks\/(?:[A-Za-z0-9_-]+[.-][a-f0-9]+|app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-[a-f0-9]+)\.js$/u;
+const LOCALE_SCRIPT = /^static\/chunks\/app\/\[locale\]\/(?:layout|page)-[a-f0-9]+\.js$/u;
 
 export function openingPlayerName(moduleCode: string, lessonNumber: number) {
   const code = moduleCode.toUpperCase();
@@ -63,8 +64,8 @@ export function coreScriptLinks(id: string, manifest: unknown, assetQuery = open
   const course = (manifest.courses as Record<string, unknown>)[id];
   if (!Array.isArray(course) || !course.length) return '';
   const files = [...new Set([...manifest.common, ...course])];
-  if (files.length > 16 ||
-      !files.every(file => typeof file === 'string' && OPENING_SCRIPT.test(file))) return '';
+  if (files.length > 16 || !files.every(file => typeof file === 'string' &&
+      (OPENING_SCRIPT.test(file) || (LOCALE_SCRIPT.test(file) && !course.includes(file))))) return '';
   const link = files.map(file =>
     '<' + openingScriptUrl(file, assetQuery) + '>; rel=preload; as=script; fetchpriority=high').join(', ');
   return link.length <= 2048 ? link : '';
