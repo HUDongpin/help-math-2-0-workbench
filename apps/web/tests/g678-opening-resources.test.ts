@@ -40,6 +40,30 @@ test('early response links contain only shared dependencies and the active openi
   }), '');
 });
 
+test('the shared document can announce its exact locale scripts with deployment queries', () => {
+  const id = 'shared-dat001-l08-p001';
+  const suffix = 'a'.repeat(16) + '.js';
+  const query = '?dpl=dpl_' + 'a'.repeat(28);
+  const common = ['65587', '5861', '46867', '78357', '45410', 'webpack', '87c73c54', '61968', 'main-app']
+    .map(name => 'static/chunks/' + name + '-' + suffix);
+  const locale = ['layout', 'page'].map(name => 'static/chunks/app/[locale]/' + name + '-' + suffix);
+  const files = ['static/chunks/95120.' + suffix,
+    'static/chunks/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page-' + suffix,
+    'static/chunks/36028.' + suffix];
+  const courses = {[id]: files};
+  const links = coreScriptLinks(id, {common: [...common, ...locale], courses}, query);
+  assert(links && Buffer.byteLength(links) <= 2048);
+  const urls = [...links.matchAll(/<([^>]+)>/gu)].map(m => m[1]);
+  assert.deepEqual(urls, [...common, ...locale, ...files].map(file =>
+    '/_next/' + file.split('/').map(encodeURIComponent).join('/') + query));
+  for (const invalid of ['not-found-', 'account/page-', 'courses/[grade]/[lesson]/page-', 'layout/../page-', 'settings-']) {
+    assert.equal(coreScriptLinks(id, {common: ['static/chunks/app/[locale]/' + invalid + suffix], courses}, query), '');
+  }
+  assert.equal(coreScriptLinks(id, {common, courses: {[id]: locale}}, query), '');
+  assert.equal(coreScriptLinks(id, {common: [null], courses}, query), '');
+  assert.deepEqual(openingScripts(id, {[id]: locale}, query), []);
+});
+
 test('only the exact opening files are hinted, with the existing same-lesson and audio gates', () => {
   const origin = 'http://127.0.0.1:3467';
   const settings = {NODE_ENV: 'production', HELP_MATH_G678_COMPILED_LOCAL_QA: '1',

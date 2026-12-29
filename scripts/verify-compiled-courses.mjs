@@ -2,7 +2,7 @@
 // Only the protected candidate and public postflight can prove private media delivery.
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
-import {readFile} from "node:fs/promises";
+import {readdir, readFile} from "node:fs/promises";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
 import {chromium} from "@playwright/test";
@@ -11,10 +11,30 @@ import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./li
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
 const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
+// Check the emitted asynchronous files, not the module IDs. Several imports
+// share a chunk, and initial dependencies still have individual content hashes.
+const chunks = new Set(await readdir("apps/web/.next-g678-compiled-local-qa/static/chunks"));
+const versions = new Set();
+for (const {files} of Object.values(loadable)) {
+  for (const file of files) {
+    const match = /^static\/chunks\/(\d+\.([a-f0-9]+)\.js)$/u.exec(file);
+    if (!match) continue;
+    assert(chunks.has(match[1]), "missing lazy chunk: " + file);
+    versions.add(match[2]);
+  }
+}
+assert.equal(versions.size, 1, "expected one build version for lazy scripts");
 const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
 assert.equal(Object.keys(openings).length, 44);
 const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8"));
 assert(core.common.length > 0 && core.common.length <= 16);
+// Chromium can separate the proxy's script links and Next's style links
+// with a newline. Never treat a second field as part of the last script.
+const earlyScripts = links => [...links.matchAll(/<([^<>\r\n]+)>([^,<>\r\n]*)/gu)]
+  .filter(([, , attributes]) => /;\s*as\s*=\s*"?script"?(?:\s*;|$)/iu.test(attributes));
+for (const name of ["layout", "page"]) {
+  assert.equal(core.common.filter(file => file.startsWith("static/chunks/app/[locale]/" + name + "-")).length, 1);
+}
 assert.deepEqual(Object.keys(core.courses).sort(), Object.keys(openings).sort());
 const middlewareTrace = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/server/middleware.js.nft.json", "utf8"));
 assert(middlewareTrace.files.some(file => file.endsWith("/g678-core-scripts.json")), "startup scripts missing from middleware trace");
@@ -59,11 +79,35 @@ async function checkDocuments() {
     ["/courses/3/1?mode=focus", {"sec-fetch-dest": "document"}],
     ["/courses/shared/dat001/9", {"sec-fetch-dest": "document"}],
     [shared, {"sec-fetch-dest": "empty", rsc: "1"}],
+    ["/es/courses/shared/dat001/8?mode=focus", {"sec-fetch-dest": "empty", rsc: "1", "next-router-prefetch": "1"}],
   ]) {
-    const response = await fetch(origin + path, {headers, redirect: "manual", signal: AbortSignal.timeout(20_000)});
-    const links = response.headers.get("link") ?? "";
-    assert(core.common.every(file => !links.includes("</_next/" + file + ">; rel=preload; as=script")), path);
-    await response.body?.cancel();
+    const checkResponse = async url => {
+      const response = await fetch(url, {headers, redirect: "manual", signal: AbortSignal.timeout(20_000)});
+      const links = response.headers.get("link") ?? "";
+      await response.body?.cancel();
+      assert.equal(earlyScripts(links).length, 0, path);
+      assert(!/\/flash-assets\/|objects\/|blob\./u.test(links), path);
+      return response;
+    };
+    let response = await checkResponse(origin + path);
+    // A local Next server may canonicalize an RSC request without its cache key.
+    // Validate both responses and follow only that same-course redirect once.
+    if (headers.rsc === "1" && response.status === 307) {
+      const next = new URL(response.headers.get("location") ?? "", origin);
+      const canonical = next.href;
+      assert.equal(next.searchParams.getAll("_rsc").length, 1, path);
+      next.searchParams.delete("_rsc");
+      // The default-locale rewrite can retain its explicit /en prefix.
+      assert(next.href === origin + path || (path.startsWith("/courses/") && next.href === origin + "/en" + path),
+        "unexpected RSC redirect for " + path);
+      response = await checkResponse(canonical);
+    }
+    assert.equal(response.status, path === "/courses/shared/dat001/9" ? 404 : 200, path);
+    if (headers.rsc === "1") {
+      assert.match(response.headers.get("content-type") ?? "", /^text\/x-component\b/u);
+      assert.match(response.headers.get("cache-control") ?? "", /no-store/iu);
+      assert.match(response.headers.get("x-robots-tag") ?? "", /noindex/iu);
+    }
   }
   console.log(`Combined build passed ${checks.length} direct, focus, directory and negative route checks.`);
 }
@@ -186,6 +230,12 @@ async function checkClient() {
       if (new URL(request.url()).pathname.startsWith("/flash-assets/g678-local/")) privateRequests.push(request);
     });
     page.on("pageerror", error => errors.push(error.message));
+    page.on("response", response => {
+      const url = new URL(response.url());
+      if (url.origin === origin && url.pathname.startsWith("/_next/static/") && response.status() >= 400) {
+        errors.push(response.status() + " " + url.pathname);
+      }
+    });
     // A preload request alone cannot prove webpack included a working registry.
     // CI withholds the private bytes and checks the exact renderer handles denial.
     await page.route("**/*", route => {
@@ -230,8 +280,16 @@ async function checkClient() {
           // Verify discovery in the original document, before any client effect.
           const html = await response.text();
           const head = html.split("</head>")[0];
-          const links = response.headers().link ?? "";
-          assert(!links.includes("/flash-assets/"), "private media in HTTP link header");
+          const links = (await response.headerValues("link")).join(", ");
+          assert(!/\/flash-assets\/|objects\/|blob\./u.test(links), "private media in HTTP link header");
+          const pictureLinks = [...head.matchAll(/<link\b[^>]*\bas="image"[^>]*>/gu)]
+            .map(([tag]) => tag).filter(tag => tag.includes("/flash-assets/g678-local/"));
+          const pictures = planned.filter(([, as]) => as === "image");
+          assert.equal(pictureLinks.length, pictures.length, "wrong number of opening image links: " + url);
+          for (const [href] of pictures) {
+            assert(pictureLinks.some(tag => tag.includes('href="' + href + '"') && /fetchpriority="high"/iu.test(tag)),
+              "opening bitmap not prioritized in the HTML: " + href);
+          }
           const playerName = ["shared-nms002-l01-p001", "shared-alg001-l06-p001"].includes(id)
             ? "g678-source-lesson-player" : "descriptor-driven-whole-lesson-player";
           const playerKey = "components/g678/course-players.tsx -> ./" + playerName;
@@ -240,10 +298,14 @@ async function checkClient() {
           assert.deepEqual(core.courses[id], plannedFiles);
           const plannedUrls = [...core.common, ...plannedFiles].map(file =>
             "/_next/" + file.split("/").map(encodeURIComponent).join("/"));
-          const earlyLinks = [...links.matchAll(/<([^>]+)>; rel=preload; as=script; fetchpriority=high/gu)];
+          const earlyLinks = earlyScripts(links);
+          assert(earlyLinks.every(([, , attributes]) =>
+            /;\s*rel=preload\s*;/iu.test(attributes) && /;\s*fetchpriority=high(?:\s*;|$)/iu.test(attributes)),
+            "unexpected script link attributes for " + url);
           const earlyUrls = earlyLinks.map(([, url]) => url);
           assert.deepEqual(earlyUrls, plannedUrls, "wrong early scripts for " + url);
-          assert(earlyLinks.length <= 16 && earlyLinks.map(([link]) => link).join(", ").length <= 2048,
+          const deployed = earlyLinks.map(([link]) => link.replace(">", "?dpl=dpl_" + "a".repeat(28) + ">")).join(", ");
+          assert(earlyLinks.length <= 16 && Buffer.byteLength(deployed) <= 2048,
             "oversized startup links");
           for (const url of earlyUrls) {
             assert(head.includes('href="' + url + '"') || head.includes('src="' + url + '"'), "unused early script " + url);

@@ -546,11 +546,16 @@ const nextConfig: NextConfig = {
     };
   },
   redirects: legacyRedirects,
-  webpack(config, {webpack, isServer}) {
+  webpack(config, {webpack, isServer, dev}) {
     if (g678ReleaseBuild) {
       // The host resolves animations in a client effect. Keep the empty SSR
       // stub so server functions never load or trace the 2,282 page programs.
       if (!isServer) {
+        // Keep page imports lazy. One build hash lets the browser derive each
+        // async URL without downloading a filename table for every lesson.
+        // Entry scripts keep their individual content hashes.
+        if (!dev) config.output.chunkFilename = 'static/chunks/[id].[fullhash].js';
+
         // Webpack discovers the small route entry only after hydration starts.
         // Collect its hashed URL alongside the 44 opening imports so the first
         // document can request both without tracing the entire module catalog.
@@ -562,10 +567,13 @@ const nextConfig: NextConfig = {
                 name: plugin,
                 stage: webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT,
               }, () => {
-                const route = 'app/[locale]/courses/shared/[lesson]/[moduleLesson]/page';
-                const files: string[] = compilation.entrypoints.get(route)?.getFiles() ?? [];
-                const entry = files.find(file => file.startsWith('static/chunks/' + route + '-') && file.endsWith('.js'));
-                if (!entry) throw new Error('Missing shared lesson client entry');
+                function clientEntry(route: string) {
+                  const files: string[] = compilation.entrypoints.get(route)?.getFiles() ?? [];
+                  const entry = files.find(file => file.startsWith('static/chunks/' + route + '-') && file.endsWith('.js'));
+                  if (!entry) throw new Error('Missing shared lesson client entry: ' + route);
+                  return entry;
+                }
+                const entry = clientEntry('app/[locale]/courses/shared/[lesson]/[moduleLesson]/page');
                 const manifest = JSON.parse(compilation.getAsset('react-loadable-manifest.json').source.source().toString());
                 const programs: Record<string, string[]> = {};
                 const prefix = '../../packages/demos/src/registry.openings.generated.ts -> ./modules/';
@@ -581,7 +589,10 @@ const nextConfig: NextConfig = {
                   manifest['components/g678/course-players.tsx -> ./' + name].files;
                 const generic = playerFiles('descriptor-driven-whole-lesson-player');
                 const shared = playerFiles('g678-source-lesson-player').filter(file => generic.includes(file));
-                const common = [...new Set([...shared, ...runtime])].filter(file => file.endsWith('.js'));
+                // The locale providers and shared client references from the home
+                // entry both block hydration. The not-found entry does not.
+                const locale = [clientEntry('app/[locale]/layout'), clientEntry('app/[locale]/page')];
+                const common = [...new Set([...shared, ...runtime, ...locale])].filter(file => file.endsWith('.js'));
                 const courses: Record<string, string[]> = {};
                 for (const [id, opening] of Object.entries(programs)) {
                   const [, moduleCode, lesson] = id.split('-');
