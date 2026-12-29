@@ -546,15 +546,13 @@ const nextConfig: NextConfig = {
     };
   },
   redirects: legacyRedirects,
-  webpack(config, {webpack, isServer, dev}) {
+  webpack(config, {webpack, isServer}) {
     if (g678ReleaseBuild) {
       // The host resolves animations in a client effect. Keep the empty SSR
       // stub so server functions never load or trace the 2,282 page programs.
       if (!isServer) {
-        // Keep page imports lazy. One build hash lets the browser derive each
-        // async URL without downloading a filename table for every lesson.
-        // Entry scripts keep their individual content hashes.
-        if (!dev) config.output.chunkFilename = 'static/chunks/[id].[fullhash].js';
+        // Keep Next's per-file content hashes. Open classrooms can request an
+        // unchanged page or glossary for the first time after a deployment.
 
         // Webpack discovers the small route entry only after hydration starts.
         // Collect its hashed URL alongside the 44 opening imports so the first
@@ -574,7 +572,13 @@ const nextConfig: NextConfig = {
                   return entry;
                 }
                 const entry = clientEntry('app/[locale]/courses/shared/[lesson]/[moduleLesson]/page');
-                const manifest = JSON.parse(compilation.getAsset('react-loadable-manifest.json').source.source().toString());
+                const manifest: Record<string, {files: string[]}> =
+                  JSON.parse(compilation.getAsset('react-loadable-manifest.json').source.source().toString());
+                // Compare the lazy URLs with the live loader before switching domains.
+                // The build log only needs the count and digest of public filenames.
+                const lazyFiles = [...new Set(Object.values(manifest).flatMap(row => row.files))].sort();
+                const digest = createHash('sha256').update(lazyFiles.join('\n')).digest('hex');
+                console.info(`Classroom lazy assets: ${lazyFiles.length} SHA-256 ${digest}`);
                 const programs: Record<string, string[]> = {};
                 const prefix = '../../packages/demos/src/registry.openings.generated.ts -> ./modules/';
                 for (const key of Object.keys(manifest)) {
