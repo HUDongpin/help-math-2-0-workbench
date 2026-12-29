@@ -11,19 +11,19 @@ import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./li
 
 const policy = await readPolicy(".github/helpmath-vercel-production-policy.json");
 const loadable = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/react-loadable-manifest.json", "utf8"));
-// Check the emitted asynchronous files, not the module IDs. Several imports
-// share a chunk, and initial dependencies still have individual content hashes.
+// A build-wide hash breaks old tabs when they first request a later page.
+// The lazy files must exist and keep independent content versions.
 const chunks = new Set(await readdir("apps/web/.next-g678-compiled-local-qa/static/chunks"));
 const versions = new Set();
 for (const {files} of Object.values(loadable)) {
   for (const file of files) {
-    const match = /^static\/chunks\/(\d+\.([a-f0-9]+)\.js)$/u.exec(file);
+    const match = /^static\/chunks\/([A-Za-z0-9_-]+\.([a-f0-9]+)\.js)$/u.exec(file);
     if (!match) continue;
     assert(chunks.has(match[1]), "missing lazy chunk: " + file);
     versions.add(match[2]);
   }
 }
-assert.equal(versions.size, 1, "expected one build version for lazy scripts");
+assert(versions.size > 1, "lazy scripts must not share a build-wide version");
 const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
 assert.equal(Object.keys(openings).length, 44);
 const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8"));
