@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
-import {previousPlayer, previousPlayerAsset, restorePlayerBytes} from '../lib/g678-previous-player';
+import {previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
@@ -133,12 +133,44 @@ test('an old classroom retains exactly its own player bytes without changing the
   assert.equal(restorePlayerBytes(input, 'current.example', {...pin, sha256: '0'.repeat(64)}), null);
 });
 
-test('retention refuses a missing, ambiguous, occupied or unrelated player before reading bytes', () => {
+const oldInventory = readFileSync(new URL('../lib/g678-prior-files.json', import.meta.url), 'utf8');
+
+test('the production retention list contains only the verified public script and CSS files', () => {
+  const rows = previousFiles(oldInventory);
+  const names = rows.map(row => row[0]);
+  assert.equal(rows.length, 4228);
+  assert.deepEqual(names, [...new Set(names)].sort());
+  assert.equal(names.filter(name => name.endsWith('.css')).length, 1);
+  assert.equal(names.filter(name => name.endsWith('.js')).length, 4227);
+  assert(rows.every(([, size, hash]) => Number.isSafeInteger(size) && size > 0 && /^[0-9a-f]{64}$/u.test(hash)));
+  assert.deepEqual(rows.find(([name]) => name === previousPlayer.filename),
+    [previousPlayer.filename, 866568, previousPlayer.sha256]);
+  assert.throws(() => previousFiles(oldInventory.replace(previousPlayer.filename, '../private.js')));
+  assert.throws(() => previousFiles(oldInventory.replace(previousPlayer.sha256, '0'.repeat(64))));
+});
+
+test('renumbered lessons reuse only verified bytes and same-path collisions fail closed', () => {
+  const [a, b, c] = previousFiles(oldInventory);
+  const moved = [b[0].replace(/[0-9a-f]{16}\.js$/u, '0123456789abcdef.js'), a[1], a[2]] as const;
+  const {missing, byHash} = retentionPlan([a, b, c], [moved, c]);
+  assert.deepEqual(missing, [a, b]);
+  assert.equal(byHash.get(a[2]), moved[0]);
+  assert(!byHash.has(b[2]));
+  assert.throws(() => retentionPlan([a], [[a[0], a[1], b[2]]]), /same path/u);
+  assert.throws(() => retentionPlan([b], [[b[0], b[1] + 1, b[2]]]), /same path/u);
+});
+
+test('retention refuses a missing, ambiguous, occupied or unrelated player before reading bytes', async () => {
+  const files = previousFiles(oldInventory).map(row => row[0]);
   const one = 'static/chunks/45410.0101010101010101.js';
   const two = 'static/chunks/45410.0202020202020202.js';
-  const unexpected = (): never => { throw new Error('Read outside the matching manifest'); };
-  for (const files of [[], [one, two], [previousPlayer.filename], [one]]) {
-    assert.equal(previousPlayerAsset(files, files, 'current.example', unexpected), null);
+  const active = files.map(name => name === previousPlayer.filename ? one : name).sort();
+  const unexpected = (): never => { throw new Error('unexpected access'); };
+  for (const list of [[], [one], files, active.slice(1), [...active, one], [two, ...active.slice(1)].sort(),
+    ['../escape.js', ...active.slice(1)], ['static/chunks/a.mp3', ...active.slice(1)]]) {
+    await assert.rejects(retainPreviousFiles(oldInventory, list, [one], 'new.example', unexpected, unexpected),
+      /Classroom retention ineligible/u);
   }
-  assert.equal(previousPlayerAsset([one], [two], 'current.example', unexpected), null);
+  await assert.rejects(retainPreviousFiles(oldInventory, active, [two], 'new.example', unexpected, unexpected),
+    /unexpected active player/u);
 });
