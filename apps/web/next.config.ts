@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 
+import {previousPlayer, previousPlayerAsset, verifyPlayerOutput} from './lib/g678-previous-player';
 import {isClerkLocalAuthConfigurationReady} from './lib/clerk-local-auth-config';
 import {
   CLERK_SYNTHETIC_DIST_DIR,
@@ -560,7 +561,12 @@ const nextConfig: NextConfig = {
         const plugin = 'SharedCourseOpenings';
         config.plugins.push({
           apply(compiler: Webpack.Compiler) {
+            let retained: ReturnType<typeof previousPlayerAsset> = null;
+            compiler.hooks.afterEmit.tap(plugin, () => {
+              if (retained) verifyPlayerOutput(compiler.outputPath, retained);
+            });
             compiler.hooks.thisCompilation.tap(plugin, (compilation: Webpack.Compilation) => {
+              retained = null;
               compilation.hooks.processAssets.tap({
                 name: plugin,
                 stage: webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT,
@@ -593,6 +599,16 @@ const nextConfig: NextConfig = {
                   manifest['components/g678/course-players.tsx -> ./' + name].files;
                 const generic = playerFiles('descriptor-driven-whole-lesson-player');
                 const shared = playerFiles('g678-source-lesson-player').filter(file => generic.includes(file));
+                if (g678ProductionBuild) {
+                  retained = previousPlayerAsset(lazyFiles, shared, process.env.VERCEL_URL ?? '',
+                    name => Buffer.from(compilation.getAsset(name).source.source()));
+                  if (retained) {
+                    if (compilation.getAsset(previousPlayer.filename)) throw new Error('Previous player URL already in use');
+                    compilation.emitAsset(previousPlayer.filename, new webpack.sources.RawSource(retained.prior));
+                  } else {
+                    console.warn('Classroom retention ineligible: player or public filenames differ');
+                  }
+                }
                 // The locale providers and shared client references from the home
                 // entry both block hydration. The not-found entry does not.
                 const locale = [clientEntry('app/[locale]/layout'), clientEntry('app/[locale]/page')];

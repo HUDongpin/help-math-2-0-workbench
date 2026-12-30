@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
+import {previousPlayer, previousPlayerAsset, restorePlayerBytes} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
@@ -115,4 +117,28 @@ test('only the admitted opening program is preloaded, with the active deployment
   ]);
   assert.deepEqual(openingScripts('shared-nms002-l01-p002', manifest, ''), []);
   assert.deepEqual(openingScripts('shared-nms002-l02-p001', manifest, ''), []);
+});
+
+test('an old classroom retains exactly its own player bytes without changing the active player', () => {
+  const previous = Buffer.from('const host="old.example";');
+  const input = Buffer.from('const host="current.example";');
+  const pin = {hostname: 'old.example', sha256: createHash('sha256').update(previous).digest('hex')};
+  const copy = restorePlayerBytes(input, 'current.example', pin);
+  assert.deepEqual(copy, previous);
+  assert.equal(input.toString(), 'const host="current.example";');
+  assert.equal(restorePlayerBytes(input, 'old.example', pin), null);
+  assert.equal(restorePlayerBytes(input, 'other.example', pin), null);
+  assert.equal(restorePlayerBytes(Buffer.concat([input, input]), 'current.example', pin), null);
+  assert.equal(restorePlayerBytes(Buffer.concat([input, Buffer.from(' ')]), 'current.example', pin), null);
+  assert.equal(restorePlayerBytes(input, 'current.example', {...pin, sha256: '0'.repeat(64)}), null);
+});
+
+test('retention refuses a missing, ambiguous, occupied or unrelated player before reading bytes', () => {
+  const one = 'static/chunks/45410.0101010101010101.js';
+  const two = 'static/chunks/45410.0202020202020202.js';
+  const unexpected = (): never => { throw new Error('Read outside the matching manifest'); };
+  for (const files of [[], [one, two], [previousPlayer.filename], [one]]) {
+    assert.equal(previousPlayerAsset(files, files, 'current.example', unexpected), null);
+  }
+  assert.equal(previousPlayerAsset([one], [two], 'current.example', unexpected), null);
 });
