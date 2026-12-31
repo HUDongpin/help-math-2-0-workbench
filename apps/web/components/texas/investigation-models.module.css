@@ -1,0 +1,34 @@
+.lines,.sets {container-type:inline-size; text-align:center; line-height:1.4;}
+.lines > div {
+  display:grid;
+  align-items:center;
+  grid-template-columns:7rem minmax(0,26rem);
+  justify-content:center;
+  gap:12px;
+  margin-top:10px;
+  break-inside:avoid;
+}
+.lines > div + div {border-top:1px solid #c7d8ec; padding-top:8px;}
+.lines b span {display:block; color:#08625e;}
+.lines svg {display:block; width:100%;}
+@container (max-width:26rem) {
+  .lines > div {grid-template-columns:minmax(0,1fr); gap:2px;}
+  .lines b span {display:inline-block; margin-inline-start:12px;}
+}
+.sets p {margin:0 auto 10px; max-width:60ch;}
+.sets strong {display:block; margin-bottom:7px;}
+.real > .rows {margin-top:7px;}
+.rows {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:10px;}
+.real,.rational,.integer,.whole,.irrational {
+  border:1.5px solid;
+  border-radius:12px;
+  padding:clamp(6px,1.6cqi,12px);
+  break-inside:avoid;
+}
+.real {background:white; border-color:#829fbe;}
+.rational {background:#e7f2ff; border-color:#5384be;}
+.integer {background:#fff1d2; border-color:#c38820; margin-top:7px;}
+.whole {background:#d8f5ec; border-color:#439482; margin-top:7px;}
+.irrational {background:#f3eafe; border-color:#9572c4;}
+.sets span {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:5px; font-weight:650;}
+.sets b {background:white; border:1px solid #94abc4; border-radius:6px; padding:2px 8px; white-space:nowrap;}

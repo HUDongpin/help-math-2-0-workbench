@@ -64,6 +64,7 @@ function sourceHitStyle(target: ExitHitTarget, stage: AuthoredStage) {
 }
 
 export function LegacyExitPrompt({
+  activityLabel,
   authoredStage,
   evidence,
   id,
@@ -71,6 +72,7 @@ export function LegacyExitPrompt({
   onCancel,
   onConfirmExit,
 }: {
+  activityLabel?: string;
   authoredStage: AuthoredStage;
   evidence?: WholeLessonExitPromptVisualEvidence;
   id: string;
@@ -274,11 +276,11 @@ export function LegacyExitPrompt({
           <p>{spanish
             ? '¿Seguro que quieres salir de esta lección y volver al inicio de aprendizaje?'
             : 'Exit this lesson and return to the learning home?'}</p>
-          <small>{spanish
+          <small>{activityLabel ?? (spanish
             ? 'La fuente no incluye una versión visual en español; esta es una traducción local moderna.'
             : evidence
               ? 'The source image could not be displayed, so this safe local fallback is shown.'
-              : 'This lesson has no source-bound Exit visual, so a safe local fallback is shown.'}</small>
+              : 'This lesson has no source-bound Exit visual, so a safe local fallback is shown.')}</small>
           <div>
             <button
               data-exit-choice="exit"

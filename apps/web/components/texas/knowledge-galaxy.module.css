@@ -1,0 +1,471 @@
+.galaxy {
+  container: galaxy / inline-size;
+  min-width: 0;
+  padding-block: 26px 32px;
+}
+.galaxy :is(button,a) { text-decoration: none; }
+.heading, .heading h1, .collection, .path, .assigned, .progress, .mapTop, .meta, .meta > *,
+.legend, .legend > *, .start, .next, .next strong, .level, .prior li > * {
+  display: flex;
+  align-items: center;
+}
+.heading, .mapTop, .level, .next { justify-content: space-between; }
+.heading { flex-wrap: wrap; gap: 8px 16px; margin-bottom: 21px; }
+.heading h1 {
+  min-width: 0;
+  gap: 12px;
+  font-size: clamp(1.7rem, 3.15vw, 2.85rem);
+  font-weight: 740;
+  line-height: 1.13;
+  letter-spacing: -.047em;
+}
+.heading h1 svg { width: .93em; height: .93em; color: var(--blue-text); flex: none; }
+.assignment { display: grid; gap: 9px; }
+.assignment > span, .galaxy .allPaths {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--blue-text); font-size: .92rem; font-weight: 650;
+}
+.galaxy .allPaths { margin-top: 16px; padding: 12px 4px; }
+.galaxy .allPaths svg { flex: none; }
+.galaxy .allPaths:hover { text-decoration: underline; }
+.collection { gap: 8px; font-size: .95rem; font-weight: 680; color: var(--ink-2); }
+.paths {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.galaxy .path {
+  grid-column: span 4;
+  position: relative;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px 12px;
+  border-radius: 18px;
+  border: 1px solid var(--hair);
+  background: var(--card);
+  box-shadow: var(--shadow-1);
+}
+.galaxy .path:hover { border-color: var(--blue); }
+.galaxy .path[aria-current] {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+  background: var(--blue-soft);
+}
+.pathIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  color: var(--blue-text);
+  background: var(--blue-soft);
+  border-radius: 13px;
+}
+.path[aria-current] .pathIcon { background: var(--card); }
+.path[data-galaxy-topic=data] .pathIcon { background: var(--nova-soft); color: var(--grape-text); }
+.path[data-galaxy-topic=finance] .pathIcon { background: var(--mint-soft); color: var(--mint-text); }
+.path[data-galaxy-topic=sums3] .pathIcon { background: var(--mint-soft); color: var(--mint-text); }
+.path[data-galaxy-topic=groups3] .pathIcon { background: var(--sky-soft); color: var(--sky-text); }
+.path[data-galaxy-topic=divide3] .pathIcon { background: var(--grape-soft); color: var(--grape-text); }
+.path[data-galaxy-topic=measure3] .pathIcon { background: var(--sun-soft); color: var(--sun-text); }
+.path[data-galaxy-topic=products4] .pathIcon { background:var(--sun-soft);color:var(--sun-text); }
+.path[data-galaxy-topic=angles4] .pathIcon { background:var(--mint-soft);color:var(--mint-text); }
+.path[data-galaxy-topic=fractions3] .pathIcon { background:var(--grape-soft);color:var(--grape-text); }
+.path[data-galaxy-topic=patterns4] .pathIcon { background:var(--mint-soft);color:var(--mint-text); }
+.path[data-galaxy-topic=decimals4] .pathIcon { background:var(--grape-soft);color:var(--grape-text); }
+.path[data-galaxy-topic=time3] .pathIcon { background:var(--sun-soft);color:var(--sun-text); }
+.path[data-galaxy-topic=charts3] .pathIcon { background:var(--mint-soft);color:var(--mint-text); }
+.path[data-galaxy-topic=place3] .pathIcon { background: var(--sun-soft); color: var(--sun-text); }
+.path[data-galaxy-topic=place4] .pathIcon { background: var(--grape-soft); color: var(--grape-text); }
+.pathText { display: grid; gap: 3px; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
+.pathText strong { font-weight: 700; font-size: .98rem; letter-spacing: -.018em; }
+.pathText small { font-size: .825rem; color: var(--ink-2); }
+.shortName { display: none; }
+.assigned {
+  position: absolute;
+  top: -6px;
+  right: -3px;
+  color: var(--mint-text);
+  background: var(--mint-soft);
+  padding: 5px;
+  border-radius: 9px;
+}
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(316px, 31%);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: 26px;
+  box-shadow: var(--shadow-2);
+  background: var(--card);
+}
+.sky {
+  container: sky / inline-size;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(ellipse 72% 98% at 90% 85%, #55429ca6, transparent 75%),
+    radial-gradient(ellipse 61% 77% at 6% 28%, #296caa85, transparent 72%),
+    linear-gradient(130deg, #0b2246 9%, #11275f 52%, #243b83);
+}
+:global([data-theme=dark]) .sky {
+  background:
+    radial-gradient(ellipse 75% 98% at 95% 87%, #5343a785, transparent 75%),
+    radial-gradient(ellipse 60% 70% at 5% 15%, #17589887, transparent 78%),
+    linear-gradient(130deg, #071831, #0b1a45 54%, #1f3267);
+}
+.skyArt, .arcs, .stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.skyArt { z-index: -1; }
+.board[data-topic=data] .ship { opacity: .64; }
+.board[data-topic=finance] :is(.ship,.world) { opacity: .17; }
+.board[data-staggered] :is(.ship,.world) { opacity: .45; }
+.mapTop { gap: 12px; flex-wrap: wrap; padding: 25px 30px 8px; }
+.mapTop h2 { font-size: 1.25rem; letter-spacing: -.02em; line-height: 1.3; font-weight: 700; }
+.progress { gap: 12px; font-size: .88rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.progress progress {
+  display: block;
+  appearance: none;
+  overflow: hidden;
+  width: 104px;
+  height: 7px;
+  background: #48619b;
+  border: 0;
+  border-radius: 8px;
+  color: #70eac3;
+}
+.progress progress::-webkit-progress-bar { background: #48619b; }
+.progress progress::-webkit-progress-value { background: #70eac3; border-radius: 8px; }
+.progress progress::-moz-progress-bar { background: #70eac3; border-radius: 8px; }
+.chart {
+  --orb: 74px;
+  position: relative;
+  min-height: 307px;
+  flex: 1;
+}
+.board[data-topic=geometry] .chart { --orb: 88px; }
+.board[data-topic=angles4] .chart { --orb: 54px; min-height: 438px; }
+.board[data-topic=angles4] .stars > li { width: 30%; }
+.board[data-topic=angles4] :is(.ship,.world) { opacity:.24; }
+.board[data-topic=fractions3] .chart { --orb: 54px; min-height: 534px; }
+.board[data-topic=fractions3] .stars > li { width: 30%; }
+.board[data-topic=fractions3] :is(.ship,.world) { opacity:.2; }
+.board[data-topic=finance] .chart { --orb: 55px; min-height: 423px; }
+.board[data-staggered] .chart { min-height: 334px; }
+.arcs path {
+  fill: none;
+  stroke: #a8ccff;
+  stroke-width: 3;
+  stroke-dasharray: 3 8;
+  stroke-linecap: round;
+  opacity: .82;
+}
+.arcs path[data-traveled=true] { stroke: #65e1bf; stroke-dasharray: none; }
+.stars { margin: 0; padding: 0; list-style: none; }
+.stars > li {
+  position: absolute;
+  width: 24%;
+  transform: translate(-50%, calc(var(--orb) / -2));
+  pointer-events: auto;
+}
+.board[data-topic=geometry] .stars > li { width: 38%; }
+.board[data-staggered] .stars > li { width: 29%; }
+.board[data-staggered="2"] .stars > li { width: 30%; }
+.board[data-staggered="6"] .stars > li { width: 27%; }
+.galaxy .planet {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  color: #fff;
+}
+.orb {
+  display: grid;
+  place-items: center;
+  width: var(--orb);
+  height: var(--orb);
+  position: relative;
+  isolation: isolate;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 20%, #5975af, #2f477e 52%, #25376c);
+  box-shadow: inset 0 0 0 2px #b1c9fc8a, 0 5px 15px #07173359;
+  transition: scale .18s ease, box-shadow .18s ease;
+}
+.orb::after {
+  position: absolute;
+  content: '';
+  inset: -5px;
+  border-radius: inherit;
+  border: 2px solid transparent;
+}
+.star {
+  grid-area: 1 / 1;
+  height: 75%;
+  width: 75%;
+  color: #b5caef;
+  stroke: #dce8ff;
+  filter: drop-shadow(0 2px 0 #10265661);
+}
+.orb strong {
+  grid-area: 1 / 1;
+  z-index: 1;
+  margin-top: 5%;
+  font-size: calc(var(--orb) * .235);
+  font-weight: 800;
+  color: #192f61;
+  font-variant-numeric: tabular-nums;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 38%;
+  height: 38%;
+  min-width: 19px;
+  min-height: 19px;
+  background: #223968;
+  border: 1.5px solid #a9c0ec;
+  border-radius: 50%;
+  color: #e9f3ff;
+  position: absolute;
+  right: -3%;
+  bottom: -2%;
+}
+.mark svg { width: 70%; height: 70%; }
+.planet[data-status=next] .orb {
+  background: radial-gradient(circle at 36% 20%, #6396ff, #3c61c9 60%, #37488e);
+}
+.planet[data-status=next] .orb::after { border: 2px dashed #9dc9ff; }
+.planet[data-status=next] .star { color: #f2f6ff; stroke: #fff; }
+.planet[data-status=current] .orb {
+  background: radial-gradient(circle at 35% 18%, #6fc4ff, #2069db 60%, #133892);
+  box-shadow: inset 0 0 0 2px #bee9ff, 0 0 32px 8px #41abff99;
+}
+.planet[data-status=earned] .orb {
+  background: radial-gradient(circle at 35% 18%, #64dfc9, #128579 64%, #07696e);
+  box-shadow: inset 0 0 0 2px #a5fae1, 0 0 22px #52eec864;
+}
+.planet[data-status=earned] .mark {
+  background: #057258;
+  border-color: #98ffe1;
+  color: #fff;
+}
+.planet:is([data-status=current],[data-status=earned]) .star {
+  color: #ffcf51;
+  stroke: #fff3b5;
+  filter: drop-shadow(0 3px 0 #bf6623);
+}
+.planet:is([data-status=current],[data-status=earned]) .orb strong { color: #562f00; }
+.planet[aria-pressed=true] .orb::after { border: 2px solid #fff; }
+.planetName {
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 9px;
+  background: #102453db;
+  color: #e0eaff;
+  font-size: .91rem;
+  font-weight: 650;
+  line-height: 1.22;
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.planet[aria-pressed=true] .planetName { background: #fff; color: #172e5a; }
+.galaxy .planet:focus-visible { outline: 3px solid #ffeb8f; outline-offset: 6px; }
+@media (hover:hover) {
+  .planet:hover .orb { scale: 1.085; }
+  .planet:hover .planetName { background: #e5edff; color: #122955; }
+}
+.legend {
+  padding: 13px 25px;
+  gap: 10px 21px;
+  flex-wrap: wrap;
+  color: #ebf3ff;
+  background: #08183559;
+  font-size: .82rem;
+  font-weight: 600;
+}
+.legend > span { gap: 6px; white-space: nowrap; }
+.legend span:first-child svg { stroke: #95ffdc; stroke-width: 3.2; }
+.legend span:nth-child(2) svg { color: #ffd261; }
+.legend i { width: 14px; height: 14px; border: 2px dashed #9dc9ff; border-radius: 50%; }
+.detail {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 19px;
+  min-width: 0;
+  padding: clamp(22px, 2.25vw, 34px);
+  overflow-wrap: anywhere;
+  scroll-margin-block: 16px calc(98px + env(safe-area-inset-bottom));
+}
+.objective { display: grid; gap: 12px; }
+.level {
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--blue-text);
+  font-size: .825rem;
+}
+.level span:last-child { color: var(--ink-2); font-weight: 620; }
+.detail h2 { font-size: clamp(1.7rem, 2.15vw, 2.2rem); line-height: 1.08; font-weight: 750; letter-spacing: -.04em; }
+.objective p { font-size: 1.02rem; color: var(--ink-2); line-height: 1.45; }
+.meta { gap: 6px 12px; flex-wrap: wrap; color: var(--ink-2); font-size: .82rem; font-weight: 600; }
+.meta > * { gap: 4px; }
+.meta > :first-child { border-radius: 7px; padding: 4px 8px; background: var(--blue-soft); color: var(--blue-text); font-weight: 700; }
+.meta strong { color: var(--mint-text); }
+.galaxy .start {
+  width: 100%;
+  min-height: 51px;
+  justify-content: center;
+  gap: 12px;
+  border-radius: 14px;
+  padding: 12px;
+  color: #fff;
+  line-height: 1.28;
+  font-size: 1rem;
+  font-weight: 680;
+  text-align: center;
+  background: var(--cta, #215ce2);
+  box-shadow: 0 3px 9px #15357822, inset 0 -2px 0 #071f5b33;
+}
+.galaxy .start:hover { background: #1748be; }
+.galaxy .start svg { flex-shrink: 0; }
+.blocked p { margin-bottom: 10px; color: var(--ink-2); font-size: .91rem; }
+.judgment { padding: 10px 14px; border-radius: 12px; background: var(--sun-soft); color: var(--sun-text); font-size: .91rem; line-height: 1.4; }
+.judgment strong { display: block; font-size: .8rem; margin-bottom: 3px; }
+.judgment[data-galaxy-judgment=advance] { background: var(--mint-soft); color: var(--mint-text); }
+.prior { border-top: 1px solid var(--hair); padding-top: 14px; }
+.prior h3 { font-size: .86rem; font-weight: 670; color: var(--ink-2); }
+.prior p { color: var(--ink-2); margin-top: 6px; font-size: .84rem; }
+.prior ul { display: flex; align-items: center; gap: 5px 8px; flex-wrap: wrap; margin: 7px 0 0; padding: 0; list-style: none; }
+.prior li { min-width: 0; max-width: 100%; }
+.prior li > * {
+  min-width: 0;
+  padding: 6px 9px;
+  gap: 5px;
+  background: var(--card-2);
+  color: var(--ink-2);
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: .81rem;
+}
+.prior li small { font-size: .74rem; white-space: nowrap; }
+.prior li :is(button,a) {
+  display: flex;
+  color: var(--blue-text);
+  background: var(--blue-soft);
+  min-height: 44px;
+  font-size: .84rem;
+  font-weight: 680;
+}
+.prior li svg { flex: none; }
+.prior :is(button,a):hover { box-shadow: inset 0 0 0 1px currentColor; }
+.galaxy .next {
+  flex-wrap: wrap;
+  min-height: 44px;
+  gap: 5px;
+  padding: 6px 0;
+  text-align: left;
+  color: var(--ink-2);
+  font-size: .835rem;
+}
+.next strong { font-size: .895rem; font-weight: 700; color: var(--blue-text); }
+.next:hover strong { text-decoration: underline; }
+
+@container galaxy (max-width: 1140px) {
+  .longName { display: none; }
+  .shortName { display: block; }
+  .galaxy .path { gap: 7px; padding-inline: 9px; }
+}
+@container galaxy (max-width: 900px) {
+  .heading { margin-bottom: 16px; }
+  .paths { gap: 8px; margin-bottom: 15px; }
+  .galaxy .path { padding: 11px 5px; flex-direction: column; gap: 5px; border-radius: 15px; }
+  .pathIcon { width: 35px; height: 35px; border-radius: 10px; }
+  .pathText { text-align: center; }
+  .pathText strong { font-size: .955rem; }
+  .assigned { right: 5px; top: 4px; }
+}
+@container galaxy (max-width: 790px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .detail { padding: 21px 24px; gap: 14px; }
+  .objective { gap: 8px; }
+  .objective p { font-size: 1rem; }
+  .galaxy .next { justify-content: flex-start; gap: 10px; }
+  .sky .chart { min-height: 248px; }
+  .board[data-topic=finance] .chart { min-height: 400px; }
+}
+@container galaxy (max-width: 640px) {
+  .heading h1 { font-size: clamp(1.55rem, 5.6cqi, 2rem); gap: 8px; }
+  .collection { font-size: .84rem; gap: 6px; }
+  .collection svg { width: 18px; height: 18px; }
+  .galaxy .path { padding: 9px 4px; }
+  .pathText small { font-size: .74rem; }
+  .pathIcon { width: 30px; height: 30px; }
+  .pathIcon svg { width: 19px; height: 19px; }
+  .assigned { padding: 2px; top: 5px; right: 4px; border-radius: 5px; }
+  .board { border-radius: 21px; }
+  .detail { padding: 19px; }
+}
+@container galaxy (max-width: 640px) {
+  .paths { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .galaxy .path { grid-column: span 1; }
+}
+@container sky (max-width: 610px) {
+  .galaxy .mapTop { padding: 20px 20px 8px; gap: 8px; }
+  .mapTop h2 { font-size: 1.1rem; }
+  .progress { font-size: .84rem; gap: 7px; }
+  .progress progress { width: 72px; }
+  .galaxy .chart { --orb: 60px; }
+  .board[data-topic=geometry] .chart { --orb: 72px; }
+  .board[data-topic=finance] .chart { --orb: 48px; }
+  .board[data-topic=angles4] .chart { --orb: 48px; min-height:425px; }
+  .board[data-topic=fractions3] .chart { --orb: 48px; min-height:505px; }
+  .board[data-staggered] .chart { min-height: 302px; }
+  .galaxy .planetName { font-size: .805rem; padding-inline: 5px; }
+  .galaxy .legend { padding: 12px 17px; gap: 9px 15px; font-size: .78rem; }
+  .ship { transform: translate(234px, 130px) rotate(37deg) scale(.8); }
+  .world { transform: translate(600px, 406px) rotate(-21deg) scale(.8); }
+}
+@container sky (max-width: 420px) {
+  .galaxy .chart { --orb: 50px; }
+  .board[data-topic=geometry] .chart { --orb: 64px; }
+  .board[data-topic=finance] .chart { --orb: 44px; }
+  .board[data-topic=finance] .stars > li:is(:nth-child(-n+6),:nth-child(n+10)) { width: 26%; }
+  .galaxy .planetName { font-size: .76rem; padding: 3px 4px; }
+  .board[data-topic=finance] .planetName { font-size: .71rem; padding: 2px; }
+  .galaxy .mapTop { padding: 16px 14px 6px; }
+  .mapTop h2 { font-size: .99rem; }
+  .progress progress { width: 56px; }
+  .galaxy .legend { justify-content: center; gap: 8px 13px; font-size: .73rem; padding: 11px 9px; }
+  .legend > span { gap: 4px; }
+  .board[data-topic=finance] .orb strong { font-size: .735rem; }
+  .ship { transform: translate(262px, 141px) rotate(37deg) scale(.7); }
+  .world { transform: translate(547px, 395px) rotate(-21deg) scale(.64); }
+}
+@media (max-width: 745px) {
+  .galaxy { padding-block: 18px; }
+}
+@media (forced-colors: active) {
+  .planet[aria-pressed=true] .orb { outline: 3px solid Highlight; }
+  .galaxy .start { border: 2px solid LinkText; }
+  .arcs path { stroke: CanvasText; }
+}
+
+.galaxy .paths {max-height:clamp(152px,29vh,250px);overflow-y:auto;overscroll-behavior:contain; padding:4px 8px 6px 4px;align-content:start;}
+.galaxy .path {padding-block:10px; border-radius:14px;}
+.board[data-long-path] .chart { --orb:54px;min-height:490px; }
+.board[data-long-path] .stars > li {width:30%;}
+.board[data-long-path] :is(.ship,.world) {opacity:.19}
+@container sky (max-width:520px) {
+  .board[data-lab=investigation] .chart { --orb:48px;min-height:360px; }
+  .board[data-long-path] .chart { --orb:45px;min-height:500px; }
+}

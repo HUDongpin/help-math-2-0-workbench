@@ -9,6 +9,7 @@ import {routing} from './i18n/routing';
 import {brandedNotFoundDocument, notFoundLocaleForPath} from './lib/not-found-copy';
 import {createCspNonce, pageReportOnlyCsp} from './lib/csp-report-only';
 import {isPublic1751Production} from './lib/current-js-1751-public-production';
+import {PILOT_BLOCKED_HEADER, pilotHost, texasEnabled} from './lib/texas-pilot-access';
 import {
   CONTROLLED_CURRENT_JS_PREVIEW,
   controlledPreviewCoursePathAvailable,
@@ -397,10 +398,14 @@ export async function proxyForRequest(request: NextRequest) {
   const reportOnlyCsp = localeFreeAsset || localeFreeAuthApi || isReferencePath(normalizedLocaleFree)
     ? null
     : pageReportOnlyCsp(createCspNonce());
-  const forwarded = reportOnlyCsp
+  // The locale rewrite replaces the visitor's host details, so record a refusal first.
+  const pilotBlocked = process.env.HELP_MATH_TEXAS_PILOT === '1'
+    && !texasEnabled(process.env, pilotHost(request.headers));
+  const forwarded = reportOnlyCsp || pilotBlocked
     ? (() => {
         const headers = new Headers(request.headers);
-        headers.set('content-security-policy-report-only', reportOnlyCsp);
+        if (reportOnlyCsp) headers.set('content-security-policy-report-only', reportOnlyCsp);
+        if (pilotBlocked) headers.set(PILOT_BLOCKED_HEADER, '1');
         return {request: {headers}};
       })()
     : undefined;

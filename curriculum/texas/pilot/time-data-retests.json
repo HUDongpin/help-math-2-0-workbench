@@ -1,0 +1,124 @@
+{
+  "3.7C": {
+    "model": [
+      "Start at 9:45. Mark the 15 minutes to 10:00, then the 10 more minutes of painting. Add cleanup. Ask the learner to go back 40 minutes from the finish.",
+      "Empieza a las 9:45. Marca los 15 minutos hasta las 10:00 y luego los 10 minutos que faltan para terminar de pintar. Suma la limpieza. Pide que retroceda 40 minutos desde el final."
+    ],
+    "prompt": [
+      "A bus leaves at 8:50 in the morning. It travels for 35 minutes and stops for 10 minutes. Find when the stop begins and ends. Count all the minutes from departure to the end of the stop. Subtract them to check the departure time.",
+      "Un autobús sale a las 8:50 de la mañana. Viaja 35 minutos y se detiene 10 minutos. Halla a qué hora empieza y termina la parada. Cuenta los minutos desde la salida hasta el final de la parada. Réstalos para comprobar la hora de salida."
+    ],
+    "fields": [
+      {"label": ["Stop begins · hour", "Inicio de la parada · hora"], "answer": 9},
+      {"label": ["Stop begins · minutes", "Inicio de la parada · minutos"], "answer": 25},
+      {"label": ["Stop ends · hour", "Fin de la parada · hora"], "answer": 9},
+      {"label": ["Stop ends · minutes", "Fin de la parada · minutos"], "answer": 35},
+      {"label": ["Total minutes", "Minutos en total"], "answer": 45}
+    ],
+    "why": [
+      "After 10 minutes it is 9:00. Another 25 minutes take us to 9:25. The stop ends at 9:35. Go back 45 minutes, first 35 to 9:00 and then 10 to 8:50.",
+      "Después de 10 minutos son las 9:00. Otros 25 minutos nos llevan a las 9:25. La parada termina a las 9:35. Retrocede 45 minutos, primero 35 hasta las 9:00 y luego 10 hasta las 8:50."
+    ],
+    "rubric": [
+      "Look for two forward jumps of 35 and 10 minutes and a backward check across 9:00. Ask why the minute count starts again at zero after 59.",
+      "Busca dos saltos hacia adelante de 35 y 10 minutos y una comprobación hacia atrás que pase por las 9:00. Pregunta por qué los minutos vuelven a cero después de 59."
+    ]
+  },
+  "3.7D": {
+    "model": [
+      "Use the same jug for both questions. Fill it to learn how much water fits, then weigh the full jug. Pour some out. Ask what changed and what the jug can still hold.",
+      "Usa la misma jarra para las dos preguntas. Llénala para saber cuánta agua cabe. Luego pesa la jarra llena. Vierte un poco de agua. Pregunta qué cambió y cuánta agua sigue cabiendo en la jarra."
+    ],
+    "prompt": [
+      "A water cooler holds up to 8 liters. Right now it has 3 liters of water. The cooler weighs 19 pounds when full. Give its capacity and its weight when full. How many more liters will fill it? Explain what each unit measures.",
+      "Un dispensador de agua tiene espacio para 8 litros como máximo. Ahora contiene 3 litros de agua. Cuando está lleno pesa 19 libras. Indica su capacidad y su peso cuando está lleno. ¿Cuántos litros más caben? Explica qué mide cada unidad."
+    ],
+    "fields": [
+      {"label": ["Capacity (L)", "Capacidad (L)"], "answer": 8},
+      {"label": ["Full weight (lb)", "Peso al estar lleno (lb)"], "answer": 19},
+      {"label": ["More water needed (L)", "Agua que falta (L)"], "answer": 5}
+    ],
+    "why": [
+      "The cooler can hold 8 L even when it contains only 3 L. It takes 8 − 3 = 5 L more to fill it. The 19 lb tells how heavy the cooler and water are together when it is full.",
+      "En el dispensador caben 8 L aunque ahora solo contenga 3 L. Para llenarlo faltan 8 − 3 = 5 L. Las 19 lb indican cuánto pesan juntos el dispensador y el agua cuando está lleno."
+    ],
+    "rubric": [
+      "Ask why 3 L is the current amount and 8 L is the capacity. Check that the student describes 19 lb as the weight of the full cooler, including the container.",
+      "Pregunta por qué 3 L es la cantidad actual y 8 L es la capacidad. Comprueba que indique que las 19 lb corresponden al dispensador lleno, incluido el recipiente."
+    ]
+  },
+  "3.7E": {
+    "model": [
+      "Point to zero on each tool. Trace one space to the first mark. Ask for the unit and the value of that space before counting up to the water level or the pointer.",
+      "Señala el cero en cada instrumento. Recorre un espacio hasta la primera marca. Pregunta por la unidad y el valor de ese espacio antes de contar hasta el nivel del agua o la aguja."
+    ],
+    "prompt": [
+      "Read the measuring cup and the scale. For each tool, find the value of one space between marks. Then record how much water is in the cup and how heavy the bag is. Explain your readings.",
+      "Lee la taza medidora y la báscula. En cada instrumento, halla el valor de un espacio entre marcas. Luego anota cuánta agua hay en la taza y cuánto pesa la bolsa. Explica tus lecturas."
+    ],
+    "fields": [
+      {"label": ["One cup interval (mL)", "Un intervalo de la taza (mL)"], "answer": 50},
+      {"label": ["Water in the cup (mL)", "Agua en la taza (mL)"], "answer": 250},
+      {"label": ["One scale interval (lb)", "Un intervalo de la báscula (lb)"], "answer": 2},
+      {"label": ["Bag weight (lb)", "Peso de la bolsa (lb)"], "answer": 12}
+    ],
+    "why": [
+      "On the cup, 400 ÷ 8 = 50 mL per space. Five spaces give 250 mL. On the scale, 16 ÷ 8 = 2 lb per space. Six spaces give 12 lb.",
+      "En la taza, 400 ÷ 8 = 50 mL por espacio. Cinco espacios indican 250 mL. En la báscula, 16 ÷ 8 = 2 lb por espacio. Seis espacios indican 12 lb."
+    ],
+    "rubric": [
+      "Check that the learner counts eight equal spaces on each tool. Ask them to point to the water level and the pointer, then say both measurements with the correct units.",
+      "Comprueba que cuente ocho espacios iguales en cada instrumento. Pide que señale el nivel del agua y la aguja y diga las dos medidas con las unidades correctas."
+    ]
+  },
+  "3.8A": {
+    "model": [
+      "Read the pet votes one at a time. Record one dot per vote. Pair the dots to make paw symbols and match each pair to one bar interval. Check that each display still represents eight votes.",
+      "Lee los votos por las mascotas uno por uno. Anota un punto por voto. Agrupa los puntos en pares para formar huellas y relaciona cada par con un intervalo de la barra. Comprueba que cada representación conserve los ocho votos."
+    ],
+    "prompt": [
+      "Sort the fruit votes into a frequency table. Give the count for each fruit and the total. Make a picture graph with one symbol for every two votes. How many symbols does the apple row need?",
+      "Organiza los votos por las frutas en una tabla de frecuencias. Anota los votos de cada fruta y el total. Haz una pictografía con un símbolo por cada dos votos. ¿Cuántos símbolos necesita la fila de las manzanas?"
+    ],
+    "fields": [
+      {"label": ["Apple votes", "Votos por manzana"], "answer": 6},
+      {"label": ["Pear votes", "Votos por pera"], "answer": 4},
+      {"label": ["Orange votes", "Votos por naranja"], "answer": 2},
+      {"label": ["Total votes", "Total de votos"], "answer": 12},
+      {"label": ["Apple symbols", "Símbolos de manzana"], "answer": 3}
+    ],
+    "why": [
+      "There are 6 apple votes, 4 pear votes and 2 orange votes. That makes 6 + 4 + 2 = 12 votes. Each symbol means 2 votes, so 6 apple votes need 3 symbols.",
+      "Hay 6 votos por manzana, 4 por pera y 2 por naranja. En total son 6 + 4 + 2 = 12 votos. Cada símbolo vale 2 votos, así que los 6 votos por manzana necesitan 3 símbolos."
+    ],
+    "rubric": [
+      "Check all twelve votes against the table. Look for a key and rows of three, two and one symbol. Ask how the same counts would look with one dot per vote.",
+      "Compara los doce votos con la tabla. Busca una clave y filas de tres, dos y un símbolo. Pregunta cómo se verían las mismas cantidades con un punto por voto."
+    ]
+  },
+  "3.8B": {
+    "model": [
+      "Read the key before counting book symbols. Ask for fiction and science together. Have the student explain why the art books must then be subtracted.",
+      "Lee la clave antes de contar los símbolos de libros. Pregunta cuántos libros de ficción y de ciencias hay en total. Pide que explique por qué luego se restan los de arte."
+    ],
+    "prompt": [
+      "Three teams collected shells at the beach. Read the bars for the Red, Blue and Green teams. Find the total for Red and Green together. How many more shells did those two teams collect than Blue? Show both steps.",
+      "Tres equipos recogieron conchas en la playa. Lee las barras de los equipos Rojo, Azul y Verde. Halla el total de los equipos Rojo y Verde juntos. ¿Cuántas conchas más recogieron esos dos equipos que el Azul? Muestra los dos pasos."
+    ],
+    "fields": [
+      {"label": ["Red team", "Equipo Rojo"], "answer": 12},
+      {"label": ["Blue team", "Equipo Azul"], "answer": 9},
+      {"label": ["Green team", "Equipo Verde"], "answer": 6},
+      {"label": ["Red and Green together", "Rojo y Verde juntos"], "answer": 18},
+      {"label": ["How many more shells?", "¿Cuántas conchas más?"], "answer": 9}
+    ],
+    "why": [
+      "Each interval means 3 shells. Red collected 12, Blue 9 and Green 6. Red and Green collected 12 + 6 = 18 shells. That is 18 − 9 = 9 more than Blue.",
+      "Cada intervalo representa 3 conchas. El Rojo recogió 12, el Azul 9 y el Verde 6. El Rojo y el Verde recogieron 12 + 6 = 18 conchas. Son 18 − 9 = 9 más que el Azul."
+    ],
+    "rubric": [
+      "Ask the learner to read the scale aloud and show the two bars being combined. The final 9 is a difference in shells. Have the learner explain why it also happens to equal Blue’s count.",
+      "Pide que lea la escala en voz alta y señale las dos barras que se suman. El 9 final es una diferencia de conchas. Pide que explique por qué en este caso también coincide con la cantidad del equipo Azul."
+    ]
+  }
+}

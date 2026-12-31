@@ -1,0 +1,232 @@
+{
+  "3.4B": {
+    "model": [
+      "Place 287 and 196 between neighboring hundreds. Ask why the two rounded counts should be added. Then change the story to ask for a difference.",
+      "Ubica 287 y 196 entre las centenas vecinas. Pregunta por qué se suman las cantidades redondeadas. Luego cambia la historia para pedir una diferencia."
+    ],
+    "prompt": [
+      "A club had 648 stickers and gave away 271. Round each number to the nearest ten. Estimate how many stickers are left and explain your subtraction.",
+      "Un club tenía 648 calcomanías y regaló 271. Redondea cada número a la decena más cercana. Estima cuántas calcomanías quedan y explica tu resta."
+    ],
+    "fields": [
+      {"label": ["648 rounded", "648 redondeado"], "answer": 650},
+      {"label": ["271 rounded", "271 redondeado"], "answer": 270},
+      {"label": ["Estimated number left", "Cantidad restante estimada"], "answer": 380}
+    ],
+    "why": [
+      "648 is close to 650 and 271 is close to 270. Giving away stickers reduces the count. About 650 − 270 = 380 stickers remain.",
+      "648 está cerca de 650 y 271 de 270. Al regalar calcomanías, la cantidad disminuye. La estimación es 650 − 270 = 380 calcomanías."
+    ],
+    "rubric": [
+      "Check both nearest tens and the subtraction. Ask how the student knows 380 is an estimate. The exact difference is 377.",
+      "Comprueba las dos decenas más cercanas y la resta. Pregunta cómo sabe que 380 es una estimación. La diferencia exacta es 377."
+    ]
+  },
+  "3.5A": {
+    "model": [
+      "Start at 240 on a number line. Ask which direction shows adding 85 books and which shows lending 60. Match each arrow to a sign in the equation.",
+      "Empieza en 240 en una recta numérica. Pregunta en qué dirección se agregan 85 libros y en cuál se prestan 60. Relaciona cada flecha con un signo de la ecuación."
+    ],
+    "prompt": [
+      "A garden has 315 flowers. Workers pick 47 and plant 82 more. Draw both moves on a number line. Write an equation and give the count after each move.",
+      "En un jardín hay 315 flores. Se cortan 47 y se plantan 82 más. Dibuja los dos movimientos en una recta numérica. Escribe una ecuación e indica la cantidad después de cada movimiento."
+    ],
+    "fields": [
+      {"label": ["After picking", "Después de cortar"], "answer": 268},
+      {"label": ["After planting", "Después de plantar"], "answer": 350}
+    ],
+    "why": [
+      "Move left 47 from 315 to 268. Then move right 82 to 350. The equation is 315 − 47 + 82 = 350.",
+      "Desde 315, avanza 47 a la izquierda hasta 268. Luego avanza 82 a la derecha hasta 350. La ecuación es 315 − 47 + 82 = 350."
+    ],
+    "rubric": [
+      "Check the starting point, arrow lengths and directions, and both landing points. The written equation should match the drawing in the same order.",
+      "Revisa el punto de partida, la longitud y el sentido de las flechas y los dos puntos de llegada. La ecuación escrita debe seguir el mismo orden que el dibujo."
+    ]
+  },
+  "3.4A": {
+    "model": [
+      "Separate the seed sale from the purchase. If a student gets stuck, undo the last change first and trace the counts back to 600.",
+      "Separa la venta de semillas de la compra. Si hay dificultad, deshaz primero el último cambio y sigue los pasos hacia atrás hasta llegar a 600."
+    ],
+    "prompt": [
+      "A bakery has 425 rolls, bakes 187 more and sells 236. How many are there after baking and after selling? Undo both steps to check.",
+      "Una panadería tiene 425 panecillos, hornea 187 más y vende 236. ¿Cuántos hay después de hornear y después de vender? Invierte los dos pasos para comprobar."
+    ],
+    "fields": [
+      {"label": ["After baking", "Después de hornear"], "answer": 612},
+      {"label": ["After selling", "Después de vender"], "answer": 376}
+    ],
+    "why": [
+      "425 + 187 = 612. Then 612 − 236 = 376. Undo the sale and then the baking to check that 376 + 236 − 187 = 425.",
+      "425 + 187 = 612. Luego, 612 − 236 = 376. Deshaz la venta y después lo que se horneó para comprobar que 376 + 236 − 187 = 425."
+    ],
+    "rubric": [
+      "Ask for an efficient addition or subtraction strategy and a reverse check. Both counts must describe the right moment in the story.",
+      "Pide una estrategia eficaz para sumar o restar y una comprobación en sentido inverso. Cada cantidad debe corresponder al momento correcto de la historia."
+    ]
+  },
+  "3.4C": {
+    "model": [
+      "Group the bills and coins by value. Count each group in cents. Ask how many cents one dollar adds and how to exchange 100 cents for a dollar.",
+      "Agrupa los billetes y las monedas según su valor. Cuenta cada grupo en centavos. Pregunta cuántos centavos aporta un dólar y cómo cambiar 100 centavos por un dólar."
+    ],
+    "prompt": [
+      "You have three one-dollar bills, four quarters, two dimes, one nickel and three pennies. Count in cents. How many whole dollars and extra cents do you have? Show your groups.",
+      "Tienes tres billetes de un dólar, cuatro monedas de 25 centavos, dos de 10, una de 5 y tres de 1. Cuenta en centavos. ¿Cuántos dólares completos y centavos adicionales tienes? Muestra tus grupos."
+    ],
+    "fields": [
+      {"label": ["Whole dollars", "Dólares completos"], "answer": 4},
+      {"label": ["Extra cents", "Centavos adicionales"], "answer": 28}
+    ],
+    "why": [
+      "The bills give 300 cents. The coins give 100 + 20 + 5 + 3 = 128 cents. The total is 428 cents, or 4 dollars and 28 cents.",
+      "Los billetes suman 300 centavos. Las monedas suman 100 + 20 + 5 + 3 = 128 centavos. El total es 428 centavos, o 4 dólares y 28 centavos."
+    ],
+    "rubric": [
+      "Check that each piece is counted once, with the correct value. Look for the extra dollar formed from four quarters and a remainder of 28 cents.",
+      "Comprueba que cuente cada billete y moneda una sola vez por su valor correcto. Busca el dólar adicional formado con las cuatro monedas de 25 y los 28 centavos restantes."
+    ]
+  },
+  "3.4D": {
+    "model": [
+      "Build one row of eight dots. Ask the learner to repeat it seven times in all and touch each row once while counting by eights.",
+      "Forma una fila de ocho puntos. Pide que complete siete filas iguales en total y toque cada fila una vez mientras cuenta de ocho en ocho."
+    ],
+    "prompt": [
+      "A tray has 6 rows of 9 muffins. Draw the array. How many muffins are in the first 3 rows? How many are in all 6 rows? Show how you counted.",
+      "Una bandeja tiene 6 filas de 9 panecillos. Dibuja el arreglo. ¿Cuántos panecillos hay en las primeras 3 filas? ¿Y en las 6 filas? Muestra cómo los contaste."
+    ],
+    "fields": [
+      {"label": ["First 3 rows", "Primeras 3 filas"], "answer": 27},
+      {"label": ["All 6 rows", "Las 6 filas"], "answer": 54}
+    ],
+    "why": [
+      "Counting by 9 gives 9, 18 and 27 for the first three rows. The next three rows add another 27. In all, 27 + 27 = 54 muffins.",
+      "Al contar de 9 en 9 obtienes 9, 18 y 27 en las primeras tres filas. Las otras tres filas añaden otros 27. En total hay 27 + 27 = 54 panecillos."
+    ],
+    "rubric": [
+      "Check the six equal rows and nine objects per row. Accept skip counting, doubling the first three rows or a multiplication the student connects to the array.",
+      "Revisa las seis filas iguales de nueve objetos. Acepta contar de nueve en nueve, duplicar las tres primeras filas o usar una multiplicación que pueda relacionar con el arreglo."
+    ]
+  },
+  "3.4E": {
+    "model": [
+      "Draw four jumps of six from zero. Point to one jump for each 6 in the repeated sum. Ask why the starting point is not a jump.",
+      "Dibuja cuatro saltos de seis desde cero. Señala un salto por cada 6 de la suma repetida. Pregunta por qué el punto de partida no cuenta como salto."
+    ],
+    "prompt": [
+      "A frog starts at zero and makes 5 jumps of 7 units to the right. Record every landing point. Show the same trip with repeated addition and multiplication.",
+      "Una rana empieza en cero y da 5 saltos de 7 unidades a la derecha. Anota cada punto de llegada. Representa el recorrido con una suma repetida y una multiplicación."
+    ],
+    "fields": [
+      {"label": ["Jump 1", "Salto 1"], "answer": 7},
+      {"label": ["Jump 2", "Salto 2"], "answer": 14},
+      {"label": ["Jump 3", "Salto 3"], "answer": 21},
+      {"label": ["Jump 4", "Salto 4"], "answer": 28},
+      {"label": ["Jump 5", "Salto 5"], "answer": 35}
+    ],
+    "why": [
+      "The frog lands at 7, 14, 21, 28 and 35. Five jumps of 7 give 7 + 7 + 7 + 7 + 7 = 5 × 7 = 35.",
+      "La rana llega a 7, 14, 21, 28 y 35. Cinco saltos de 7 dan 7 + 7 + 7 + 7 + 7 = 5 × 7 = 35."
+    ],
+    "rubric": [
+      "Check for five equal jumps from zero and five addends of 7. Ask which factor counts jumps and which gives their length.",
+      "Comprueba que haya cinco saltos iguales desde cero y cinco sumandos de 7. Pregunta qué factor cuenta los saltos y cuál indica su longitud."
+    ]
+  },
+  "3.5C": {
+    "model": [
+      "Place three equal copies of the small box beside the large box. Ask what the 3 counts and how the result differs from adding 3 pencils.",
+      "Coloca tres copias iguales de la caja pequeña junto a la grande. Pregunta qué cuenta el 3 y en qué cambia el resultado si solo se agregan 3 lápices."
+    ],
+    "prompt": [
+      "Ana has 6 stamps and Luis has 24. How many times as many stamps does Luis have as Ana? Eva has five times as many as Ana. How many does Eva have? Explain both comparisons.",
+      "Ana tiene 6 estampillas y Luis tiene 24. ¿Cuántas veces cabe la cantidad de Ana en la de Luis? Eva tiene cinco veces la cantidad de Ana. ¿Cuántas tiene Eva? Explica ambas comparaciones."
+    ],
+    "fields": [
+      {"label": ["How many times?", "¿Cuántas veces?"], "answer": 4},
+      {"label": ["Eva’s stamps", "Estampillas de Eva"], "answer": 30}
+    ],
+    "why": [
+      "Luis has 4 groups of 6 stamps, so he has 4 times as many as Ana. Eva has 5 groups of 6, or 30 stamps.",
+      "Luis tiene 4 grupos de 6 estampillas, o sea, 4 veces la cantidad de Ana. Eva tiene 5 grupos de 6, es decir, 30 estampillas."
+    ],
+    "rubric": [
+      "Listen for a comparison with Ana in both cases. The student should distinguish the factor 4 from the difference of 18 stamps.",
+      "Verifica que en ambos casos la comparación sea con Ana. El estudiante debe distinguir el factor 4 de la diferencia de 18 estampillas."
+    ]
+  },
+  "3.4I": {
+    "model": [
+      "Make pairs and check for a leftover. Include the empty set. Zero pairs with zero left over show that zero is even.",
+      "Forma pares y comprueba si sobra algo. Incluye el conjunto vacío. Cero pares sin ningún sobrante muestran que cero es par."
+    ],
+    "prompt": [
+      "Three bins hold 75, 92 and 101 buttons. Pair the buttons within each bin. How many are left over in each bin? Which count is even? Explain your rule.",
+      "Tres cajas contienen 75, 92 y 101 botones. Forma pares dentro de cada caja. ¿Cuántos botones sobran en cada una? ¿Qué cantidad es par? Explica tu regla."
+    ],
+    "fields": [
+      {"label": ["Left over from 75", "Sobran de 75"], "answer": 1},
+      {"label": ["Left over from 92", "Sobran de 92"], "answer": 0},
+      {"label": ["Left over from 101", "Sobran de 101"], "answer": 1},
+      {"label": ["Even number", "Número par"], "answer": 92}
+    ],
+    "why": [
+      "75 makes 37 pairs with 1 left over. 92 makes 46 pairs with none left over. 101 makes 50 pairs with 1 left over. Only 92 is even.",
+      "Con 75 se forman 37 pares y sobra 1. Con 92 se forman 46 pares y no sobra nada. Con 101 se forman 50 pares y sobra 1. Solo 92 es par."
+    ],
+    "rubric": [
+      "Ask why a remainder of zero after division by 2 means even. For an odd count, have the student point to the single unpaired object.",
+      "Pregunta por qué un residuo de cero al dividir entre 2 indica un número par. Para una cantidad impar, pide que señale el único objeto sin pareja."
+    ]
+  },
+  "3.5E": {
+    "model": [
+      "Write bikes in the first column and wheels in the second. Skip a row and ask whether the same rule still works for five bikes.",
+      "Escribe bicicletas en la primera columna y ruedas en la segunda. Omite una fila y pregunta si la misma regla funciona para cinco bicicletas."
+    ],
+    "prompt": [
+      "Each pack contains 3 cards. Make a table for 1, 2, 4 and 7 packs. Enter the total cards in each row. Describe the rule in words.",
+      "Cada paquete contiene 3 tarjetas. Haz una tabla para 1, 2, 4 y 7 paquetes. Escribe el total de tarjetas en cada fila. Describe la regla con palabras."
+    ],
+    "fields": [
+      {"label": ["1 pack", "1 paquete"], "answer": 3},
+      {"label": ["2 packs", "2 paquetes"], "answer": 6},
+      {"label": ["4 packs", "4 paquetes"], "answer": 12},
+      {"label": ["7 packs", "7 paquetes"], "answer": 21}
+    ],
+    "why": [
+      "Multiply the number of packs by 3 to find the number of cards. The pairs are (1, 3), (2, 6), (4, 12) and (7, 21).",
+      "Multiplica el número de paquetes por 3 para hallar el número de tarjetas. Los pares son (1, 3), (2, 6), (4, 12) y (7, 21)."
+    ],
+    "rubric": [
+      "Check all four pairs and both column labels. Ask why adding 3 to the previous answer fails when the pack count jumps from 4 to 7.",
+      "Comprueba los cuatro pares y los títulos de ambas columnas. Pregunta por qué no basta sumar 3 al resultado anterior cuando se pasa de 4 a 7 paquetes."
+    ]
+  },
+  "3.4G": {
+    "model": [
+      "Write 27 above 4. Trade the 28 ones for 2 tens and 8 ones. Ask where the 2 tens appear in the vertical work and in the split calculation.",
+      "Escribe 27 encima de 4. Cambia las 28 unidades por 2 decenas y 8 unidades. Pregunta dónde aparecen esas 2 decenas en el cálculo en columna y en el cálculo por partes."
+    ],
+    "prompt": [
+      "Six trays hold 36 beads each. Multiply 36 by 6 in columns. How many tens do you regroup from the ones? Check the total by splitting 36 into tens and ones.",
+      "Seis bandejas tienen 36 cuentas cada una. Multiplica 36 por 6 en columna. ¿Cuántas decenas formas al reagrupar las unidades? Comprueba el total separando 36 en decenas y unidades."
+    ],
+    "fields": [
+      {"label": ["Tens regrouped", "Decenas reagrupadas"], "answer": 3},
+      {"label": ["30 × 6", "30 × 6"], "answer": 180},
+      {"label": ["6 × 6", "6 × 6"], "answer": 36},
+      {"label": ["Total beads", "Total de cuentas"], "answer": 216}
+    ],
+    "why": [
+      "36 ones make 3 tens and 6 ones. Add those 3 tens to the 18 tens to get 21 tens. The check gives 180 + 36 = 216 beads.",
+      "36 unidades forman 3 decenas y 6 unidades. Suma esas 3 decenas a las 18 decenas para obtener 21 decenas. La comprobación da 180 + 36 = 216 cuentas."
+    ],
+    "rubric": [
+      "Look for aligned digits, 6 ones written down and 3 tens carried once. Ask how the two partial products confirm the same total.",
+      "Revisa la alineación de las cifras, las 6 unidades escritas y las 3 decenas reagrupadas una sola vez. Pide que explique cómo los dos productos parciales confirman el mismo total."
+    ]
+  }
+}

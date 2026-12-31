@@ -1,0 +1,297 @@
+.lab, .sketch, .retest {
+  --dg-ink: #173a63;
+  --dg-muted: #425e7f;
+  --dg-blue: #1752b4;
+  --dg-teal: #086654;
+  --dg-edge: #c9d9ee;
+  --dg-soft: #f2f7ff;
+  container: decimalGrids / inline-size;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0,1fr);
+  width: min(100%,736px);
+  min-width: 0;
+  margin: 0 auto;
+  font-size: 1rem;
+  font-weight: 540;
+  line-height: 1.38;
+  color: var(--dg-ink);
+  text-align: center;
+  text-wrap: balance;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.lab *, .sketch *, .retest * { box-sizing: border-box; }
+.lab strong, .sketch strong, .retest strong { font-weight: 685; font-size: clamp(1rem,2.65cqi,1.15rem); }
+.task, .model { display: grid; grid-template-columns: minmax(0,1fr); align-items: center; gap: 9px; }
+.actions, .lab .button, .retest .button, .equation, .feedback,
+.counter, .bankActions, .adjust, .progress, .sum, .progress > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+}
+.actions, .equation, .progress, .sum, .bankActions { flex-wrap: wrap; }
+.lab button, .retest button { cursor: pointer; touch-action: manipulation; }
+.lab .button, .retest .button {
+  margin: 0;
+  padding: 9px clamp(10px,2.5cqi,19px);
+  min-height: 45px;
+  min-width: min(74px,100%);
+  max-width: 100%;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.25;
+  color: var(--dg-blue);
+  background: white;
+  border: 2px solid #81a6e5;
+  border-radius: 11px;
+  box-shadow: 0 2px 0 #d6e5f9;
+}
+.lab .button:hover:enabled, .retest .button:hover:enabled { background: #eaf2ff; border-color: var(--dg-blue); }
+.lab .button:disabled, .retest .button:disabled {
+  cursor: default;
+  color: #536684;
+  background: #f0f4fb;
+  border-color: #d2dfed;
+  opacity: 1;
+  box-shadow: none;
+}
+.lab .button[aria-pressed=true] { color: var(--dg-teal); background: #d4f6eb; border-color: #298875; }
+.lab .button:focus-visible, .lab input:focus-visible, .retest .button:focus-visible {
+  outline: 3px solid #1659cd;
+  outline-offset: 3px;
+  z-index: 1;
+}
+.equation { font-size: 1.2rem; font-weight: 700; }
+.equation input {
+  min-height: 46px;
+  width: 4.3em;
+  padding: 6px;
+  border-radius: 11px;
+  font: inherit;
+  background: white;
+  color: var(--dg-ink);
+  border: 2px solid #729ad3;
+  text-align: center;
+}
+.sum, .feedback { padding: 10px 12px; border-radius: 12px; text-wrap: balance; font-weight: 660; }
+.sum { color: #06574d; background: #def6ee; font-size: clamp(1.09rem,3.1cqi,1.37rem); }
+.feedback { color: #724309; background: #fff2d7; }
+.feedback:empty { display: none; }
+.feedback svg { flex: none; }
+.lab output { font-weight: 720; font-size: 1.13rem; }
+.note { color: var(--dg-muted); font-size: .94rem; }
+
+.bank { display: grid; gap: 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.bank .sum, .bankActions { grid-column: 1 / -1; }
+.coin {
+  display: grid;
+  gap: 7px;
+  justify-items: center;
+  align-items: center;
+  padding: 12px 5px;
+  border-radius: 14px;
+  background: var(--dg-soft);
+}
+.coin strong { align-self: start; }
+.token {
+  display: grid;
+  width: clamp(53px,11cqi,70px);
+  aspect-ratio: 1;
+  place-items: center;
+  color: #643300;
+  font-size: clamp(1.1rem,3.3cqi,1.45rem);
+  font-weight: 770;
+  border-radius: 50%;
+  border: 2px solid #99571e;
+  background: linear-gradient(135deg,#fff0c1,#e0a166);
+  box-shadow: inset 0 0 0 3px #ffeac0, inset 0 0 0 5px #b2692d, 0 3px 0 #a86329;
+  margin-bottom: 4px;
+}
+.token[data-dime=true] {
+  color: #254364;
+  border-color: #577593;
+  background: linear-gradient(135deg,#f6fdff,#b0c6dd);
+  box-shadow: inset 0 0 0 3px #edf7ff, inset 0 0 0 5px #7f97b4, 0 3px 0 #638098;
+}
+.counter output { min-width: 2.1em; font-weight: 740; font-size: 1.21rem; }
+.counter .button { min-width: 46px; padding: 7px; }
+.coinTotal { font-size: .96rem; color: var(--dg-muted); font-weight: 650; }
+.twoModels, .triple {
+  display: grid;
+  gap: clamp(10px,2.5cqi,22px);
+  align-items: center;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.twoModels:has(.bank) { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); }
+.triple { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.triple .model { gap: 6px; }
+.model b { color: var(--dg-teal); font-weight: 670; font-size: 1rem; }
+.progress > span { border: 1px solid var(--dg-edge); background: var(--dg-soft); border-radius: 11px; padding: 7px 14px; font-weight: 680; }
+.progress > span[data-current=true] { border-color: var(--dg-blue); color: white; background: var(--dg-blue); }
+.progress > span[data-finished=true] { color: var(--dg-teal); background: #e2f6ef; }
+.progress > span span { font-size: .9rem; }
+
+.gridImage {
+  display: block;
+  width: min(100%,310px);
+  margin-inline: auto;
+  height: auto;
+  border-radius: 3px;
+  background: white;
+}
+.gridImage [data-filled] { fill: #f6faff; stroke: #adc4dc; stroke-width: 1.35; }
+.gridImage [data-filled=true] { fill: #057968; stroke: #d5f5ee; }
+.triple .model:nth-child(2) [data-filled=true] { fill: #215cb2; stroke: #e2edff; }
+.triple .model:nth-child(3) [data-filled=true] { fill: #76499d; stroke: #f4edff; }
+.lab .gridImage [data-filled=true] { animation: shade 210ms ease-out; }
+.paintArea {
+  display: grid;
+  position: relative;
+  grid-template-columns: minmax(0,1fr) 47px;
+  gap: 8px;
+  width: min(100%,400px);
+  margin-inline: auto;
+}
+.paintArea[data-grid-edit=rows] { grid-template-columns: minmax(0,1fr); width: min(100%,366px); }
+.paint, .rowControls { min-width: 0; position: relative; }
+.paint { width: 100%; aspect-ratio: 1; border-radius: 5px; }
+.paint .gridImage { width: 100%; user-select: none; -webkit-user-select: none; }
+.rowControls {
+  display: grid;
+  grid-template-rows: repeat(10,minmax(0,1fr));
+  min-height: 0;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 47px;
+  gap: 2px;
+}
+.rowControls .button {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 7px;
+  padding: 0;
+  box-shadow: none;
+  border-width: 1px;
+  font-size: .93rem;
+}
+.brush {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(10,minmax(0,1fr));
+  grid-template-rows: repeat(10,minmax(0,1fr));
+}
+.brush[data-grid-brush=rows] { grid-template-columns: minmax(0,1fr); }
+.brush[data-grid-brush=cells] { touch-action: pinch-zoom; }
+.brush button {
+  background: transparent;
+  color: var(--dg-ink);
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  font: inherit;
+  font-weight: 670;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.brush button[aria-pressed=true] { color: white; }
+.brush button:focus-visible, .brush button:hover {
+  z-index: 1;
+  outline: 3px solid #a75407;
+  outline-offset: -3px;
+  background: #ffd3633b;
+}
+.brush button span { font-size: clamp(.83rem,2.2cqi,1rem); }
+.review { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.review > div { display: grid; align-content: start; gap: 4px; text-align: left; border-radius: 12px; background: var(--dg-soft); padding: 10px 12px; }
+.review > div:last-child { color: var(--dg-teal); background: #e2f7ef; }
+.review b { font-size: .9rem; }
+.sketch .triple .gridImage { width: min(100%,206px); }
+.sketch .twoModels .gridImage { width: min(100%,250px); }
+.sketch .triple .model > strong, .sketch .triple .model > b { font-size: 1rem; }
+
+.retest { margin-block: 14px; max-width: 870px; }
+.retPanels {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  align-items: start;
+}
+.retPanels[data-grid-count='1'] { grid-template-columns: minmax(0,1fr); width: min(100%,308px); margin: auto; }
+.retPanel {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  background: var(--dg-soft);
+  padding: 10px;
+  border-radius: 14px;
+}
+.retPanel .paint { width: min(100%,250px); }
+.retPanel .button { min-width: 43px; padding: 6px; font-size: .95rem; }
+.retStatus { color: var(--dg-muted); font-size: .91rem; }
+.retStatus b { color: var(--dg-ink); }
+.adjust { gap: 6px; }
+@container decimalGrids (max-width: 724px) {
+  .retPanels[data-editable=true] { grid-template-columns: minmax(0,1fr); width: min(100%,312px); margin: auto; }
+}
+@container decimalGrids (max-width: 548px) {
+  .twoModels:has(.bank) { grid-template-columns: minmax(0,1fr); }
+  .twoModels .gridImage { width: min(100%,234px); }
+  .coin { padding-block: 9px; gap: 5px; }
+  .counter { gap: 4px; }
+  .counter .button { min-width: 44px; padding: 5px; }
+  .counter output { min-width: 1.7em; }
+  .review { grid-template-columns: minmax(0,1fr); }
+  .triple, .retPanels { gap: 5px; }
+  .retPanels[data-editable=false][data-grid-count='3'] .retPanel { padding: 7px 3px; }
+  .retPanel strong { font-size: .93rem; }
+  .retPanels[data-editable=false][data-grid-count='3'] .retStatus { font-size: .82rem; }
+  .retStatus b { display: block; }
+  .progress > span { flex-direction: column; padding: 5px 10px; gap: 1px; }
+  .progress > span span { font-size: .8rem; }
+}
+@container decimalGrids (max-width: 364px) {
+  .actions { gap: 6px; }
+  .lab .button { padding-inline: 8px; font-size: .95rem; }
+  .counter .button { min-width: 43px; padding: 4px; }
+  .rowControls .button { padding: 0; font-size: .85rem; min-width: 0; }
+  .coin strong { font-size: .91rem; }
+  .coinTotal { font-size: .86rem; }
+  .counter output { font-size: 1rem; min-width: 1.5em; }
+  .bank { gap: 6px; }
+  .bankActions { gap: 6px; }
+  .triple .model b, .sketch .triple .model b { font-size: .85rem; }
+  .progress { gap: 5px; }
+  .progress > span { padding-inline: 7px; }
+  .paintArea { grid-template-columns: minmax(0,1fr) 37px; gap: 5px; }
+  .rowControls { width: 37px; }
+  .retPanel .button { min-width: 41px; }
+}
+@container decimalGrids (max-width: 295px) {
+  .counter .button { min-width: 38px; }
+  .counter { gap: 3px; }
+  .adjust { gap: 5px; }
+  .triple .model b, .sketch .triple .model b { font-size: .79rem; }
+  .retPanel .button { min-width: 37px; }
+  .coin strong { font-size: .85rem; }
+}
+@keyframes shade { from { opacity: .4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lab * { animation: none !important; transition: none !important; } }
+@media (forced-colors: active) {
+  .gridImage [data-filled=true] { fill: Highlight; forced-color-adjust: none; }
+  .brush button:focus-visible { outline: 3px solid Highlight; }
+  .lab .button, .retest .button { border-color: ButtonText; }
+}

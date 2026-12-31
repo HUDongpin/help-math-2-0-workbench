@@ -1,0 +1,570 @@
+{
+  "7.13A": {
+    "model": [
+      "Make separate columns for a $50 purchase and $300 in wages. A 6% sales tax adds $3 to the price. A flat 4% income tax takes $12 from wages. Circle the base for each tax.",
+      "Separa en dos columnas una compra de $50 y un salario de $300. Un impuesto sobre ventas del 6% suma $3 al precio. Un impuesto fijo del 4% sobre los ingresos resta $12 del salario. Encierra la base de cada impuesto."
+    ],
+    "prompt": [
+      "In a fictional town, a jacket costs 60 dollars before sales tax of 5 percent. A worker earns 450 dollars before a flat income tax of 8 percent. Find each tax and explain which amount you used as its base.",
+      "En un pueblo ficticio, una chaqueta cuesta 60 dólares antes del impuesto sobre ventas del 5 por ciento. Una persona gana 450 dólares antes del impuesto fijo sobre los ingresos del 8 por ciento. Calcula cada impuesto y explica qué cantidad usaste como base."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Sales tax in dollars",
+          "Impuesto sobre ventas en dólares"
+        ],
+        "answer": 3
+      },
+      {
+        "label": [
+          "Income tax in dollars",
+          "Impuesto sobre ingresos en dólares"
+        ],
+        "answer": 36
+      }
+    ],
+    "why": [
+      "The purchase is the base for sales tax, so 60 × 0.05 = 3 dollars. Wages are the base for income tax, so 450 × 0.08 = 36 dollars.",
+      "La compra es la base del impuesto sobre ventas, así que 60 × 0.05 = 3 dólares. El salario es la base del impuesto sobre ingresos, así que 450 × 0.08 = 36 dólares."
+    ],
+    "rubric": [
+      "Ask how each tax changes the amount paid or received. Check that the student reports the taxes separately from the final price and take-home pay.",
+      "Pregunta cómo cambia cada impuesto la cantidad que se paga o se recibe. Comprueba que se distinga cada impuesto del precio final y del salario neto."
+    ]
+  },
+  "7.13F": {
+    "model": [
+      "Compare a 10% sale on a $50 backpack with a $6 coupon and a $4 rebate. Record the checkout price and the final cost separately to show when each saving occurs.",
+      "Compara una rebaja del 10% en una mochila de $50 con un cupón de $6 y un reembolso de $4. Anota por separado el precio en caja y el costo final para mostrar cuándo se obtiene cada ahorro."
+    ],
+    "prompt": [
+      "A tent costs 120 dollars. Choose only one offer. The store gives 15 percent off, a rebate of 22 dollars or a coupon for 20 dollars off. Ignore tax. Find each final cost. How much does the best offer save over the next best?",
+      "Una tienda de campaña cuesta 120 dólares. Elige solo una oferta. Hay un descuento del 15 por ciento, un reembolso de 22 dólares o un cupón de descuento de 20 dólares. Ignora los impuestos. Calcula cada costo final. ¿Cuánto más ahorras con la mejor oferta que con la segunda mejor?"
+    ],
+    "fields": [
+      {
+        "label": [
+          "Cost after discount in dollars",
+          "Costo con descuento en dólares"
+        ],
+        "answer": 102
+      },
+      {
+        "label": [
+          "Cost after rebate in dollars",
+          "Costo tras el reembolso en dólares"
+        ],
+        "answer": 98
+      },
+      {
+        "label": [
+          "Cost with coupon in dollars",
+          "Costo con cupón en dólares"
+        ],
+        "answer": 100
+      },
+      {
+        "label": [
+          "Extra savings in dollars",
+          "Ahorro adicional en dólares"
+        ],
+        "answer": 2
+      }
+    ],
+    "why": [
+      "The discount saves 120 × 0.15 = 18 dollars, so the tent costs $102. The rebate brings the cost to $98 and the coupon to $100. The rebate saves $2 more than the coupon.",
+      "El descuento ahorra 120 × 0.15 = 18 dólares y la tienda cuesta $102. Con el reembolso cuesta $98 y con el cupón $100. El reembolso ahorra $2 más que el cupón."
+    ],
+    "rubric": [
+      "Check that each offer starts at the same price. Ask why paying the full price now and receiving the rebate later can still yield the lowest final cost.",
+      "Comprueba que cada oferta parta del mismo precio. Pregunta por qué pagar el precio completo ahora y recibir el reembolso después puede dar el costo final más bajo."
+    ]
+  },
+  "7.13E": {
+    "model": [
+      "Start a two-year table with $100 at 5% per year. In year two compare 5% of $100 with 5% of $105. Label each year's interest separately from the balance.",
+      "Haz una tabla de dos años con $100 al 5% anual. En el segundo año compara el 5% de $100 con el 5% de $105. Separa el interés de cada año del saldo."
+    ],
+    "prompt": [
+      "A deposit of 400 dollars earns 10 percent a year for two years. Compare simple interest with interest compounded yearly. How much interest does each method earn in all? Explain the extra earnings.",
+      "Un depósito de 400 dólares gana el 10 por ciento anual durante dos años. Compara el interés simple con el interés compuesto anual. ¿Cuánto interés genera en total cada método? Explica la ganancia adicional."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Simple interest in dollars",
+          "Interés simple en dólares"
+        ],
+        "answer": 80
+      },
+      {
+        "label": [
+          "Compound interest in dollars",
+          "Interés compuesto en dólares"
+        ],
+        "answer": 84
+      },
+      {
+        "label": [
+          "Extra earnings in dollars",
+          "Ganancia adicional en dólares"
+        ],
+        "answer": 4
+      }
+    ],
+    "why": [
+      "Simple interest earns $40 each year, or $80. With compounding, year two earns 10% of $440, or $44. Total earnings are $40 + $44 = $84. The first $40 earned another $4.",
+      "El interés simple genera $40 por año, o sea, $80. Con capitalización, el segundo año genera el 10% de $440, o sea, $44. En total se ganan $40 + $44 = $84. Los primeros $40 generaron otros $4."
+    ],
+    "rubric": [
+      "Ask the student to point to the two bases used in year two and explain why the initial deposit is excluded from earnings.",
+      "Pide que señale las dos bases del segundo año y explique por qué se excluye el depósito inicial de las ganancias."
+    ]
+  },
+  "7.13B": {
+    "model": [
+      "Draw a bar for a $400 budget. A fixed $100 payment takes one quarter, or 25%. Mark $40 for emergencies as 10% and discuss how a variable expense could change the remaining share.",
+      "Dibuja una barra para un presupuesto de $400. Un pago fijo de $100 ocupa un cuarto, o sea, el 25%. Marca $40 para emergencias como el 10% y comenta cómo un gasto variable podría cambiar el porcentaje restante."
+    ],
+    "prompt": [
+      "Of 800 dollars in monthly income, 80 go to taxes, 320 to fixed rent, 200 to groceries, 120 to college savings and 40 to retirement. Save the rest for emergencies. Find each percentage and identify a variable expense.",
+      "De 800 dólares de ingreso mensual, se destinan 80 a impuestos, 320 a renta fija, 200 a alimentos, 120 a ahorros universitarios y 40 a la jubilación. Ahorra el resto para emergencias. Calcula cada porcentaje e identifica un gasto variable."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Tax percentage",
+          "Porcentaje para impuestos"
+        ],
+        "answer": 10
+      },
+      {
+        "label": [
+          "Rent percentage",
+          "Porcentaje para renta"
+        ],
+        "answer": 40
+      },
+      {
+        "label": [
+          "Grocery percentage",
+          "Porcentaje para alimentos"
+        ],
+        "answer": 25
+      },
+      {
+        "label": [
+          "College percentage",
+          "Porcentaje para estudios universitarios"
+        ],
+        "answer": 15
+      },
+      {
+        "label": [
+          "Retirement percentage",
+          "Porcentaje para jubilación"
+        ],
+        "answer": 5
+      },
+      {
+        "label": [
+          "Emergency percentage",
+          "Porcentaje para emergencias"
+        ],
+        "answer": 5
+      }
+    ],
+    "why": [
+      "The listed amounts total $760, leaving $40 for emergencies. Divide each amount by $800 and multiply by 100. The shares are 10%, 40%, 25%, 15%, 5% and 5%. Grocery costs can vary.",
+      "Las cantidades suman $760 y quedan $40 para emergencias. Divide cada cantidad entre $800 y multiplica por 100. Los porcentajes son 10%, 40%, 25%, 15%, 5% y 5%. El gasto en alimentos puede variar."
+    ],
+    "rubric": [
+      "Check for the original income as the common base and a total of 100%. Ask which amount could change next month even if the rent stays fixed.",
+      "Verifica que se use el ingreso original como base común y que los porcentajes sumen el 100%. Pregunta qué cantidad podría cambiar el próximo mes aunque la renta siga fija."
+    ]
+  },
+  "7.13D": {
+    "model": [
+      "Use a simulated monthly budget of $1,000 for housing, $400 for food, $200 for travel and $800 for other needs. Divide $2,400 by 160 paid hours to get $15 per hour after deductions. With a local estimator, record city, household size, date and assumptions.",
+      "Simula gastos mensuales de $1,000 en vivienda, $400 en comida, $200 en transporte y $800 en otras necesidades. Divide $2,400 entre 160 horas para obtener $15 netos por hora. Al usar un estimador local, anota ciudad, tamaño del hogar, fecha y supuestos."
+    ],
+    "prompt": [
+      "A mock Dallas budget tool lists monthly needs for two people in dollars. Housing costs 1300, food 500, transportation 300 and other essentials 600. One person works 150 paid hours a month. Find the minimum monthly budget and the hourly take-home pay needed.",
+      "Un estimador simulado de Dallas muestra gastos mensuales en dólares para dos personas. La vivienda cuesta 1300, la comida 500, el transporte 300 y otras necesidades 600. Una persona trabaja 150 horas pagadas al mes. Calcula el presupuesto mensual mínimo y el salario neto por hora necesario."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Monthly needs in dollars",
+          "Gastos mensuales en dólares"
+        ],
+        "answer": 2700
+      },
+      {
+        "label": [
+          "Net dollars per hour",
+          "Dólares netos por hora"
+        ],
+        "answer": 18
+      }
+    ],
+    "why": [
+      "The household needs 1,300 + 500 + 300 + 600 = 2,700 dollars per month. One earner covers it with 2,700 ÷ 150 = 18 dollars per paid hour after deductions.",
+      "El hogar necesita 1,300 + 500 + 300 + 600 = 2,700 dólares al mes. Una persona cubre los gastos con 2,700 ÷ 150 = 18 dólares netos por hora pagada."
+    ],
+    "rubric": [
+      "Check the household size, location and paid hours. Ask why fewer paid hours would raise the hourly amount needed. Treat the figures as simulated estimates.",
+      "Revisa el tamaño del hogar, la ciudad y las horas pagadas. Pregunta por qué se necesitaría ganar más por hora si hubiera menos horas pagadas. Usa las cifras como estimaciones simuladas."
+    ]
+  },
+  "7.13C": {
+    "model": [
+      "List $200 saved and an $80 bike as assets, and $60 owed as a liability. Net worth is $220. Pay $20 of the debt from savings and show why net worth stays at $220.",
+      "Anota $200 ahorrados y una bici de $80 como activos, y $60 de deuda como pasivo. El patrimonio neto es $220. Paga $20 de la deuda con los ahorros y muestra por qué el patrimonio sigue en $220."
+    ],
+    "prompt": [
+      "A musician has 240 dollars in savings and a guitar worth 360 dollars. The musician owes 150 dollars on the guitar and 30 dollars for lessons. Make a net worth statement. Find total assets, total liabilities and net worth.",
+      "Una persona tiene 240 dólares en ahorros y una guitarra que vale 360 dólares. Debe 150 dólares por la guitarra y 30 dólares por clases. Prepara un estado de patrimonio neto. Halla el total de activos, el total de pasivos y el patrimonio neto."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Assets in dollars",
+          "Activos en dólares"
+        ],
+        "answer": 600
+      },
+      {
+        "label": [
+          "Liabilities in dollars",
+          "Pasivos en dólares"
+        ],
+        "answer": 180
+      },
+      {
+        "label": [
+          "Net worth in dollars",
+          "Patrimonio neto en dólares"
+        ],
+        "answer": 420
+      }
+    ],
+    "why": [
+      "The guitar and savings give $360 + $240 = $600 in assets. The debts total $150 + $30 = $180. Net worth is $600 − $180 = $420.",
+      "La guitarra y los ahorros suman $360 + $240 = $600 en activos. Las deudas suman $150 + $30 = $180. El patrimonio neto es $600 − $180 = $420."
+    ],
+    "rubric": [
+      "Ask why the guitar appears at full value in assets while its unpaid balance appears separately in liabilities. Watch for subtracting that debt twice.",
+      "Pregunta por qué se registra el valor completo de la guitarra en los activos y su deuda por separado en los pasivos. Verifica que no se reste esa deuda dos veces."
+    ]
+  },
+  "8.12E": {
+    "model": [
+      "Trace a sample $40 purchase. Cash reduces the amount in hand by $40, debit reduces the checking balance by $40, and credit adds $40 of debt. Discuss convenience, payment timing and possible costs.",
+      "Sigue una compra ficticia de $40. El efectivo reduce el dinero en mano en $40, el débito reduce el saldo en $40 y el crédito añade $40 de deuda. Compara comodidad, fecha de pago y costos posibles."
+    ],
+    "prompt": [
+      "You have 90 dollars in cash, 160 in checking and no debt. Tickets cost 65 dollars. Try each method separately with no fees. How much cash remains if you pay cash? What is the checking balance with immediate debit? How much debt does credit create? Discuss a benefit and a risk of each method.",
+      "Tienes 90 dólares en efectivo, 160 en tu cuenta de cheques y ninguna deuda. Las entradas cuestan 65 dólares. Prueba cada método por separado sin comisiones. ¿Cuánto efectivo queda si pagas en efectivo? ¿Qué saldo queda con débito inmediato? ¿Cuánta deuda genera el crédito? Comenta una ventaja y un riesgo de cada método."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Cash remaining in dollars",
+          "Efectivo restante en dólares"
+        ],
+        "answer": 25
+      },
+      {
+        "label": [
+          "Checking balance in dollars",
+          "Saldo de la cuenta en dólares"
+        ],
+        "answer": 95
+      },
+      {
+        "label": [
+          "New debt in dollars",
+          "Nueva deuda en dólares"
+        ],
+        "answer": 65
+      }
+    ],
+    "why": [
+      "Cash leaves $90 − $65 = $25 and limits spending, but lost cash is hard to recover. Debit leaves $160 − $65 = $95 and avoids borrowing, but less money remains for bills. Credit delays payment and adds $65 of debt that may incur interest.",
+      "En efectivo quedan $90 − $65 = $25. El efectivo limita el gasto, pero es difícil recuperarlo si se pierde. Con débito quedan $160 − $65 = $95. Se evita pedir prestado, pero queda menos para facturas. El crédito aplaza el pago y añade $65 de deuda que podría generar intereses."
+    ],
+    "rubric": [
+      "Check that each comparison starts from the same balances. Ask for one supported tradeoff per method and accept other sound examples.",
+      "Comprueba que cada comparación parta de los mismos saldos. Pide una ventaja y un riesgo justificados por método y acepta otros ejemplos válidos."
+    ]
+  },
+  "8.12A": {
+    "model": [
+      "Compare simple interest on $100 at 2% and 3% for one year. Then keep 3% and extend the term to two years. Label the one variable that changes in each comparison.",
+      "Compara el interés simple de $100 al 2% y al 3% durante un año. Después mantén el 3% y amplía el plazo a dos años. Indica qué variable cambia en cada comparación."
+    ],
+    "prompt": [
+      "Borrow 900 dollars at simple annual interest with no fees. Pay in full at the end. Find interest at 4 percent for two years, at 6 percent for two years and at 6 percent for three years. Explain the effect of each change.",
+      "Pide prestados 900 dólares con interés simple anual y sin comisiones. Paga todo al final. Calcula el interés al 4 por ciento por dos años, al 6 por ciento por dos años y al 6 por ciento por tres años. Explica el efecto de cada cambio."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Interest at 4% for 2 years in dollars",
+          "Interés al 4% por 2 años en dólares"
+        ],
+        "answer": 72
+      },
+      {
+        "label": [
+          "Interest at 6% for 2 years in dollars",
+          "Interés al 6% por 2 años en dólares"
+        ],
+        "answer": 108
+      },
+      {
+        "label": [
+          "Interest at 6% for 3 years in dollars",
+          "Interés al 6% por 3 años en dólares"
+        ],
+        "answer": 162
+      }
+    ],
+    "why": [
+      "At 4%, two years cost 900 × 0.04 × 2 = 72 dollars. At 6%, two years cost 900 × 0.06 × 2 = 108 dollars. A third year adds another $54 for $162 in interest.",
+      "Al 4%, dos años cuestan 900 × 0.04 × 2 = 72 dólares. Al 6%, dos años cuestan 900 × 0.06 × 2 = 108 dólares. El tercer año añade otros $54 para un total de $162 de interés."
+    ],
+    "rubric": [
+      "Ask which pair isolates the rate and which isolates the term. Check that the original principal stays fixed in all three calculations.",
+      "Pregunta qué par permite comparar solo las tasas y cuál permite comparar solo los plazos. Verifica que el capital inicial sea el mismo en los tres cálculos."
+    ]
+  },
+  "8.12B": {
+    "model": [
+      "Use a calculator for a fictional single-payment loan. Enter 200 × (1 + 0.01 × 3) + 4 for $200 at 1% simple interest per month for three months plus a $4 fee. Total repayment is $210. In an online calculator, switch to 2% for $216, then shorten the term to two months for $212.",
+      "Usa una calculadora para un préstamo ficticio de pago único. Teclea 200 × (1 + 0.01 × 3) + 4 para $200 al 1% mensual simple durante tres meses con $4 de comisión. El total es $210. En una calculadora en línea, sube la tasa al 2% para obtener $216 y luego reduce el plazo a dos meses para obtener $212."
+    ],
+    "prompt": [
+      "Use an online calculator for two fictional debts of 300 dollars each. Both use simple monthly interest and one final payment. A credit card charges 2 percent for five months with no fees. A quick loan charges 3 percent for two months plus one fee of 8 dollars. Find both totals and the difference. Which costs less?",
+      "Usa una calculadora en línea para dos deudas ficticias de 300 dólares cada una. Ambas tienen interés simple mensual y un solo pago final. Una tarjeta de crédito cobra el 2 por ciento por cinco meses sin comisiones. Un préstamo rápido cobra el 3 por ciento por dos meses más una comisión única de 8 dólares. Calcula ambos totales y la diferencia. ¿Cuál cuesta menos?"
+    ],
+    "fields": [
+      {
+        "label": [
+          "Card total in dollars",
+          "Pago total de la tarjeta en dólares"
+        ],
+        "answer": 330
+      },
+      {
+        "label": [
+          "Loan total in dollars",
+          "Pago total del préstamo en dólares"
+        ],
+        "answer": 326
+      },
+      {
+        "label": [
+          "Difference in dollars",
+          "Diferencia en dólares"
+        ],
+        "answer": 4
+      }
+    ],
+    "why": [
+      "The card costs 300 + 300 × 0.02 × 5 = 330 dollars. The loan costs 300 + 300 × 0.03 × 2 + 8 = 326 dollars. Its shorter term makes it $4 cheaper even with the fee.",
+      "La tarjeta cuesta 300 + 300 × 0.02 × 5 = 330 dólares. El préstamo cuesta 300 + 300 × 0.03 × 2 + 8 = 326 dólares. Por su plazo más corto, cuesta $4 menos aun con la comisión."
+    ],
+    "rubric": [
+      "Ask to see both calculator entries. Check that the fee is added once and that each monthly rate is paired with the correct number of months.",
+      "Pide ver las dos operaciones en la calculadora. Revisa que se sume la comisión una sola vez y que cada tasa mensual corresponda al número correcto de meses."
+    ]
+  },
+  "8.12D": {
+    "model": [
+      "Build two three-year tables for $200 at 5% per year. Simple interest adds $10 each year. In the compound table, multiply the previous balance by 1.05. Compare the third year's interest.",
+      "Haz dos tablas de tres años para $200 al 5% anual. El interés simple suma $10 por año. En la tabla de interés compuesto, multiplica el saldo anterior por 1.05. Compara el interés del tercer año."
+    ],
+    "prompt": [
+      "In a simulation, 1000 dollars earn 10 percent a year for three years. Compare simple interest with annual compounding. Find both final balances, both interest amounts and the difference in earnings. Explain why the gap grows.",
+      "En una simulación, 1000 dólares ganan el 10 por ciento anual durante tres años. Compara el interés simple con la capitalización anual. Calcula ambos saldos finales, ambos intereses y la diferencia entre las ganancias. Explica por qué aumenta la diferencia."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Simple balance in dollars",
+          "Saldo con interés simple en dólares"
+        ],
+        "answer": 1300
+      },
+      {
+        "label": [
+          "Compound balance in dollars",
+          "Saldo con interés compuesto en dólares"
+        ],
+        "answer": 1331
+      },
+      {
+        "label": [
+          "Simple interest in dollars",
+          "Interés simple en dólares"
+        ],
+        "answer": 300
+      },
+      {
+        "label": [
+          "Compound interest in dollars",
+          "Interés compuesto en dólares"
+        ],
+        "answer": 331
+      },
+      {
+        "label": [
+          "Extra earnings in dollars",
+          "Ganancia adicional en dólares"
+        ],
+        "answer": 31
+      }
+    ],
+    "why": [
+      "Simple interest adds $100 yearly for $300 in earnings and a $1,300 balance. With compounding the balances are $1,100, $1,210 and $1,331. The interest earns interest, giving $331 in earnings and $31 extra.",
+      "El interés simple suma $100 al año para una ganancia de $300 y un saldo de $1,300. Con capitalización los saldos son $1,100, $1,210 y $1,331. Los intereses generan intereses y se ganan $331, o sea, $31 más."
+    ],
+    "rubric": [
+      "Ask how the $10 gap at the end of year two grows to $31. Check that the third year's compound interest is based on $1,210.",
+      "Pregunta cómo pasa la diferencia de $10 al final del segundo año a $31. Comprueba que el interés compuesto del tercer año se calcule sobre $1,210."
+    ]
+  },
+  "8.12C": {
+    "model": [
+      "Deposit $50 at the start of each year in an empty account. At 4% growth the first year ends with $52. Before applying the next year's growth, add $50 to get $102.",
+      "Deposita $50 al empezar cada año en una cuenta vacía. Con un crecimiento del 4%, el primer año termina con $52. Antes de aplicar el crecimiento del siguiente año, suma $50 para obtener $102."
+    ],
+    "prompt": [
+      "An empty college fund receives 100 dollars at the start of each year for two years. At each year’s end it earns 10 percent of the full balance. Find both year-end balances, total deposits and total earnings. Explain why the second year earns more.",
+      "Un fondo universitario empieza en cero y recibe 100 dólares al inicio de cada año durante dos años. Al final de cada año gana el 10 por ciento del saldo completo. Calcula ambos saldos de fin de año, el total depositado y la ganancia total. Explica por qué se gana más el segundo año."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Year one balance in dollars",
+          "Saldo del primer año en dólares"
+        ],
+        "answer": 110
+      },
+      {
+        "label": [
+          "Year two balance in dollars",
+          "Saldo del segundo año en dólares"
+        ],
+        "answer": 231
+      },
+      {
+        "label": [
+          "Total deposits in dollars",
+          "Total depositado en dólares"
+        ],
+        "answer": 200
+      },
+      {
+        "label": [
+          "Total earnings in dollars",
+          "Ganancia total en dólares"
+        ],
+        "answer": 31
+      }
+    ],
+    "why": [
+      "The first $100 grows to $110. The next deposit raises the balance to $210, which earns $21. The final $231 includes $200 in deposits and $31 in earnings. Earlier earnings also grow.",
+      "Los primeros $100 aumentan a $110. El siguiente depósito eleva el saldo a $210, que generan $21. Los $231 finales incluyen $200 en depósitos y $31 en ganancias. Las ganancias anteriores también crecen."
+    ],
+    "rubric": [
+      "Ask what makes up the $210 before the second year's growth. Check for both deposits and the first year's earnings.",
+      "Pregunta de dónde salen los $210 antes del crecimiento del segundo año. Verifica que se incluyan ambos depósitos y la ganancia del primer año."
+    ]
+  },
+  "8.12F": {
+    "model": [
+      "Compare two timelines starting at $100. A bill of $80 is due tomorrow and $30 arrives the next day. Spending $25 today makes tomorrow’s balance −$5. Waiting avoids a negative balance. Discuss the consequences.",
+      "Compara dos líneas de tiempo con $100 iniciales. Mañana se pagan $80 y al día siguiente llegan $30. Gastar $25 hoy deja −$5 mañana. Esperar evita un saldo negativo. Explica las consecuencias."
+    ],
+    "prompt": [
+      "You have 140 dollars and owe a bill of 100 dollars tomorrow. A ticket costs 45 dollars today or 50 dollars after the bill is paid. Buying today would delay the bill and add a late fee of 12 dollars. You receive 60 dollars the day after the bill is due. Find the final balance for each choice after all payments. Which choice would you make and why?",
+      "Tienes 140 dólares y mañana vence una factura de 100 dólares. Una entrada cuesta 45 dólares hoy o 50 dólares después de pagar la factura. Comprarla hoy retrasaría el pago y añadiría un recargo de 12 dólares. Recibes 60 dólares al día siguiente del vencimiento. Halla el saldo final de cada opción después de todos los pagos. ¿Qué elegirías y por qué?"
+    ],
+    "fields": [
+      {
+        "label": [
+          "Final dollars if buying today",
+          "Saldo final en dólares si compras hoy"
+        ],
+        "answer": 43
+      },
+      {
+        "label": [
+          "Final dollars if waiting",
+          "Saldo final en dólares si esperas"
+        ],
+        "answer": 50
+      }
+    ],
+    "why": [
+      "Buying today leaves only $95 for the $100 bill. After the deposit and late payment, $95 + $60 − $100 − $12 = $43. Waiting leaves $140 − $100 + $60 − $50 = $50. Paying on time saves $7 overall.",
+      "Comprar hoy deja solo $95 para la factura de $100. Tras el depósito y el pago tardío, quedan $95 + $60 − $100 − $12 = $43. Al esperar quedan $140 − $100 + $60 − $50 = $50. Pagar a tiempo ahorra $7 en total."
+    ],
+    "rubric": [
+      "Ask why a ticket discount of $5 fails to cover the $12 fee. Look for a timeline that places the new income after the bill is due.",
+      "Pregunta por qué el descuento de $5 en la entrada no cubre el recargo de $12. Busca una línea de tiempo que sitúe el nuevo ingreso después del vencimiento."
+    ]
+  },
+  "8.12G": {
+    "model": [
+      "Use a mock first-year cost of $8,000. For a 30% family contribution, spread $2,400 over 24 months. Contrast this $100 monthly goal with the cost of the whole program.",
+      "Usa un costo ficticio de $8,000 para el primer año. Para un aporte familiar del 30%, distribuye $2,400 en 24 meses. Compara esta meta mensual de $100 con el costo del programa completo."
+    ],
+    "prompt": [
+      "Annual tuition is 4200 dollars for a two-year program and 9000 dollars for a four-year program. Add 600 dollars each year for books in either program. Find both full costs. For each, save 25 percent of the first year's cost in 12 equal monthly deposits without interest. How much is each deposit?",
+      "La matrícula anual es de 4200 dólares para un programa de dos años y de 9000 dólares para uno de cuatro años. Suma 600 dólares por año para libros en cada programa. Calcula ambos costos totales. Para cada opción, ahorra el 25 por ciento del costo del primer año en 12 depósitos mensuales iguales sin intereses. ¿De cuánto es cada depósito?"
+    ],
+    "fields": [
+      {
+        "label": [
+          "Two-year total in dollars",
+          "Costo de dos años en dólares"
+        ],
+        "answer": 9600
+      },
+      {
+        "label": [
+          "Four-year total in dollars",
+          "Costo de cuatro años en dólares"
+        ],
+        "answer": 38400
+      },
+      {
+        "label": [
+          "Monthly dollars for the two-year plan",
+          "Dólares al mes para el plan de dos años"
+        ],
+        "answer": 100
+      },
+      {
+        "label": [
+          "Monthly dollars for the four-year plan",
+          "Dólares al mes para el plan de cuatro años"
+        ],
+        "answer": 200
+      }
+    ],
+    "why": [
+      "With books, each year costs $4,800 or $9,600. The programs cost $4,800 × 2 = $9,600 and $9,600 × 4 = $38,400. A quarter of each first year is $1,200 or $2,400. Divide by 12 for $100 or $200 per month.",
+      "Con libros, cada año cuesta $4,800 o $9,600. Los programas cuestan $4,800 × 2 = $9,600 y $9,600 × 4 = $38,400. Un cuarto de cada primer año equivale a $1,200 o $2,400. Al dividir entre 12 resultan $100 o $200 al mes."
+    ],
+    "rubric": [
+      "Check that books are counted every year. Ask the student to show why only the first year is used to calculate each monthly savings goal.",
+      "Comprueba que los libros se cuenten cada año. Pide que explique por qué se usa solo el primer año para calcular cada meta de ahorro mensual."
+    ]
+  }
+}

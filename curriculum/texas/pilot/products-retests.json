@@ -1,0 +1,144 @@
+{
+  "4.4B": {
+    "model": [
+      "Put 306 in a place-value chart. Multiply by ten once and then again. Ask the student to track the 3 and explain why the zero between the 3 and 6 stays between them.",
+      "Coloca 306 en una tabla de valor de posición. Multiplica por diez una vez y luego otra. Pide que siga el 3 y explique por qué el cero entre el 3 y el 6 sigue entre ellos."
+    ],
+    "prompt": [
+      "A printer makes 207 flyers per batch. Find the number of flyers in 10 batches and in 100 batches. What is the value of the digit 2 in the larger product? Explain using place value.",
+      "Una impresora produce 207 volantes por lote. Halla la cantidad de volantes en 10 lotes y en 100 lotes. ¿Cuánto vale el dígito 2 en el producto mayor? Explica usando el valor de posición."
+    ],
+    "fields": [
+      {"label": ["Flyers in 10 batches", "Volantes en 10 lotes"], "answer": 2070},
+      {"label": ["Flyers in 100 batches", "Volantes en 100 lotes"], "answer": 20700},
+      {"label": ["Value of 2 in the larger product", "Valor del 2 en el producto mayor"], "answer": 20000}
+    ],
+    "why": [
+      "207 × 10 = 2,070 and 207 × 100 = 20,700. The 2 starts in the hundreds place. After multiplying by 100 it is two places farther left and worth 20,000.",
+      "207 × 10 = 2,070 y 207 × 100 = 20,700. El 2 empieza en las centenas. Al multiplicar por 100 queda dos posiciones más a la izquierda y vale 20,000."
+    ],
+    "rubric": [
+      "Ask why two multiplications by 10 give one multiplication by 100. Check that the learner distinguishes the value of the digit from the entire product.",
+      "Pregunta por qué multiplicar dos veces por 10 equivale a multiplicar una vez por 100. Comprueba que se distinga el valor del dígito del producto completo."
+    ]
+  },
+  "4.4C": {
+    "model": [
+      "Draw a square with 15 rows and 15 columns. Split each side after 10 units. Point to both rectangles of area 50 and ask why each must be counted once.",
+      "Dibuja un cuadrado con 15 filas y 15 columnas. Divide cada lado después de 10 unidades. Señala los dos rectángulos de área 50 y pregunta por qué hay que contar cada uno una vez."
+    ],
+    "prompt": [
+      "A mural is 14 tiles wide and 13 tiles tall. Draw the array. Split it after 10 columns from the left and 10 rows from the top. Count the tiles in each part, then in the whole mural.",
+      "Un mural mide 14 mosaicos de ancho y 13 de alto. Dibuja el arreglo. Divídelo después de 10 columnas desde la izquierda y 10 filas desde arriba. Cuenta los mosaicos de cada parte y luego los de todo el mural."
+    ],
+    "fields": [
+      {"label": ["Top left", "Arriba a la izquierda"], "answer": 100},
+      {"label": ["Top right", "Arriba a la derecha"], "answer": 40},
+      {"label": ["Bottom left", "Abajo a la izquierda"], "answer": 30},
+      {"label": ["Bottom right", "Abajo a la derecha"], "answer": 12},
+      {"label": ["Total tiles", "Total de mosaicos"], "answer": 182}
+    ],
+    "why": [
+      "The top row of parts has 10 × 10 = 100 and 10 × 4 = 40 tiles. Below it are 3 × 10 = 30 and 3 × 4 = 12 tiles. In all, 100 + 40 + 30 + 12 = 182.",
+      "Las partes de arriba tienen 10 × 10 = 100 y 10 × 4 = 40 mosaicos. Las de abajo tienen 3 × 10 = 30 y 3 × 4 = 12 mosaicos. En total, 100 + 40 + 30 + 12 = 182."
+    ],
+    "rubric": [
+      "Check that the sketch has 14 columns and 13 rows. Ask why the two side rectangles have different areas here, unlike the two equal side rectangles in the 15 by 15 model.",
+      "Comprueba que el dibujo tenga 14 columnas y 13 filas. Pregunta por qué en este caso los dos rectángulos laterales tienen áreas diferentes, a diferencia de los dos rectángulos iguales del modelo de 15 por 15."
+    ]
+  },
+  "4.4D": {
+    "model": [
+      "Work through 2,306 × 4 in columns, including the zero tens. For 23 × 14, align the second row with the tens place. Ask what each row counts before adding.",
+      "Calcula 2,306 × 4 en columna, sin omitir el cero de las decenas. Para 23 × 14, alinea la segunda fila con las decenas. Pregunta qué representa cada fila antes de sumar."
+    ],
+    "prompt": [
+      "A shop orders 5 cases of 1,307 buttons each. A separate order has 16 packs of 32 buttons each. Use the standard algorithm for both orders. Show the tens carried from the ones in the first product and both partial products in the second.",
+      "Una tienda pide 5 cajas de 1,307 botones cada una. Otro pedido tiene 16 paquetes de 32 botones cada uno. Usa el algoritmo estándar en ambos casos. Muestra las decenas que llevas de las unidades en el primer producto y los dos productos parciales del segundo."
+    ],
+    "fields": [
+      {"label": ["Tens carried from 7 × 5", "Decenas que llevas de 7 × 5"], "answer": 3},
+      {"label": ["1,307 × 5", "1,307 × 5"], "answer": 6535},
+      {"label": ["32 × 6", "32 × 6"], "answer": 192},
+      {"label": ["32 × 10", "32 × 10"], "answer": 320},
+      {"label": ["32 × 16", "32 × 16"], "answer": 512}
+    ],
+    "why": [
+      "7 × 5 = 35, so write 5 ones and carry 3 tens. The first product is 5,000 + 1,500 + 35 = 6,535. For the other order, 32 × 6 = 192 and 32 × 10 = 320. Add to get 512 buttons.",
+      "7 × 5 = 35, así que escribes 5 unidades y llevas 3 decenas. El primer producto es 5,000 + 1,500 + 35 = 6,535. Para el otro pedido, 32 × 6 = 192 y 32 × 10 = 320. Suma para obtener 512 botones."
+    ],
+    "rubric": [
+      "Inspect both written algorithms. Check that the 3 carried tens reach the tens column once and that the 1 in 16 represents 10, so the second row is 320. Ask the student to check each product.",
+      "Revisa los dos cálculos en columna. Comprueba que sume una sola vez las 3 decenas que lleva y que el 1 de 16 represente 10, de modo que la segunda fila sea 320. Pide que compruebe cada producto."
+    ]
+  },
+  "4.4E": {
+    "model": [
+      "Draw three adjoining rectangles of height 4. Find the width of each from its area. Ask why the widths add and how multiplying the combined width by 4 checks the answer.",
+      "Dibuja tres rectángulos contiguos de altura 4. Halla el ancho de cada uno a partir de su área. Pregunta por qué se suman los anchos y cómo se comprueba el resultado al multiplicar el ancho total por 4."
+    ],
+    "prompt": [
+      "A rectangular banner has an area of 1,365 square centimeters and a height of 5 centimeters. Sketch three sections of that height with areas of 1,000, 350 and 15 square centimeters. Find each width and the total width. Check by multiplying.",
+      "Un cartel rectangular tiene un área de 1,365 centímetros cuadrados y una altura de 5 centímetros. Dibuja tres secciones de esa altura con áreas de 1,000, 350 y 15 centímetros cuadrados. Halla cada ancho y el ancho total. Comprueba multiplicando."
+    ],
+    "fields": [
+      {"label": ["Width for 1,000 (cm)", "Ancho para 1,000 (cm)"], "answer": 200},
+      {"label": ["Width for 350 (cm)", "Ancho para 350 (cm)"], "answer": 70},
+      {"label": ["Width for 15 (cm)", "Ancho para 15 (cm)"], "answer": 3},
+      {"label": ["Total width (cm)", "Ancho total (cm)"], "answer": 273}
+    ],
+    "why": [
+      "Divide each area by 5. The widths are 200, 70 and 3 centimeters. They add to 273 centimeters. The check gives 273 × 5 = 1,365 square centimeters.",
+      "Divide cada área entre 5. Los anchos son 200, 70 y 3 centímetros. Suman 273 centímetros. La comprobación da 273 × 5 = 1,365 centímetros cuadrados."
+    ],
+    "rubric": [
+      "Check that all three sections have height 5. Look for lengths in centimeters and areas in square centimeters. Ask how the three sections show 1,365 ÷ 5.",
+      "Comprueba que las tres secciones tengan una altura de 5. Revisa que las longitudes estén en centímetros y las áreas en centímetros cuadrados. Pregunta cómo muestran las secciones la división 1,365 ÷ 5."
+    ]
+  },
+  "4.4F": {
+    "model": [
+      "Divide 42 hundreds among six groups. Show the one ten that comes next. Ask what belongs above the tens column before regrouping it with the eight ones.",
+      "Reparte 42 centenas entre seis grupos. Muestra la decena que sigue. Pregunta qué debe escribirse sobre la columna de las decenas antes de reagrupar esa decena con las ocho unidades."
+    ],
+    "prompt": [
+      "Seven schools share 3,549 books equally. Use long division to find the books per school. Identify the tens digit in the quotient and explain how you got it. Check with multiplication.",
+      "Siete escuelas se reparten 3,549 libros por igual. Usa la división larga para hallar cuántos recibe cada escuela. Identifica la cifra de las decenas del cociente y explica cómo la obtuviste. Comprueba multiplicando."
+    ],
+    "fields": [
+      {"label": ["Books per school", "Libros por escuela"], "answer": 507},
+      {"label": ["Tens digit", "Cifra de las decenas"], "answer": 0}
+    ],
+    "why": [
+      "35 hundreds divided by 7 give 5 hundreds. Four tens cannot give each school a whole ten, so write 0 in the tens place. Regroup to get 49 ones, or 7 per school. Check with 507 × 7 = 3,549.",
+      "35 centenas entre 7 dan 5 centenas. Con cuatro decenas no se puede dar una decena a cada escuela, así que escribe 0 en las decenas. Reagrupa para obtener 49 unidades, o 7 por escuela. Comprueba con 507 × 7 = 3,549."
+    ],
+    "rubric": [
+      "Look for an explicit zero above the tens column. Ask the student to distinguish 507 from 57 and to show how the 4 tens turn into 40 ones.",
+      "Busca un cero escrito sobre la columna de las decenas. Pide que distinga 507 de 57 y muestre cómo las 4 decenas se convierten en 40 unidades."
+    ]
+  },
+  "4.4H": {
+    "model": [
+      "Draw seven teams of nine players, then seat them eight per van. Ask whether the remainder counts vans or players. Compare sending only full vans with giving every player a ride.",
+      "Dibuja siete equipos de nueve jugadores. Acomoda ocho jugadores en cada camioneta. Pregunta si el residuo cuenta camionetas o jugadores. Compara enviar solo camionetas llenas con llevar a todos los jugadores."
+    ],
+    "prompt": [
+      "A baker has 4 trays of 14 cupcakes. Each box holds 6. How many full boxes could the baker sell, and how many cupcakes would be left? If the baker ships all the cupcakes instead, what is the minimum number of boxes needed? Explain the difference.",
+      "Una panadera tiene 4 bandejas de 14 pastelitos. En cada caja caben 6. ¿Cuántas cajas llenas podría vender y cuántos pastelitos sobrarían? Si en vez de venderlos envía todos los pastelitos, ¿cuántas cajas necesita como mínimo? Explica la diferencia."
+    ],
+    "fields": [
+      {"label": ["Full boxes", "Cajas completas"], "answer": 9},
+      {"label": ["Cupcakes left", "Pastelitos sobrantes"], "answer": 2},
+      {"label": ["Boxes for all", "Cajas para todos"], "answer": 10}
+    ],
+    "why": [
+      "4 × 14 = 56 cupcakes. Nine full boxes hold 9 × 6 = 54, leaving 2 cupcakes. Only 9 boxes are full. Shipping all 56 takes a tenth box for the last 2 cupcakes.",
+      "4 × 14 = 56 pastelitos. Nueve cajas llenas contienen 9 × 6 = 54 y sobran 2 pastelitos. Solo hay 9 cajas llenas. Para enviar los 56 hace falta una décima caja para los últimos 2 pastelitos."
+    ],
+    "rubric": [
+      "Check 56 = 9 × 6 + 2. Ask why the remainder counts cupcakes, why it does not make a full sales box and why it does require another shipping box.",
+      "Comprueba que 56 = 9 × 6 + 2. Pregunta por qué el residuo cuenta pastelitos, por qué no alcanza para vender otra caja llena y por qué sí se necesita otra caja para el envío."
+    ]
+  }
+}
