@@ -218,7 +218,7 @@ describe('Nova client request boundaries', () => {
     assert.match(source, /mode: 'classroom'/);
     assert.doesNotMatch(source, /quickChoices|Question starters|Inicios de pregunta/);
     assert.doesNotMatch(source, /Concept explanation|Step-by-step hint|Answer check/);
-    assert.match(source, /Nova is instructed to offer hints and guiding questions/);
+    assert.match(source, /Nova can give hints without giving or checking the answer/);
     assert.match(source, /className="lesson-shell2__nova-main"/);
     assert.match(source, /function NovaTutorBrand/);
     assert.match(source, /lesson-shell2__nova-orbit/);
@@ -231,7 +231,8 @@ describe('Nova client request boundaries', () => {
     assert.doesNotMatch(source, /NovaSupportTab|role="tablist"|role="tab"|role="tabpanel"/);
     assert.doesNotMatch(source, /Read it|Leer de nuevo|Words in this lesson|Palabras de esta lección/);
     assert.doesNotMatch(source, /The conversation is not saved|La conversación no se guarda/);
-    assert.match(source, /notice \|\| nova\.error[\s\S]*lesson-shell2__nova-notice/);
+    assert.match(source, /role="alert" className="lesson-shell2__nova-notice">\{nova\.error\}/);
+    assert.match(source, /aria-live="polite" className="lesson-shell2__nova-notice">\{notice\}/);
     assert.match(source, /NOVA_COURSE_NOT_AVAILABLE/);
     assert.match(source, /NOVA_FRAME_NOT_AVAILABLE/);
     assert.match(source, /Nova is not available for this lesson/);
@@ -241,9 +242,9 @@ describe('Nova client request boundaries', () => {
     assert.match(source, /response\.status === 429[\s\S]*NOVA_BUSY/);
     assert.match(source, /className="lesson-shell2__nova-attach"/);
     assert.match(source, /function PlusIcon/);
-    assert.match(source, /<textarea[\s\S]*rows=\{5\}/);
-    assert.match(source, /Hi, I am Professor Nova ✦, your AI Tutor\./);
-    assert.match(source, /Hola, soy el profesor Nova ✦, tu tutor de IA\./);
+    assert.match(source, /<textarea[\s\S]*rows=\{3\}/);
+    assert.match(source, /What have you tried\? I’ll help you find the next step\./);
+    assert.match(source, /¿Qué has intentado\? Te ayudo con el siguiente paso\./);
     assert.doesNotMatch(source, /A connection is not claimed until a real response is received/);
     assert.doesNotMatch(source, /No se afirma una conexión hasta recibir una respuesta real/);
     assert.match(source, /Attach current lesson frame/);
@@ -272,7 +273,7 @@ describe('Nova client request boundaries', () => {
       source,
       /type="file"|accept="image\/|readLocalImage|NOVA_LOCAL_IMAGE|getUserMedia|mediaDevices|CameraIcon|lesson-shell2__nova-camera/,
     );
-    assert.match(styles, /--lesson-nova-inline-space: clamp\(1\.25rem, 1\.8vw, 1\.75rem\)/);
+    assert.match(styles, /--lesson-nova-inline-space: clamp\(16px, 1\.8vw, 28px\)/);
     assert.match(styles, /--lesson-nova-panel-track: 27\.1875rem/);
     assert.match(styles, /\.lesson-shell2__nova-orbit-halo/);
     assert.match(styles, /\.lesson-shell2__nova-orbit-ring/);
@@ -280,10 +281,10 @@ describe('Nova client request boundaries', () => {
     assert.match(styles, /\.lesson-shell2__nova-main \{[\s\S]*padding-inline: var\(--lesson-nova-inline-space\)/);
     assert.doesNotMatch(styles, /lesson-shell2__nova-tabs|lesson-shell2__nova-tab-panel/);
     assert.doesNotMatch(styles, /lesson-shell2__nova-chips/);
-    assert.match(styles, /lesson-shell2__nova-input textarea \{[\s\S]*min-height: clamp\(8rem, 17vh, 11rem\)/);
+    assert.match(styles, /lesson-shell2__nova-input textarea \{[\s\S]*min-height: 4\.5rem/);
     assert.match(styles, /lesson-shell2__nova-input-actions \{[\s\S]*display: flex/);
     assert.match(styles, /lesson-shell2__nova-input-tools \{[\s\S]*gap: \.5rem/);
-    assert.match(styles, /lesson-shell2__nova-mic,[\s\S]*lesson-shell2__nova-attach,[\s\S]*height: 52px;[\s\S]*width: 52px/);
+    assert.match(styles, /lesson-shell2__nova-mic,[\s\S]*lesson-shell2__nova-attach,[\s\S]*height: 44px;[\s\S]*width: 44px/);
     assert.match(styles, /lesson-shell2__nova-attach svg \{[\s\S]*height: 24px;[\s\S]*width: 24px/);
     assert.match(styles, /max\(var\(--lesson-nova-inline-space\), env\(safe-area-inset-right\)\)/);
     assert.match(client, /NOVA_FRAME_DECODE_TIMEOUT_MS = 8_000/);

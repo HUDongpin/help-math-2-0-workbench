@@ -361,12 +361,15 @@ test('descriptor-driven player never mounts or prefetches unavailable renderers'
     /const explicitlyStopped = useRef\(false\);[\s\S]*?const stopNow = useCallback\(\(\) => \{\s*explicitlyStopped\.current = true;\s*stopActive\(\);[\s\S]*?explicitlyStopped\.current = false;[\s\S]*?if \(explicitlyStopped\.current\) \{\s*previous\.current = frame;\s*return;/,
     'a learner Stop decision must remain latched while the current timeline keeps advancing',
   );
-  assert.equal(
-    animationRuntime.match(
-      /if \(active\.current\.get\(cue\.id\) !== audio\) return;/g,
-    )?.length,
-    2,
-    'late play promise resolution or rejection must not mutate a newer audio identity',
+  assert.match(
+    animationRuntime,
+    /audio\.play\(\)\.then\(\s*\(\) => \{\s*if \(active\.current\.get\(cue\.id\) !== audio\) return;\s*onAutoplayBlocked\(null\);\s*reportSounding\(\);/,
+    'late play resolution must not clear a newer identity\'s blocked cue',
+  );
+  assert.match(
+    animationRuntime,
+    /\(error: unknown\) => \{\s*if \(active\.current\.get\(cue\.id\) !== audio\) return;\s*done\(\);\s*if \(error instanceof DOMException && error\.name === 'NotAllowedError'\)/,
+    'late play rejection must not stop or report a blocked cue for a newer audio identity',
   );
   assert.match(
     animationRuntime,

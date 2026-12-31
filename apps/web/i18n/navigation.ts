@@ -14,8 +14,12 @@ export function LocaleProvider({children, locale}: {children: ReactNode; locale:
 
 function localizeHref(href: string, locale: AppLocale): string {
   if (!href.startsWith('/') || href.startsWith('//')) return href;
-  const normalized = stripLocalePrefix(href);
-  return locale === 'es' ? (normalized === '/' ? '/es' : `/es${normalized}`) : normalized;
+  const suffixAt = href.search(/[?#]/);
+  const pathname = suffixAt < 0 ? href : href.slice(0, suffixAt);
+  const suffix = suffixAt < 0 ? '' : href.slice(suffixAt);
+  const normalized = stripLocalePrefix(pathname);
+  const localized = locale === 'es' ? (normalized === '/' ? '/es' : `/es${normalized}`) : normalized;
+  return localized + suffix;
 }
 
 function stripLocalePrefix(pathname: string): string {

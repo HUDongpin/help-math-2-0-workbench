@@ -1,7 +1,11 @@
 import type {Metadata} from 'next';
+import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 
 import {LearningPlatformWorkspace} from '@/components/learning-platform-workspace';
+import {TexasLesson} from '@/components/texas/texas-lesson';
+import {reviewStep} from '@/lib/texas-pilot';
+import {localPilot} from '@/lib/texas-pilot.server';
 import {isLocale} from '@/content';
 import {readAuthSession} from '@/lib/clerk-auth-session.server';
 import {
@@ -9,6 +13,7 @@ import {
   availableLearningLessons,
 } from '@/lib/learning-lesson-availability.server';
 import {createPageMetadata} from '@/lib/metadata';
+import {practiceMode} from '@/lib/student-practice';
 import {
   isMigrationStatusAvailable,
   isMigrationStatusDesignerViewRequested,
@@ -40,16 +45,18 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean) {
+function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean, texas: boolean) {
   const role = first(query.role) === 'teacher'
     ? 'teacher' as const
     : 'student' as const;
   const requested = first(query.screen);
   const allowed = role === 'teacher'
-    ? designerToolsVisible ? ['class', 'prep', 'notes'] as const : ['class', 'prep'] as const
+    ? designerToolsVisible ? ['studio', 'class', 'prep', 'notes'] as const : ['studio', 'class', 'prep'] as const
     : designerToolsVisible ? ['today', 'practice', 'words', 'lessons', 'notes'] as const : ['today', 'practice', 'words', 'lessons'] as const;
-  const screen = allowed.find((candidate) => candidate === requested)
-    ?? (role === 'teacher' ? 'class' : 'today');
+  const screen = texas && role === 'teacher' && requested === 'texas' ? 'texas' as const
+    : texas && role === 'student' && requested === 'galaxy' ? 'galaxy' as const
+    : allowed.find((candidate) => candidate === requested)
+    ?? (role === 'teacher' ? 'studio' : 'today');
   return {role, screen};
 }
 
@@ -92,10 +99,28 @@ export default async function Home({
   const [{locale}, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   const authSession = await readAuthSession();
+  const pilot = authSession.status === 'disabled' && process.env.HELP_MATH_TEXAS_PILOT === '1'
+    ? localPilot((await headers()).get('host')) : null;
+  const selected = first(query.pilot);
+  if (pilot && first(query.screen) === 'texas-lesson') {
+    const topic = pilot.topics.find(p => p.id === selected);
+    const step = first(query.step);
+    const part = first(query.part);
+    if (!topic || (step && !topic.steps.some(s => s.codes.includes(step)))) notFound();
+    if (part && (!step || !/^[1-9]\d?$/.test(part))) notFound();
+    const review = first(query.review);
+    if (review) {
+      const target = topic.steps.find(s=>step && s.codes.includes(step));
+      if (!target || !reviewStep(pilot,target,review)) notFound();
+    }
+    return <TexasLesson key={`${locale}:${topic.id}:${step ?? ''}:${part ?? ''}:${review ?? ''}`} locale={locale} review={review}
+      pilot={pilot} topic={topic} requestedCode={step} requestedPage={part ? Number(part)-1 : undefined} />;
+  }
   const migrationStatusAvailable = isMigrationStatusAvailable();
   const designerToolsVisible = migrationStatusAvailable
     && isMigrationStatusDesignerViewRequested(query.view);
-  const state = workspaceState(query, designerToolsVisible);
+  const state = workspaceState(query, designerToolsVisible, Boolean(pilot));
+  const activity = practiceMode(first(query.activity));
   const availableLessons = availableLearningLessons();
   // The workspace's Today/Words/progress surfaces still use the historical
   // G4 L3 fixture. Never point that fixture at a shared middle-school route;
@@ -139,9 +164,12 @@ export default async function Home({
     authStatus={authSession.status}
     availableLessons={availableLessons}
     designerToolsVisible={designerToolsVisible}
+    initialPracticeMode={activity}
     initialRole={state.role}
     initialScreen={state.screen}
-    key={`${locale}:${state.role}:${state.screen}:${designerToolsVisible ? 'designer' : 'learner'}`}
+    texasPilot={pilot}
+    initialTexasTopic={pilot ? selected : undefined}
+    key={`${locale}:${state.role}:${state.screen}:${activity}:${designerToolsVisible ? 'designer' : 'learner'}`}
     locale={locale}
     migrationStatusAvailable={migrationStatusAvailable}
     novaCapabilities={novaCapabilities}

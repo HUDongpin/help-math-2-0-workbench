@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 
 import {G4_L3_LESSON} from '../lib/g4-l3-lesson-navigation';
+import {LEARNING_SECTIONS} from '../lib/learning-platform-sample-data';
 import {
   G4_L3_WHOLE_LESSON_STORAGE_KEY,
   completeG4L3Page,
@@ -27,7 +28,7 @@ test('whole-lesson state starts at the first exact XML placement', () => {
   assert.equal(g4L3CompletionPercent(progress), 0);
 });
 
-test('lesson section spine uses the approved emoji plus text vocabulary', async () => {
+test('the lesson directory pairs the live lesson icons with fully readable Snowline labels', async () => {
   const [shellSource, globalCss] = await Promise.all([
     readFile(
       new URL('../components/legacy-responsive-lesson-shell.tsx', import.meta.url),
@@ -35,38 +36,74 @@ test('lesson section spine uses the approved emoji plus text vocabulary', async 
     ),
     readFile(new URL('../app/globals.css', import.meta.url), 'utf8'),
   ]);
-  for (const [code, emoji] of Object.entries({
-    IR: '👋',
-    RW: '🌍',
-    VB: '💬',
-    IN: '💡',
-    TI: '✏️',
-    GS: '🎲',
-    TS: '📋',
-    FQ: '🏆',
-  })) {
-    assert.match(shellSource, new RegExp(`${code}: '${emoji}'`));
-  }
+  const codes = ['IR', 'RW', 'VB', 'IN', 'TI', 'GS', 'TS', 'FQ'];
+  assert.deepEqual(LEARNING_SECTIONS.map(step => step.code), codes);
+  assert.deepEqual(G4_L3_LESSON.sections.map(section => section.code), codes);
+  assert.deepEqual(LEARNING_SECTIONS.map(step => step.emoji), [
+    '👋', '🌍', '💬', '💡', '✏️', '🎲', '📋', '🏆',
+  ]);
+  assert.match(globalCss, /"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"/);
+  assert.match(shellSource, /import \{LEARNING_SECTIONS\} from '@\/lib\/learning-platform-sample-data'/);
+  const sections = shellSource.match(/<ol id=\{sectionListId\} ref=\{sectionListRef\}>([\s\S]*?)<\/ol>/)?.[1];
+  assert.ok(sections);
+  assert.match(sections, /LEARNING_SECTIONS\.find\(step => step\.code === section\.code\)\?\.emoji/);
+  assert.match(sections, /aria-current=\{section\.state === 'current' \? 'step' : undefined\}/);
+  assert.match(sections, /data-section-code=\{section\.code\}\s+data-section-state=\{section\.state\}/);
+  assert.match(sections, /onClick=\{section\.onSelect\}\s+title=\{spineCollapsed \? title : undefined\}/);
   assert.match(
-    shellSource,
-    /aria-hidden="true"[\s\S]*className="lesson-shell2__spine-tick"[\s\S]*\{emoji \?\? section\.code\}[\s\S]*lesson-shell2__spine-name/,
+    sections,
+    /aria-hidden="true"\s+className="lesson-shell2__spine-tick"\s*>\s*<span className="lesson-shell2__spine-badge">\{symbol \?\? section\.code\}<\/span>/,
   );
+  assert.match(sections, /section\.state === 'complete' && <Check className="lesson-shell2__spine-check"/);
+  assert.match(sections, /<span className="lesson-shell2__spine-name">\{title\}<\/span>/);
   assert.match(
     shellSource,
     /aria-label=\{`\$\{spanish \? 'Narración' : 'Narration'\}: \$\{action\}`\}/,
   );
   assert.match(
     globalCss,
-    /\.lesson-shell2__spine button \{[\s\S]*?min-height: 44px;/,
+    /\.lesson-shell2__spine-directory button \{[^}]*min-height: 44px;/,
   );
   assert.match(
     globalCss,
-    /\.lesson-shell2__spine-tick \{[\s\S]*?Apple Color Emoji[\s\S]*?font-size: 1rem;/,
+    /\.lesson-shell2__spine-tick \{[^}]*flex: none;[^}]*height: var\(--rail-badge\);[^}]*width: var\(--rail-badge\);/,
   );
   assert.match(
     globalCss,
-    /\.lesson-shell2__spine-mark \{[\s\S]*?color: #b8d1f7;/,
+    /\.lesson-shell2__spine-mark \{[^}]*min-width: 0;[^}]*color: var\(--lesson-platform-ink\);[^}]*overflow-wrap: anywhere;/,
   );
+  assert.match(
+    shellSource,
+    /className="lesson-shell2__spine-mark" lang=\{courseTitle\.sourceLanguage\}>\s*\{courseTitle\.text\}/,
+  );
+  assert.match(
+    globalCss,
+    /\.lesson-shell2__spine-directory button\[aria-current='step'\] \{[^}]*background: var\(--lesson-platform-surface-soft\);[^}]*color: var\(--lesson-platform-blue-strong\);/,
+  );
+});
+
+test('long section names wrap and the mobile directory reveals the current tab without stealing focus', async () => {
+  const [shell, styles] = await Promise.all([
+    readFile(new URL('../components/legacy-responsive-lesson-shell.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../app/globals.css', import.meta.url), 'utf8'),
+  ]);
+  const labels = styles.match(/\.lesson-shell2__spine-name,\s*\.lesson-shell2__spine-calculator-label \{([^}]*)\}/)?.[1];
+  assert.ok(labels);
+  assert.match(labels, /min-width: 0;/);
+  assert.match(labels, /overflow-wrap: anywhere;/);
+  assert.match(labels, /white-space: normal;/);
+  assert.doesNotMatch(labels, /text-overflow:\s*ellipsis|overflow:\s*hidden/);
+  assert.match(styles, /\.lesson-shell2__spine-header \{[^}]*grid-template-columns: minmax\(0, 1fr\) 44px;/);
+  assert.match(styles, /\.lesson-shell2__spine ol \{[^}]*flex-direction: row;[^}]*overflow-x: auto;/);
+  assert.match(styles, /\.lesson-shell2__spine li button \{[^}]*max-width: 100%;[^}]*min-height: 46px;/);
+  const reveal = shell.match(/const list = sectionListRef\.current;([\s\S]*?)return \(\) => resize\?\.disconnect\(\);/)?.[1];
+  assert.ok(reveal);
+  assert.match(reveal, /if \(!list \|\| calculatorInSpine\) return;/);
+  assert.match(reveal, /list\.querySelector<HTMLElement>\('\[aria-current="step"\]'\)/);
+  assert.match(reveal, /button\.left < bounds\.left \|\| button\.right > bounds\.right/);
+  assert.match(reveal, /list\.scrollLeft \+= button\.left - bounds\.left - \(bounds\.width - button\.width\) \/ 2;/);
+  assert.match(reveal, /reveal\(\);\s*const resize = typeof ResizeObserver === 'undefined' \? null : new ResizeObserver\(reveal\);\s*resize\?\.observe\(list\);/);
+  assert.doesNotMatch(reveal, /\.focus\(|\.scrollIntoView\(|\.scrollTop\b/);
 });
 
 test('lesson platform header is title-free, auth-aware, bilingual, and theme-persistent', async () => {
@@ -474,7 +511,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   assert.match(shellSource, /src="\/brand\/help-math-2-logo\.png"/);
   assert.match(
     shellSource,
-    /aria-hidden="true"[\s\S]*?className="lesson-shell2__learning-home-emoji"[\s\S]*?🏡/,
+    /aria-hidden="true"\s+className="lesson-shell2__learning-home-icon"\s*>\s*🏡\s*<\/span>\s*<span>\{learningHomeLabel\}<\/span>/,
   );
   assert.doesNotMatch(shellSource, /data-learning-mode-switch="three-mode"/);
   assert.doesNotMatch(shellSource, /data-tutor-mode-link/);
@@ -493,6 +530,10 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   assert.match(shellSource, /aria-expanded=\{!spineCollapsed\}/);
   assert.match(shellSource, /Hide lesson section names/);
   assert.match(shellSource, /Show lesson section names/);
+  assert.match(shellSource, /Mostrar nombres de secciones/);
+  assert.match(shellSource, /Ocultar nombres de secciones/);
+  assert.match(shellSource, /aria-controls=\{sectionListId\}\s+aria-expanded=\{!spineCollapsed\}/);
+  assert.match(shellSource, /data-responsive-focus-key="section-spine-toggle"[^<]*<PanelLeftClose aria-hidden="true"/);
   assert.match(shellSource, /setSpineCollapsed\(\(collapsed\) => !collapsed\)/);
   assert.match(
     shellSource,
@@ -504,7 +545,11 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   );
   assert.match(
     globalCss,
-    /\.lesson-shell2\[data-host-presentation='modern-wide'\][\s\S]*?--lesson-spine-track: clamp\(9rem, 13vw, 11\.5rem\);/,
+    /\.lesson-shell2\[data-host-presentation='modern-wide'\] \{\s*--lesson-spine-track: min\(32vw, clamp\(216px, 21vw, 248px\)\);/,
+  );
+  assert.match(
+    globalCss,
+    /@media \(min-width: 1280px\) \{[^@]*?--lesson-spine-track: clamp\(248px, 18vw, 292px\);[^@]*?grid-template-columns: var\(--lesson-spine-track\) minmax\(0, 1fr\);/,
   );
   assert.match(
     globalCss,
@@ -621,7 +666,15 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   );
   assert.match(
     globalCss,
-    /\.lesson-shell2__learning-home-emoji \{[\s\S]*?border-radius: 10px;[\s\S]*?flex: 0 0 32px;[\s\S]*?"Apple Color Emoji"[\s\S]*?height: 32px;[\s\S]*?width: 32px;/,
+    /\.lesson-shell2__learning-home-icon \{[^}]*color: var\(--lesson-platform-blue\);[^}]*border-radius: 10px;[^}]*flex: 0 0 32px;[^}]*height: 32px;[^}]*width: 32px;/,
+  );
+  assert.match(
+    globalCss,
+    /\.lesson-shell2__spine-home\s+\.lesson-shell2__learning-home-link \{[^}]*height: auto;[^}]*min-height: 48px;[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/,
+  );
+  assert.match(
+    globalCss,
+    /:is\(\.lesson-shell2__spine, \.lesson-shell2__modern-toolbar\)\s+:is\(button, a, input\):focus-visible \{\s*outline: 3px solid var\(--lesson-platform-blue\);\s*outline-offset: 2px;/,
   );
   assert.match(
     globalCss,
@@ -1142,12 +1195,12 @@ test('responsive lesson shell preserves the authored stage and separates modern 
   // the learner has answered it.
   assert.match(
     runtimeSource,
-    /const narration: AnimationRuntimeNarrationStatus = !audioAvailable\s*\?\s*'unavailable'\s*:\s*narrationSounding\s*\?\s*'playing'\s*:\s*currentAutoplayBlockedCue && !narrationGestureGiven\s*\?\s*'blocked'\s*:\s*narrationTracks\.length > 0\s*\?\s*'idle'\s*:\s*interactiveAudioAssets\.length > 0\s*\?\s*'interactive'\s*:\s*'waiting';/,
+    /const narration: AnimationRuntimeNarrationStatus = !audioAvailable\s*\?\s*'unavailable'\s*:\s*narrationSounding\s*\?\s*'playing'\s*:\s*currentAutoplayBlockedCue && !narrationGestureGiven\s*\?\s*'blocked'\s*:\s*narrationTracks\.length > 0\s*\?\s*'idle'\s*:\s*interactiveAudioAssets\.some\(\(asset\) => asset\.activation !== 'interaction-feedback'\)\s*\?\s*'interactive'\s*:\s*'waiting';/,
   );
   assert.match(
     runtimeSource,
-    /const narrationSounding =\s*timelineAudioSounding \|\|\s*playingNarrationTrackId !== null \|\|\s*playingInteractiveAudioId !== null;/,
-    'a timeline cue, narration track, or source-exact interactive clip all count as audio sounding',
+    /const narrationSounding =\s*timelineAudioSounding \|\|\s*playingNarrationTrackId !== null \|\|\s*\(!paused && playingInteractiveAudioId !== null\);/,
+    'an active timeline cue, narration track, or unpaused interactive clip counts as audio sounding',
   );
 
   // The reusable control reads one status and keeps one command path.
@@ -1301,17 +1354,18 @@ test('responsive lesson shell preserves the authored stage and separates modern 
     globalCss,
     /\.lesson-shell2\[data-legacy-hit-control-mode='active-visible-stage'\]\s*\.lesson-shell2__learning-actions \{\s*display: none;/,
   );
-  // Progress is reported by the strip, not by a control. Nothing between
-  // Previous and Next renders a third button.
+  // Inspect the two definitions, including the new icons, without a byte limit.
+  // Completion stays in the strip and has no separate action button.
   assert.doesNotMatch(shellSource, /completionAction/);
-  assert.match(
-    shellSource,
-    /data-lesson-nav="action-previous"[\s\S]{0,400}?data-lesson-nav="action-next"/,
-  );
-  assert.doesNotMatch(
-    shellSource,
-    /data-lesson-nav="action-previous"[\s\S]{0,400}?aria-pressed[\s\S]{0,400}?data-lesson-nav="action-next"/,
-  );
+  const navigation = shellSource.match(/const previousControl = ([\s\S]*?)const mapControl = /)?.[1];
+  assert.ok(navigation);
+  assert.equal(navigation.match(/<button\b/g)?.length, 2);
+  assert.doesNotMatch(navigation, /aria-pressed/);
+  assert.match(navigation, /data-lesson-nav="action-previous"[\s\S]*?disabled=\{previousDisabled\}[\s\S]*?onPrevious\(\);/);
+  assert.match(navigation, /<ChevronLeft aria-hidden="true"[^>]*\/>\}\s*\{spanish \? '← Anterior' : '← Previous'\}/);
+  assert.match(navigation, /<\/button>;\s*const nextControl = <button\s+aria-label=\{nextControlLabel\}[\s\S]*?data-lesson-nav="action-next"[\s\S]*?disabled=\{nextDisabled\}[\s\S]*?onNext\(\);/);
+  assert.match(navigation, /<ChevronRight aria-hidden="true"[^>]*\/>\}\s*\{nextLabel\}/);
+  assert.match(shellSource, /\{modernWide \? previousControl : null\}\s*\{modernWide \? pauseControl : null\}\s*\{modernWide \? nextControl : null\}/);
 });
 
 test('page interaction companion stays outside the authored stage and reaches renderers', async () => {
@@ -1424,7 +1478,16 @@ test('short landscape keeps progress, evidence, and the focused page title', asy
   );
   assert.match(
     globalCss,
-    /\.lesson-shell2__modern-completion \.lesson-shell2__tab-scrubber \{[\s\S]*?#405d76[\s\S]*?min-height: 48px;[\s\S]*?width: 100%;/,
+    /\.lesson-shell2__modern-completion \.lesson-shell2__tab-scrubber \{[^}]*--lesson-section-track: linear-gradient\(\s*to right,\s*var\(--lesson-platform-blue\) 0 var\(--lesson-section-position\),\s*var\(--lesson-platform-hair\) var\(--lesson-section-position\) 100%\s*\);[^}]*min-height: 48px;[^}]*min-width: 0;[^}]*width: 100%;/,
+  );
+  assert.match(globalCss, /\.lesson-shell2__tab-scrubber::-webkit-slider-runnable-track \{\s*background: var\(--lesson-section-track\);/);
+  assert.match(globalCss, /\.lesson-shell2__tab-scrubber::-moz-range-progress \{\s*background: var\(--lesson-platform-blue\);/);
+  assert.match(shellSource, /aria-label=\{sectionScrubberLabel\}\s+aria-valuetext=\{sectionPageValueText\}/);
+  assert.match(shellSource, /data-responsive-focus-key="section-scrubber"\s+data-section-code=\{sectionProgress\.code\}\s+disabled=\{sectionScrubberDisabled\}/);
+  assert.match(shellSource, /max=\{normalizedSectionPageCount\}\s+min=\{1\}[\s\S]*?step=\{1\}\s+style=\{sectionScrubberStyle\}/);
+  assert.match(
+    globalCss,
+    /@media \(max-width: 870px\) \{[^@]*?\.lesson-shell2__modern-toolbar > \.lesson-shell2__modern-completion \{\s*order: -1;\s*flex-basis: 100%;/,
   );
   assert.match(
     shellSource,

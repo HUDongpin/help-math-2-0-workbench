@@ -115,6 +115,13 @@ export function isExactInteractiveAudioAsset(
     isSameOriginAssetSource(asset.source);
 }
 
+export function interactiveAudioMatchesLanguage(
+  asset: InteractiveAudioAsset,
+  lang: 'en' | 'es',
+): boolean {
+  return asset.language === lang || asset.visibleWhen?.includes(lang) === true;
+}
+
 function lessonHostCapabilityForRequest(
   request: LessonHostRequest,
 ): LessonHostCapability | null {
@@ -173,26 +180,32 @@ export function moduleSupportsDirectRuntimeAudioHost(
 }
 
 /**
- * A page has finished playing once its authored timeline reaches its end
+ * A timeline page has finished playing once its authored timeline reaches its end
  * frame. That is the last frame of the first pass, so a looping page reports
  * completion once instead of never.
  *
- * Two cases have nothing to play and are finished the moment they render: a
+ * Two timeline cases have nothing to play and finish when they render: a
  * reduced-motion device, which holds a single authored frame, and a movie with
  * no live frame rate. Neither should cost a learner their progress.
+ * Interactive exercises instead require an explicit successful activity result,
+ * including when reduced motion holds the question at a static frame.
  *
  * A page that has not rendered, cannot render its requested domain, or is
  * frozen at a deterministic capture frame reports nothing.
  */
 export function playbackReachedEnd({
+  activityComplete,
   captureFrame,
+  completionMode,
   fps,
   frame,
   playbackEndFrame,
   reducedMotion,
   rendererDomainSupported,
 }: Readonly<{
+  activityComplete?: boolean;
   captureFrame: number | undefined;
+  completionMode?: AnimationModule['completionMode'];
   fps: number;
   frame: number;
   playbackEndFrame: number;
@@ -202,6 +215,7 @@ export function playbackReachedEnd({
   if (!rendererDomainSupported) return false;
   if (captureFrame !== undefined) return false;
   if (reducedMotion === undefined) return false;
+  if (completionMode === 'activity') return activityComplete === true;
   if (reducedMotion) return true;
   return !fps || frame >= playbackEndFrame;
 }
@@ -303,6 +317,10 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
   const [clock, setClock] = useState({signature, frame: 1, completionFrame: 1});
   const [seekRevision, setSeekRevision] = useState(0);
   const elapsed = useRef({signature, milliseconds: 0});
+  // Inspection moves the visual clock, so subsequent resume is not earned
+  // playback either. Preserve credit already earned; Replay/new identity
+  // starts a fresh, eligible clock.
+  const inspection = useRef<{signature: string; completionFrame: number} | null>(null);
   const activeLoop = useRef<{
     signature: string;
     request: number;
@@ -319,6 +337,9 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
     const milliseconds = loop.priorElapsed + Math.max(0, performance.now() - loop.startedAt);
     elapsed.current = {signature: loop.signature, milliseconds};
     const frames = animationPlaybackFrames(milliseconds, loop.movie, loop.mode, loop.endFrame);
+    if (inspection.current?.signature === loop.signature) {
+      frames.completionFrame = inspection.current.completionFrame;
+    }
     setClock((value) => value.signature === loop.signature && value.frame === frames.frame && value.completionFrame === frames.completionFrame
       ? value
       : {signature: loop.signature, ...frames});
@@ -328,6 +349,7 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
     stopActiveLoop();
     if (elapsed.current.signature !== signature) {
       elapsed.current = {signature, milliseconds: 0};
+      inspection.current = null;
       setClock({signature, frame: 1, completionFrame: 1});
     }
     if (!fps || !frameCount || !running) return;
@@ -347,6 +369,9 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
       const elapsedMilliseconds = loop.priorElapsed + Math.max(0, now - loop.startedAt);
       elapsed.current = {signature, milliseconds: elapsedMilliseconds};
       const frames = animationPlaybackFrames(elapsedMilliseconds, playbackMovie, mode, endFrame);
+      if (inspection.current?.signature === signature) {
+        frames.completionFrame = inspection.current.completionFrame;
+      }
       setClock((value) => value.signature === signature && value.frame === frames.frame && value.completionFrame === frames.completionFrame ? value : {signature, ...frames});
       if (mode === 'loop' || frames.frame < endFrame) {
         loop.request = requestAnimationFrame(tick);
@@ -367,13 +392,22 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
       frameCount,
       durationMs: (frameCount * 1000) / fps,
     };
+    if (inspection.current?.signature !== signature) {
+      inspection.current = {
+        signature,
+        completionFrame: animationPlaybackFrames(
+          elapsed.current.signature === signature ? elapsed.current.milliseconds : 0,
+          playbackMovie, mode, endFrame,
+        ).completionFrame,
+      };
+    }
     elapsed.current = {
       signature,
       milliseconds: frameToElapsedMs(normalizedFrame, playbackMovie),
     };
-    setClock({signature, frame: normalizedFrame, completionFrame: normalizedFrame});
+    setClock({signature, frame: normalizedFrame, completionFrame: inspection.current.completionFrame});
     setSeekRevision((value) => value + 1);
-  }, [fps, frameCount, signature, stopActiveLoop]);
+  }, [endFrame, fps, frameCount, mode, signature, stopActiveLoop]);
   return {
     frame: clock.signature === signature ? clock.frame : 1,
     completionFrame: clock.signature === signature ? clock.completionFrame : 1,
@@ -385,6 +419,8 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
 
 function useAudio(module: AnimationModule | undefined, frame: number, fps: number, frameDomain: string, lang: 'en' | 'es', enabled: boolean, replay: number, scenario: string, seed: number, volume: number, onAutoplayBlocked: (cue: RuntimeAudioCue | null) => void, onSounding: (sounding: boolean) => void = ignoreAudioActivity) {
   const active = useRef<Map<string, HTMLAudioElement>>(new Map()), previous = useRef(0);
+  const endedCueIds = useRef(new Set<string>());
+  const observedFrame = useRef(0);
   const explicitlyStopped = useRef(false);
   const safeVolume = Math.max(0, Math.min(1, volume));
   // The host narration control reads timeline cues back as playback state, so
@@ -411,6 +447,12 @@ function useAudio(module: AnimationModule | undefined, frame: number, fps: numbe
     explicitlyStopped.current = true;
     stopActive();
   }, [stopActive]);
+  // Pausing a support tool must not forget that narration already ended.
+  // A new page, Replay, or a real timeline rewind may play those cues again.
+  useEffect(() => {
+    endedCueIds.current.clear();
+    observedFrame.current = 0;
+  }, [module, frameDomain, lang, replay, scenario, seed]);
   useEffect(() => {
     explicitlyStopped.current = false;
     stopActive();
@@ -420,12 +462,14 @@ function useAudio(module: AnimationModule | undefined, frame: number, fps: numbe
     for (const audio of active.current.values()) audio.volume = safeVolume;
   }, [safeVolume]);
   useEffect(() => {
+    if (frame < observedFrame.current) endedCueIds.current.clear();
+    observedFrame.current = frame;
     if (!module || !enabled) return;
     if (explicitlyStopped.current) {
       previous.current = frame;
       return;
     }
-    const transition = resolveAudioCueTransition(module.audioCues, {previousFrame: previous.current, frame, fps, frameDomain, lang, scenario, seed});
+    const transition = resolveAudioCueTransition(module.audioCues, {previousFrame: previous.current, frame, fps, frameDomain, lang, scenario, seed, endedCueIds: endedCueIds.current});
     previous.current = frame;
     for (const cueId of transition.stopIds) {
       const audio = active.current.get(cueId);
@@ -448,7 +492,11 @@ function useAudio(module: AnimationModule | undefined, frame: number, fps: numbe
         if (active.current.get(cue.id) === audio) active.current.delete(cue.id);
         reportSounding();
       };
-      audio.addEventListener('ended', done, {once: true});
+      audio.addEventListener('ended', () => {
+        if (active.current.get(cue.id) !== audio) return;
+        endedCueIds.current.add(cue.id);
+        done();
+      }, {once: true});
       audio.addEventListener('error', done, {once: true});
       void audio.play().then(
         () => {
@@ -597,6 +645,7 @@ function useHostAudioTracks({module, lang, frameDomain = 'root', fallbackCue = n
 
 interface InteractiveAudioOptions {
   readonly disabled?: boolean;
+  readonly paused?: boolean;
   readonly lang: 'en' | 'es';
   readonly module: AnimationModule | undefined;
   readonly replay: number;
@@ -610,6 +659,7 @@ interface InteractiveAudioOptions {
  */
 function useInteractiveAudioAssets({
   disabled = false,
+  paused = false,
   lang,
   module,
   replay,
@@ -619,6 +669,7 @@ function useInteractiveAudioAssets({
     asset: InteractiveAudioAsset;
     audio: HTMLAudioElement;
     identity: string;
+    playAttempt: number;
   } | null>(null);
   const identity = `${module?.key ?? ''}:${lang}:${replay}:${disabled}`;
   const [playingState, setPlayingState] = useState<{
@@ -633,7 +684,7 @@ function useInteractiveAudioAssets({
     () => Object.freeze(
       (module?.interactiveAudioAssets ?? []).filter(
         (asset) =>
-          asset.language === lang && isExactInteractiveAudioAsset(asset),
+          interactiveAudioMatchesLanguage(asset, lang) && isExactInteractiveAudioAsset(asset),
       ),
     ),
     [lang, module],
@@ -664,8 +715,27 @@ function useInteractiveAudioAssets({
   useEffect(() => {
     if (active.current) active.current.audio.volume = safeVolume;
   }, [safeVolume]);
+  const wasPaused = useRef(paused);
+  useEffect(() => {
+    const current = active.current;
+    if (paused && current) {
+      // A pause retires pending play promises even when the same element is
+      // retained for resume. Its late rejection cannot own a newer attempt.
+      current.playAttempt += 1;
+      current.audio.pause();
+    }
+    else if (wasPaused.current && current) {
+      const playAttempt = ++current.playAttempt;
+      void current.audio.play().catch(() => {
+        if (active.current === current && current.playAttempt === playAttempt) {
+          stop(current.asset.id);
+        }
+      });
+    }
+    wasPaused.current = paused;
+  }, [paused, stop]);
   const play = useCallback((assetId: string) => {
-    if (disabled) return false;
+    if (disabled || paused) return false;
     const asset = assets.find((candidate) => candidate.id === assetId);
     if (!asset) return false;
     const prior = active.current;
@@ -675,7 +745,9 @@ function useInteractiveAudioAssets({
     }
     const audio = new Audio(asset.source);
     audio.volume = safeVolume;
-    active.current = {asset, audio, identity};
+    const current = {asset, audio, identity, playAttempt: 1};
+    const playAttempt = current.playAttempt;
+    active.current = current;
     setPlayingState({identity, assetId: asset.id});
     const done = () => {
       if (active.current?.audio !== audio) return;
@@ -688,9 +760,12 @@ function useInteractiveAudioAssets({
     };
     audio.addEventListener('ended', done, {once: true});
     audio.addEventListener('error', done, {once: true});
-    void audio.play().catch(done);
+    void audio.play().catch(() => {
+      if (active.current !== current || current.playAttempt !== playAttempt) return;
+      done();
+    });
     return true;
-  }, [assets, disabled, identity, safeVolume]);
+  }, [assets, disabled, identity, paused, safeVolume]);
   return {assets, play, playing, stop};
 }
 
@@ -784,7 +859,41 @@ export function AnimationRuntime({
   // from the executable path when the server publication gate is closed.
   const audioModule = audioEnabled ? animationModule : undefined;
   const prototype = matchPrototype({animationId: moduleKey});
-  useEffect(() => {let cancelled = false; loadAnimationModule(moduleKey).then((value) => {if (!cancelled) setLoaded({key: moduleKey, module: value, failed: !value});}).catch(() => {if (!cancelled) setLoaded({key: moduleKey, failed: true});}); return () => {cancelled = true;};}, [moduleKey]);
+  useEffect(() => {
+    let cancelled = false;
+    let failed = false;
+    let pending = false;
+    let onlineRevision = 0;
+    const load = async () => {
+      if (cancelled || pending) return;
+      pending = true;
+      const startedOnlineRevision = onlineRevision;
+      try {
+        const value = await loadAnimationModule(moduleKey);
+        if (!cancelled) {
+          failed = !value;
+          setLoaded({key: moduleKey, module: value, failed});
+        }
+      } catch {
+        if (!cancelled) {
+          failed = true;
+          setLoaded({key: moduleKey, failed: true});
+        }
+      } finally {
+        pending = false;
+        // An online event may precede the failure of the request it interrupted.
+        // Consume that event once after the pending attempt settles.
+        if (!cancelled && failed && startedOnlineRevision !== onlineRevision) void load();
+      }
+    };
+    const retry = () => {onlineRevision += 1; if (failed) void load();};
+    void load();
+    window.addEventListener('online', retry);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', retry);
+    };
+  }, [moduleKey]);
   useEffect(() => {const media = matchMedia('(prefers-reduced-motion: reduce)'), update = () => setReduced(media.matches); update(); media.addEventListener('change', update); return () => media.removeEventListener('change', update);}, []);
   const runtimeMetadata = prototype?.runtime ?? animationModule?.runtime ?? animationModule?.movie;
   const context = animationModule && runtimeMetadata
@@ -865,7 +974,7 @@ export function AnimationRuntime({
             (!track.frameDomains ||
               track.frameDomains.includes(audioContext.frameDomain))) ||
         audioModule.interactiveAudioAssets?.some((asset) =>
-          asset.language === audioContext.lang &&
+          interactiveAudioMatchesLanguage(asset, audioContext.lang) &&
             isExactInteractiveAudioAsset(asset))
       ),
   );
@@ -954,7 +1063,8 @@ export function AnimationRuntime({
     playing: playingInteractiveAudioId,
     stop: stopInteractiveAudio,
   } = useInteractiveAudioAssets({
-    disabled: narrationDisabled,
+    disabled: capture || context?.captureFrame !== undefined || !audioEnabled,
+    paused,
     lang: resolvedAudioLanguage,
     module: audioModule,
     replay,
@@ -986,7 +1096,7 @@ export function AnimationRuntime({
   }, [directAudioLessonHostIdentity]);
   const narrationSounding = timelineAudioSounding ||
     playingNarrationTrackId !== null ||
-    playingInteractiveAudioId !== null;
+    (!paused && playingInteractiveAudioId !== null);
   // A refused cue stays on the module for as long as the page is open, because
   // it is what the manual track is built from. A request on this page is the
   // gesture the browser was holding out for, so once one exists the control
@@ -1002,7 +1112,7 @@ export function AnimationRuntime({
         ? 'blocked'
         : narrationTracks.length > 0
           ? 'idle'
-          : interactiveAudioAssets.length > 0
+          : interactiveAudioAssets.some((asset) => asset.activation !== 'interaction-feedback')
             ? 'interactive'
             : 'waiting';
   const lastNarrationRequestRef = useRef(0);
@@ -1131,12 +1241,20 @@ export function AnimationRuntime({
       animationModule?.lessonHost?.capabilities.length
       ? handleRendererLessonHostRequest
       : undefined;
+  const completionIdentity = `${playbackIdentity}:${replay}`;
+  const activityIdentity = `${completionIdentity}:${seekRevision}`;
+  const [completedActivityIdentity, setCompletedActivityIdentity] = useState<string | null>(null);
+  const handleActivityComplete = useCallback(() => {
+    setCompletedActivityIdentity(activityIdentity);
+  }, [activityIdentity]);
   const playbackComplete = Boolean(
     animationModule &&
       activeMovie &&
       !captureIdentityFailure &&
       playbackReachedEnd({
+        activityComplete: completedActivityIdentity === activityIdentity,
         captureFrame: context?.captureFrame,
+        completionMode: animationModule.completionMode,
         fps: activeMovie.fps,
         frame: completionFrame,
         playbackEndFrame: resolvePlaybackEndFrame(
@@ -1147,7 +1265,6 @@ export function AnimationRuntime({
         rendererDomainSupported,
       }),
   );
-  const completionIdentity = `${playbackIdentity}:${replay}`;
   const reportedCompletionRef = useRef<string | null>(null);
   useEffect(() => {
     if (!playbackComplete) return;
@@ -1217,7 +1334,7 @@ export function AnimationRuntime({
             traceId={playbackContext.traceId}
             width={runtimeMetadata.stage.width}
           />
-        : <Renderer activeInteractiveAudioId={playingInteractiveAudioId} audioEnabled={audioEnabled} entryStateSha256={playbackContext.entryStateSha256} frame={playbackContext.frame} frameDomain={playbackContext.frameDomain} key={rendererKey} lang={playbackContext.lang} onLessonHostRequest={rendererLessonHostRequest} onReplay={onReplay} pageInteractionCompanionTargetId={pageInteractionCompanionTargetId} pageInteractionStageTargetId={pageInteractionStageTargetId} paused={paused || hostAudioPaused} reducedMotion={reduced === true} replay={playbackContext.replay} requirementId={playbackContext.requirementId} rootFrame={playbackContext.rootFrame} scenario={playbackContext.scenario} seed={playbackContext.seed} state={state} traceId={playbackContext.traceId} uiLanguage={uiLanguage ?? playbackContext.lang} />}
+        : <Renderer activeInteractiveAudioId={playingInteractiveAudioId} audioEnabled={audioEnabled} entryStateSha256={playbackContext.entryStateSha256} frame={playbackContext.frame} frameDomain={playbackContext.frameDomain} key={rendererKey} lang={playbackContext.lang} onActivityComplete={animationModule.completionMode === 'activity' && !capture ? handleActivityComplete : undefined} onLessonHostRequest={rendererLessonHostRequest} onReplay={onReplay} pageInteractionCompanionTargetId={pageInteractionCompanionTargetId} pageInteractionStageTargetId={pageInteractionStageTargetId} paused={paused || hostAudioPaused} reducedMotion={reduced === true} replay={playbackContext.replay} requirementId={playbackContext.requirementId} rootFrame={playbackContext.rootFrame} scenario={playbackContext.scenario} seed={playbackContext.seed} state={state} traceId={playbackContext.traceId} uiLanguage={uiLanguage ?? playbackContext.lang} />}
     </div>
   </div>;
 }

@@ -7,7 +7,7 @@ import {
 import {availableLearningLessons} from './learning-lesson-availability.server';
 import {
   NovaProviderError,
-  readNovaOpenRouterConfig,
+  readNovaProviderConfig,
 } from './nova-openrouter.server';
 import {findWholeLessonCourseRegistration} from './whole-lesson-course-registry';
 import type {WholeLessonHostPresentation} from
@@ -174,10 +174,8 @@ export function resolveNovaTutorServerPolicy(
   const releaseIds = parseNovaTutorReleaseIds(
     environment.NOVA_TUTOR_RELEASE_IDS,
   );
-  // This validates the exact model, official OpenRouter gateway, credential,
-  // timeout, and output-token configuration. No value from it crosses the
-  // client boundary.
-  readNovaOpenRouterConfig(environment);
+  // Validate the selected server configuration without exposing it to the client.
+  readNovaProviderConfig(environment);
 
   return Object.freeze({
     courseReleaseIds: new Set(releaseIds),

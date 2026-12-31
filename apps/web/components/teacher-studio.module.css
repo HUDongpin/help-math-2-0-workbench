@@ -1,0 +1,444 @@
+.home {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.home svg {
+  flex: none;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 21px 0 22px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--hair);
+}
+.metrics article {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 0 clamp(14px, 2.2vw, 38px);
+}
+.metrics article:first-child {
+  padding-left: 5px;
+}
+.metrics article:last-child {
+  padding-right: 5px;
+}
+.metrics article + article {
+  border-left: 1px solid var(--hair);
+}
+.metrics article > svg {
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 12px;
+  border-radius: 50%;
+  background: #e2ecff;
+  color: #2458bd;
+}
+.metrics article:nth-child(2) > svg {
+  background: #f8e4cd;
+  color: #994421;
+}
+.metrics article:nth-child(3) > svg {
+  background: #f3eacb;
+  color: #85591a;
+}
+.metrics article:nth-child(4) > svg {
+  background: #e9e6f1;
+  color: #655378;
+}
+.metrics strong {
+  font-weight: 570;
+  font-size: 1.83rem;
+  line-height: 1.16;
+  letter-spacing: -0.04em;
+}
+.metrics span {
+  color: var(--ink-2);
+  font-size: 16px;
+  font-weight: 500;
+}
+.metrics b {
+  margin-left: 5px;
+  font-weight: 600;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.metrics small,
+.students small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.title,
+.line,
+.kicker,
+.title button,
+.line button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title {
+  gap: 15px;
+  margin-bottom: 11px;
+}
+.title h2,
+.coaching h3 {
+  margin: 0;
+  font: 500 2rem/1.18 var(--teacher-heading);
+  letter-spacing: -0.033em;
+}
+.title > span {
+  padding: 6px 11px;
+  border-radius: 22px;
+  background: var(--blue-soft);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+}
+.title button,
+.line button {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--blue-text);
+  padding: 0;
+}
+.title button {
+  margin-left: auto;
+}
+.title button:hover,
+.line button:hover {
+  text-decoration: underline;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(285px, 0.83fr) minmax(0, 2fr);
+  gap: 22px;
+}
+.students {
+  display: grid;
+  gap: 10px;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+.students button,
+.coaching {
+  color: var(--ink);
+  border: 1px solid var(--hair);
+  background: var(--card);
+  border-radius: 16px;
+}
+.students button {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  padding: 14px 20px;
+  min-height: 64px;
+  line-height: 1.4;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+.students button:hover {
+  background: var(--card-2);
+  border-color: var(--blue);
+}
+.students button[aria-pressed='true'] {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 0.5px var(--blue);
+}
+.students button > span:first-child {
+  width: 45px;
+  height: 45px;
+  font-size: 15px;
+}
+.students button > svg {
+  margin-left: auto;
+  color: var(--ink-2);
+}
+.students strong {
+  display: block;
+  font-weight: 620;
+  font-size: 16px;
+}
+.students small {
+  font-size: 14px;
+  margin-top: 2px;
+}
+.coaching {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 17px clamp(20px, 2.2vw, 38px) 22px;
+  border-radius: 20px;
+  box-shadow: 0 2px 4px #132a5005;
+}
+.line {
+  justify-content: space-between;
+}
+.kicker {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: var(--blue-text);
+}
+.coaching h3 {
+  margin-top: 6px;
+}
+.coaching > p {
+  margin-top: 6px;
+  font-size: 0.96rem;
+  color: var(--ink-2);
+}
+.coaching > div:nth-last-child(2) {
+  margin: 16px 0;
+  padding: 16px 22px;
+  gap: 26px;
+  border-radius: 15px;
+}
+.coaching strong {
+  display: block;
+  font: 400 1.37rem/1.35 var(--teacher-heading);
+  letter-spacing: -0.015em;
+}
+.coaching p[lang] {
+  margin-top: 10px;
+  font-size: 0.96rem;
+  color: var(--ink-2);
+}
+.line button.mark {
+  background: var(--blue);
+  color: var(--on-accent);
+  padding: 8px 17px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 4px #07377414;
+}
+.line button.mark:hover {
+  text-decoration: none;
+  box-shadow: 0 0 0 2px var(--blue-text);
+}
+.line button.mark[aria-pressed='true'] {
+  color: var(--blue-text);
+  background: var(--card);
+  border-color: var(--hair);
+}
+@media (max-width: 1300px) {
+  .metrics article {
+    gap: 10px;
+    padding-inline: 1.25vw;
+  }
+  .metrics b {
+    font-size: 13px;
+  }
+  .metrics small {
+    font-size: 13px;
+  }
+}
+@media (min-width: 1011px) and (max-width: 1150px) {
+  .metrics b {
+    display: block;
+    margin-left: 0;
+    white-space: normal;
+  }
+  .metrics article > svg {
+    padding: 9px;
+  }
+}
+@media (max-width: 1010px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+    margin: 10px 0 16px;
+    padding-bottom: 10px;
+  }
+  .metrics article {
+    padding: 10px 16px;
+  }
+  .metrics article:first-child {
+    padding-left: 16px;
+  }
+  .metrics article:nth-child(3) {
+    border-left: 0;
+  }
+  .metrics strong {
+    font-size: 1.6rem;
+  }
+  .columns {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .students button {
+    padding: 11px;
+    gap: 10px;
+  }
+  .students button > span:first-child {
+    width: 38px;
+    height: 38px;
+  }
+  .coaching {
+    padding: 15px 20px;
+  }
+  .coaching > div:nth-last-child(2) {
+    gap: 15px;
+    padding: 13px;
+  }
+  .coaching strong {
+    font-size: 1.12rem;
+  }
+  .coaching p[lang] {
+    font-size: 0.88rem;
+  }
+  .kicker {
+    letter-spacing: 0.055em;
+  }
+  .line button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics article {
+    padding: 9px 12px;
+  }
+  .metrics article:nth-child(odd) {
+    padding-left: 4px;
+  }
+  .metrics article > svg {
+    width: 16px;
+    height: 16px;
+    padding: 7px;
+  }
+  .metrics b {
+    display: block;
+    margin-left: 0;
+    white-space: normal;
+  }
+  .title {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .title h2 {
+    font-size: 1.54rem;
+  }
+  .title > span {
+    text-align: center;
+    font-size: 12px;
+  }
+  .title button {
+    display: none;
+  }
+  .students {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+    gap: 7px;
+  }
+  .students button {
+    padding: 10px;
+    gap: 8px;
+    border-radius: 12px;
+  }
+  .students button > span:first-child {
+    width: 30px;
+    height: 30px;
+    font-size: 12px;
+  }
+  .students button > svg {
+    width: 16px;
+  }
+  .students strong {
+    font-size: 15px;
+  }
+  .students small {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .coaching {
+    padding: 10px 15px 15px;
+  }
+  .coaching h3 {
+    font-size: 1.6rem;
+  }
+  .coaching > p {
+    font-size: 14px;
+  }
+  .coaching > div:nth-last-child(2) {
+    padding: 12px;
+    gap: 12px;
+  }
+  .coaching strong {
+    font-size: 1.04rem;
+  }
+  .line {
+    gap: 5px;
+  }
+  .kicker {
+    font-size: 11px;
+  }
+  .kicker svg {
+    display: none;
+  }
+  .line button {
+    gap: 4px;
+  }
+  .line button.mark {
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 580px) {
+  .metrics article {
+    align-items: start;
+    padding: 8px 4px 8px 12px;
+  }
+  .metrics article > svg {
+    display: none;
+  }
+  .metrics b {
+    margin: 0 0 4px;
+  }
+  .metrics small {
+    font-size: 12.5px;
+  }
+  .students button > span:first-child {
+    display: none;
+  }
+  .students button {
+    padding: 12px;
+  }
+  .line {
+    flex-wrap: wrap;
+  }
+  .line:first-child .kicker {
+    max-width: 60%;
+    margin-block: 5px;
+  }
+  .line button {
+    min-width: 0;
+    max-width: 47%;
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 420px) {
+  .title h2 {
+    font-size: 1.38rem;
+  }
+  .students button {
+    padding: 10px;
+    gap: 4px;
+  }
+  .line:first-child .kicker {
+    max-width: 55%;
+  }
+  .line button.mark {
+    padding: 5px 7px;
+  }
+}

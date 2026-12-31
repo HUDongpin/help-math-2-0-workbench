@@ -27,6 +27,7 @@ import {
   isSameOriginNovaRequest,
 } from '@/lib/nova-route-support.server';
 import {consumeRequestBudget} from '@/lib/request-budget.server';
+import {NOVA_DIRECT_OPENAI_MODEL} from '@/lib/nova-provider-contract';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,6 +48,8 @@ type NovaErrorCode =
 const noStoreHeaders = Object.freeze({
   'cache-control': 'no-store, max-age=0',
 });
+
+const localTrialOrigins = new Set(['http://127.0.0.1:3275', 'http://localhost:3275']);
 
 function json(
   body: unknown,
@@ -105,6 +108,7 @@ function providerErrorDetails(error: NovaProviderError): Readonly<{
 }
 
 export async function POST(request: Request) {
+  const direct = process.env.NOVA_LOCAL_OPENAI_ENABLED === 'true';
   const requestId = randomUUID();
   const requestStartedAt = Date.now();
   const declaredLengthHeader = request.headers.get('content-length');
@@ -164,7 +168,7 @@ export async function POST(request: Request) {
       failure,
       stage,
       upstreamStatus,
-      model: NOVA_OPENROUTER_MODEL,
+      model: direct ? NOVA_DIRECT_OPENAI_MODEL : NOVA_OPENROUTER_MODEL,
       requestBytes: Number.isSafeInteger(requestBytes) ? requestBytes : null,
     };
     if (outcome === 'success') {
@@ -204,7 +208,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isSameOriginNovaRequest(request)) {
+  if (!isSameOriginNovaRequest(request) || (direct && (
+    !localTrialOrigins.has(new URL(request.url).origin) ||
+    !localTrialOrigins.has(request.headers.get('origin') ?? '') ||
+    !localTrialOrigins.has(`http://${request.headers.get('host')}`)
+  ))) {
     return fail(403, 'ORIGIN_DENIED', 'This request is not allowed.');
   }
 
@@ -288,6 +296,9 @@ export async function POST(request: Request) {
       'The Nova Tutor request contains invalid lesson data.',
     );
   }
+  if (direct && (parsed.data.frame || parsed.data.inputMethod !== 'typed')) {
+    return fail(403, 'NOVA_COURSE_NOT_AVAILABLE', 'This local trial accepts typed questions only.');
+  }
   requestMetadata = Object.freeze({
     assessment: parsed.data.context.assessment,
     // `speech-to-draft` is an untrusted, privacy-safe observability marker,
@@ -314,7 +325,7 @@ export async function POST(request: Request) {
     });
     const result = await requestNovaTutor(
       resolved,
-      fakeFetch ? {fetchImpl: fakeFetch} : undefined,
+      {signal: request.signal, ...(fakeFetch ? {fetchImpl: fakeFetch} : {})},
     );
     writeCompletionLog({
       attempts: result.attempts,

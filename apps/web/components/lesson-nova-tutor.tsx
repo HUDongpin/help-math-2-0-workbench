@@ -2,12 +2,17 @@
 
 import {track} from '@vercel/analytics';
 import {
+  ChevronDown, CircleMinus, Compass, ListChecks, MessageCircleOff,
+  MousePointerClick, Thermometer, X, type LucideIcon,
+} from 'lucide-react';
+import {
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
   useSyncExternalStore,
+  type Ref,
 } from 'react';
 
 import {
@@ -17,9 +22,10 @@ import {
 } from '@/lib/nova-client';
 import {NovaMarkdown} from '@/components/nova-markdown';
 import {
+  isNovaTutorModel,
+  NOVA_DIRECT_OPENAI_MODEL,
   NOVA_TUTOR_DISPLAY_NAME,
-  NOVA_TUTOR_GATEWAY,
-  NOVA_TUTOR_MODEL,
+  novaTutorProvider,
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import type {NovaClientCapabilities} from '@/lib/nova-capabilities';
@@ -241,12 +247,6 @@ function useNovaConversation({
     };
   }, []);
 
-  const appendConversation = useCallback((entry: NovaConversationEntry) => {
-    const next = [...conversationRef.current, entry];
-    conversationRef.current = next;
-    if (mountedRef.current) setConversation(next);
-  }, []);
-
   const askNova = useCallback(async (
     rawMessage: string,
     frame?: TutorFrameSnapshot,
@@ -258,8 +258,11 @@ function useNovaConversation({
     busyRef.current = true;
     setBusy(true);
     setError('');
+    // Show the pending question immediately. Only completed exchanges belong
+    // in subsequent requests, including when a learner retries a failed send.
     const history = boundedNovaHistory(conversationRef.current);
-    appendConversation({role: 'user', text: message});
+    const pending: NovaConversationEntry[] = [...conversationRef.current, {role: 'user', text: message}];
+    setConversation(pending);
     const controller = new AbortController();
     requestRef.current = controller;
 
@@ -313,15 +316,16 @@ function useNovaConversation({
         !('ok' in payload) || payload.ok !== true ||
         !('reply' in payload) || typeof payload.reply !== 'string' ||
         !payload.reply.trim() ||
-        !('model' in payload) || payload.model !== NOVA_TUTOR_MODEL
+        !('model' in payload) || !isNovaTutorModel(payload.model)
       ) {
         throw new NovaClientError('INVALID_RESPONSE');
       }
 
-      appendConversation({role: 'assistant', text: payload.reply.trim()});
       if (mountedRef.current) {
-        setLastModel(NOVA_TUTOR_MODEL);
-        onProviderConfirmed?.(NOVA_TUTOR_MODEL);
+        conversationRef.current = [...pending, {role: 'assistant', text: payload.reply.trim()}];
+        setConversation(conversationRef.current);
+        setLastModel(payload.model);
+        onProviderConfirmed?.(payload.model);
       }
       return true;
     } catch (caught) {
@@ -329,14 +333,17 @@ function useNovaConversation({
       const code = caught instanceof NovaClientError
         ? caught.code
         : 'NETWORK_ERROR';
-      if (mountedRef.current) setError(novaErrorMessage(locale, code));
+      if (mountedRef.current) {
+        setConversation(conversationRef.current);
+        setError(novaErrorMessage(locale, code));
+      }
       return false;
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
       busyRef.current = false;
       if (mountedRef.current) setBusy(false);
     }
-  }, [appendConversation, context, locale, mode, onProviderConfirmed]);
+  }, [context, locale, mode, onProviderConfirmed]);
 
   return {askNova, busy, conversation, error, lastModel};
 }
@@ -415,6 +422,11 @@ function useNovaSpeech({
     // is not mislabeled as voice input in server observability.
     if (!draft.trim()) speechDraftReadyRef.current = false;
   }, []);
+
+  const restoreDraft = useCallback((text: string, method: NovaTutorInputMethod) => {
+    speechDraftReadyRef.current = method === 'speech-to-draft';
+    onDraft(text);
+  }, [onDraft]);
 
   const startListening = useCallback(() => {
     if (!enabled || availability !== 'available' || busy) return;
@@ -525,8 +537,131 @@ function useNovaSpeech({
     confirmDraftSend,
     listening,
     reconcileDraftOrigin,
+    restoreDraft,
     startListening,
   };
+}
+
+function useTutorPanelFocus(modal: boolean) {
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!modal) return;
+    const panel = panelRef.current;
+    if (!panel) return;
+    closeRef.current?.focus({preventScroll: true});
+    const keepFocusInside = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Tab') return;
+      const controls = [...panel.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), summary, [href], [tabindex]:not([tabindex="-1"])',
+      )].filter((control) =>
+        !control.hidden && control.offsetParent !== null && control.tabIndex >= 0
+      );
+      if (!controls.length) return;
+      const first = controls[0];
+      const last = controls.at(-1)!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    panel.addEventListener('keydown', keepFocusInside);
+    return () => panel.removeEventListener('keydown', keepFocusInside);
+  }, [modal]);
+
+  return {closeRef, panelRef};
+}
+
+function NovaPanelHeader({closeRef, locale, mode, onClose, page}: {
+  closeRef: Ref<HTMLButtonElement>;
+  locale: 'en' | 'es';
+  mode: 'hints' | 'chat';
+  onClose: () => void;
+  page: number;
+}) {
+  const es = locale === 'es';
+  return <header className="lesson-shell2__nova-panel-header">
+    <div>
+      <h2 aria-label="Nova Tutor"><NovaTutorBrand /></h2>
+      <p>
+        {mode === 'hints' ? (es ? 'Pistas' : 'Lesson hints') : (es ? 'Chat de IA' : 'AI chat')}
+        <span aria-hidden="true"> · </span>
+        <span className="lesson-shell2__nova-info-page">{es ? 'Página' : 'Page'} {page}</span>
+      </p>
+    </div>
+    <button type="button" className="lesson-shell2__nova-close" ref={closeRef}
+      aria-label={es ? 'Cerrar Nova' : 'Close Nova'} onClick={onClose}>
+      <X aria-hidden="true" size={22} />
+    </button>
+  </header>;
+}
+
+/** This is product help, never an AI response. It receives no provider, prompt,
+ * voice, screenshot, learner record or conversation props. */
+export function NovaLessonHelp({
+  animationId, id, locale, modal, onClose, page, pageTitle, pageLanguage,
+}: {
+  animationId: string;
+  id: string;
+  locale: 'en' | 'es';
+  modal: boolean;
+  onClose: () => void;
+  page: number;
+  pageTitle: string;
+  pageLanguage: string;
+}) {
+  const es = locale === 'es';
+  const {closeRef, panelRef} = useTutorPanelFocus(modal);
+  const tips: [LucideIcon, string, string][] = animationId === 'course-g04-l03-in-010' ? [
+    [Thermometer, es ? '¿Dónde está el cero?' : 'Where is zero?',
+      es ? 'En un termómetro, 0\u00a0°F está entre −10\u00a0°F y 10\u00a0°F. ¿Qué temperaturas quedan debajo del cero?'
+        : 'Find 0\u00a0°F on the thermometer. Which cities are below zero?'],
+    [CircleMinus, es ? '¿Qué significa el signo menos?' : 'What does minus mean?',
+      es ? 'El signo − indica que la temperatura está bajo cero. ¿Cuál es más baja, −4\u00a0°F o −18\u00a0°F?'
+        : 'A minus sign means below zero. Which is colder, −4\u00a0°F or −18\u00a0°F?'],
+    [MousePointerClick, es ? '¿Cómo ubico una ciudad?' : 'How do I place a city?',
+      es ? 'Mira su temperatura. Desde 0\u00a0°F, sube si es positiva y baja si es negativa.'
+        : 'After the explanation, choose a city. Then select its spot on the thermometer.'],
+  ] : [
+    [Compass, es ? '¿Por dónde empiezo?' : 'Where do I start?',
+      es ? 'Explica con tus palabras qué pide la página. Busca una pista en los números o dibujos.'
+        : 'Say what the page is asking in your own words. Look for a clue in the numbers or pictures.'],
+    [ListChecks, es ? '¿Cómo reviso mi idea?' : 'How can I check my work?',
+      es ? 'Explica cada paso. Compara tu idea con el ejemplo de la lección.'
+        : 'Explain each step. How does your idea compare with the lesson example?'],
+  ];
+  return <aside className="lesson-shell2__nova-panel lesson-shell2__nova-info"
+    data-tutor-placement="unavailable" data-tutor-provider="unavailable"
+    id={id} ref={panelRef} role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}
+    aria-label={es ? 'Nova Tutor · Ayuda de la lección' : 'Nova Tutor · Lesson help'}
+    aria-describedby={`${id}-title`}>
+    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="hints" onClose={onClose} page={page} />
+    <div className="lesson-shell2__nova-info-content">
+      <span className="sr-only" id={`${id}-title`} lang={pageLanguage}>{pageTitle}</span>
+      <div key={`${page}:${animationId}`}>
+        {tips.map(([Icon, question, tip], i) => <details
+          key={question} name={`${id}-hints`} open={i === 0}
+        >
+          <summary>
+            <Icon aria-hidden="true" size={20} />
+            <span>{question}</span>
+            <ChevronDown aria-hidden="true" size={18} />
+          </summary>
+          <p>{tip}</p>
+        </details>)}
+      </div>
+      <p className="lesson-shell2__nova-info-note">
+        <MessageCircleOff aria-hidden="true" size={16} />
+        {es ? 'Pistas integradas · Chat de IA inactivo' : 'Built-in hints · AI chat is off'}
+        <span className="sr-only">
+          {es ? 'No se envía nada a la IA.' : 'Nothing is sent to an AI service.'}
+        </span>
+      </p>
+    </div>
+  </aside>;
 }
 
 /**
@@ -561,9 +696,8 @@ export function LessonNovaTutor({
   const [attachedFrame, setAttachedFrame] = useState<TutorFrameSnapshot | null>(null);
   const [framePreparing, setFramePreparing] = useState(false);
   const instanceId = useId().replace(/:/gu, '');
-  const closeRef = useRef<HTMLButtonElement>(null);
+  const {closeRef, panelRef} = useTutorPanelFocus(modal);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const framePlacementRef = useRef(tutorPlacementKey(context));
   const placementKey = tutorPlacementKey(context);
@@ -589,8 +723,17 @@ export function LessonNovaTutor({
     onDraft: setQuestion,
     onNotice: setNotice,
   });
+
+  // A disabled or removed button cannot retain keyboard focus in the sheet.
+  const keepKeyboardFocus = useCallback(() => {
+    if (panelRef.current?.querySelector('button:focus-visible')) {
+      inputRef.current?.focus({preventScroll: true});
+    }
+  }, [panelRef]);
+
   const sendQuestion = useCallback(async (rawQuestion: string) => {
     const message = rawQuestion.trim();
+    if (nova.busy || framePreparing || speech.listening) return;
     if (!message) {
       setNotice(capabilities.speechToDraft
         ? (spanish ? 'Escribe o di una pregunta primero.' : 'Type or say a question first.')
@@ -598,20 +741,25 @@ export function LessonNovaTutor({
       inputRef.current?.focus();
       return;
     }
+    keepKeyboardFocus();
     const inputMethod = speech.confirmDraftSend();
     setQuestion('');
     setNotice('');
     const frameForRequest = currentAttachedFrame ?? undefined;
     const succeeded = await nova.askNova(message, frameForRequest, inputMethod);
+    if (!succeeded && inputRef.current?.value === '') {
+      speech.restoreDraft(rawQuestion, inputMethod);
+    }
     if (succeeded && frameForRequest) {
       setAttachedFrame(null);
       setNotice(spanish
         ? 'Nova recibió el fotograma de esta pregunta; ya no está adjunto.'
         : 'Nova received the lesson frame for this question; it is no longer attached.');
     }
-  }, [capabilities.speechToDraft, currentAttachedFrame, nova, spanish, speech]);
+  }, [capabilities.speechToDraft, currentAttachedFrame, framePreparing, keepKeyboardFocus, nova, spanish, speech]);
 
   const removeFrameAttachment = () => {
+    keepKeyboardFocus();
     setAttachedFrame(null);
     setNotice(spanish
       ? 'Fotograma quitado. No se enviará con la próxima pregunta.'
@@ -626,11 +774,10 @@ export function LessonNovaTutor({
       framePreparing
     ) return;
     const expectedPlacement = tutorPlacementKey(context);
+    keepKeyboardFocus();
     setAttachedFrame(null);
     setFramePreparing(true);
-    setNotice(spanish
-      ? 'Preparando el fotograma actual de la lección…'
-      : 'Preparing the current lesson frame…');
+    setNotice('');
     let prepared: TutorFrameSnapshot | null = null;
     try {
       prepared = await prepareNovaFrame(currentFrameSnapshot);
@@ -647,9 +794,6 @@ export function LessonNovaTutor({
       return;
     }
     setAttachedFrame(prepared);
-    setNotice(spanish
-      ? 'Fotograma adjunto solo para la próxima pregunta. Puedes quitarlo antes de enviar.'
-      : 'Lesson frame attached for the next question only. You can remove it before sending.');
   };
 
   useEffect(() => {
@@ -661,48 +805,23 @@ export function LessonNovaTutor({
     if (thread) thread.scrollTop = thread.scrollHeight;
   }, [nova.busy, nova.conversation]);
 
-  useEffect(() => {
-    if (!modal) return;
-    const panel = panelRef.current;
-    if (!panel) return;
-    closeRef.current?.focus({preventScroll: true});
-    const keepFocusInside = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Tab') return;
-      const controls = [...panel.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
-      )].filter((control) =>
-        !control.hidden && control.offsetParent !== null && control.tabIndex >= 0
-      );
-      if (!controls.length) return;
-      const first = controls[0];
-      const last = controls.at(-1)!;
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    panel.addEventListener('keydown', keepFocusInside);
-    return () => panel.removeEventListener('keydown', keepFocusInside);
-  }, [modal]);
-
-  const statusTitle = nova.busy
+  const directReply = nova.lastModel === NOVA_DIRECT_OPENAI_MODEL;
+  const statusDetail = nova.busy
     ? (spanish ? 'Nova está pensando…' : 'Nova is thinking…')
     : nova.error
-      ? (spanish ? 'Nova no pudo responder' : 'Nova could not respond')
-      : nova.lastModel
-        ? (spanish ? 'Última respuesta verificada' : 'Last reply verified')
-        : '';
-  const statusDetail = nova.error || (nova.lastModel
-    ? `${NOVA_TUTOR_DISPLAY_NAME} · ${spanish ? 'conversación solo en esta sesión' : 'conversation stays in this session'}`
-    : (spanish
-        ? 'Hola, soy el profesor Nova ✦, tu tutor de IA. Puedo ayudarte con esta página. Comparte lo que entiendes hasta ahora y usaré el método socrático para guiarte paso a paso en lugar de simplemente darte la respuesta.'
-        : 'Hi, I am Professor Nova ✦, your AI Tutor. I can help with this page. Share what you understand so far, and I’ll use the Socratic method to guide you step by step instead of simply giving away the answer.'));
+      ? (spanish ? 'Nova no pudo responder.' : 'Nova could not respond.')
+      : directReply
+        ? (spanish ? 'Los mensajes recientes se envían a OpenAI.' : 'Recent messages are sent to OpenAI.')
+        : nova.lastModel
+          ? `${NOVA_TUTOR_DISPLAY_NAME} · ${spanish ? 'solo en esta sesión' : 'this session only'}`
+          : (spanish
+              ? '¿Qué has intentado? Te ayudo con el siguiente paso.'
+              : 'What have you tried? I’ll help you find the next step.');
+  const framePreview = currentAttachedFrame ?? currentFrameSnapshot;
   return <aside
     aria-modal={modal ? true : undefined}
     aria-label={spanish ? 'Apoyo de Nova Tutor' : 'Nova Tutor support'}
+    aria-describedby={`${instanceId}-page`}
     aria-busy={nova.busy}
     className="lesson-shell2__nova-panel"
     data-tutor-placement={placement}
@@ -711,7 +830,7 @@ export function LessonNovaTutor({
     data-tutor-page-title-es={context.pageTitleSpanish ?? 'missing-source-title'}
     data-tutor-product-origin="mais-nova-tutor"
     data-tutor-model={nova.lastModel ?? 'not-yet-confirmed'}
-    data-tutor-provider={nova.lastModel ? NOVA_TUTOR_GATEWAY : 'not-yet-confirmed'}
+    data-tutor-provider={nova.lastModel ? novaTutorProvider(nova.lastModel) : 'not-yet-confirmed'}
     data-tutor-conversation-state={nova.busy
       ? 'loading'
       : nova.error
@@ -728,58 +847,13 @@ export function LessonNovaTutor({
     ref={panelRef}
     role={modal ? 'dialog' : undefined}
   >
-    <h2 className="sr-only">Nova Tutor</h2>
-    <header className="lesson-shell2__nova-panel-header">
-      <div>
-        <NovaTutorBrand />
-      </div>
-      <button
-        aria-label={spanish ? 'Cerrar Nova' : 'Close Nova'}
-        className="lesson-shell2__nova-close"
-        onClick={onClose}
-        ref={closeRef}
-        type="button"
-      >×</button>
-    </header>
-
+    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="chat"
+      onClose={onClose} page={context.globalPageOrdinal} />
+    <span className="sr-only" id={`${instanceId}-page`}>{contextLabel}</span>
     <section
       aria-label={spanish ? 'Conversación con Nova Tutor' : 'Nova Tutor conversation'}
       className="lesson-shell2__nova-main"
     >
-      <div className="lesson-shell2__nova-context">
-        <span
-          aria-hidden="true"
-          data-tutor-current-frame={currentAttachedFrame
-            ? 'attached-frame'
-            : currentFrameSnapshot
-              ? 'captured'
-              : 'placeholder'}
-          style={currentAttachedFrame
-            ? {backgroundImage: `url(${currentAttachedFrame.dataUrl})`}
-            : currentFrameSnapshot
-              ? {backgroundImage: `url(${currentFrameSnapshot.dataUrl})`}
-              : undefined}
-        />
-        <p><b>{currentAttachedFrame
-          ? (spanish ? 'Fotograma adjunto para la próxima pregunta' : 'Lesson frame attached for the next question')
-          : framePreparing
-            ? (spanish ? 'Preparando el fotograma actual' : 'Preparing current lesson frame')
-            : currentFrameSnapshot
-              ? (spanish ? 'Fotograma disponible · no enviado' : 'Current frame available · not sent')
-              : (spanish ? 'Contexto de página listo' : 'Page context ready')}</b>{' '}{contextLabel}</p>
-        {currentAttachedFrame
-          ? <button
-              aria-label={spanish
-                ? 'Quitar el fotograma de la próxima pregunta'
-                : 'Remove the lesson frame from the next question'}
-              className="lesson-shell2__nova-context-remove"
-              disabled={nova.busy}
-              onClick={removeFrameAttachment}
-              type="button"
-            >×</button>
-          : null}
-      </div>
-
       <div
         aria-live="polite"
         className="lesson-shell2__nova-status"
@@ -792,12 +866,11 @@ export function LessonNovaTutor({
               : 'welcome'}
         role="status"
       >
-        {statusTitle ? <strong>{statusTitle}</strong> : null}
         <span>{statusDetail}</span>
         {context.assessment
           ? <span>{spanish
-              ? 'El modo de evaluación está activo. Nova recibe la instrucción de ofrecer pistas y preguntas de guía en lugar de revelar o confirmar la respuesta.'
-              : 'Assessment mode is active. Nova is instructed to offer hints and guiding questions instead of revealing or confirming the answer.'}</span>
+              ? 'En esta evaluación, Nova te dará pistas sin decirte la respuesta ni confirmarla.'
+              : 'In this assessment, Nova can give hints without giving or checking the answer.'}</span>
           : null}
       </div>
 
@@ -821,11 +894,6 @@ export function LessonNovaTutor({
               {entry.role === 'assistant'
                 ? <NovaMarkdown text={entry.text} />
                 : <span>{entry.text}</span>}
-              {entry.role === 'assistant'
-                ? <p className="lesson-shell2__nova-message-meta">
-                    {NOVA_TUTOR_DISPLAY_NAME}
-                  </p>
-                : null}
             </div>)}
         {nova.busy
           ? <div className="lesson-shell2__nova-message" data-nova-message-role="loading">
@@ -834,6 +902,26 @@ export function LessonNovaTutor({
             </div>
           : null}
       </div>
+
+      {framePreview && <div className="lesson-shell2__nova-context" aria-live="polite">
+        <span aria-hidden="true"
+          data-tutor-current-frame={currentAttachedFrame ? 'attached-frame' : 'captured'}
+          style={{backgroundImage: `url(${framePreview.dataUrl})`}} />
+        <p>{currentAttachedFrame
+          ? (spanish ? 'Imagen adjunta para esta pregunta' : 'Page image attached for this question')
+          : framePreparing
+            ? (spanish ? 'Preparando la imagen…' : 'Preparing the page image…')
+            : (spanish ? 'Imagen de la página · Sin enviar' : 'Page image · Not sent')}</p>
+        {currentAttachedFrame && <button
+          aria-label={spanish
+            ? 'Quitar el fotograma de la próxima pregunta'
+            : 'Remove the lesson frame from the next question'}
+          className="lesson-shell2__nova-context-remove"
+          disabled={nova.busy}
+          onClick={removeFrameAttachment}
+          type="button"
+        ><X aria-hidden="true" size={18} /></button>}
+      </div>}
 
       <form
         className="lesson-shell2__nova-input"
@@ -855,15 +943,14 @@ export function LessonNovaTutor({
             setNotice('');
           }}
           onKeyDown={(event) => {
-            if (event.key !== 'Enter' || (!event.metaKey && !event.ctrlKey)) return;
+            if (event.nativeEvent.isComposing || event.key !== 'Enter' || (!event.metaKey && !event.ctrlKey)) return;
             event.preventDefault();
             void sendQuestion(question);
           }}
-          placeholder={spanish
-            ? 'Pide una pista, una explicación, comentarios o ánimo…'
-            : 'Ask for a hint, explanation, feedback, or encouragement…'}
+          placeholder={spanish ? 'Pregunta sobre esta página…' : 'Ask about this page…'}
+          readOnly={speech.listening}
           ref={inputRef}
-          rows={5}
+          rows={3}
           value={question}
         />
         <div className="lesson-shell2__nova-input-actions">
@@ -914,25 +1001,17 @@ export function LessonNovaTutor({
                   </span>
                 </>
               : null}
-            <span className="lesson-shell2__nova-input-hint">
-              {capabilities.speechToDraft && speech.availability === 'available'
-                ? (spanish ? 'Escribe o dicta un borrador' : 'Type or dictate a draft')
-                : (spanish ? 'Escribe una pregunta' : 'Type a question')}
-            </span>
           </div>
           <button
             aria-label={spanish ? 'Enviar pregunta a Nova' : 'Send question to Nova'}
             className="lesson-shell2__nova-send"
-            disabled={nova.busy || !question.trim()}
+            disabled={nova.busy || framePreparing || speech.listening || !question.trim()}
             type="submit"
           >{nova.busy ? (spanish ? 'Enviando…' : 'Sending…') : (spanish ? 'Enviar' : 'Send')}</button>
         </div>
       </form>
-      {notice || nova.error
-        ? <p aria-live="polite" className="lesson-shell2__nova-notice">
-            {notice || nova.error}
-          </p>
-        : null}
+      {nova.error && <p role="alert" className="lesson-shell2__nova-notice">{nova.error}</p>}
+      {notice && <p aria-live="polite" className="lesson-shell2__nova-notice">{notice}</p>}
     </section>
   </aside>;
 }
@@ -977,6 +1056,7 @@ export function LessonNovaClassroomBand({
     onNotice: setSpeechNotice,
   });
   const sendQuestion = useCallback(async (rawQuestion: string) => {
+    if (nova.busy || speech.listening) return;
     const message = rawQuestion.trim();
     if (!message) {
       setSpeechNotice(capabilities.speechToDraft
@@ -987,7 +1067,8 @@ export function LessonNovaClassroomBand({
     const inputMethod = speech.confirmDraftSend();
     setQuestion('');
     setSpeechNotice('');
-    await nova.askNova(message, undefined, inputMethod);
+    const succeeded = await nova.askNova(message, undefined, inputMethod);
+    if (!succeeded) speech.restoreDraft(rawQuestion, inputMethod);
   }, [capabilities.speechToDraft, nova, spanish, speech]);
   const currentFrameSnapshot = capabilities.currentLessonFrame &&
       frameMatchesContext(frameSnapshot, context)
@@ -1012,7 +1093,7 @@ export function LessonNovaClassroomBand({
     data-tutor-frame-snapshot={currentFrameSnapshot ? 'available' : 'unavailable'}
     data-tutor-placement="classroom-voice-band"
     data-tutor-model={nova.lastModel ?? 'not-yet-confirmed'}
-    data-tutor-provider={nova.lastModel ? NOVA_TUTOR_GATEWAY : 'not-yet-confirmed'}
+    data-tutor-provider={nova.lastModel ? novaTutorProvider(nova.lastModel) : 'not-yet-confirmed'}
     data-tutor-conversation-state={nova.busy
       ? 'loading'
       : nova.error
@@ -1109,7 +1190,7 @@ export function LessonNovaClassroomBand({
             ? 'Enviar pregunta del aula a Nova'
             : 'Send classroom question to Nova'}
           className="lesson-shell2__nova-send"
-          disabled={nova.busy || !question.trim()}
+          disabled={nova.busy || speech.listening || !question.trim()}
           type="submit"
         >{nova.busy
             ? (spanish ? 'Enviando…' : 'Sending…')

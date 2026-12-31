@@ -91,39 +91,42 @@ test('non-finite and negative geometry is rejected', () => {
   }), /footerHeight/);
 });
 
-test('only dual-layout historical registrations can switch between both layouts', () => {
-  const declared = ['legacy-composite', 'modern-wide'] as const;
-  assert.equal(
-    resolveWholeLessonHostPresentation({declared, enabled: true}),
-    'modern-wide',
-  );
-  assert.equal(
-    resolveWholeLessonHostPresentation({declared, enabled: false}),
-    'legacy-composite',
-  );
-  assert.equal(
-    resolveWholeLessonHostPresentation({
-      declared: ['legacy-composite'],
-      enabled: true,
-    }),
-    'legacy-composite',
-  );
-  assert.equal(
-    resolveWholeLessonHostPresentation({declared: undefined, enabled: true}),
-    'legacy-composite',
-  );
-});
-
-test('the modern player is the default presentation', () => {
+test('supported lessons default to widescreen without an environment override', () => {
   assert.equal(DEFAULT_WHOLE_LESSON_HOST_PRESENTATION, 'modern-wide');
+  assert.ok(G5_L4_WHOLE_LESSON_PLAYER_DESCRIPTOR);
+  const enabled = isModernWideShellEnabled({});
+  assert.equal(enabled, true);
+  for (const declared of [
+    G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.visualSkin.presentations,
+    G5_L4_WHOLE_LESSON_PLAYER_DESCRIPTOR.visualSkin.presentations,
+    ['modern-wide'] as const,
+  ]) {
+    assert.equal(resolveWholeLessonHostPresentation({declared, enabled}), 'modern-wide');
+  }
 });
 
-test('widescreen is preferred on an absent flag or an exact true value', () => {
-  assert.equal(isModernWideShellEnabled({}), true);
-  assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: 'false'}), false);
-  assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: '1'}), false);
-  assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: 'TRUE'}), false);
+test('undeclared and unsupported lessons remain legacy with or without explicit opt-in', () => {
+  for (const declared of [undefined, [] as const, ['legacy-composite'] as const]) {
+    for (const enabled of [true, false]) {
+      assert.equal(
+        resolveWholeLessonHostPresentation({declared, enabled}),
+        'legacy-composite',
+      );
+    }
+  }
+});
+
+test('only exact true keeps widescreen on a historical dual-layout descriptor with an override', () => {
+  const declared = G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.visualSkin.presentations;
   assert.equal(isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: 'true'}), true);
+  for (const value of ['false', '', '0', '1', 'TRUE', ' true ', 'invalid']) {
+    const enabled = isModernWideShellEnabled({MODERN_WIDE_SHELL_ENABLED: value});
+    assert.equal(enabled, false);
+    assert.equal(
+      resolveWholeLessonHostPresentation({declared, enabled}),
+      'legacy-composite',
+    );
+  }
 });
 
 test('G4 L3 is the declared widescreen pilot', () => {

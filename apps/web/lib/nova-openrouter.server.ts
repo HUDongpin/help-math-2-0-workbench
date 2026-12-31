@@ -10,7 +10,11 @@ import {
   type OpenRouterConfig,
   type OpenRouterEnvironment,
 } from './openrouter.server';
-import {NOVA_TUTOR_MODEL} from './nova-provider-contract';
+import {
+  NOVA_DIRECT_OPENAI_MODEL,
+  NOVA_TUTOR_MODEL,
+  type NovaTutorModel,
+} from './nova-provider-contract';
 import type {ResolvedNovaTutorRequest} from
   './nova-request-resolver.server';
 
@@ -18,6 +22,7 @@ export const NOVA_OPENROUTER_MODEL = NOVA_TUTOR_MODEL;
 export const NOVA_OPENROUTER_CANONICAL_MODEL =
   'openai/gpt-5.6-luna-20260709' as const;
 export const NOVA_MAX_PROVIDER_RESPONSE_BYTES = 256_000;
+const LOCAL_OPENAI_RELEASE = 'lesson-g04-l03-negative-numbers';
 
 export interface NovaOpenRouterConfig extends OpenRouterConfig {
   readonly model: typeof NOVA_OPENROUTER_MODEL;
@@ -114,6 +119,47 @@ export function readNovaOpenRouterConfig(
       64,
       1_200,
     ),
+  });
+}
+
+/** An explicit, text-only local trial. Never infer a provider from a key. */
+export function readNovaProviderConfig(
+  environment: OpenRouterEnvironment = process.env,
+) {
+  const direct = environment.NOVA_LOCAL_OPENAI_ENABLED;
+  if (direct === undefined || direct === 'false') {
+    return readNovaOpenRouterConfig(environment);
+  }
+  const apiKey = environment.OPENAI_API_KEY?.trim();
+  if (
+    direct !== 'true' ||
+    environment.NODE_ENV !== 'development' ||
+    environment.HELP_MATH_TRIAL_DEMO !== '1' ||
+    environment.PORT !== '3275' ||
+    environment.VERCEL || environment.VERCEL_ENV || environment.VERCEL_DEPLOYMENT_ID ||
+    environment.CLERK_LOCAL_AUTH_ENABLED === 'true' ||
+    environment.CLERK_PRODUCTION_SSO_ENABLED === 'true' ||
+    environment.LRS_ENABLED === 'true' ||
+    environment.NOVA_TUTOR_ENABLED !== 'true' ||
+    environment.MODERN_WIDE_SHELL_ENABLED !== 'true' ||
+    environment.NOVA_TUTOR_RELEASE_IDS !== LOCAL_OPENAI_RELEASE ||
+    environment.NOVA_ALLOW_FRAME_CONTEXT === 'true' ||
+    environment.NOVA_ALLOW_SPEECH_INPUT === 'true' ||
+    environment.NOVA_CLIENT_RENDER_MOCK_ENABLED === 'true' ||
+    environment.NOVA_TEST_FAKE_TRANSPORT_AUTHORIZATION ||
+    environment.NOVA_TEST_FAKE_TRANSPORT_MODE ||
+    environment.NOVA_TEST_FAKE_TRANSPORT_ORIGIN ||
+    environment.NOVA_TEST_FAKE_TRANSPORT_RECEIPT_PATH ||
+    (environment.NOVA_MODEL && environment.NOVA_MODEL !== NOVA_DIRECT_OPENAI_MODEL) ||
+    !apiKey || !/^sk-proj-[A-Za-z0-9_-]{24,480}$/.test(apiKey)
+  ) {
+    throw new NovaProviderError('not-configured');
+  }
+  return Object.freeze({
+    model: NOVA_DIRECT_OPENAI_MODEL,
+    apiKey,
+    timeoutMs: boundedInteger(environment.NOVA_TIMEOUT_MS, 45_000, 1_000, 60_000),
+    maxOutputTokens: boundedInteger(environment.NOVA_MAX_OUTPUT_TOKENS, 700, 64, 1_200),
   });
 }
 
@@ -421,12 +467,12 @@ const openRouterChatResponseSchema = z
   })
   .passthrough();
 
-function extractChatReply(value: unknown, assessment: boolean) {
+function extractChatReply(value: unknown, assessment: boolean, model: NovaTutorModel) {
   const parsed = openRouterChatResponseSchema.safeParse(value);
   if (!parsed.success) throw new NovaProviderError('invalid-response', 'schema');
   if (
-    parsed.data.model !== NOVA_OPENROUTER_MODEL &&
-    parsed.data.model !== NOVA_OPENROUTER_CANONICAL_MODEL
+    parsed.data.model !== model &&
+    !(model === NOVA_OPENROUTER_MODEL && parsed.data.model === NOVA_OPENROUTER_CANONICAL_MODEL)
   ) {
     throw new NovaProviderError('invalid-response', 'model');
   }
@@ -451,51 +497,85 @@ function extractChatReply(value: unknown, assessment: boolean) {
 export interface NovaOpenRouterRequestOptions {
   readonly config?: NovaOpenRouterConfig;
   readonly fetchImpl?: typeof fetch;
+  readonly signal?: AbortSignal;
 }
 
 export async function requestNovaTutor(
   request: ResolvedNovaTutorRequest,
   options: NovaOpenRouterRequestOptions = {},
 ) {
-  const config = options.config ?? readNovaOpenRouterConfig();
-  if (config.model !== NOVA_OPENROUTER_MODEL) {
+  if (options.config && options.config.model !== NOVA_OPENROUTER_MODEL) {
     throw new NovaProviderError('not-configured');
   }
+  const config = options.config ?? readNovaProviderConfig();
+  const direct = config.model === NOVA_DIRECT_OPENAI_MODEL;
+  if (direct && (
+    request.frame || request.context.releaseId !== LOCAL_OPENAI_RELEASE ||
+    request.context.grade !== 4 || request.context.lesson !== 3
+  )) {
+    throw new NovaProviderError('not-configured');
+  }
+  const endpoint = direct
+    ? 'https://api.openai.com/v1/chat/completions'
+    : `${config.baseUrl}/chat/completions`;
+  const headers = direct ? {
+    authorization: `Bearer ${config.apiKey}`,
+    accept: 'application/json',
+    'content-type': 'application/json',
+  } : buildOpenRouterHeaders(config);
   const fetchImpl = options.fetchImpl ?? fetch;
   const controller = new AbortController();
+  const signal = options.signal
+    ? AbortSignal.any([controller.signal, options.signal])
+    : controller.signal;
   const timeout = setTimeout(() => controller.abort(), config.timeoutMs);
-  const payload = JSON.stringify(
-    buildNovaChatCompletionsPayload(request, config.maxOutputTokens),
-  );
-  const maximumAttempts = 2;
+  const chat = buildNovaChatCompletionsPayload(request, config.maxOutputTokens);
+  const payload = JSON.stringify(direct ? {
+    model: config.model,
+    messages: chat.messages,
+    max_completion_tokens: chat.max_completion_tokens,
+    reasoning_effort: 'none',
+    stream: false,
+    store: false,
+  } : chat);
+  const maximumAttempts = direct ? 1 : 2;
   try {
     for (let attempt = 1; attempt <= maximumAttempts; attempt += 1) {
+      if (signal.aborted) {
+        throw new NovaProviderError(
+          controller.signal.aborted ? 'timeout' : 'unavailable', 'transport', undefined, attempt,
+        );
+      }
       let response: Response;
       try {
         response = await fetchImpl(
-          `${config.baseUrl}/chat/completions`,
+          endpoint,
           {
             method: 'POST',
-            headers: buildOpenRouterHeaders(config),
+            headers,
             body: payload,
             cache: 'no-store',
             redirect: 'error',
-            signal: controller.signal,
+            signal,
           },
         );
       } catch {
-        if (controller.signal.aborted) {
-          throw new NovaProviderError('timeout', 'transport', undefined, attempt);
+        if (signal.aborted) {
+          throw new NovaProviderError(
+            controller.signal.aborted ? 'timeout' : 'unavailable', 'transport', undefined, attempt,
+          );
         }
         if (attempt < maximumAttempts) continue;
         throw new NovaProviderError('unavailable', 'transport', undefined, attempt);
       }
 
+      if (!response.ok) {
+        void response.body?.cancel().catch(() => undefined);
+      }
       if (
         [500, 502, 503].includes(response.status) &&
         attempt < maximumAttempts
       ) {
-        await response.body?.cancel().catch(() => undefined);
         continue;
       }
       if ([401, 402, 403].includes(response.status)) {
@@ -521,6 +601,7 @@ export async function requestNovaTutor(
         );
       }
       if (!response.headers.get('content-type')?.toLowerCase().startsWith('application/json')) {
+        void response.body?.cancel().catch(() => undefined);
         throw new NovaProviderError(
           'invalid-response',
           'content-type',
@@ -554,8 +635,10 @@ export async function requestNovaTutor(
         );
         value = JSON.parse(boundedBody.text);
       } catch (error) {
-        if (controller.signal.aborted) {
-          throw new NovaProviderError('timeout', 'transport', undefined, attempt);
+        if (signal.aborted) {
+          throw new NovaProviderError(
+            controller.signal.aborted ? 'timeout' : 'unavailable', 'transport', undefined, attempt,
+          );
         }
         if (
           error instanceof NovaBoundedBodyReadError &&
@@ -579,8 +662,8 @@ export async function requestNovaTutor(
       try {
         return Object.freeze({
           attempts: attempt,
-          reply: extractChatReply(value, request.context.assessment),
-          model: NOVA_OPENROUTER_MODEL,
+          reply: extractChatReply(value, request.context.assessment, config.model),
+          model: config.model,
         });
       } catch (error) {
         if (error instanceof NovaProviderError) {

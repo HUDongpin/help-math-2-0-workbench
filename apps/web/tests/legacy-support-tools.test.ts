@@ -14,6 +14,8 @@ import {
   resolveModernControlPresentation,
   type SupportPauseSession,
 } from '../components/legacy-responsive-lesson-shell';
+import {LessonNovaTutor, NovaLessonHelp} from '../components/lesson-nova-tutor';
+import {tutorPageContext} from '../lib/tutor-integration';
 
 import {
   createKeyTermTitleIndex,
@@ -149,8 +151,10 @@ test('modern-wide uses one localized calculator trigger at the spine bottom', as
   );
   assert.match(
     shell,
-    /className="lesson-shell2__spine-calculator-icon"[\s\S]*>🧮<\/span>[\s\S]*className="lesson-shell2__spine-calculator-label"/,
+    /aria-hidden="true"\s+className="lesson-shell2__spine-calculator-icon"\s*>🧮<\/span>\s*<span className="lesson-shell2__spine-calculator-label">\s*\{calculatorLabel\}\s*<\/span>\s*<\/>\s*: calculatorLabel\}/,
   );
+  assert.match(shell, /data-responsive-focus-key="calculator"\s+onClick=\{\(event\) => toggleTool\('calculator', event\.currentTarget\)\}/);
+  assert.match(shell, /title=\{sectionSpineAvailable && spineCollapsed\s*\? calculatorLabel\s*: undefined\}/);
   assert.match(
     shell,
     /className="lesson-shell2__spine-directory"[\s\S]*hidden=\{calculatorInSpine\}[\s\S]*<\/ol>[\s\S]*className="lesson-shell2__spine-tools"[\s\S]*role="group"[\s\S]*\{calculatorControl\}/,
@@ -175,11 +179,19 @@ test('modern-wide uses one localized calculator trigger at the spine bottom', as
 
   assert.match(
     styles,
-    /\.lesson-shell2__spine-tools \{[\s\S]*margin-top: auto;/,
+    /\.lesson-shell2__spine-tools \{[^}]*margin-top: auto;/,
   );
   assert.match(
     styles,
-    /\.lesson-shell2__spine button\.lesson-shell2__spine-calculator \{[\s\S]*color: #fff;/,
+    /\.lesson-shell2__spine button\.lesson-shell2__spine-calculator \{[^}]*background: var\(--lesson-platform-bg\);[^}]*color: var\(--lesson-platform-ink\);/,
+  );
+  assert.match(
+    styles,
+    /\.lesson-shell2__spine\[data-spine-state='expanded'\] \.lesson-shell2__spine-directory::after \{[^}]*order: 1;[^}]*pointer-events: none;[^}]*\}\s*\.lesson-shell2__spine\[data-spine-state='expanded'\] \.lesson-shell2__spine-tools \{\s*order: 2;/,
+  );
+  assert.match(
+    styles,
+    /\.lesson-shell2__spine\[data-spine-state='collapsed'\]\s+button\.lesson-shell2__spine-calculator \{[^}]*width: 48px;/,
   );
   assert.match(
     styles,
@@ -187,7 +199,7 @@ test('modern-wide uses one localized calculator trigger at the spine bottom', as
   );
   assert.match(
     styles,
-    /@media \(max-width: 680px\)[\s\S]*\.lesson-shell2__spine-tools \{[\s\S]*justify-content: flex-start;/,
+    /@media \(max-width: 680px\)[^@]*?\.lesson-shell2__spine-tools \{[^}]*justify-content: flex-start;[^}]*grid-column: 2;[^}]*grid-row: 1;[^@]*?button\.lesson-shell2__spine-calculator \{[^}]*min-height: 44px;/,
   );
   assert.match(
     styles,
@@ -932,6 +944,10 @@ test('volume keeps source controls and uses a vertical modern disclosure', async
   assert.doesNotMatch(shell, /className="lesson-shell2__modern-volume"/);
   assert.match(shell, /className="lesson-shell2__volume-control"/);
   assert.match(shell, /className="lesson-shell2__volume-trigger"/);
+  assert.match(shell, /const VolumeIcon = volume === 0 \? VolumeX : volume < \.5 \? Volume1 : Volume2;/);
+  assert.match(shell, /data-responsive-focus-key="mute"\s+disabled=\{!runtimeAvailable \|\| !audioAvailable\}[\s\S]*?\{modernWide && <VolumeIcon aria-hidden="true" className="lesson-shell2__control-icon"/);
+  assert.match(styles, /\.lesson-shell2__modern-toolbar > \.lesson-shell2__volume-control \{[^}]*min-height: 48px;[^}]*min-width: 48px;[^}]*overflow: visible;[^}]*position: relative;/);
+  assert.match(styles, /\.lesson-shell2__modern-toolbar \{[^}]*--lesson-key-size: 48px;[^}]*overflow: visible;/);
   assert.match(shell, /aria-expanded=\{volumeControlOpen\}/);
   assert.match(shell, /className="lesson-shell2__volume-popover"/);
   assert.match(shell, /aria-orientation="vertical"/);
@@ -969,8 +985,8 @@ test('Focus modern-wide omits the separate Read it destination', async () => {
   assert.doesNotMatch(shell, /Open read support|Abrir apoyo de lectura/);
   assert.match(
     shell,
-    /const modernSupportControl = novaTutorMode === 'classroom'[\s\S]*?: novaTutorMode === 'study'[\s\S]*?: null;/,
-    'the reusable support destination remains gated to non-Focus presentations',
+    /const modernSupportControl = novaTutorMode === 'study'[\s\S]*?: mapControl;/,
+    'Focus keeps its Map when chat is enabled',
   );
   assert.match(shell, /className="lesson-shell2__read-support-icon"/);
   assert.match(shell, /spanish \? 'Apoyo de estudio' : 'Study support'/);
@@ -993,6 +1009,8 @@ test('Focus toolbar keeps Replay, Volume, and the MAIS-derived Nova brand in DOM
   assert.ok(replayIndex >= 0);
   assert.ok(volumeIndex > replayIndex);
   assert.ok(novaIndex > volumeIndex);
+  assert.match(shell, /const tutorAvailable = modernWide && novaCapabilities\.text && Boolean\(tutorContext\)/);
+  assert.match(shell, /\{tutorAvailable && tutorContext\s*\? <button\s+aria-controls=\{tutorPanelId\}\s+aria-expanded=\{tutorVisible\}[\s\S]*?data-responsive-focus-key="ask-nova"[\s\S]*?onClick=\{toggleTutor\}/);
   assert.match(shell, /aria-label=\{spanish \? 'Preguntar a Nova' : 'Ask Nova'\}/);
   assert.match(shell, /<NovaTutorBrand \/>/);
   assert.match(tutor, /export function NovaTutorBrand\(\)/);
@@ -1012,6 +1030,80 @@ test('Focus toolbar keeps Replay, Volume, and the MAIS-derived Nova brand in DOM
   );
 });
 
+test('the local hints panel stays distinct from a live Nova session in both languages', async () => {
+  const [shell, tutor] = await Promise.all([
+    readFile(new URL('../components/legacy-responsive-lesson-shell.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../components/lesson-nova-tutor.tsx', import.meta.url), 'utf8'),
+  ]);
+  assert.match(shell, /const lessonHelpVisible = modernWide && !tutorAvailable && lessonHelpOpen;/);
+  assert.match(shell, /const tutorPanelVisible = tutorAvailable && \(/);
+  assert.match(shell, /const tutorPanelModal = \(tutorPanelVisible \|\| lessonHelpVisible\) && !wideViewportAvailable;/);
+  assert.match(shell, /data-tutor-open=\{tutorSurfaceVisible \? 'true' : 'false'\}/);
+  assert.match(shell, /data-nova-help-open=\{lessonHelpVisible \? 'true' : 'false'\}/);
+  const fallback = shell.match(/\{modernWide && !tutorAvailable && <button([\s\S]*?)<\/button>\}/)?.[1];
+  assert.ok(fallback);
+  assert.match(fallback, /aria-controls=\{lessonHelpId\}\s+aria-expanded=\{lessonHelpVisible\}/);
+  assert.match(fallback, /data-responsive-focus-key="nova-lesson-help"\s+onClick=\{toggleLessonHelp\}/);
+  assert.match(fallback, /spanish \? 'Ver pistas' : 'Lesson hints'/);
+  assert.doesNotMatch(fallback, /toggleTutor|ask-nova/);
+  assert.match(shell, /if \(!tutorSurfaceVisible && !lessonHelpVisible\) return;[\s\S]*?event\.key !== 'Escape'[\s\S]*?setLessonHelpOpen\(false\);[\s\S]*?tutorTriggerRef\.current\?\.focus\(\)/);
+  const localHelp = tutor.match(/export function NovaLessonHelp\(([\s\S]*?)<\/aside>;/)?.[1];
+  assert.ok(localHelp);
+  assert.match(localHelp, /useTutorPanelFocus\(modal\)/);
+  assert.doesNotMatch(localHelp, /useNovaConversation|useNovaSpeech|fetch\(|frameSnapshot|onProviderConfirmed/);
+  for (const locale of ['en', 'es'] as const) {
+    for (const modal of [true, false]) {
+      const panel = renderToStaticMarkup(createElement(NovaLessonHelp, {
+        animationId: 'course-g04-l03-in-010',
+        id: 'lesson-help',
+        locale,
+        modal,
+        onClose: () => {},
+        page: 21,
+        pageLanguage: 'en',
+        pageTitle: 'Situations with Negative Numbers: Temperature',
+      }));
+      assert.match(panel, /data-tutor-placement="unavailable" data-tutor-provider="unavailable"/);
+      assert.equal(panel.includes('role="dialog"'), modal);
+      assert.equal(panel.includes('aria-modal="true"'), modal);
+      assert.match(panel, locale === 'es' ? /Pistas integradas · Chat de IA inactivo/ : /Built-in hints · AI chat is off/);
+      assert.match(panel, locale === 'es' ? /No se envía nada a la IA/ : /Nothing is sent to an AI service/);
+      assert.match(panel, locale === 'es' ? /aria-label="Cerrar Nova"/ : /aria-label="Close Nova"/);
+      assert.match(panel, /<h2 aria-label="Nova Tutor">/);
+      assert.match(panel, /aria-describedby="lesson-help-title"/);
+      assert.match(panel, /<span class="sr-only" id="lesson-help-title" lang="en">Situations with Negative Numbers: Temperature<\/span>/);
+      assert.match(panel, locale === 'es' ? /Página 21/ : /Page 21/);
+      assert.equal(panel.match(/name="lesson-help-hints"/g)?.length, 3);
+      assert.equal(panel.match(/ open=""/g)?.length, 1);
+      assert.equal(panel.match(/<summary>/g)?.length, 3);
+      assert.doesNotMatch(panel, /<(?:form|textarea|input)\b/);
+    }
+  }
+});
+
+test('a text-only Nova panel offers a question without suggesting a microphone or an attached image', () => {
+  const pageTitle = 'Situations with Negative Numbers: Temperature';
+  for (const locale of ['en', 'es'] as const) {
+    const panel = renderToStaticMarkup(createElement(LessonNovaTutor, {
+      capabilities: {schemaVersion: 1, text: true, speechToDraft: false, currentLessonFrame: false},
+      context: tutorPageContext({
+        releaseId: 'lesson-g04-l03-negative-numbers', grade: 4, lesson: 3,
+        sectionCode: 'IN', sectionTitle: locale === 'es' ? 'Apréndelo' : 'Learn It',
+        animationId: 'course-g04-l03-in-010', globalPageOrdinal: 21, activePageCount: 39,
+        pageTitle, pageTitleEnglish: pageTitle, pageTitleSpanish: null, locale,
+      }),
+      frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
+    }));
+    assert.match(panel, /data-tutor-provider="not-yet-confirmed"/);
+    assert.match(panel, /data-tutor-frame-sharing="disabled"/);
+    assert.match(panel, locale === 'es' ? /Página 21/ : /Page 21/);
+    assert.match(panel, locale === 'es' ? /Pregunta sobre esta página/ : /Ask about this page/);
+    assert.match(panel, /<textarea /);
+    assert.match(panel, /class="lesson-shell2__nova-send" disabled=""/);
+    assert.doesNotMatch(panel, /lesson-shell2__nova-(?:attach|context|mic|info-content)/);
+  }
+});
+
 test('playback control exposes matching Play and Pause actions and icons', async () => {
   const [shell, styles] = await Promise.all([
     readFile(
@@ -1028,14 +1120,45 @@ test('playback control exposes matching Play and Pause actions and icons', async
   );
   assert.match(shell, /spanish \? 'Reproducir animación' : 'Play animation'/);
   assert.match(shell, /spanish \? 'Pausar animación' : 'Pause animation'/);
+  const pause = shell.match(/const pauseControl = <button([\s\S]*?)<\/button>;/)?.[1];
+  assert.ok(pause);
+  assert.match(pause, /aria-pressed=\{paused\}/);
+  assert.match(pause, /data-playback-action=\{paused \? 'play' : 'pause'\}\s+data-responsive-focus-key="pause"\s+disabled=\{!runtimeAvailable \|\| supportOpen\}/);
+  assert.match(pause, /if \(frameInspectionActive\) onPlaybackResumeFromInspection\(\);\s*else onPausedChange\(!paused\);/);
   assert.match(
-    styles,
-    /data-playback-action='pause'\]::before \{[\s\S]*?M8%205h3v14H8zm5%200h3v14h-3z/,
+    pause,
+    /\{modernWide && \(paused\s*\? <Play aria-hidden="true" className="lesson-shell2__control-icon"[^>]*\/>\s*: <Pause aria-hidden="true" className="lesson-shell2__control-icon"[^>]*\/>\)\}/,
   );
   assert.match(
     styles,
-    /data-playback-action='play'\]::before \{[\s\S]*?M8%205v14l11-7z/,
+    /\.lesson-shell2__modern-toolbar button\[data-responsive-focus-key\] > \.lesson-shell2__control-icon \{\s*display: block;\s*flex: none;/,
   );
+  assert.match(styles, /button\[data-responsive-focus-key\]:has\(\.lesson-shell2__control-icon\)::before \{\s*content: none;\s*display: none;/);
+  assert.match(styles, /button\[data-responsive-focus-key='pause'\]\[data-playback-action\]:not\(:disabled\) \{\s*--lesson-key-size: 58px;/);
+  assert.match(styles, /button\[data-responsive-focus-key\]:has\(\.lesson-shell2__control-icon\):not\(\.lesson-shell2__ask-nova\) \{[^}]*min-width: var\(--lesson-key-size\);[^}]*min-height: var\(--lesson-key-size\);/);
+});
+
+test('Snowline media and map icons preserve the labelled actions and responsive focus fallback', async () => {
+  const shell = await readFile(
+    new URL('../components/legacy-responsive-lesson-shell.tsx', import.meta.url),
+    'utf8',
+  );
+  const lucide = shell.match(/import \{([^}]+)\} from 'lucide-react';/)?.[1]?.split(',').map(name => name.trim());
+  assert.ok(lucide);
+  for (const icon of [
+    'AudioLines', 'Check', 'ChevronLeft', 'ChevronRight',
+    'Map as MapIcon', 'PanelLeftClose', 'Pause', 'Play', 'RotateCcw', 'Volume1', 'Volume2', 'VolumeX',
+  ]) {
+    assert.ok(lucide.includes(icon), icon);
+  }
+  assert.match(shell, /data-responsive-focus-key="narration"\s+disabled=\{!actionable\}\s+onClick=\{onToggle\}[^<]*<AudioLines aria-hidden="true" className="lesson-shell2__control-icon"/);
+  assert.match(shell, /data-responsive-focus-key="replay"\s+disabled=\{!runtimeAvailable\}[\s\S]*?onReplay\(\);[\s\S]*?<RotateCcw aria-hidden="true"[^>]*\/>\}\s*\{spanish \? 'Repetir' : 'Replay'\}/);
+  const map = shell.match(/const mapControl = <button([\s\S]*?)<\/button>;/)?.[1];
+  assert.ok(map);
+  assert.match(map, /aria-controls=\{mapPanelId\}\s+aria-expanded=\{mapOpen\}/);
+  assert.match(map, /data-responsive-focus-fallback="true"\s+data-responsive-focus-key="map"/);
+  assert.match(map, /toggleMap\(event\.currentTarget\)/);
+  assert.match(map, /<MapIcon aria-hidden="true"[^>]*\/>\}\s*\{spanish \? 'Mapa' : 'Map'\}/);
 });
 
 test('legacy footer transport hit regions separate the stacked button rows', async () => {

@@ -15,6 +15,7 @@ import {
   type AnimationRuntimePlaybackState,
   type AnimationRuntimeSeekRequest,
 } from '@/components/animation-runtime';
+import {useTrialLesson} from '@/components/auth/trial-demo';
 import type {LegacyCalculatorEvidence} from '@/components/legacy-calculator';
 import {LegacyKeyTermsBrowser} from '@/components/legacy-key-terms-browser';
 import {
@@ -225,6 +226,11 @@ export function DescriptorDrivenWholeLessonPlayer({
         (entry) => entry.id === lessonHostState.glossaryEntryId,
       ) ?? null
     : null;
+  // A static question is still study time. Loading has no playback progress.
+  const trial = useTrialLesson(
+    hydrated && runtimeAvailable && playbackState.playbackProgress !== null &&
+    (!paused || activeGlossaryEntry !== null),
+  );
   const registeredPages = descriptor.pages.filter(
     (page) => page.rendererAvailability.kind === 'registered',
   );
@@ -320,7 +326,9 @@ export function DescriptorDrivenWholeLessonPlayer({
     : null;
   useEffect(() => {
     if (runtimeAvailable && nextModuleKey) {
-      void loadAnimationModule(nextModuleKey);
+      void loadAnimationModule(nextModuleKey).catch(() => {
+        // Prefetch is optional; the active runtime owns failures and retry.
+      });
     }
   }, [nextModuleKey, runtimeAvailable]);
 
@@ -369,16 +377,19 @@ export function DescriptorDrivenWholeLessonPlayer({
     setSeekRequest(null);
     setNarrationRequest(null);
   };
-  const selectPage = (pageId: string) => {
-    navigateToPage(pageId, true);
+  const selectPage = (pageId: string, fromScrubber = false) => {
+    const visit = () => {
+      if (fromScrubber) pendingScrubberFocusRef.current = 'section-scrubber';
+      navigateToPage(pageId, true);
+    };
+    if (pageId === currentPageSessionId || trial.guard(visit)) visit();
   };
   const selectSectionPageOrdinal = (sectionPageOrdinal: number) => {
     const destination = currentSectionPages[sectionPageOrdinal - 1];
     if (!destination || pageSessionId(destination) === currentPageSessionId) {
       return;
     }
-    pendingScrubberFocusRef.current = 'section-scrubber';
-    selectPage(pageSessionId(destination));
+    selectPage(pageSessionId(destination), true);
   };
 
   // A page counts as reviewed when its current-JS animation has actually
@@ -393,16 +404,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   // Next only moves. Stepping past a page never records it as reviewed.
   const advance = () => {
     if (!nextPage && tourFinished) return;
-    if (nextPage) {
-      lessonNavigationHistoryRef.current = appendLegacyLessonHistory(
-        lessonNavigationHistoryRef.current,
-        currentPageSessionId,
-        pageSessionId(nextPage),
-      );
-      setProgress((value) =>
-        visitWholeLessonPage(value, descriptor, pageSessionId(nextPage))
-      );
-    }
+    if (nextPage) return selectPage(pageSessionId(nextPage));
     setRuntimeEpoch((value) => value + 1);
     setMapOpen(false);
     setActiveTool(null);
@@ -410,7 +412,7 @@ export function DescriptorDrivenWholeLessonPlayer({
     setPlaybackState(INITIAL_ANIMATION_RUNTIME_PLAYBACK_STATE);
     setSeekRequest(null);
     setNarrationRequest(null);
-    if (!nextPage) setTourFinished(true);
+    setTourFinished(true);
   };
 
   const replayCurrentPage = () => {
@@ -454,8 +456,9 @@ export function DescriptorDrivenWholeLessonPlayer({
     const transition = takeLegacyLessonHistory(
       lessonNavigationHistoryRef.current,
     );
-    lessonNavigationHistoryRef.current = transition.history;
     if (transition.previousAnimationId) {
+      if (!trial.guard(returnToPreviousLocation)) return;
+      lessonNavigationHistoryRef.current = transition.history;
       navigateToPage(transition.previousAnimationId, false);
       return;
     }
@@ -468,6 +471,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   const exitToLearningHome = () => window.location.assign(learningHomeHref);
 
   const restartTour = () => {
+    if (currentIndex !== 0 && !trial.guard(restartTour)) return;
     const confirmed = window.confirm(spanish
       ? '¿Reiniciar el recorrido y borrar el progreso guardado en este navegador?'
       : 'Restart the tour and clear progress saved in this browser?');
@@ -696,7 +700,7 @@ export function DescriptorDrivenWholeLessonPlayer({
             currentPageSessionId,
           )
         )}
-        paused={paused}
+        paused={paused || trial.dialogOpen}
         pageInteractionCompanionTargetId={pageInteractionCompanionTargetId}
         pageInteractionStageTargetId={pageInteractionStageTargetId}
         presentation="legacy-shell"
@@ -785,10 +789,7 @@ export function DescriptorDrivenWholeLessonPlayer({
           : allReviewed
             ? 'complete'
             : 'upcoming',
-        onSelect: () => firstSectionPage && navigateToPage(
-          pageSessionId(firstSectionPage),
-          true,
-        ),
+        onSelect: () => firstSectionPage && selectPage(pageSessionId(firstSectionPage)),
       };
     },
   );

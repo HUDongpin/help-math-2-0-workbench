@@ -15,6 +15,7 @@ import {
   type AnimationRuntimePlaybackState,
   type AnimationRuntimeSeekRequest,
 } from '@/components/animation-runtime';
+import {useTrialLesson} from '@/components/auth/trial-demo';
 import {G4L3Page36ReadableView} from '@/components/g4-l3-readable-view';
 import type {LegacyCalculatorEvidence} from '@/components/legacy-calculator';
 import {
@@ -205,11 +206,18 @@ export function G4L3WholeLessonPlayer({
   const pageInteractionReturnFocusRef = useRef<HTMLElement | null>(null);
   const lessonNavigationHistoryRef = useRef<readonly string[]>([]);
   const learningLifecycleStartedRef = useRef(false);
+  const pendingPageCompletionRef = useRef<string | null>(null);
   const lastLearningPageViewRef = useRef<string | null>(null);
   const lessonExitRecordedRef = useRef(false);
   const currentPage = findG4L3Page(progress.currentAnimationId)
     ?? G4_L3_LESSON.pages[0]!;
   const currentAnimationId = currentPage.animationId;
+  // Include source-driven stops for key terms, but not a manual pause.
+  const trial = useTrialLesson(
+    hydrated && resumeDecision === 'resolved' &&
+    playbackState.playbackProgress !== null &&
+    (!paused || sourceStopHold?.animationId === currentAnimationId),
+  );
   const currentIndex = currentPage.globalPageOrdinal - 1;
   const previousPage = G4_L3_LESSON.pages[currentIndex - 1] ?? null;
   const nextPage = G4_L3_LESSON.pages[currentIndex + 1] ?? null;
@@ -384,6 +392,14 @@ export function G4L3WholeLessonPlayer({
     }
     setTutorEngaged(engaged);
   }, [tutorEngaged]);
+  const recordLearningPageView = useCallback((nextProgress: G4L3WholeLessonProgress) => {
+    const animationId = nextProgress.currentAnimationId;
+    const pageViewKey = `${nextProgress.language}:${animationId}`;
+    if (lastLearningPageViewRef.current === pageViewKey) return;
+    lastLearningPageViewRef.current = pageViewKey;
+    recordLearningEvent({type: 'page.viewed', page: {animationId},
+      progress: learningEventProgress(nextProgress)});
+  }, [recordLearningEvent]);
   const beginLearningLifecycle = useCallback((
     nextProgress: G4L3WholeLessonProgress,
     resumed: boolean,
@@ -402,9 +418,11 @@ export function G4L3WholeLessonPlayer({
         progress: nextLearningProgress,
       });
     }
-  }, [recordLearningEvent]);
+    recordLearningPageView(nextProgress);
+  }, [recordLearningEvent, recordLearningPageView]);
   const recordLessonExit = useCallback(() => {
-    if (lessonExitRecordedRef.current) return;
+    // A pending saved-position decision has not started this lesson visit.
+    if (!learningLifecycleStartedRef.current || lessonExitRecordedRef.current) return;
     lessonExitRecordedRef.current = true;
     const learningContext = learningEventContextRef.current;
     learningContext.record({
@@ -471,22 +489,8 @@ export function G4L3WholeLessonPlayer({
 
   useEffect(() => {
     if (!hydrated || resumeDecision !== 'resolved') return;
-    const pageViewKey = `${progress.language}:${currentAnimationId}`;
-    if (lastLearningPageViewRef.current === pageViewKey) return;
-    lastLearningPageViewRef.current = pageViewKey;
-    recordLearningEvent({
-      type: 'page.viewed',
-      page: {animationId: currentAnimationId},
-      progress: currentLearningProgress,
-    });
-  }, [
-    currentAnimationId,
-    currentLearningProgress,
-    hydrated,
-    progress.language,
-    recordLearningEvent,
-    resumeDecision,
-  ]);
+    recordLearningPageView(progress);
+  }, [hydrated, progress, recordLearningPageView, resumeDecision]);
 
   useEffect(() => {
     if (!learningEventsEnabled) return;
@@ -496,11 +500,13 @@ export function G4L3WholeLessonPlayer({
     };
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
-      lessonExitRecordedRef.current = false;
-      recordLearningEvent({
-        type: 'lesson.resumed',
-        progress: currentLearningProgress,
-      });
+      if (learningLifecycleStartedRef.current) {
+        lessonExitRecordedRef.current = false;
+        recordLearningEvent({
+          type: 'lesson.resumed',
+          progress: currentLearningProgress,
+        });
+      }
       void flushLearningEvents();
     };
     window.addEventListener('pagehide', handlePageHide);
@@ -516,6 +522,17 @@ export function G4L3WholeLessonPlayer({
     recordLearningEvent,
     recordLessonExit,
   ]);
+
+  useEffect(() => {
+    if (!learningEventsEnabled) return;
+    return () => {
+      if (!learningLifecycleStartedRef.current) return;
+      // Client navigation unmounts the lesson without dispatching pagehide.
+      // The shared exit guard also prevents duplicate events on document exit.
+      recordLessonExit();
+      void flushLearningEvents({keepalive: true});
+    };
+  }, [flushLearningEvents, learningEventsEnabled, recordLessonExit]);
 
   useEffect(() => {
     if (nextPage) void loadAnimationModule(nextPage.animationId);
@@ -576,51 +593,56 @@ export function G4L3WholeLessonPlayer({
     setSeekRequest(null);
     setNarrationRequest(null);
   };
-  const selectPage = (animationId: string) => {
-    navigateToPage(animationId, true);
+  const selectPage = (animationId: string, fromScrubber = false) => {
+    const visit = () => {
+      if (fromScrubber) pendingScrubberFocusRef.current = 'section-scrubber';
+      navigateToPage(animationId, true);
+    };
+    if (animationId === currentAnimationId || trial.guard(visit)) visit();
   };
   const selectSectionPageOrdinal = (sectionPageOrdinal: number) => {
     const destination = currentSectionPages[sectionPageOrdinal - 1];
     if (!destination || destination.animationId === currentAnimationId) return;
-    pendingScrubberFocusRef.current = 'section-scrubber';
-    selectPage(destination.animationId);
+    selectPage(destination.animationId, true);
   };
 
   // Completion is earned by watching, never by pressing. The runtime reports
   // the moment a page's animation reaches its end frame, which is the only
   // thing that fills the progress strip.
-  const completeCurrentPage = () => {
-    if (!completed.has(currentAnimationId)) {
-      const nextProgress = completeG4L3Page(progress, currentAnimationId);
+  const completeCurrentPage = useCallback(() => {
+    const completionAnimationId = progress.currentAnimationId;
+    if (!hydrated || resumeDecision !== 'resolved') {
+      pendingPageCompletionRef.current = completionAnimationId;
+      return;
+    }
+    pendingPageCompletionRef.current = null;
+    // A cached/reduced-motion renderer can finish in its child effect before
+    // the parent's initialization effect. Initialize before recording completion.
+    beginLearningLifecycle(progress, false);
+    if (!progress.completedAnimationIds.includes(completionAnimationId)) {
+      const nextProgress = completeG4L3Page(progress, completionAnimationId);
       recordLearningEvent({
         type: 'page.completed',
-        page: {animationId: currentAnimationId},
+        page: {animationId: completionAnimationId},
         progress: learningEventProgress(nextProgress),
       });
     }
-    setProgress((value) => completeG4L3Page(value, currentAnimationId));
-  };
+    setProgress((value) => completeG4L3Page(value, completionAnimationId));
+  }, [beginLearningLifecycle, hydrated, progress,
+    recordLearningEvent, resumeDecision]);
+
+  useEffect(() => {
+    if (!hydrated || resumeDecision !== 'resolved') return;
+    const pending = pendingPageCompletionRef.current;
+    pendingPageCompletionRef.current = null;
+    // A hydration/resume decision may have replaced the initial placement.
+    if (pending === currentAnimationId) completeCurrentPage();
+  }, [completeCurrentPage, currentAnimationId, hydrated, resumeDecision]);
 
   // Next only moves. It does not also mean "I have finished this page", so a
   // learner who clicks past a page keeps an honest progress strip.
   const advanceToNextPage = () => {
     if (!nextPage && lessonFinished) return;
-    if (nextPage) {
-      lessonNavigationHistoryRef.current = appendLegacyLessonHistory(
-        lessonNavigationHistoryRef.current,
-        currentPage.animationId,
-        nextPage.animationId,
-      );
-      setProgress((value) => visitG4L3Page(value, nextPage.animationId));
-    }
-    setRuntimeEpoch((value) => value + 1);
-    setMapOpen(false);
-    resetPageInteractionHost();
-    setActiveTool(null);
-    setPaused(false);
-    setPlaybackState(INITIAL_ANIMATION_RUNTIME_PLAYBACK_STATE);
-    setSeekRequest(null);
-    setNarrationRequest(null);
     if (!nextPage) {
       setLessonFinished(true);
       if (completedCount === G4_L3_LESSON.activePageCount) {
@@ -629,7 +651,10 @@ export function G4L3WholeLessonPlayer({
           progress: currentLearningProgress,
         });
       }
+      // Ending the journey keeps the final quiz score and answer review.
+      return;
     }
+    selectPage(nextPage.animationId);
   };
 
   const replayCurrentPage = () => {
@@ -703,6 +728,7 @@ export function G4L3WholeLessonPlayer({
   };
   const startFromBeginning = () => {
     if (!resumeCandidate) return;
+    if (currentIndex !== 0 && !trial.guard(startFromBeginning)) return;
     const nextProgress = startG4L3LessonAtBeginning(resumeCandidate);
     beginLearningLifecycle(nextProgress, false);
     finishResumeDecision(nextProgress);
@@ -718,8 +744,9 @@ export function G4L3WholeLessonPlayer({
     const transition = takeLegacyLessonHistory(
       lessonNavigationHistoryRef.current,
     );
-    lessonNavigationHistoryRef.current = transition.history;
     if (transition.previousAnimationId) {
+      if (!trial.guard(returnToPreviousLocation)) return;
+      lessonNavigationHistoryRef.current = transition.history;
       navigateToPage(transition.previousAnimationId, false);
       return;
     }
@@ -732,6 +759,7 @@ export function G4L3WholeLessonPlayer({
   const exitToLearningHome = () => window.location.assign(learningHomeHref);
 
   const restartLesson = () => {
+    if (currentIndex !== 0 && !trial.guard(restartLesson)) return;
     const confirmed = window.confirm(spanish
       ? '¿Reiniciar la lección y borrar el progreso guardado en este navegador?'
       : 'Restart the lesson and clear progress saved in this browser?');
@@ -804,16 +832,20 @@ export function G4L3WholeLessonPlayer({
   </div>;
 
   const vocabularyPages = pagesBySection.VB ?? [];
+  const showKeyTermEvidence = reviewerMode;
   const keyTermsPanel = <div className="lesson-shell2__key-terms">
     <LegacyKeyTermsBrowser key={progress.language} locale={progress.language}
+      showEvidenceNotes={showKeyTermEvidence}
       selectionRequest={keyTermSelectionRequest} />
     <details className="lesson-shell2__lesson-vocabulary-links">
-      <summary>{spanish
+      <summary>{!showKeyTermEvidence
+        ? (spanish ? 'Vocabulario de la lección' : 'Lesson vocabulary')
+        : spanish
         ? 'Páginas de vocabulario verificadas de esta lección'
         : 'Verified lesson vocabulary pages'}</summary>
-      <p>{spanish
+      {showKeyTermEvidence ? <p>{spanish
         ? 'Estas páginas de Palabras importantes sí conservan el orden exacto del XML del curso y permanecen separadas del glosario general candidato.'
-        : 'These Important Words pages preserve exact course-XML order and remain separate from the grade-wide glossary candidate.'}</p>
+        : 'These Important Words pages preserve exact course-XML order and remain separate from the grade-wide glossary candidate.'}</p> : null}
       <ol>
         {vocabularyPages.map((page) => {
           const label = getG4L3PageLabel(page, progress.language);
@@ -903,7 +935,7 @@ export function G4L3WholeLessonPlayer({
       G4_L3_PAGE_INTERACTION_COMPANION_TARGET_ID
     }
     pageInteractionStageTargetId={G4_L3_PAGE_INTERACTION_STAGE_TARGET_ID}
-    paused={paused || resumeDecision !== 'resolved'}
+    paused={paused || trial.dialogOpen || resumeDecision !== 'resolved'}
     presentation="legacy-shell"
     audioLanguage={progress.language}
     uiLanguage={progress.language}
@@ -997,7 +1029,7 @@ export function G4L3WholeLessonPlayer({
         code: section.code,
         title: getG4L3SectionLabel(section, progress.language).text,
         state: isCurrent ? 'current' : allComplete ? 'complete' : 'upcoming',
-        onSelect: () => navigateToPage(section.firstActiveAnimationId, true),
+        onSelect: () => selectPage(section.firstActiveAnimationId),
       };
     },
   );

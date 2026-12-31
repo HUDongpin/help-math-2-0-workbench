@@ -1,4 +1,5 @@
 import type {Metadata, Viewport} from 'next';
+import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {Analytics} from '@vercel/analytics/next';
 
@@ -10,6 +11,8 @@ import type {Locale} from '@/content/types';
 import {LocaleProvider} from '@/i18n/navigation';
 import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME} from '@/lib/site';
+import {trialDemoEnabled} from '@/lib/trial-demo-access';
+import {texasEnabled} from '@/lib/texas-pilot-access';
 
 import 'katex/dist/katex.min.css';
 import '../globals.css';
@@ -44,6 +47,14 @@ export default async function LocaleLayout({
   const {locale} = await params;
   if (!routing.locales.some((candidate) => candidate === locale)) notFound();
   const appLocale = locale as Locale;
+  const localTexas = process.env.HELP_MATH_TEXAS_PILOT === '1' &&
+    texasEnabled(process.env, (await headers()).get('host'));
+  let contentSlot = children;
+  if (process.env.NODE_ENV === 'development' && process.env.HELP_MATH_TRIAL_DEMO === '1'
+    && trialDemoEnabled(process.env, (await headers()).get('host'))) {
+    const {TrialDemoProvider} = await import('@/components/auth/trial-demo-provider');
+    contentSlot = <TrialDemoProvider locale={appLocale}>{children}</TrialDemoProvider>;
+  }
   const content = getSiteContent(appLocale).shared;
   const organizationData = JSON.stringify({
     '@context': 'https://schema.org',
@@ -77,11 +88,11 @@ export default async function LocaleLayout({
               {content.skipToContent}
             </a>
             <SiteHeader content={content} locale={appLocale} />
-            {children}
+            {contentSlot}
             <SiteFooter content={content} locale={appLocale} />
           </LocaleProvider>
         </ClerkLocalAuthProvider>
-        {process.env.NODE_ENV === 'production' ? <Analytics /> : null}
+        {process.env.NODE_ENV === 'production' && !localTexas ? <Analytics /> : null}
       </body>
     </html>
   );

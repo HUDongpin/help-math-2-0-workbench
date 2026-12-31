@@ -1203,6 +1203,62 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     assert.equal(recoveredFromTransport.model, NOVA_OPENROUTER_MODEL);
   });
 
+  it('cancels unread provider status bodies, including the final retry, without reading them', async () => {
+    const input = await resolveInput(inputForPage(4));
+    for (const [status, failure] of [
+      [400, 'unavailable'], [401, 'not-configured'], [402, 'not-configured'],
+      [403, 'not-configured'], [408, 'timeout'], [429, 'rate-limit'],
+      [500, 'unavailable'], [502, 'unavailable'], [503, 'unavailable'], [504, 'timeout'],
+    ] as const) {
+      let requests = 0;
+      let cancelled = 0;
+      let reads = 0;
+      await assert.rejects(requestNovaTutor(input, {
+        config: config(),
+        fetchImpl: async () => {
+          requests += 1;
+          return new Response(new ReadableStream<Uint8Array>({
+            pull() {reads += 1;},
+            cancel() {cancelled += 1;},
+          }, {highWaterMark: 0}), {status});
+        },
+      }), (error: unknown) => error instanceof NovaProviderError &&
+        error.failure === failure && error.upstreamStatus === status);
+      assert.equal(cancelled, requests, `status ${status} left a body open`);
+      assert.equal(reads, 0, `status ${status} read an unused error body`);
+      assert.equal(requests, [500, 502, 503].includes(status) ? 2 : 1);
+    }
+  });
+
+  it('cancels a successful provider response with rejected content type without reading it', async () => {
+    const input = await resolveInput(inputForPage(4));
+    let cancelled = false;
+    let reads = 0;
+    await assert.rejects(requestNovaTutor(input, {
+      config: config(),
+      fetchImpl: async () => new Response(new ReadableStream<Uint8Array>({
+        pull() {reads += 1;},
+        cancel() {cancelled = true;},
+      }, {highWaterMark: 0}), {headers: {'content-type': 'text/html'}}),
+    }), (error: unknown) => error instanceof NovaProviderError &&
+      error.failure === 'invalid-response' && error.stage === 'content-type');
+    assert.equal(cancelled, true);
+    assert.equal(reads, 0);
+  });
+
+  it('preserves the classified provider error when ignored-body cancellation rejects', async () => {
+    const input = await resolveInput(inputForPage(4));
+    let cancelled = false;
+    await assert.rejects(requestNovaTutor(input, {
+      config: config(),
+      fetchImpl: async () => new Response(new ReadableStream<Uint8Array>({
+        cancel() {cancelled = true; throw new Error('synthetic cancellation failure');},
+      }, {highWaterMark: 0}), {status: 401}),
+    }), (error: unknown) => error instanceof NovaProviderError &&
+      error.failure === 'not-configured' && error.upstreamStatus === 401);
+    assert.equal(cancelled, true);
+  });
+
   it('does not retry non-transient, invalid, wrong-model, or unsafe replies', async () => {
     const input = await resolveInput(inputForPage(4));
     for (const [response, stage] of [
@@ -1296,6 +1352,63 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     );
   });
 
+  it('stops the provider transport when the route caller disconnects without retry or timeout misclassification', async () => {
+    configureRouteEnvironment();
+    process.env.NOVA_TIMEOUT_MS = '1000';
+    const caller = new AbortController();
+    let providerAborted = false;
+    let calls = 0;
+    let started!: () => void;
+    const providerStarted = new Promise<void>(resolve => {started = resolve;});
+    globalThis.fetch = async (_url, init) => {
+      calls += 1;
+      return new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => {
+          providerAborted = true;
+          reject(new DOMException('synthetic abort', 'AbortError'));
+        }, {once: true});
+        started();
+      });
+    };
+    const responsePromise = POST(new Request(routeRequest(inputForPage(4)), {signal: caller.signal}));
+    await providerStarted;
+    caller.abort(new Error('SECRET caller abort reason'));
+    const abortedOnDisconnect = providerAborted;
+    const response = await responsePromise;
+    assert.equal(abortedOnDisconnect, true);
+    assert.equal(response.status, 502);
+    const value = await response.json();
+    assert.equal(value.error.code, 'NOVA_UNAVAILABLE');
+    assert.doesNotMatch(JSON.stringify(value), /SECRET|abort reason/u);
+    assert.equal(calls, 1);
+  });
+
+  it('stops a stalled provider response body when the route caller disconnects', async () => {
+    configureRouteEnvironment();
+    process.env.NOVA_TIMEOUT_MS = '1000';
+    const caller = new AbortController();
+    let providerAborted = false;
+    let bodyStarted!: () => void;
+    const bodyReading = new Promise<void>(resolve => {bodyStarted = resolve;});
+    globalThis.fetch = async (_url, init) => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        init?.signal?.addEventListener('abort', () => {
+          providerAborted = true;
+          controller.error(new DOMException('synthetic body abort', 'AbortError'));
+        }, {once: true});
+      },
+      pull() {bodyStarted();},
+    }, {highWaterMark: 0}), {headers: {'content-type': 'application/json'}});
+    const responsePromise = POST(new Request(routeRequest(inputForPage(4)), {signal: caller.signal}));
+    await bodyReading;
+    caller.abort();
+    const abortedOnDisconnect = providerAborted;
+    const response = await responsePromise;
+    assert.equal(abortedOnDisconnect, true);
+    assert.equal(response.status, 502);
+    assert.equal((await response.json()).error.code, 'NOVA_UNAVAILABLE');
+  });
+
   it('keeps the timeout active while a provider response body is stalled', async () => {
     const input = await resolveInput(inputForPage(4));
     await assert.rejects(
@@ -1318,6 +1431,20 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
         error.failure === 'timeout' &&
         error.stage === 'transport',
     );
+  });
+
+  it('does not start a provider request for an already-aborted caller', async () => {
+    const input = await resolveInput(inputForPage(4));
+    const caller = new AbortController();
+    caller.abort(new Error('SECRET pre-aborted reason'));
+    let requests = 0;
+    await assert.rejects(requestNovaTutor(input, {
+      config: config(), signal: caller.signal,
+      fetchImpl: async () => {requests += 1; return providerResponse();},
+    }), (error: unknown) => error instanceof NovaProviderError &&
+      error.failure === 'unavailable' && error.stage === 'transport' &&
+      !error.message.includes('SECRET'));
+    assert.equal(requests, 0);
   });
 
   it('returns a same-origin no-store response with a local request ID only', async () => {

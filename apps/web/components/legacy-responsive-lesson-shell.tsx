@@ -1,6 +1,9 @@
 'use client';
 
-import {Moon, Sun} from 'lucide-react';
+import {
+  AudioLines, Check, ChevronLeft, ChevronRight, Map as MapIcon,
+  Moon, PanelLeftClose, Pause, Play, RotateCcw, Sun, Volume1, Volume2, VolumeX,
+} from 'lucide-react';
 import Image from 'next/image';
 import type {CSSProperties, ReactNode} from 'react';
 import {
@@ -15,6 +18,7 @@ import {
 import type {
   AnimationRuntimeNarrationStatus,
 } from '@/components/animation-runtime';
+import {TrialAccount} from '@/components/auth/trial-demo';
 import {
   LegacyCalculator,
   type LegacyCalculatorEvidence,
@@ -23,10 +27,12 @@ import {LegacyExitPrompt, restoreLessonExitFocus} from '@/components/legacy-exit
 import {
   LessonNovaClassroomBand,
   LessonNovaTutor,
+  NovaLessonHelp,
   NovaTutorBrand,
 } from '@/components/lesson-nova-tutor';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
+import {LEARNING_SECTIONS} from '@/lib/learning-platform-sample-data';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {
   rememberLegacyAudibleVolume,
@@ -38,7 +44,7 @@ import {
   type LegacyLessonLayoutPolicy,
 } from '@/lib/legacy-lesson-layout';
 import {
-  NOVA_TUTOR_GATEWAY,
+  novaTutorProvider,
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import {
@@ -91,18 +97,6 @@ export interface LessonShellSectionProgress {
   readonly onPageSelect: (page: number) => void;
   readonly totalPages: number;
 }
-
-/** Picture-plus-word section vocabulary aligned with the learning workspace. */
-export const LESSON_SECTION_EMOJI = Object.freeze({
-  IR: '👋',
-  RW: '🌍',
-  VB: '💬',
-  IN: '💡',
-  TI: '✏️',
-  GS: '🎲',
-  TS: '📋',
-  FQ: '🏆',
-} as const);
 
 const WIDE_FUNCTIONAL_COMPANION_MEDIA = '(min-width: 1280px)';
 const COARSE_POINTER_MEDIA = '(any-pointer: coarse)';
@@ -592,8 +586,10 @@ function LessonNarrationControl({
     data-responsive-focus-key="narration"
     disabled={!actionable}
     onClick={onToggle}
+    title={action}
     type="button"
   >
+    {!surface && <AudioLines aria-hidden="true" className="lesson-shell2__control-icon" size={22} />}
     <span aria-hidden="true" className="lesson-shell2__narration-icon">
       <span /><span /><span />
     </span>
@@ -791,6 +787,7 @@ export function LegacyResponsiveLessonShell({
   const [spineCollapsed, setSpineCollapsed] = useState(false);
   const [volumeControlOpen, setVolumeControlOpen] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
+  const [lessonHelpOpen, setLessonHelpOpen] = useState(false);
   // Study owns a persistent support column on wide screens. It must not turn
   // into an unsolicited modal during the first mobile render, so the viewport
   // effect below opts the desktop column in after the media query resolves.
@@ -918,6 +915,9 @@ export function LegacyResponsiveLessonShell({
     ? {text: translatedTitle, sourceLanguage: 'es', usesEnglishFallback: false}
     : courseContext.courseTitle;
   const tutorAvailable = modernWide && novaCapabilities.text && Boolean(tutorContext);
+  // The on-device help sheet cannot enter a conversation or claim AI access.
+  const lessonHelpVisible = modernWide && !tutorAvailable && lessonHelpOpen;
+  const lessonHelpId = `${idPrefix}-lesson-help`;
   const tutorOpenForMode = tutorOpen &&
     tutorOpenMode === novaTutorMode;
   const studySupportOpenForMode = studySupportOpen &&
@@ -1031,6 +1031,26 @@ export function LegacyResponsiveLessonShell({
   const sectionSpineAvailable = Boolean(modernWide && sections?.length);
   const calculatorInSpine = sectionSpineAvailable &&
     activeTool === 'calculator';
+  const sectionListRef = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const list = sectionListRef.current;
+    if (!list || calculatorInSpine) return;
+    // Keep the selected mobile tab in view without moving the teaching plane
+    // vertically or taking keyboard focus away from the player controls.
+    const reveal = () => {
+      const active = list.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!active || list.scrollWidth <= list.clientWidth) return;
+      const bounds = list.getBoundingClientRect();
+      const button = active.getBoundingClientRect();
+      if (button.left < bounds.left || button.right > bounds.right) {
+        list.scrollLeft += button.left - bounds.left - (bounds.width - button.width) / 2;
+      }
+    };
+    reveal();
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    resize?.observe(list);
+    return () => resize?.disconnect();
+  }, [sectionProgress.code, calculatorInSpine, sectionSpineAvailable]);
   const sidePanelToolOpen = activeTool !== null && !calculatorInSpine;
   const companionCanRemainVisible = activeTool === null || toolOverlay ||
     calculatorInSpine;
@@ -1063,7 +1083,7 @@ export function LegacyResponsiveLessonShell({
   const mapModalOpen = mapOpen && mapOverlay;
   const toolModalOpen = sidePanelToolOpen && toolOverlay;
   const supportModalOpen = mapModalOpen || toolModalOpen;
-  const tutorPanelModal = tutorPanelVisible && !wideViewportAvailable;
+  const tutorPanelModal = (tutorPanelVisible || lessonHelpVisible) && !wideViewportAvailable;
   const backgroundUnavailable = stageOverlayOpen || supportModalOpen ||
     tutorPanelModal;
   const supportOpen =
@@ -1223,10 +1243,11 @@ export function LegacyResponsiveLessonShell({
   }, [onTutorEngagementChange, tutorVisible]);
 
   useEffect(() => {
-    if (!tutorSurfaceVisible) return;
+    if (!tutorSurfaceVisible && !lessonHelpVisible) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
+      setLessonHelpOpen(false);
       if (novaTutorMode === 'study') {
         setStudySupportMode(null);
         setStudySupportOpen(false);
@@ -1240,7 +1261,7 @@ export function LegacyResponsiveLessonShell({
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => document.removeEventListener('keydown', closeOnEscape);
-  }, [novaTutorMode, tutorSurfaceVisible]);
+  }, [novaTutorMode, tutorSurfaceVisible, lessonHelpVisible]);
 
   useLayoutEffect(() => {
     const media = window.matchMedia(WIDE_FUNCTIONAL_COMPANION_MEDIA);
@@ -1538,6 +1559,7 @@ export function LegacyResponsiveLessonShell({
   }, [activeTool, calculatorInSpine, toolOverlay]);
 
   const dismissTutor = useCallback(() => {
+    setLessonHelpOpen(false);
     setTutorOpenMode(null);
     setStudySupportMode(null);
     setTutorSnapshotMode(null);
@@ -1592,7 +1614,17 @@ export function LegacyResponsiveLessonShell({
     tutorOpenForMode,
   ]);
 
+  function toggleLessonHelp() {
+    resolveStageOverlayForControl();
+    if (!lessonHelpOpen) {
+      onMapOpenChange(false);
+      onToolChange(null);
+    }
+    setLessonHelpOpen(!lessonHelpOpen);
+  }
+
   const toggleMap = useCallback((trigger?: HTMLButtonElement) => {
+    resolveStageOverlayForControl();
     if (trigger) mapButtonRef.current = trigger;
     const open = !mapOpen;
     if (open && mapOverlay) {
@@ -1606,6 +1638,7 @@ export function LegacyResponsiveLessonShell({
     onMapOpenChange,
     onToolChange,
     dismissTutor,
+    resolveStageOverlayForControl,
   ]);
 
   const toggleTool = useCallback((
@@ -1904,9 +1937,6 @@ export function LegacyResponsiveLessonShell({
     }
   });
 
-  // "Grade 4 · Lesson 3" / "Grado 4 · Leccion 3" -> "L3". Taking the trailing
-  // number keeps this locale-independent without a new prop.
-  const lessonNumberLabel = (gradeLessonLabel.match(/(\d+)\s*$/)?.[1]) ?? '';
   const sectionListId = `${idPrefix}-lesson-sections`;
   const learningHomeLabel = spanish
     ? 'Inicio de aprendizaje'
@@ -1923,7 +1953,7 @@ export function LegacyResponsiveLessonShell({
     >
       <span
         aria-hidden="true"
-        className="lesson-shell2__learning-home-emoji"
+        className="lesson-shell2__learning-home-icon"
       >
         🏡
       </span>
@@ -1985,9 +2015,7 @@ export function LegacyResponsiveLessonShell({
             {renderLearningHomeLink('directory')}
           </div>
           <div className="lesson-shell2__spine-header">
-            <p className="lesson-shell2__spine-mark" lang={courseTitle.sourceLanguage}>{lessonNumberLabel
-                ? `L${lessonNumberLabel} · ${courseTitle.text}`
-                : courseTitle.text}</p>
+            <span className="lesson-shell2__spine-grade">{gradeLessonLabel}</span>
             <button
               aria-controls={sectionListId}
               aria-expanded={!spineCollapsed}
@@ -2006,20 +2034,16 @@ export function LegacyResponsiveLessonShell({
                 : (spanish ? 'Ocultar directorio' : 'Hide directory')}
               type="button"
             >
-              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
-                <path d="m14.5 5-6.5 7 6.5 7 1.5-1.4-5.2-5.6 5.2-5.6L14.5 5Z" />
-              </svg>
-              <span>{spineCollapsed
-                ? (spanish ? 'Mostrar' : 'Show')
-                : (spanish ? 'Ocultar' : 'Hide')}</span>
+              <PanelLeftClose aria-hidden="true" size={20} />
             </button>
+            <p className="lesson-shell2__spine-mark" lang={courseTitle.sourceLanguage}>
+              {courseTitle.text}
+            </p>
           </div>
-          <ol id={sectionListId}>
+          <ol id={sectionListId} ref={sectionListRef}>
             {sections.map((section) => {
               const title = (spanish && spanishLessonTitle(section.title)) || section.title;
-              const emoji = LESSON_SECTION_EMOJI[
-                section.code as keyof typeof LESSON_SECTION_EMOJI
-              ];
+              const symbol = LEARNING_SECTIONS.find(step => step.code === section.code)?.emoji;
               return <li key={section.code}>
               <button
                 aria-current={section.state === 'current' ? 'step' : undefined}
@@ -2032,9 +2056,9 @@ export function LegacyResponsiveLessonShell({
                 <span
                   aria-hidden="true"
                   className="lesson-shell2__spine-tick"
-                  data-section-emoji={emoji ?? undefined}
                 >
-                  {emoji ?? section.code}
+                  <span className="lesson-shell2__spine-badge">{symbol ?? section.code}</span>
+                  {section.state === 'complete' && <Check className="lesson-shell2__spine-check" size={16} />}
                 </span>
                 <span className="lesson-shell2__spine-name">{title}</span>
               </button>
@@ -2107,12 +2131,14 @@ export function LegacyResponsiveLessonShell({
       data-lesson-nav="action-previous"
       data-responsive-focus-key="previous"
       disabled={previousDisabled}
+      title={spanish ? 'Página anterior' : 'Previous page'}
       onClick={() => {
         resolveStageOverlayForControl();
         onPrevious();
       }}
       type="button"
     >
+      {modernWide && <ChevronLeft aria-hidden="true" className="lesson-shell2__control-icon" size={24} />}
       {spanish ? '← Anterior' : '← Previous'}
     </button>;
   const nextControl = <button
@@ -2121,12 +2147,14 @@ export function LegacyResponsiveLessonShell({
       data-lesson-nav="action-next"
       data-responsive-focus-key="next"
       disabled={nextDisabled}
+      title={nextControlLabel}
       onClick={() => {
         resolveStageOverlayForControl();
         onNext();
       }}
       type="button"
     >
+      {modernWide && <ChevronRight aria-hidden="true" className="lesson-shell2__control-icon" size={24} />}
       {nextLabel}
     </button>;
   const mapControl = <button
@@ -2136,13 +2164,13 @@ export function LegacyResponsiveLessonShell({
       data-responsive-focus-fallback="true"
       data-responsive-focus-key="map"
       onClick={(event) => toggleMap(event.currentTarget)}
+      title={spanish ? 'Mapa del curso' : 'Course map'}
       type="button"
     >
+      {modernWide && <MapIcon aria-hidden="true" className="lesson-shell2__control-icon" size={21} />}
       {spanish ? 'Mapa' : 'Map'}
     </button>;
-  const modernSupportControl = novaTutorMode === 'classroom'
-    ? mapControl
-    : novaTutorMode === 'study'
+  const modernSupportControl = novaTutorMode === 'study'
       ? <button
         aria-controls={tutorPanelId}
         aria-expanded={studySupportOpenForMode}
@@ -2160,10 +2188,11 @@ export function LegacyResponsiveLessonShell({
           {spanish ? 'Apoyo de estudio' : 'Study support'}
         </span>
       </button>
-      : null;
+      : mapControl;
   const replayControl = <button
       data-responsive-focus-key="replay"
       disabled={!runtimeAvailable}
+      title={spanish ? 'Repetir' : 'Replay'}
       onClick={() => {
         resolveStageOverlayForControl();
         onReplay();
@@ -2175,6 +2204,7 @@ export function LegacyResponsiveLessonShell({
       }}
       type="button"
     >
+      {modernWide && <RotateCcw aria-hidden="true" className="lesson-shell2__control-icon" size={21} />}
       {spanish ? 'Repetir' : 'Replay'}
     </button>;
   const pauseControl = <button
@@ -2196,6 +2226,7 @@ export function LegacyResponsiveLessonShell({
       data-playback-action={paused ? 'play' : 'pause'}
       data-responsive-focus-key="pause"
       disabled={!runtimeAvailable || supportOpen}
+      title={paused ? (spanish ? 'Reproducir' : 'Play') : (spanish ? 'Pausar' : 'Pause')}
       onClick={() => {
         resolveStageOverlayForControl();
         if (frameInspectionActive) onPlaybackResumeFromInspection();
@@ -2203,6 +2234,9 @@ export function LegacyResponsiveLessonShell({
       }}
       type="button"
     >
+      {modernWide && (paused
+        ? <Play aria-hidden="true" className="lesson-shell2__control-icon" size={23} fill="currentColor" />
+        : <Pause aria-hidden="true" className="lesson-shell2__control-icon" size={23} fill="currentColor" />)}
       {paused && !frameInspectionActive && !supportOpen
         ? (spanish ? 'Reproducir animación' : 'Play animation')
         : supportOpen
@@ -2228,6 +2262,7 @@ export function LegacyResponsiveLessonShell({
         ? (spanish ? 'Restaurar' : 'Restore')
         : (spanish ? 'Silenciar' : 'Mute')}
     </button>;
+  const VolumeIcon = volume === 0 ? VolumeX : volume < .5 ? Volume1 : Volume2;
   const volumeControl = <div
       className="lesson-shell2__volume-control"
       data-volume-state={volume === 0
@@ -2253,8 +2288,10 @@ export function LegacyResponsiveLessonShell({
         disabled={!runtimeAvailable || !audioAvailable}
         onClick={toggleVolumeControl}
         ref={volumeTriggerRef}
+        title={spanish ? 'Volumen' : 'Volume'}
         type="button"
       >
+        {modernWide && <VolumeIcon aria-hidden="true" className="lesson-shell2__control-icon" size={22} />}
         <span className="sr-only">{spanish
           ? 'Abrir control de volumen'
           : 'Open volume control'}</span>
@@ -2367,7 +2404,8 @@ export function LegacyResponsiveLessonShell({
     data-tutor-frame-snapshot={tutorSurfaceVisible && activeTutorSnapshot
       ? 'available'
       : 'unavailable'}
-    data-tutor-modal={tutorPanelModal ? 'true' : 'false'}
+    data-tutor-modal={tutorPanelVisible && tutorPanelModal ? 'true' : 'false'}
+    data-nova-help-open={lessonHelpVisible ? 'true' : 'false'}
     data-tutor-mode={novaTutorMode}
     data-tutor-panel-open={tutorPanelVisible ? 'true' : 'false'}
     data-tutor-playback="independent"
@@ -2383,7 +2421,7 @@ export function LegacyResponsiveLessonShell({
       : 'unavailable'}
     data-tutor-provider={tutorAvailable
       ? confirmedTutorProvider
-        ? NOVA_TUTOR_GATEWAY
+        ? novaTutorProvider(confirmedTutorProvider)
         : 'same-origin-gateway-not-yet-confirmed'
       : 'unavailable'}
     data-theme={theme}
@@ -2430,7 +2468,7 @@ export function LegacyResponsiveLessonShell({
       </Link>
 
       {authStatus === 'disabled'
-        ? null
+        ? <TrialAccount />
         : <nav
             aria-label={spanish ? 'Cuenta local' : 'Local account'}
             className="lesson-shell2__account-actions"
@@ -3073,6 +3111,7 @@ export function LegacyResponsiveLessonShell({
 
           {exitPromptOpen
             ? <LegacyExitPrompt
+                activityLabel={visualSkin.activityLabel}
                 authoredStage={visualSkin.authoredStage}
                 evidence={modernWide ? undefined : visualSkin.exitPrompt}
                 id={exitPromptId}
@@ -3163,12 +3202,13 @@ export function LegacyResponsiveLessonShell({
               />}
           {modernWide ? replayControl : null}
           {volumeControl}
+          {modernWide && tutorAvailable ? modernSupportControl : mapControl}
           {tutorAvailable && tutorContext
             ? <button
                 aria-controls={tutorPanelId}
                 aria-expanded={tutorVisible}
                 aria-label={spanish ? 'Preguntar a Nova' : 'Ask Nova'}
-                className="lesson-shell2__ask-nova"
+                className="lesson-shell2__ask-nova lesson-shell2__nova-entry"
                 data-responsive-focus-key="ask-nova"
                 data-tutor-brand-origin="mais-mvp-orbit-adaptation"
                 onClick={toggleTutor}
@@ -3176,9 +3216,26 @@ export function LegacyResponsiveLessonShell({
                 type="button"
               >
                 <NovaTutorBrand />
+                <span aria-hidden="true" className="lesson-shell2__nova-kind">{spanish ? 'IA' : 'AI'}</span>
               </button>
             : null}
-          {modernWide && tutorAvailable ? modernSupportControl : mapControl}
+          {modernWide && !tutorAvailable && <button
+            aria-controls={lessonHelpId}
+            aria-expanded={lessonHelpVisible}
+            aria-label={spanish
+              ? 'Nova Tutor · Ver pistas. Chat de IA inactivo'
+              : 'Nova Tutor · Lesson hints. AI chat is off'}
+            className="lesson-shell2__nova-entry lesson-shell2__nova-help-trigger"
+            data-responsive-focus-key="nova-lesson-help"
+            onClick={toggleLessonHelp}
+            ref={tutorTriggerRef}
+            type="button"
+          >
+            <NovaTutorBrand />
+            <span aria-hidden="true" className="lesson-shell2__nova-kind">
+              {spanish ? 'Ver pistas' : 'Lesson hints'}
+            </span>
+          </button>}
           <button
             aria-controls={toolPanelId}
             aria-expanded={activeTool === 'help'}
@@ -3331,6 +3388,20 @@ export function LegacyResponsiveLessonShell({
         {finishedNotice}
       </article>
 
+      {lessonHelpVisible && <>
+        <button aria-hidden="true" className="lesson-shell2__nova-scrim"
+          onClick={closeTutor} tabIndex={-1} type="button" />
+        <NovaLessonHelp
+          animationId={currentAnimationId}
+          id={lessonHelpId}
+          locale={locale}
+          modal={tutorPanelModal}
+          onClose={closeTutor}
+          page={currentPage}
+          pageLanguage={courseContext.pageTitle.sourceLanguage}
+          pageTitle={courseContext.pageTitle.text}
+        />
+      </>}
       {tutorPanelVisible && tutorContext
         ? <>
             <button
