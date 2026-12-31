@@ -1,0 +1,443 @@
+{
+  "4.6A": {
+    "short": ["Lines and rays", "Rectas y rayos"],
+    "cues": [
+      ["A dot can mark a point. A line extends in both directions. A segment stops at two endpoints.", "Un punto marca una posición. Una recta se prolonga en ambas direcciones. Un segmento tiene dos extremos."],
+      ["Parallel lines stay the same distance apart. A line crossing both at right angles is perpendicular to each one.", "Las rectas paralelas mantienen la misma distancia entre sí. Una recta que corta a ambas en ángulo recto es perpendicular a cada una."],
+      ["Choose two rows and a crossing column. Mark the segment between the intersections, a ray and a right angle.", "Elige dos filas y una columna que las cruce. Marca el segmento entre las intersecciones, una semirrecta y un ángulo recto."]
+    ],
+    "terms": [
+      [
+        ["Ray", "Semirrecta"],
+        ["A part of a line with one endpoint that extends in one direction.", "Parte de una recta que empieza en un punto y se prolonga en una dirección."]
+      ],
+      [
+        ["Perpendicular lines", "Rectas perpendiculares"],
+        ["Lines that meet at a right angle.", "Rectas que se cortan formando un ángulo recto."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which part of your drawing has endpoints A and B?", "¿Qué parte de tu dibujo tiene los extremos A y B?"],
+        "choices": [
+          ["The full crossing line", "La recta completa que cruza las dos filas"],
+          ["A ray from A", "Una semirrecta desde A"],
+          ["Segment AB", "El segmento AB"]
+        ],
+        "answer": 2,
+        "hint": ["Look for the part that stops at both named points.", "Busca la parte que termina en los dos puntos indicados."],
+        "why": ["Segment AB ends at A and B. A ray has one endpoint. A line continues in both directions.", "El segmento AB termina en A y B. Una semirrecta tiene un extremo. Una recta se prolonga en ambas direcciones."]
+      },
+      {
+        "prompt": ["How does the crossing line meet the parallel lines?", "¿Cómo corta la tercera recta a las paralelas?"],
+        "choices": [
+          ["It makes a right angle with each.", "Forma un ángulo recto con cada una."],
+          ["It is parallel to both.", "Es paralela a ambas."],
+          ["It meets only one line.", "Solo corta una recta."]
+        ],
+        "answer": 0,
+        "hint": ["Check the corners where the vertical line meets each horizontal line.", "Revisa las esquinas donde la recta vertical corta cada recta horizontal."],
+        "why": ["Both intersections form right angles. The crossing line is perpendicular to both parallel lines.", "En las dos intersecciones se forman ángulos rectos. La tercera recta es perpendicular a ambas paralelas."]
+      }
+    ]
+  },
+  "4.7A": {
+    "short": ["Quarter turn", "Cuarto de vuelta"],
+    "cues": [
+      ["Mark the center of the circle. This is where both rays of the angle will start.", "Marca el centro del círculo. Aquí comenzarán las dos semirrectas del ángulo."],
+      ["Imagine a clock hand turning from three to twelve by the shorter path. Watch which part of the circle it sweeps out.", "Imagina que una manecilla va del tres al doce por el camino más corto. Observa la parte del círculo que recorre."],
+      ["Draw the circle and both rays. Select the smaller angle and the matching arc.", "Traza el círculo y las dos semirrectas. Selecciona el ángulo menor y el arco correspondiente."]
+    ],
+    "terms": [
+      [
+        ["Vertex", "Vértice"],
+        ["The common endpoint of the two rays of an angle.", "Punto de origen común de las dos semirrectas de un ángulo."]
+      ],
+      [
+        ["Arc", "Arco"],
+        ["A part of the circle between two points on its edge.", "Parte de la circunferencia entre dos puntos."]
+      ]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A round spinner is divided into four equal sections. What fraction of a turn covers one section?", "Una ruleta tiene cuatro sectores iguales. ¿Qué fracción de vuelta cubre un sector?"],
+        "choices": [
+          ["1/2", "1/2"],
+          ["1/3", "1/3"],
+          ["1/4", "1/4"]
+        ],
+        "answer": 2,
+        "hint": ["Count the equal sections around the center.", "Cuenta los sectores iguales alrededor del centro."],
+        "why": ["One of four equal sections is one fourth of a turn.", "Uno de cuatro sectores iguales representa un cuarto de vuelta."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Where must the vertex be to show this angle as a fraction of the circle around its center?", "¿Dónde debe estar el vértice para mostrar este ángulo como una fracción de la vuelta alrededor del centro?"],
+        "choices": [
+          ["At the center O", "En el centro O"],
+          ["Anywhere on the edge", "En cualquier punto del borde"],
+          ["Outside the circle", "Fuera del círculo"]
+        ],
+        "answer": 0,
+        "hint": ["Find the point where both rays begin.", "Busca el punto de donde salen las dos semirrectas."],
+        "why": ["With the vertex at O, the rays cut out part of a full turn around the center.", "Con el vértice en O, las semirrectas delimitan una parte de la vuelta completa alrededor del centro."]
+      },
+      {
+        "prompt": ["Which arc belongs to the smaller angle you drew?", "¿Qué arco corresponde al ángulo menor que trazaste?"],
+        "choices": [
+          ["The long arc around three quarters of the circle", "El arco largo de tres cuartos de vuelta"],
+          ["The short arc covering one quarter of the circle", "El arco corto de un cuarto de vuelta"],
+          ["The whole circle", "Toda la circunferencia"]
+        ],
+        "answer": 1,
+        "hint": ["Trace the shorter path between the tips of the two rays.", "Recorre el camino más corto entre las dos semirrectas sobre la circunferencia."],
+        "why": ["A quarter turn makes a right angle. The shorter arc covers one of four equal parts.", "Un cuarto de vuelta forma un ángulo recto. El arco corto abarca una de cuatro partes iguales."]
+      }
+    ]
+  },
+  "4.7B": {
+    "short": ["Degrees", "Grados"],
+    "cues": [
+      ["Imagine a full turn divided into three hundred sixty equal parts. They meet at the center.", "Imagina una vuelta completa dividida en trescientas sesenta partes iguales. Se juntan en el centro."],
+      ["One tiny turn from one mark to the next measures one degree. Joining neighboring parts adds their measures.", "El pequeño giro de una marca a la siguiente mide un grado. Al juntar partes consecutivas, sus medidas se suman."],
+      ["Choose the size of one part. Build a turn of forty-seven parts, then enter its measure in degrees.", "Elige la medida de una parte. Forma un giro de cuarenta y siete partes y escribe su medida en grados."]
+    ],
+    "terms": [
+      [
+        ["Degree", "Grado"],
+        ["One of 360 equal parts of a full turn.", "Una de las 360 partes iguales de una vuelta completa."]
+      ],
+      [
+        ["Central angle", "Ángulo central"],
+        ["An angle with its vertex at the center of a circle.", "Ángulo cuyo vértice está en el centro del círculo."]
+      ]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A wheel makes one full turn. Through how many degrees does it turn?", "Una rueda da una vuelta completa. ¿Cuántos grados gira?"],
+        "choices": [
+          ["90°", "90°"],
+          ["180°", "180°"],
+          ["360°", "360°"]
+        ],
+        "answer": 2,
+        "hint": ["A full turn is two half turns of 180° each.", "Una vuelta completa equivale a dos medias vueltas de 180° cada una."],
+        "why": ["A full turn measures 180° + 180° = 360°.", "Una vuelta completa mide 180° + 180° = 360°."]
+      },
+      {
+        "prompt": ["A dial moves 12 marks. Each step is one degree. How far did it turn?", "La aguja avanza 12 marcas. Cada paso mide un grado. ¿Cuánto giró?"],
+        "choices": [
+          ["12°", "12°"],
+          ["24°", "24°"],
+          ["120°", "120°"]
+        ],
+        "answer": 0,
+        "hint": ["Count one degree per step.", "Cuenta un grado por paso."],
+        "why": ["Twelve steps of one degree make 12°.", "Doce pasos de un grado dan 12°."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["What is the measure of one of the equal parts?", "¿Cuánto mide una de las partes iguales?"],
+        "choices": [
+          ["360°", "360°"],
+          ["1°", "1°"],
+          ["10°", "10°"]
+        ],
+        "answer": 1,
+        "hint": ["There are 360 equal steps in 360 degrees.", "Hay 360 pasos iguales en 360 grados."],
+        "why": ["A single step covers 1/360 of a full turn, or 1°.", "Un paso cubre 1/360 de una vuelta completa, es decir, 1°."]
+      },
+      {
+        "prompt": ["The same 47 parts are marked on a larger circle. What changes?", "Se marcan las mismas 47 partes en un círculo más grande. ¿Qué cambia?"],
+        "choices": [
+          ["The angle doubles.", "El ángulo se duplica."],
+          ["The angle falls to 1°.", "El ángulo se reduce a 1°."],
+          ["The arc gets longer, but the angle stays 47°.", "El arco se alarga, pero el ángulo sigue midiendo 47°."]
+        ],
+        "answer": 2,
+        "hint": ["Compare how much of a full turn each pair of rays covers.", "Compara qué parte de una vuelta completa cubre cada par de semirrectas."],
+        "why": ["Both openings cover 47 of the same 360 equal parts of a turn. The angle stays 47°.", "Ambas aberturas cubren 47 de las 360 partes iguales de la vuelta. El ángulo sigue midiendo 47°."]
+      }
+    ]
+  },
+  "4.7C": {
+    "short": ["Measure", "Medir"],
+    "cues": [
+      ["Start at the vertex. Follow the horizontal ray to the right. Locate the second ray using the grid.", "Empieza en el vértice. Sigue la semirrecta horizontal hacia la derecha. Ubica la segunda semirrecta con la cuadrícula."],
+      ["Move the center of the protractor to the vertex. The zero on the right must line up with the starting ray.", "Lleva el centro del transportador al vértice. El cero de la derecha debe coincidir con la semirrecta inicial."],
+      ["Draw the rays through the grid points. Align the protractor and read the smaller angle to the nearest degree.", "Traza las semirrectas por los puntos de la cuadrícula. Alinea el transportador y lee el ángulo menor al grado más cercano."]
+    ],
+    "terms": [
+      [
+        ["Protractor", "Transportador"],
+        ["A tool with degree marks for measuring or drawing angles.", "Instrumento con marcas de grados para medir o trazar ángulos."]
+      ],
+      [
+        ["Baseline", "Línea de base"],
+        ["The straight line through the center and the zero mark on the protractor.", "Recta que pasa por el centro y la marca de cero del transportador."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which setup measures the angle at O correctly?", "¿Qué posición permite medir correctamente el ángulo en O?"],
+        "choices": [
+          ["Center at P, zero pointing right", "Centro en P y cero a la derecha"],
+          ["Center at O, zero pointing left", "Centro en O y cero a la izquierda"],
+          ["Center at O, zero along the ray to the right", "Centro en O y cero sobre la semirrecta que va a la derecha"]
+        ],
+        "answer": 2,
+        "hint": ["One point is the vertex. The other point shows the direction of the slanted ray.", "Un punto es el vértice. El otro indica la dirección de la semirrecta inclinada."],
+        "why": ["The center belongs at the vertex O. Read from zero along the right-pointing ray.", "El centro debe quedar en el vértice O. Lee desde el cero de la semirrecta que apunta a la derecha."]
+      },
+      {
+        "prompt": ["What is the smaller angle to the nearest degree?", "¿Cuánto mide el ángulo menor al grado más cercano?"],
+        "choices": [
+          ["37°", "37°"],
+          ["53°", "53°"],
+          ["143°", "143°"]
+        ],
+        "answer": 0,
+        "hint": ["The ray rises 3 squares over 4 squares. The angle is less than half a right angle.", "La semirrecta sube 3 cuadros por cada 4 que avanza. El ángulo es menor que la mitad de un ángulo recto."],
+        "why": ["On the scale that starts on the right, the ray crosses just below 37°. The nearest whole degree is 37°.", "En la escala que empieza a la derecha, la semirrecta pasa justo antes de 37°. El grado entero más cercano es 37°."]
+      }
+    ]
+  },
+  "4.7D": {
+    "short": ["Draw an angle", "Trazar un ángulo"],
+    "cues": [
+      ["Label the vertex O. Look along the first ray to the right. A turn of one hundred twenty-five degrees will go past a right angle.", "Marca el vértice O. Sigue la primera semirrecta hacia la derecha. Un giro de ciento veinticinco grados pasa de un ángulo recto."],
+      ["Center the protractor at the vertex. Line up the starting ray with the zero mark on the right.", "Centra el transportador en el vértice. Alinea la semirrecta inicial con el cero de la derecha."],
+      ["Set the second ray at one hundred twenty-five degrees. Draw it and explain which scale you followed.", "Coloca la segunda semirrecta en ciento veinticinco grados. Trázala y explica qué escala seguiste."]
+    ],
+    "terms": [
+      [
+        ["Obtuse angle", "Ángulo obtuso"],
+        ["An angle larger than 90° and smaller than 180°.", "Ángulo mayor que 90° y menor que 180°."]
+      ],
+      [
+        ["Degree scale", "Escala de grados"],
+        ["Numbered marks that start at zero and show the size of a turn.", "Marcas numeradas que empiezan en cero e indican la medida de un giro."]
+      ]
+    ],
+    "warmups": [
+      {
+        "prompt": ["You want to draw an obtuse angle. Which target could you use?", "Quieres trazar un ángulo obtuso. ¿Qué medida puedes usar?"],
+        "choices": [
+          ["40°", "40°"],
+          ["90°", "90°"],
+          ["115°", "115°"]
+        ],
+        "answer": 2,
+        "hint": ["Choose a turn wider than a right angle and smaller than half a turn.", "Busca un giro mayor que un ángulo recto y menor que media vuelta."],
+        "why": ["115° lies between 90° and 180°, so the angle is obtuse.", "115° está entre 90° y 180°, por lo que el ángulo es obtuso."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["How far past a right angle does the second ray go?", "¿Cuántos grados pasa la segunda semirrecta de un ángulo recto?"],
+        "choices": [
+          ["35°", "35°"],
+          ["55°", "55°"],
+          ["125°", "125°"]
+        ],
+        "answer": 0,
+        "hint": ["Compare the target with 90°.", "Compara la medida pedida con 90°."],
+        "why": ["125° − 90° = 35°. The ray turns 35° past a right angle.", "125° − 90° = 35°. La semirrecta gira 35° más allá del ángulo recto."]
+      },
+      {
+        "prompt": ["A classmate drew 55° from the same starting ray. What should the classmate check?", "Una compañera trazó 55° desde la misma semirrecta inicial. ¿Qué debe revisar?"],
+        "choices": [
+          ["The length of the ray", "La longitud de la semirrecta"],
+          ["Which zero starts the scale", "El cero donde comienza la escala"],
+          ["The size of the paper", "El tamaño del papel"]
+        ],
+        "answer": 1,
+        "hint": ["Two numbers can share one mark. Look at the direction of the starting ray.", "Una misma marca puede tener dos números. Observa la dirección de la semirrecta inicial."],
+        "why": ["Follow the scale from zero on the right. The other scale reads 55° at the mark for 125°.", "Sigue la escala desde el cero de la derecha. En la marca de 125°, la otra escala indica 55°."]
+      }
+    ]
+  },
+  "4.7E": {
+    "short": ["Adjacent angles", "Ángulos vecinos"],
+    "cues": [
+      ["Two angles share a vertex and a side. Their interiors do not overlap.", "Dos ángulos tienen el mismo vértice y comparten un lado. Sus interiores no se superponen."],
+      ["Look at the full opening. The middle ray separates the known angle from the angle you need.", "Observa la abertura completa. La semirrecta del medio separa el ángulo conocido del que buscas."],
+      ["Sketch the full angle. Place the dividing ray at forty-nine degrees. Find the missing angle and check the sum.", "Dibuja el ángulo completo. Coloca la semirrecta divisoria en cuarenta y nueve grados. Halla el ángulo que falta y comprueba la suma."]
+    ],
+    "terms": [
+      [
+        ["Adjacent angles", "Ángulos contiguos"],
+        ["Two angles that share a vertex and a side, with no overlap inside.", "Dos ángulos que comparten un vértice y un lado sin superponerse."]
+      ],
+      [
+        ["Angle sum", "Suma de ángulos"],
+        ["The combined measure of the parts of an angle.", "Medida que se obtiene al sumar las medidas de las partes de un ángulo."]
+      ]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A right angle is split into two angles. One is 25°. How large is the other?", "Un ángulo recto se divide en dos. Uno mide 25°. ¿Cuánto mide el otro?"],
+        "choices": [
+          ["65°", "65°"],
+          ["75°", "75°"],
+          ["155°", "155°"]
+        ],
+        "answer": 0,
+        "hint": ["The two parts together make 90°.", "Las dos partes juntas forman 90°."],
+        "why": ["90° − 25° = 65°. Check that 25° + 65° = 90°.", "90° − 25° = 65°. Comprueba que 25° + 65° = 90°."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which calculation finds the missing angle?", "¿Qué cálculo da la medida del ángulo que falta?"],
+        "choices": [
+          ["128° + 49°", "128° + 49°"],
+          ["180° − 49°", "180° − 49°"],
+          ["128° − 49°", "128° − 49°"]
+        ],
+        "answer": 2,
+        "hint": ["Use the whole opening shown in this drawing. It is smaller than a straight angle.", "Usa la abertura completa del dibujo. Es menor que un ángulo llano."],
+        "why": ["The two parts make 128°. Subtract the known 49° to find the other part.", "Las dos partes forman 128°. Resta los 49° conocidos para hallar la otra parte."]
+      },
+      {
+        "prompt": ["Which pair of measures checks your drawing?", "¿Qué par de medidas comprueba tu dibujo?"],
+        "choices": [
+          ["49° + 79° = 128°", "49° + 79° = 128°"],
+          ["49° + 81° = 130°", "49° + 81° = 130°"],
+          ["49° + 131° = 180°", "49° + 131° = 180°"]
+        ],
+        "answer": 0,
+        "hint": ["The smaller and larger parts together must make the original angle.", "La parte menor y la mayor deben formar juntas el ángulo original."],
+        "why": ["The missing part measures 79°. Adding 49° gives the original 128°.", "La parte que falta mide 79°. Si sumas 49°, vuelves a obtener 128°."]
+      }
+    ]
+  },
+  "4.6C": {
+    "short": ["Triangle types", "Triángulos"],
+    "cues": [
+      ["Find the widest corner of each triangle. Use a right angle as your benchmark.", "Busca el ángulo más abierto de cada triángulo. Usa un ángulo recto como referencia."],
+      ["If the largest angle is less than ninety degrees, all three angles are acute. Check what happens at ninety degrees and above.", "Si el ángulo mayor mide menos de noventa grados, los tres son agudos. Observa qué pasa al llegar a noventa grados y al superarlos."],
+      ["Compare each marked angle with a right angle. Classify all three triangles and explain each choice.", "Compara cada ángulo marcado con uno recto. Clasifica los tres triángulos y explica cada decisión."]
+    ],
+    "terms": [
+      [
+        ["Acute triangle", "Triángulo acutángulo"],
+        ["A triangle with all three angles less than 90°.", "Triángulo cuyos tres ángulos miden menos de 90°."]
+      ],
+      [
+        ["Obtuse triangle", "Triángulo obtusángulo"],
+        ["A triangle with one angle greater than 90°.", "Triángulo que tiene un ángulo mayor que 90°."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Why is the first triangle acute?", "¿Por qué el primer triángulo es acutángulo?"],
+        "choices": [
+          ["It has one small angle.", "Tiene un ángulo pequeño."],
+          ["Its largest angle is only 75°.", "Su ángulo mayor mide solo 75°."],
+          ["All its sides must be equal.", "Todos sus lados deben ser iguales."]
+        ],
+        "answer": 1,
+        "hint": ["Look at the largest angle first. Could any other angle be wider?", "Mira primero el ángulo mayor. ¿Podría haber otro más abierto?"],
+        "why": ["Even the largest angle is less than 90°. All three angles must be acute.", "Hasta el ángulo mayor mide menos de 90°. Los tres ángulos son agudos."]
+      },
+      {
+        "prompt": ["How should you classify the triangles with largest angles of 90° and 112°, in that order?", "¿Cómo clasificas los triángulos cuyos ángulos mayores miden 90° y 112°, en ese orden?"],
+        "choices": [
+          ["Acute, then right", "Acutángulo y rectángulo"],
+          ["Obtuse, then acute", "Obtusángulo y acutángulo"],
+          ["Right, then obtuse", "Rectángulo y obtusángulo"]
+        ],
+        "answer": 2,
+        "hint": ["Compare each measure to 90° before choosing a name.", "Compara cada medida con 90° antes de elegir el nombre."],
+        "why": ["90° makes a right triangle. 112° is greater than 90°, so the other triangle is obtuse.", "El ángulo de 90° da un triángulo rectángulo. Como 112° es mayor que 90°, el otro es obtusángulo."]
+      }
+    ]
+  },
+  "4.6D": {
+    "short": ["Sort shapes", "Clasificar"],
+    "cues": [
+      ["Study the sides and angles of each shape. A figure must meet two conditions to belong in this group.", "Examina los lados y los ángulos de cada figura. Para pertenecer a este grupo debe cumplir dos condiciones."],
+      ["First look for two pairs of parallel sides. Then check every corner for a right angle.", "Primero busca dos pares de lados paralelos. Después comprueba si cada ángulo es recto."],
+      ["Select all the figures that meet both conditions. Check your set and explain why the others do not belong.", "Selecciona todas las figuras que cumplen las dos condiciones. Comprueba tu selección y explica por qué las otras quedan fuera."]
+    ],
+    "terms": [
+      [
+        ["Attribute", "Atributo"],
+        ["A property used to describe or classify a shape, such as the number of right angles.", "Propiedad para describir o clasificar una figura, como la cantidad de ángulos rectos."]
+      ],
+      [
+        ["Parallel sides", "Lados paralelos"],
+        ["Sides that lie on lines that never cross.", "Lados situados sobre rectas que nunca se cruzan."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which figure passes the parallel-side test but fails the right-angle test?", "¿Qué figura cumple la condición de lados paralelos pero no la de ángulos rectos?"],
+        "choices": [
+          ["The square", "El cuadrado"],
+          ["The triangle", "El triángulo"],
+          ["The rhombus shown", "El rombo del dibujo"]
+        ],
+        "answer": 2,
+        "hint": ["Both pairs of opposite sides must be parallel. Check the slanted corners.", "Los dos pares de lados opuestos deben ser paralelos. Revisa las esquinas inclinadas."],
+        "why": ["This rhombus has two pairs of parallel sides, but none of its angles is a right angle.", "Este rombo tiene dos pares de lados paralelos, pero ninguno de sus ángulos es recto."]
+      },
+      {
+        "prompt": ["Which figures belong in the final group?", "¿Qué figuras pertenecen al grupo final?"],
+        "choices": [
+          ["Only the rectangle that is not a square", "Solo el rectángulo que no es cuadrado"],
+          ["The square and the other rectangle", "El cuadrado y el otro rectángulo"],
+          ["Every quadrilateral shown", "Todos los cuadriláteros del dibujo"]
+        ],
+        "answer": 1,
+        "hint": ["Equal side lengths do not stop a square from having four right angles.", "Un cuadrado puede tener cuatro lados iguales y cuatro ángulos rectos a la vez."],
+        "why": ["Both have four right angles and two pairs of parallel sides. A square is a special rectangle.", "Ambos tienen cuatro ángulos rectos y dos pares de lados paralelos. El cuadrado es un rectángulo especial."]
+      }
+    ]
+  },
+  "4.6B": {
+    "short": ["Symmetry", "Simetría"],
+    "cues": [
+      ["Imagine folding the rectangle so that the two parts match exactly.", "Imagina que doblas el rectángulo para que las dos partes coincidan exactamente."],
+      ["Think about where each corner would land. A line of symmetry must match every point on one side to a point on the other.", "Piensa dónde quedaría cada vértice. Un eje de simetría debe hacer coincidir cada punto de un lado con un punto del otro."],
+      ["Connect opposite midpoints to draw both lines of symmetry. Test whether a diagonal also works.", "Une los puntos medios opuestos para trazar los dos ejes de simetría. Comprueba si una diagonal también funciona."]
+    ],
+    "terms": [
+      [
+        ["Line of symmetry", "Eje de simetría"],
+        ["A line along which a figure folds onto itself exactly.", "Recta por la que se puede doblar una figura para que sus dos partes coincidan exactamente."]
+      ],
+      [
+        ["Midpoint", "Punto medio"],
+        ["A point halfway between the endpoints of a segment.", "Punto que queda a la misma distancia de ambos extremos de un segmento y está sobre él."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which folds make the two halves of this rectangle match?", "¿Con qué dobleces coinciden las dos mitades de este rectángulo?"],
+        "choices": [
+          ["Both diagonals", "Las dos diagonales"],
+          ["Only one fold through the center", "Solo un doblez por el centro"],
+          ["The horizontal and vertical folds through the center", "Los dobleces horizontal y vertical por el centro"]
+        ],
+        "answer": 2,
+        "hint": ["Match the left side with the right, then the top with the bottom.", "Haz coincidir el lado izquierdo con el derecho y luego el de arriba con el de abajo."],
+        "why": ["The two lines through opposite midpoints fold the rectangle onto itself.", "Los dos ejes que unen puntos medios opuestos permiten que las dos partes coincidan."]
+      },
+      {
+        "prompt": ["Why does a diagonal fail the fold test here?", "¿Por qué aquí falla el doblez por una diagonal?"],
+        "choices": [
+          ["A long side would need to match a shorter side.", "Un lado largo tendría que coincidir con uno más corto."],
+          ["The diagonal misses the center.", "La diagonal no pasa por el centro."],
+          ["The two halves have different areas.", "Las dos mitades tienen áreas distintas."]
+        ],
+        "answer": 0,
+        "hint": ["Consider the sides meeting at one end of the diagonal.", "Piensa en los lados que se unen en un extremo de la diagonal."],
+        "why": ["A 6 cm side cannot line up with a 4 cm side. The diagonal divides the area equally, but the halves do not match when folded.", "Un lado de 6 cm no coincide con uno de 4 cm. La diagonal divide el área por igual, pero las mitades no coinciden al doblarlas."]
+      }
+    ]
+  }
+}

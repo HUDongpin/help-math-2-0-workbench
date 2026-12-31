@@ -1,0 +1,326 @@
+{
+  "3.2B": {
+    "short": ["Regroup", "Reagrupar"],
+    "cues": [
+      ["Each card is worth ten thousand. Count the cards in both rows.", "Cada tarjeta vale diez mil. Cuenta las tarjetas de las dos filas."],
+      ["Ten units in one place equal one unit in the next place to the left.", "Diez unidades de una posición equivalen a una unidad de la posición de la izquierda."],
+      ["Choose how many cards make one hundred thousand. Trade them, then split the total back into smaller cards.", "Elige cuántas tarjetas forman cien mil. Haz el cambio y vuelve a separar el total en tarjetas de menor valor."]
+    ],
+    "terms": [
+      [["Place value", "Valor de posición"], ["The value of a digit depends on its place. In 55, the first 5 is worth 50 and the second is worth 5.", "El valor de un dígito depende de su posición. En 55, el primer 5 vale 50 y el segundo vale 5."]],
+      [["Regroup", "Reagrupar"], ["Trade equal amounts without changing the total. You can trade 10 ones for 1 ten.", "Cambiar cantidades equivalentes sin alterar el total. Puedes cambiar 10 unidades por 1 decena."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which trade keeps the total at one hundred thousand?", "¿Qué cambio conserva el total de cien mil?"],
+        "choices": [
+          ["1 group of 10,000", "1 grupo de 10,000"],
+          ["100 groups of 10,000", "100 grupos de 10,000"],
+          ["10 groups of 10,000", "10 grupos de 10,000"]
+        ],
+        "answer": 2,
+        "hint": ["Count up by ten thousands. How many jumps take you from zero to one hundred thousand?", "Cuenta de diez mil en diez mil. ¿Cuántos saltos necesitas para ir de cero a cien mil?"],
+        "why": ["10 × 10,000 = 100,000. You have the same total whether you keep all 10 groups or trade them for 1 hundred thousand.", "10 × 10,000 = 100,000. El total es el mismo si conservas los 10 grupos o los cambias por 1 centena de millar."]
+      },
+      {
+        "prompt": ["Why does one unit in the next place to the left replace ten units here?", "¿Por qué una unidad de la posición de la izquierda sustituye a diez de esta posición?"],
+        "choices": [
+          ["Each unit to the left is worth 10 more.", "Cada unidad a la izquierda vale 10 más."],
+          ["Each unit to the left is worth 10 times as much.", "Cada unidad a la izquierda vale 10 veces lo que vale la de su derecha."],
+          ["Every place has the same value.", "Todas las posiciones tienen el mismo valor."]
+        ],
+        "answer": 1,
+        "hint": ["Compare a hundred with a thousand. Would adding just 10 take you from 100 to 1,000?", "Compara una centena con un millar. ¿Basta sumar 10 para pasar de 100 a 1,000?"],
+        "why": ["A thousand is 10 hundreds. The same pattern works all the way up to 100,000.", "Un millar equivale a 10 centenas. El mismo patrón se repite hasta llegar a 100,000."]
+      }
+    ]
+  },
+  "3.2A": {
+    "short": ["Expand a number", "Descomponer"],
+    "cues": [
+      ["Read seventy thousand four hundred six in the place-value chart.", "Lee setenta mil cuatrocientos seis en la tabla de valor de posición."],
+      ["A zero holds a place even when there are no units of that size.", "El cero conserva una posición aunque no haya unidades de ese tamaño."],
+      ["Choose the value cards that add up to the number. Check each card against its column.", "Elige las tarjetas cuyos valores suman el número. Compara cada tarjeta con su columna."]
+    ],
+    "terms": [
+      [["Expanded form", "Notación desarrollada"], ["A sum showing the value of each nonzero digit. For example, 503 = 500 + 3.", "Una suma que muestra el valor de cada dígito distinto de cero. Por ejemplo, 503 = 500 + 3."]],
+      [["Placeholder", "Marcador de posición"], ["A zero keeps other digits in their places. In 503, it shows there are no tens.", "Un cero mantiene a los demás dígitos en su posición. En 503, indica que no hay decenas."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which two columns contain zero in the chart for 70,406?", "¿Qué dos columnas tienen cero en la tabla de 70,406?"],
+        "choices": [
+          ["Thousands and tens", "Millares y decenas"],
+          ["Thousands and hundreds", "Millares y centenas"],
+          ["Ten-thousands and ones", "Decenas de millar y unidades"]
+        ],
+        "answer": 0,
+        "hint": ["Start at the right with 6 ones. Name each place as you move left.", "Empieza a la derecha con 6 unidades. Nombra cada posición al avanzar hacia la izquierda."],
+        "why": ["The 6 counts ones and the 4 counts hundreds. The 7 counts ten-thousands. There are no tens or thousands.", "El 6 cuenta unidades, el 4 cuenta centenas y el 7 cuenta decenas de millar. No hay decenas ni millares sueltos."]
+      },
+      {
+        "prompt": ["Which sum rebuilds 70,406 from its nonzero digits?", "¿Qué suma forma 70,406 con los valores de sus dígitos distintos de cero?"],
+        "choices": [
+          ["70,000 + 40 + 6", "70,000 + 40 + 6"],
+          ["7,000 + 400 + 6", "7,000 + 400 + 6"],
+          ["70,000 + 400 + 6", "70,000 + 400 + 6"]
+        ],
+        "answer": 2,
+        "hint": ["Check the 7 and the 4 separately. How many places are to the right of each one?", "Revisa el 7 y el 4 por separado. ¿Cuántas posiciones hay a la derecha de cada uno?"],
+        "why": ["7 ten-thousands give 70,000. Add 4 hundreds and 6 ones to get 70,406.", "7 decenas de millar forman 70,000. Suma 4 centenas y 6 unidades para obtener 70,406."]
+      }
+    ]
+  },
+  "3.2D": {
+    "short": ["Put in order", "Ordenar"],
+    "cues": [
+      ["Line up the ones, tens and hundreds. Notice which number needs an extra place.", "Alinea las unidades, decenas y centenas. Observa qué número necesita una posición más."],
+      ["For two numbers with the same number of digits, start at the left and look for the first difference.", "Si dos números tienen la misma cantidad de dígitos, busca la primera diferencia desde la izquierda."],
+      ["Choose the first place that differs in the two shorter numbers. Then put all three in order from least to greatest.", "Elige la primera posición diferente en los dos números más cortos. Luego ordena los tres de menor a mayor."]
+    ],
+    "terms": [
+      [["Less than", "Menor que"], ["Write the smaller number on the pointed side of the sign. For example, 42 < 45.", "Escribe el número menor del lado de la punta del signo. Por ejemplo, 42 < 45."]],
+      [["Greater than", "Mayor que"], ["The open side faces the greater number. For example, 45 > 42.", "El lado abierto del signo mira hacia el número mayor. Por ejemplo, 45 > 42."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which place first tells you that 99,909 is less than 99,990?", "¿Qué posición muestra primero que 99,909 es menor que 99,990?"],
+        "choices": [
+          ["Hundreds", "Centenas"],
+          ["Tens", "Decenas"],
+          ["Ones", "Unidades"]
+        ],
+        "answer": 1,
+        "hint": ["Cover the digits that match, starting at the left. Stop when the digits differ.", "Tapa los dígitos iguales desde la izquierda. Detente en la primera diferencia."],
+        "why": ["The first three digits match. At the tens place, 0 tens are less than 9 tens. The ones cannot reverse that comparison.", "Los primeros tres dígitos coinciden. En las decenas, 0 es menor que 9. Las unidades no cambian esa comparación."]
+      },
+      {
+        "prompt": ["Which line puts all three numbers in order from least to greatest?", "¿Qué línea muestra los tres números ordenados de menor a mayor?"],
+        "choices": [
+          ["99,909 < 99,990 < 100,000", "99,909 < 99,990 < 100,000"],
+          ["99,990 < 99,909 < 100,000", "99,990 < 99,909 < 100,000"],
+          ["100,000 < 99,909 < 99,990", "100,000 < 99,909 < 99,990"]
+        ],
+        "answer": 0,
+        "hint": ["Find the only six-digit number. Should it come first or last?", "Busca el único número de seis dígitos. ¿Va al principio o al final?"],
+        "why": ["Both five-digit numbers are below 100,000. Of the two, 99,909 has fewer tens, so it comes first.", "Los dos números de cinco dígitos son menores que 100,000. Entre ellos, 99,909 tiene menos decenas y va primero."]
+      }
+    ]
+  },
+  "3.2C": {
+    "short": ["Round on a line", "Redondear"],
+    "cues": [
+      ["Look at the line. Which multiples of ten thousand are just below and above thirty-six thousand four hundred?", "Mira la recta. ¿Qué múltiplos de diez mil están justo antes y después de treinta y seis mil cuatrocientos?"],
+      ["The midpoint is the same distance from both ends of the number line.", "El punto medio está a la misma distancia de los dos extremos de la recta numérica."],
+      ["Place the number on the line. Choose the closer end to round to the nearest ten thousand.", "Ubica el número en la recta. Elige el extremo más cercano para redondear a la decena de millar más cercana."]
+    ],
+    "terms": [
+      [["Midpoint", "Punto medio"], ["The point exactly halfway between two others. The midpoint between 20 and 30 is 25.", "El punto que está justo a la mitad entre otros dos. El punto medio entre 20 y 30 es 25."]],
+      [["Round", "Redondear"], ["Replace a number with a nearby value at a chosen place. To the nearest ten, 27 rounds to 30.", "Cambiar un número por un valor cercano según la posición elegida. A la decena más cercana, 27 se redondea a 30."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which two neighboring multiples of ten thousand surround 36,400?", "¿Entre qué dos múltiplos consecutivos de diez mil está 36,400?"],
+        "choices": [
+          ["36,000 and 37,000", "36,000 y 37,000"],
+          ["30,000 and 50,000", "30,000 y 50,000"],
+          ["30,000 and 40,000", "30,000 y 40,000"]
+        ],
+        "answer": 2,
+        "hint": ["Count by ten thousands. Pick the last stop before 36,400 and the first stop after it.", "Cuenta de diez mil en diez mil. Elige la última parada antes de 36,400 y la primera después."],
+        "why": ["30,000 < 36,400 < 40,000. The endpoints are exactly 10,000 apart.", "30,000 < 36,400 < 40,000. Los extremos están separados por exactamente 10,000."]
+      },
+      {
+        "prompt": ["Which explanation correctly rounds 36,400 to the nearest ten thousand?", "¿Qué explicación redondea correctamente 36,400 a la decena de millar más cercana?"],
+        "choices": [
+          ["40,000 because 36,400 is past 35,000.", "40,000 porque 36,400 está después de 35,000."],
+          ["30,000 because 36,400 starts with 3.", "30,000 porque 36,400 empieza con 3."],
+          ["35,000 because it is the midpoint.", "35,000 porque es el punto medio."]
+        ],
+        "answer": 0,
+        "hint": ["Compare the distances from 36,400 to the two endpoints.", "Compara las distancias de 36,400 a los dos extremos."],
+        "why": ["36,400 is 3,600 from 40,000 but 6,400 from 30,000. The shorter distance leads to 40,000.", "36,400 está a 3,600 de 40,000 y a 6,400 de 30,000. La distancia más corta lleva a 40,000."]
+      }
+    ]
+  },
+  "4.2A": {
+    "short": ["Three fours", "Tres cuatros"],
+    "cues": [
+      ["Four hundred forty-four has the same digit in three places.", "Cuatrocientos cuarenta y cuatro tiene el mismo dígito en tres posiciones."],
+      ["Compare the middle four with the four on the right. Now compare it with the one on the left.", "Compara el cuatro del medio con el de la derecha. Ahora compáralo con el de la izquierda."],
+      ["Choose both relationships. Think about which move makes the value larger and which makes it smaller.", "Elige las dos relaciones. Piensa en qué dirección aumenta el valor y en cuál disminuye."]
+    ],
+    "terms": [
+      [["Ten times as much", "Diez veces el valor"], ["Multiply by 10. A 2 in the tens place is worth 10 times as much as a 2 in the ones place.", "Multiplica por 10. Un 2 en las decenas vale 10 veces lo que vale un 2 en las unidades."]],
+      [["One tenth", "Una décima parte"], ["One of 10 equal parts. Divide 60 into 10 equal groups and each group has 6.", "Una de 10 partes iguales. Si repartes 60 en 10 grupos iguales, cada grupo tiene 6."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["How does the middle 4 in 444 compare with the 4 in the ones place?", "¿Cómo se compara el 4 del medio de 444 con el 4 de las unidades?"],
+        "choices": [
+          ["It is worth 4 more.", "Vale 4 más."],
+          ["It is worth 10 times as much.", "Vale 10 veces lo que vale el de las unidades."],
+          ["It is worth one tenth as much.", "Vale la décima parte de lo que vale el de las unidades."]
+        ],
+        "answer": 1,
+        "hint": ["Compare 4 tens with 4 ones. How many ones make each ten?", "Compara 4 decenas con 4 unidades. ¿Cuántas unidades forman cada decena?"],
+        "why": ["The middle 4 is worth 40. The rightmost 4 is worth 4. Multiplying 4 by 10 gives 40.", "El 4 del medio vale 40. El 4 de la derecha vale 4. Al multiplicar 4 por 10 se obtiene 40."]
+      },
+      {
+        "prompt": ["Which equation shows how to get the value of the middle 4 from the value of the leftmost 4?", "¿Qué igualdad muestra cómo obtener el valor del 4 del medio a partir del valor del 4 de la izquierda?"],
+        "choices": [
+          ["400 − 10 = 390", "400 − 10 = 390"],
+          ["400 × 10 = 4,000", "400 × 10 = 4,000"],
+          ["400 ÷ 10 = 40", "400 ÷ 10 = 40"]
+        ],
+        "answer": 2,
+        "hint": ["Move one place to the right, from hundreds to tens. Should the value grow or shrink?", "Pasa de las centenas a las decenas, una posición a la derecha. ¿Debe aumentar o disminuir el valor?"],
+        "why": ["The middle 4 is worth one tenth of 400. Ten equal groups of 40 make 400.", "El 4 del medio vale la décima parte de 400. Diez grupos iguales de 40 forman 400."]
+      }
+    ]
+  },
+  "4.2B": {
+    "short": ["Digit values", "Valor de cada cifra"],
+    "cues": [
+      ["Read the whole-number part in groups of three digits. Start with millions, then thousands, then ones.", "Lee la parte entera en grupos de tres dígitos. Empieza con millones, luego millares y después unidades."],
+      ["After the decimal point, the first place counts tenths and the second counts hundredths.", "Después del punto decimal, la primera posición cuenta décimos y la segunda cuenta centésimos."],
+      ["Select the value of each nonzero digit. Check where the six belongs.", "Selecciona el valor de cada dígito distinto de cero. Revisa qué posición ocupa el seis."]
+    ],
+    "terms": [
+      [["Tenth", "Décimo"], ["One of 10 equal parts of a whole. The first place after the decimal point counts tenths.", "Una de 10 partes iguales de una unidad. La primera posición después del punto decimal cuenta décimos."]],
+      [["Hundredth", "Centésimo"], ["One of 100 equal parts of a whole. Ten hundredths make one tenth.", "Una de 100 partes iguales de una unidad. Diez centésimos forman un décimo."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which sum shows the whole-number part only?", "¿Qué suma muestra solo la parte entera?"],
+        "choices": [
+          ["800,000,000 + 5,000,000 + 2,000 + 10 + 3", "800,000,000 + 5,000,000 + 2,000 + 10 + 3"],
+          ["800,000,000 + 500,000 + 20,000 + 10 + 3", "800,000,000 + 500,000 + 20,000 + 10 + 3"],
+          ["800,000,000 + 5,000,000 + 20,000 + 10 + 3", "800,000,000 + 5,000,000 + 20,000 + 10 + 3"]
+        ],
+        "answer": 2,
+        "hint": ["Read 805 as millions, 020 as thousands and 013 as ones. Find the values of the 5 and the 2.", "Lee 805 como millones, 020 como millares y 013 como unidades. Busca los valores del 5 y del 2."],
+        "why": ["805 million gives 800,000,000 + 5,000,000. The remaining whole-number digits add 20,000 + 10 + 3.", "805 millones se descomponen en 800,000,000 + 5,000,000. Los demás dígitos de la parte entera suman 20,000 + 10 + 3."]
+      },
+      {
+        "prompt": ["What must you add to the whole-number part to account for the 6?", "¿Qué cantidad debes sumar a la parte entera para incluir el valor del 6?"],
+        "choices": [
+          ["0.6, or six tenths", "0.6, o seis décimos"],
+          ["0.06, or six hundredths", "0.06, o seis centésimos"],
+          ["6, or six ones", "6, o seis unidades"]
+        ],
+        "answer": 1,
+        "hint": ["Look for the zero immediately after the decimal point. Which place does it hold?", "Busca el cero justo después del punto decimal. ¿Qué posición ocupa?"],
+        "why": ["There are 0 tenths and 6 hundredths. Add 0.06 to 805,020,013 to get 805,020,013.06.", "Hay 0 décimos y 6 centésimos. Suma 0.06 a 805,020,013 para obtener 805,020,013.06."]
+      }
+    ]
+  },
+  "4.2C": {
+    "short": ["A billion", "Mil millones"],
+    "cues": [
+      ["One billion is the first whole number with ten digits.", "Mil millones es el primer número entero positivo de diez dígitos."],
+      ["The two nine-digit numbers have the same millions. Look for a difference in the thousands group.", "Los dos números de nueve dígitos tienen los mismos millones. Busca una diferencia en el grupo de los millares."],
+      ["Choose the first place where those two numbers differ. Then order all three from least to greatest.", "Elige la primera posición en que difieren esos dos números. Luego ordena los tres de menor a mayor."]
+    ],
+    "terms": [
+      [["One billion", "Mil millones"], ["One thousand groups of one million. Write 1 followed by 9 zeros to make 1,000,000,000.", "Mil grupos de un millón. Escribe un 1 seguido de 9 ceros para formar 1,000,000,000."]],
+      [["Thousands group", "Grupo de los millares"], ["The group of digits immediately left of the last comma in a whole number. In 12,345,678 it represents 345,000.", "El grupo de dígitos a la izquierda de la última coma de un número entero. En 12,345,678 representa 345,000."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Where do 999,900,000 and 999,990,000 first differ when you read from the left?", "Al leer de izquierda a derecha, ¿en qué posición difieren por primera vez 999,900,000 y 999,990,000?"],
+        "choices": [
+          ["Ten-thousands", "Decenas de millar"],
+          ["Hundred-thousands", "Centenas de millar"],
+          ["Millions", "Unidades de millón"]
+        ],
+        "answer": 0,
+        "hint": ["Line up the groups 900 and 990. Skip the 9 they share on the left.", "Alinea los grupos 900 y 990. Pasa al dígito que sigue al 9 que comparten a la izquierda."],
+        "why": ["Both have 9 hundred-thousands. At the next place, 0 ten-thousands are less than 9 ten-thousands.", "Ambos tienen 9 centenas de millar. En la siguiente posición, 0 decenas de millar son menos que 9."]
+      },
+      {
+        "prompt": ["Which comparison puts the three numbers in increasing order?", "¿Qué comparación muestra los tres números en orden creciente?"],
+        "choices": [
+          ["999,990,000 < 999,900,000 < 1,000,000,000", "999,990,000 < 999,900,000 < 1,000,000,000"],
+          ["999,900,000 < 999,990,000 < 1,000,000,000", "999,900,000 < 999,990,000 < 1,000,000,000"],
+          ["999,900,000 < 999,990,000 = 1,000,000,000", "999,900,000 < 999,990,000 = 1,000,000,000"]
+        ],
+        "answer": 1,
+        "hint": ["Compare the two nine-digit numbers first. Can either equal a ten-digit number?", "Compara primero los dos números de nueve dígitos. ¿Puede alguno ser igual a uno de diez dígitos?"],
+        "why": ["999,900,000 is 100,000 short of a billion. 999,990,000 is only 10,000 short. Both are less than a billion.", "A 999,900,000 le faltan 100,000 para llegar a mil millones. A 999,990,000 solo le faltan 10,000. Ambos son menores que mil millones."]
+      }
+    ]
+  },
+  "4.2D": {
+    "short": ["Halfway", "Punto medio"],
+    "cues": [
+      ["We are rounding to the nearest hundred thousand. The marks at the ends are one hundred thousand apart.", "Vamos a redondear a la centena de millar más cercana. Los extremos están separados por cien mil."],
+      ["At the midpoint, both ends are equally far away. For this tie, round to the greater number.", "En el punto medio, los dos extremos están a la misma distancia. En este empate, redondea al número mayor."],
+      ["Place two million nine hundred fifty thousand on the line. Then choose its rounded value.", "Ubica dos millones novecientos cincuenta mil en la recta. Luego elige su valor redondeado."]
+    ],
+    "terms": [
+      [["Hundred thousand", "Centena de millar"], ["A group of 100,000. Ten of these groups make a million.", "Un grupo de 100,000. Diez grupos así forman un millón."]],
+      [["Halfway point", "Punto medio"], ["A point equally far from both ends. In this rounding rule, an exact tie goes to the greater endpoint.", "Un punto a la misma distancia de los dos extremos. Con esta regla de redondeo, si hay empate, se elige el extremo mayor."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Why does 2,950,000 round to 3,000,000 at this place?", "¿Por qué se redondea 2,950,000 a 3,000,000 en esta posición?"],
+        "choices": [
+          ["It is closer to 3,000,000.", "Está más cerca de 3,000,000."],
+          ["It is halfway, so we round up.", "Está justo a la mitad, así que redondeamos hacia arriba."],
+          ["Every number starting with 2 rounds up.", "Todo número que empieza con 2 se redondea hacia arriba."]
+        ],
+        "answer": 1,
+        "hint": ["How far is the number from 2,900,000? How far is it from 3,000,000?", "¿A qué distancia está el número de 2,900,000? ¿Y de 3,000,000?"],
+        "why": ["The distances are both 50,000. At this exact tie, the rounding rule gives the greater endpoint, 3,000,000.", "Ambas distancias son de 50,000. En este empate exacto, la regla de redondeo indica el extremo mayor, 3,000,000."]
+      },
+      {
+        "prompt": ["Now subtract one. What is 2,949,999 rounded to the nearest hundred thousand?", "Ahora resta una unidad. ¿Cuánto es 2,949,999 redondeado a la centena de millar más cercana?"],
+        "choices": [
+          ["2,900,000", "2,900,000"],
+          ["2,950,000", "2,950,000"],
+          ["3,000,000", "3,000,000"]
+        ],
+        "answer": 0,
+        "hint": ["Is the new number still exactly halfway, or is it just below the midpoint?", "¿El nuevo número sigue justo a la mitad o queda un poco por debajo del punto medio?"],
+        "why": ["2,949,999 is one below the midpoint. It is now closer to 2,900,000 than to 3,000,000.", "2,949,999 está una unidad por debajo del punto medio. Ahora está más cerca de 2,900,000 que de 3,000,000."]
+      }
+    ]
+  },
+  "4.4G": {
+    "short": ["Estimate", "Estimar"],
+    "cues": [
+      ["Think of sharing three thousand nine hundred eighty-one objects among eight equal groups.", "Imagina que repartes tres mil novecientos ochenta y un objetos en ocho grupos iguales."],
+      ["A nearby number that divides evenly by eight makes the estimate easier.", "Un número cercano que se divide entre ocho sin residuo facilita la estimación."],
+      ["Of the multiples of eight shown, choose the closer one. Enter your estimate and check it by multiplying by eight.", "De los múltiplos de ocho que ves, elige el más cercano. Escribe tu estimación y compruébala multiplicando por ocho."]
+    ],
+    "terms": [
+      [["Compatible numbers", "Números compatibles"], ["Numbers that are easy to use together in mental math. To estimate 117 ÷ 6, use 120 ÷ 6.", "Números con los que es fácil calcular mentalmente. Para estimar 117 ÷ 6, usa 120 ÷ 6."]],
+      [["Estimate", "Estimación"], ["A value close enough to help answer a question or check a calculation.", "Un valor lo bastante cercano para ayudar a responder una pregunta o comprobar un cálculo."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Of the multiples of 8 listed here, which is closer to 3,981?", "De los múltiplos de 8 que aparecen aquí, ¿cuál está más cerca de 3,981?"],
+        "choices": [
+          ["4,000", "4,000"],
+          ["3,980", "3,980"],
+          ["3,200", "3,200"]
+        ],
+        "answer": 0,
+        "hint": ["Rule out numbers that leave a remainder. Then compare how far the others are from 3,981.", "Descarta los números que dejan residuo. Luego compara las distancias de los demás a 3,981."],
+        "why": ["4,000 is only 19 away and divides evenly by 8. The closer number 3,980 leaves a remainder of 4. The other multiple, 3,200, is 781 away.", "4,000 está a solo 19 y se divide entre 8 sin residuo. Aunque 3,980 está más cerca, deja un residuo de 4. El otro múltiplo, 3,200, está a 781."]
+      },
+      {
+        "prompt": ["Which multiplication checks a reasonable estimate for the number in each of the eight groups?", "¿Qué multiplicación comprueba una estimación razonable de la cantidad en cada uno de los ocho grupos?"],
+        "choices": [
+          ["8 × 50 = 400", "8 × 50 = 400"],
+          ["8 × 5,000 = 40,000", "8 × 5,000 = 40,000"],
+          ["8 × 500 = 4,000", "8 × 500 = 4,000"]
+        ],
+        "answer": 2,
+        "hint": ["Multiply each proposed group size by 8. Which total is close to 3,981?", "Multiplica cada tamaño de grupo por 8. ¿Qué total está cerca de 3,981?"],
+        "why": ["4,000 ÷ 8 = 500. Eight groups of 500 give 4,000, just 19 more than 3,981. So 500 is an estimate, a little above the exact quotient.", "4,000 ÷ 8 = 500. Ocho grupos de 500 dan 4,000, solo 19 más que 3,981. La estimación de 500 es un poco mayor que el cociente exacto."]
+      }
+    ]
+  }
+}

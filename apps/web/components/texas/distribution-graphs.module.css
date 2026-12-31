@@ -1,0 +1,23 @@
+.graphs {
+  container:distributions / inline-size;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin:14px auto;
+  max-width:740px;
+  color:#193c69;
+  font-variant-numeric:tabular-nums;
+}
+.graphs figure {
+  margin:0;
+  padding:10px 8px;
+  border:1px solid #c9daee;
+  border-radius:12px;
+  background:#fff;
+  break-inside:avoid;
+}
+.graphs figcaption {font-weight:700;text-align:center;margin-bottom:5px;line-height:1.35;}
+.graphs svg {display:block;width:min(100%,300px);margin:auto;font-size:16px;font-weight:600;fill:currentColor;text-anchor:middle;}
+@container distributions (max-width:32rem) {
+  .graphs figure {grid-column:1/-1;}
+}

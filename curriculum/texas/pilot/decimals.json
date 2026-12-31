@@ -1,0 +1,218 @@
+{
+  "4.2E": {
+    "short": ["Coins and grids", "Monedas y cuadros"],
+    "cues": [
+      ["One dollar is one hundred cents. This whole grid stands for one dollar.", "Un dólar equivale a cien centavos. Esta cuadrícula entera representa un dólar."],
+      ["A dime covers one row of ten squares. A penny covers one small square.", "Una moneda de diez centavos cubre una fila de diez cuadros. Una moneda de un centavo cubre un cuadro pequeño."],
+      ["Choose coins worth thirty-six cents. Shade the same amount on the grid. Explain how the coins and the squares match.", "Elige monedas que sumen treinta y seis centavos. Sombrea la misma cantidad en la cuadrícula. Explica cómo se relacionan las monedas y los cuadros."]
+    ],
+    "terms": [
+      [["Tenth", "Décimo"], ["One of 10 equal parts of a whole. A dime is one tenth of a dollar.", "Una de las 10 partes iguales de un entero. Una moneda de diez centavos vale un décimo de dólar."]],
+      [["Hundredth", "Centésimo"], ["One of 100 equal parts of a whole. A penny is one hundredth of a dollar.", "Una de las 100 partes iguales de un entero. Una moneda de un centavo vale un centésimo de dólar."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which group makes thirty-six cents using as many dimes as possible?", "¿Qué grupo suma treinta y seis centavos usando la mayor cantidad posible de monedas de diez centavos?"],
+        "choices": [
+          ["2 dimes and 16 pennies", "2 monedas de 10¢ y 16 de 1¢"],
+          ["3 dimes and 6 pennies", "3 monedas de 10¢ y 6 de 1¢"],
+          ["4 dimes and 6 pennies", "4 monedas de 10¢ y 6 de 1¢"]
+        ],
+        "answer": 1,
+        "hint": ["Trade every group of 10 pennies for a dime. Can you use 4 dimes without going over 36 cents?", "Cambia cada grupo de 10 monedas de 1¢ por una de 10¢. ¿Puedes usar 4 monedas de 10¢ sin pasar de 36 centavos?"],
+        "why": ["3 dimes make 30 cents. Add 6 pennies to reach 36 cents. With 2 dimes and 16 pennies you could still trade 10 pennies for another dime.", "3 monedas de 10¢ suman 30 centavos. Agrega 6 de 1¢ para llegar a 36 centavos. Con 2 monedas de 10¢ y 16 de 1¢ aún podrías cambiar 10 de 1¢ por otra de 10¢."]
+      },
+      {
+        "prompt": ["Which shading on the dollar grid matches the same amount?", "¿Qué sombreado en la cuadrícula de un dólar representa la misma cantidad?"],
+        "choices": [
+          ["3 full rows and 3 more squares", "3 filas completas y 3 cuadros más"],
+          ["6 full rows and 3 more squares", "6 filas completas y 3 cuadros más"],
+          ["3 full rows and 6 more squares", "3 filas completas y 6 cuadros más"]
+        ],
+        "answer": 2,
+        "hint": ["On this grid each full row is worth 10 cents. Count how many rows and single squares you need.", "En esta cuadrícula cada fila completa vale 10 centavos. Cuenta cuántas filas y cuántos cuadros sueltos necesitas."],
+        "why": ["Three rows cover 30 squares. Six more squares give 36 out of 100. That is 36/100 of a dollar, or $0.36.", "Tres filas cubren 30 cuadros. Con seis cuadros más hay 36 de 100. Eso representa 36/100 de dólar, o sea, $0.36."]
+      }
+    ]
+  },
+  "4.2G": {
+    "short": ["Two fractions", "Dos fracciones"],
+    "cues": [
+      ["The whole grid has ten equal rows. One full row is one tenth of the grid.", "La cuadrícula entera tiene diez filas iguales. Una fila completa representa un décimo de la cuadrícula."],
+      ["Look inside one row. Its ten little squares are ten hundredths of the whole.", "Observa una fila. Sus diez cuadros pequeños representan diez centésimos del entero."],
+      ["Shade seven rows. Write the shaded part in tenths and in hundredths. Explain why the fractions are equal.", "Sombrea siete filas. Escribe la parte sombreada en décimos y en centésimos. Explica por qué las fracciones son equivalentes."]
+    ],
+    "terms": [
+      [["Equivalent fractions", "Fracciones equivalentes"], ["Different fractions that name the same number. On equal grids, one full row covers the same area as 10 small squares.", "Fracciones distintas que representan el mismo número. En cuadrículas iguales de cien cuadros, una fila completa cubre la misma área que 10 cuadros pequeños."]],
+      [["Decimal", "Decimal"], ["A way to write tenths and hundredths using place value. For example, 0.2 means 2 tenths and 0.02 means 2 hundredths.", "Una forma de escribir décimos y centésimos usando el valor de posición. Por ejemplo, 0.2 significa 2 décimos y 0.02 significa 2 centésimos."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which pair of fractions represents the same part of the grid as 0.7?", "¿Qué par de fracciones representa la misma parte de la cuadrícula que 0.7?"],
+        "choices": [
+          ["7/10 and 70/100", "7/10 y 70/100"],
+          ["7/10 and 7/100", "7/10 y 7/100"],
+          ["7/100 and 70/100", "7/100 y 70/100"]
+        ],
+        "answer": 0,
+        "hint": ["Count the shaded rows first. Then count the shaded squares in those rows.", "Cuenta primero las filas sombreadas. Luego cuenta los cuadros sombreados de esas filas."],
+        "why": ["There are 7 shaded rows out of 10, or 7/10. In small squares that is 70 out of 100, or 70/100. Both equal 0.7.", "Hay 7 filas sombreadas de 10, o sea, 7/10. Al contar los cuadros son 70 de 100, es decir, 70/100. Ambas fracciones equivalen a 0.7."]
+      },
+      {
+        "prompt": ["Why does the count change from seven to seventy when the shaded area stays the same?", "¿Por qué cambia la cantidad de siete a setenta si el área sombreada sigue igual?"],
+        "choices": [
+          ["The whole grid grows ten times as large.", "La cuadrícula entera se hace diez veces más grande."],
+          ["Each shaded tenth contains 10 hundredths.", "Cada décimo sombreado contiene 10 centésimos."],
+          ["Each shaded square now covers a full row.", "Cada cuadro sombreado ahora cubre una fila completa."]
+        ],
+        "answer": 1,
+        "hint": ["Point to one shaded row. How many small squares fit in it?", "Señala una fila sombreada. ¿Cuántos cuadros pequeños caben en ella?"],
+        "why": ["The same seven rows contain 7 × 10 = 70 small squares. Counting smaller parts gives a larger count without changing the area.", "Las mismas siete filas contienen 7 × 10 = 70 cuadros pequeños. Al contar partes más pequeñas, la cantidad aumenta sin que cambie el área."]
+      }
+    ]
+  },
+  "4.3G": {
+    "short": ["From zero", "Desde cero"],
+    "cues": [
+      ["The distance from zero to one is one full unit. Use zero as the starting point for both distances.", "La distancia de cero a uno es una unidad entera. Usa el cero como punto de partida para las dos distancias."],
+      ["Look closely between six tenths and seven tenths. Ten equal steps fit in this tenth. Each step is one hundredth.", "Observa el tramo entre seis décimos y siete décimos. En este décimo caben diez pasos iguales. Cada paso mide un centésimo."],
+      ["Mark six tenths and sixty-five hundredths. Count the hundredths from zero to each point and the steps between them. Explain how you counted.", "Marca seis décimos y sesenta y cinco centésimos. Cuenta los centésimos desde cero hasta cada punto y los pasos entre los dos. Explica cómo contaste."]
+    ],
+    "terms": [
+      [["Distance from zero", "Distancia desde cero"], ["The length along a number line from 0 to a point. For example, 0.2 is 20 hundredths of a unit from 0.", "La longitud en la recta numérica desde el cero hasta un punto. Por ejemplo, 0.2 está a 20 centésimos de unidad del cero."]],
+      [["Equal intervals", "Intervalos iguales"], ["Spaces of the same length on a number line. Each space represents the same change in value.", "Espacios de la misma longitud en una recta numérica. Cada espacio representa el mismo cambio de valor."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["How many hundredths from zero are the first point and the second point, in that order?", "¿A cuántos centésimos del cero están el primer punto y el segundo, en ese orden?"],
+        "choices": [
+          ["6 and 65", "6 y 65"],
+          ["60 and 65", "60 y 65"],
+          ["60 and 5", "60 y 5"]
+        ],
+        "answer": 1,
+        "hint": ["Each tenth is 10 hundredths. Count from zero for both points, even when you look at the enlarged section.", "Cada décimo equivale a 10 centésimos. Cuenta desde cero para los dos puntos, incluso cuando mires el tramo ampliado."],
+        "why": ["6/10 = 60/100, so the first point is 60 hundredths from 0. The second is 0.65, or 65 hundredths from 0.", "6/10 = 60/100, así que el primer punto está a 60 centésimos del cero. El segundo está en 0.65, a 65 centésimos del cero."]
+      },
+      {
+        "prompt": ["How much farther from zero is the second point?", "¿Cuánto más lejos del cero está el segundo punto?"],
+        "choices": [
+          ["5 hundredths of a unit", "5 centésimos de unidad"],
+          ["5 tenths of a unit", "5 décimos de unidad"],
+          ["65 hundredths of a unit", "65 centésimos de unidad"]
+        ],
+        "answer": 0,
+        "hint": ["Start at the first point this time. Count the little spaces until you reach the second point.", "Esta vez empieza en el primer punto. Cuenta los espacios pequeños hasta llegar al segundo."],
+        "why": ["The gap is 65 − 60 = 5 hundredths. On the line, 0.65 is 0.05 unit to the right of 0.60.", "La separación es de 65 − 60 = 5 centésimos. En la recta, 0.65 está 0.05 unidades a la derecha de 0.60."]
+      }
+    ]
+  },
+  "4.2H": {
+    "short": ["Read the line", "Leer la recta"],
+    "cues": [
+      ["The line starts at one and two tenths and ends at one and three tenths. The whole interval is one tenth long.", "La recta empieza en un entero y dos décimos y termina en un entero y tres décimos. El intervalo completo mide un décimo."],
+      ["Split that tenth into ten equal steps. Each small space is one hundredth. Count the spaces between the marks.", "Divide ese décimo en diez pasos iguales. Cada espacio pequeño mide un centésimo. Cuenta los espacios entre las marcas."],
+      ["Move seven steps to the right. Write the size of one step and the decimal at your stopping point. Explain your reading.", "Avanza siete pasos a la derecha. Escribe cuánto mide un paso y el decimal del punto de llegada. Explica tu lectura."]
+    ],
+    "terms": [
+      [["Scale", "Escala"], ["The scale tells how much each space on the line is worth. Check the labeled marks before counting steps.", "La escala indica cuánto vale cada espacio de la recta. Mira los números de las marcas antes de contar los pasos."]],
+      [["Starting point", "Punto de partida"], ["The point where you begin measuring. It can be a number other than zero. Count the first step when you reach the next mark.", "El punto donde empiezas a medir. Puede ser un número distinto de cero. Cuenta el primer paso al llegar a la siguiente marca."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["How much does one small step add to the starting number?", "¿Cuánto se suma al número inicial con un paso pequeño?"],
+        "choices": [
+          ["1.00", "1.00"],
+          ["0.10", "0.10"],
+          ["0.01", "0.01"]
+        ],
+        "answer": 2,
+        "hint": ["Think of 1.2 as 1.20 and 1.3 as 1.30. How many hundredths are there between them?", "Piensa en 1.2 como 1.20 y en 1.3 como 1.30. ¿Cuántos centésimos hay entre ellos?"],
+        "why": ["There are 10 hundredths from 1.20 to 1.30. Dividing this distance into 10 equal steps gives 1 hundredth, or 0.01, per step.", "Entre 1.20 y 1.30 hay 10 centésimos. Al dividir esa distancia en 10 pasos iguales, cada paso mide 1 centésimo, o sea, 0.01."]
+      },
+      {
+        "prompt": ["Which decimal names the point after seven steps?", "¿Qué decimal representa el punto al que llegas después de siete pasos?"],
+        "choices": [
+          ["1.26", "1.26"],
+          ["1.27", "1.27"],
+          ["1.29", "1.29"]
+        ],
+        "answer": 1,
+        "hint": ["The first jump takes you from 1.20 to 1.21. Keep counting until you have taken seven jumps.", "El primer salto va de 1.20 a 1.21. Sigue contando hasta completar siete saltos."],
+        "why": ["Seven steps add 0.07 to 1.20. You arrive at 1.27, three hundredths before 1.30.", "Siete pasos suman 0.07 a 1.20. Llegas a 1.27, tres centésimos antes de 1.30."]
+      }
+    ]
+  },
+  "4.2F": {
+    "short": ["Order decimals", "Ordenar decimales"],
+    "cues": [
+      ["Each grid shows one whole. The grids are the same size so we can compare their shaded areas.", "Cada cuadrícula representa un entero. Son del mismo tamaño para que podamos comparar las áreas sombreadas."],
+      ["Count hundredths on all three grids. Think about how many small squares fit in four tenths.", "Cuenta centésimos en las tres cuadrículas. Piensa cuántos cuadros pequeños caben en cuatro décimos."],
+      ["Shade each grid to match its decimal. Order the numbers from least to greatest and explain how the grids helped.", "Sombrea cada cuadrícula según su decimal. Ordena los números de menor a mayor y explica cómo te ayudaron las cuadrículas."]
+    ],
+    "terms": [
+      [["Equal-sized wholes", "Enteros del mismo tamaño"], ["When two whole grids are the same size, each small square represents the same area in both grids.", "Cuando dos cuadrículas de cien cuadros son del mismo tamaño, cada cuadro pequeño representa la misma área en ambas."]],
+      [["Increasing order", "Orden creciente"], ["List the numbers from least to greatest. On a number line that increases to the right, read them from left to right.", "Ordena los números de menor a mayor. En una recta que aumenta hacia la derecha, léelos de izquierda a derecha."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["How many squares show four tenths of a hundred grid? Why?", "¿Cuántos cuadros representan cuatro décimos de una cuadrícula de cien cuadros? ¿Por qué?"],
+        "choices": [
+          ["40, because each tenth contains 10 squares.", "40, porque cada décimo contiene 10 cuadros."],
+          ["4, because the only nonzero digit is 4.", "4, porque el único dígito distinto de cero es 4."],
+          ["10, because the grid has 10 rows.", "10, porque la cuadrícula tiene 10 filas."]
+        ],
+        "answer": 0,
+        "hint": ["Find one full row. How many squares do four full rows cover?", "Busca una fila completa. ¿Cuántos cuadros cubren cuatro filas completas?"],
+        "why": ["Four rows of 10 squares cover 40 hundredths. The decimals 0.4 and 0.40 have the same value.", "Cuatro filas de 10 cuadros cubren 40 centésimos. Los decimales 0.4 y 0.40 tienen el mismo valor."]
+      },
+      {
+        "prompt": ["Which order goes from the smallest shaded area to the largest?", "¿Qué orden va del área sombreada más pequeña a la más grande?"],
+        "choices": [
+          ["0.4 < 0.37 < 0.43", "0.4 < 0.37 < 0.43"],
+          ["0.37 < 0.43 < 0.4", "0.37 < 0.43 < 0.4"],
+          ["0.37 < 0.4 < 0.43", "0.37 < 0.4 < 0.43"]
+        ],
+        "answer": 2,
+        "hint": ["Count the shaded squares. Which grid has fewer than 40? Which has more than 40?", "Cuenta los cuadros sombreados. ¿Qué cuadrícula tiene menos de 40? ¿Cuál tiene más de 40?"],
+        "why": ["The counts increase from 37 to 40 to 43. That puts 0.4 between 0.37 and 0.43.", "Las cantidades aumentan de 37 a 40 y luego a 43. Por eso, 0.4 queda entre 0.37 y 0.43."]
+      }
+    ]
+  },
+  "4.4A": {
+    "short": ["Line up the points", "Alinear los puntos"],
+    "cues": [
+      ["Write thirty-two with two zeros after the decimal point. Line up the decimal points so hundredths are under hundredths.", "Escribe treinta y dos con dos ceros después del punto decimal. Alinea los puntos para que los centésimos queden debajo de los centésimos."],
+      ["Trade one unit in a column for ten in the next column to the right. Keep the total value the same.", "Cambia una unidad de una columna por diez de la columna siguiente a la derecha. Conserva el valor total."],
+      ["Regroup and subtract from right to left. Check by adding back the amount you took away. Explain why the points line up.", "Reagrupa y resta de derecha a izquierda. Comprueba sumando de nuevo la cantidad que quitaste. Explica por qué se alinean los puntos."]
+    ],
+    "terms": [
+      [["Decimal point", "Punto decimal"], ["The mark between the ones place and the tenths place. Line up the points when adding or subtracting to match equal place values.", "La marca entre las unidades y los décimos. Al sumar o restar, alinea los puntos para que coincidan las posiciones del mismo valor."]],
+      [["Regroup", "Reagrupar"], ["Trade equal amounts between neighboring places. For example, 1 one can become 10 tenths, and 1 tenth can become 10 hundredths.", "Cambiar cantidades equivalentes entre posiciones vecinas. Por ejemplo, 1 unidad se cambia por 10 décimos y 1 décimo por 10 centésimos."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Thirty-two has zero tenths and zero hundredths. How can you regroup to subtract eight hundredths?", "Treinta y dos tiene cero décimos y cero centésimos. ¿Cómo puedes reagrupar para restar ocho centésimos?"],
+        "choices": [
+          ["Move the decimal point two places to the right.", "Mueve el punto decimal dos posiciones a la derecha."],
+          ["Trade 1 one for 10 tenths. Trade 1 of those tenths for 10 hundredths.", "Cambia 1 unidad por 10 décimos. Cambia 1 de esos décimos por 10 centésimos."],
+          ["Trade 1 one for 10 hundredths.", "Cambia 1 unidad por 10 centésimos."]
+        ],
+        "answer": 1,
+        "hint": ["Think about a dollar, dimes and pennies. How can you trade one dime for pennies?", "Piensa en un dólar y en monedas de diez y de un centavo. ¿Cómo puedes cambiar una moneda de diez centavos por monedas de un centavo?"],
+        "why": ["One whole gives 10 tenths. After trading 1 tenth, you have 9 tenths and 10 hundredths. Together they still make one whole.", "Una unidad da 10 décimos. Después de cambiar 1 décimo, quedan 9 décimos y 10 centésimos. Juntos siguen formando una unidad."]
+      },
+      {
+        "prompt": ["Which difference and addition check are both correct?", "¿En qué opción son correctas tanto la diferencia como la comprobación con suma?"],
+        "choices": [
+          ["24.32, since 24.32 + 7.68 = 32.00", "24.32, porque 24.32 + 7.68 = 32.00"],
+          ["25.32, since 25.32 + 7.68 = 32.00", "25.32, porque 25.32 + 7.68 = 32.00"],
+          ["24.42, since 24.42 + 7.68 = 32.00", "24.42, porque 24.42 + 7.68 = 32.00"]
+        ],
+        "answer": 0,
+        "hint": ["Align ones, tenths and hundredths. Add each possible difference to 7.68. Which sum reaches exactly 32?", "Alinea unidades, décimos y centésimos. Suma 7.68 a cada posible diferencia. ¿Qué suma da exactamente 32?"],
+        "why": ["32.00 − 7.68 = 24.32. When you add back, 32 hundredths and 68 hundredths make 1 whole. Then 24 + 7 + 1 = 32.", "32.00 − 7.68 = 24.32. Al comprobar, 32 centésimos y 68 centésimos forman 1 unidad. Luego, 24 + 7 + 1 = 32."]
+      }
+    ]
+  }
+}

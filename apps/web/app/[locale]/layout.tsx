@@ -11,6 +11,7 @@ import {LocaleProvider} from '@/i18n/navigation';
 import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME, siteDescription} from '@/lib/site';
 import {trialDemoEnabled} from '@/lib/trial-demo-access';
+import {pilotHost, texasEnabled} from '@/lib/texas-pilot-access';
 import {isPublic1751Production} from '@/lib/current-js-1751-public-production';
 import {isControlledCurrentJsPreview} from '@/lib/controlled-current-js-preview';
 import {productionSearchIndexingEnabled} from '@/lib/search-indexing';
@@ -68,6 +69,8 @@ export default async function LocaleLayout({
   const {locale} = await params;
   if (!routing.locales.some((candidate) => candidate === locale)) notFound();
   const appLocale = locale as Locale;
+  const localTexas = process.env.HELP_MATH_TEXAS_PILOT === '1'
+    && texasEnabled(process.env, pilotHost(await headers()));
   let contentSlot = children;
   // Use the existing public-site profile. Never enable local authentication on a hosted build.
   const publicDemo = isPublic1751Production() && process.env.LRS_ENABLED !== 'true'
@@ -120,7 +123,7 @@ export default async function LocaleLayout({
       </head>
       <body>
         {body}
-        {process.env.NODE_ENV === 'production' && !isControlledCurrentJsPreview() ? <Analytics /> : null}
+        {process.env.NODE_ENV === 'production' && !isControlledCurrentJsPreview() && !localTexas ? <Analytics /> : null}
       </body>
     </html>
   );

@@ -1,0 +1,27 @@
+.lab, .sketch {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0,1fr);
+  width: 100%;
+  min-width: 0;
+  color: #173963;
+  text-align: center;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.lab { max-width: 780px; margin: 15px auto 0; container-type: inline-size; }
+.sketch { max-width: 510px; margin: 8px auto; }
+.lab .sketch { max-width: 100%; margin: 0 auto; }
+.lab .correct {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 14px;
+  padding: 12px;
+  color: #065e53;
+  font-weight: 680;
+  background: #dff6ee;
+  margin: 0;
+}
+.correct svg { flex: none; }
