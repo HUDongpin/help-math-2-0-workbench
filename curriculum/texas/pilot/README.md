@@ -164,6 +164,9 @@ node --import tsx --test apps/web/tests/texas-pilot.test.ts
 export HELP_MATH_TEXAS_PILOT=1 MODERN_WIDE_SHELL_ENABLED=true
 export CLERK_LOCAL_AUTH_ENABLED=false CLERK_PRODUCTION_SSO_ENABLED=false
 export LRS_ENABLED=false NOVA_TUTOR_ENABLED=false NEXT_TELEMETRY_DISABLED=1
+export HELP_MATH_1751_PUBLIC_PRODUCTION=current-js-1751-public-production-v1
+export HELP_MATH_1751_PUBLIC_PRODUCTION_LOCAL=current-js-1751-public-production-v1
+export CURRENT_JS_SHOWCASE_G5_L4_AUDIO_ENABLED=true NEXT_PUBLIC_SITE_URL=https://www.helpmath.ai
 npm run build
 npm run start --workspace @helpmath/web -- --hostname 127.0.0.1 --port 4376
 ```
