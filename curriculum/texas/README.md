@@ -63,9 +63,9 @@ C4 接入四年级 4-04《多步问题与数列规律》。4.5A 用等长分段�
 
 ## 关联与生成规则
 
-1. [共享资源读取器](../shared/library.mjs) 读取现有小学目录、缺项清单、中学共享目录和逐课原页序。29 课的 1,751 个小学位置和 44 课的 2,282 个中学位置各计一次。旧课程外壳、旁支变体与已注释页不在其中。小学工作目录有 1,400 条可解析的独立路径，含重复使用的 1,401 个页位。[补充索引](../shared/elementary-supplement.tsv) 只存完整 G3–G5 目录另有的 350 条路径、编号和哈希。两处课程 XML 相同。没有拷贝或提升任何源文件。
-2. 共享页以原始 placement ID 标识。相同动画可以有多个位置，例如 G5 L3 P045 和 P046。DAT001 L4 仍以 G7 主用、G8 补充，只建一条共享课记录。[小学题库索引](../shared/elementary-banks.json) 和[中学题位依据](../../reports/g678-grade-review-20261219/quiz-task-groups.json) 合计 759 和 1,111 个题位。每道题以原页位加 Q 编号标识，保留 sprite 与 frame。
-3. [标准摘要](standards.tsv) 按法规顺序保存英文和西语教学目标。中文摘要、法条位置及最初候选来自[前次筛选](../../reports/g678-grade-review-20261219/texas-teks-screen.json)。原筛选保留在 `screening`，只用于追溯。当前编排不从 CCSS 直接换标，不沿用 SST 草案优先级，也不会把标题命中自动变成教学任务。
+1. [共享资源读取器](../shared/library.mjs) 读取小学目录 `catalog/animations.json` 与课程播放器所用的中学课程清单 `apps/web/.g678-preview-inputs/REGISTERED-COURSES.json`。29 课的 1,751 个小学位置和 44 课的 2,282 个中学位置各计一次。旧课程外壳、旁支变体与已注释页不在其中。小学工作目录有 1,400 条可解析的独立路径，含重复使用的 1,401 个页位。[补充索引](../shared/elementary-supplement.tsv) 标明首次筛选后补入的 350 条路径、编号和哈希，并与现有目录逐条核对。两处课程 XML 相同。没有拷贝或提升任何源文件。
+2. 共享页以原始 placement ID 标识。相同动画可以有多个位置，例如 G5 L3 P045 和 P046。DAT001 L4 仍以 G7 主用、G8 补充，只建一条共享课记录。[小学题库索引](../shared/elementary-banks.json) 和[中学题位表](../shared/middle-banks.tsv) 合计 759 和 1,111 个题位。每道题以原页位加 Q 编号标识，保留 sprite 与 frame。
+3. [标准摘要](standards.tsv) 按法规顺序保存英文和西语教学目标。中文摘要、法条位置及最初候选来自[前次筛选的公开摘录](teks-screen.json)，摘录不含审核意见。原筛选保留在 `screening`，只用于追溯。当前编排不从 CCSS 直接换标，不沿用 SST 草案优先级，也不会把标题命中自动变成教学任务。
 4. [单元表](units.tsv) 定义主题、先后依赖与数学过程。[教学步骤](progression.tsv) 将 271 条内容要求关联到 224 个语义知识点，其中 36 个用于多个年级。先按单元依赖和跨单元先修关系排序，再按单元内的先修关系排序。可同时开始时保留教师编排的行序。步骤序号用于导航，稳定身份为年级与知识点键。没有规定每步必须占一课时。
 5. [教学页关联](page-links.tsv) 逐条记录原页、用途、证据强度、原始文字对象和三语教学提示。按引入、讲解、练习、复习排序，保留同类内顺序。旧终测页只能通过具体题号进入选题。459 条引用指向 323 个不同教学页，后续回顾保留首次使用的步骤标识。
 6. [小学原题](elementary-items.tsv) 和[中学原题](middle-items.tsv) 按来源题库区分。连续区间必须属于同一题组。合计 1,259 条题位关联，涉及 1,178 个不同原题位，含 248 个小学和 930 个中学题位。各年级优先选择有直接任务且已在教学中使用的课堂资源。优先给备选较少的步骤配题，每步至多两题。同一年级不重复推荐同一题位，其他可用题保留为备选。
@@ -95,7 +95,8 @@ node curriculum/texas/build.mjs --check
 ```sh
 python3 curriculum/texas/verify-standards.py "$TEA_PDF_DIR"
 python3 curriculum/texas/check-elementary-items.py --source-project "$G35_PROJECT"
-node curriculum/shared/verify-library.mjs --elementary "$G35_PROJECT" --middle "$G678_SOURCE_VIEW" --runtime "$CP2282_RUNTIME"
+node curriculum/shared/verify-library.mjs --elementary "$G35_PROJECT" --middle "$G678_SOURCE_VIEW" --runtime "$CP2282_RUNTIME" --originals "$ORIGINALS"
+node curriculum/shared/extract-review.mjs --check --review "$ORIGINALS/reports/g678-grade-review-20261219"
 ```
 
-`TEA_PDF_DIR` 含 `ch111a.pdf` 与 `ch111b.pdf`。`G35_PROJECT` 是含完整 1,751 个原始页位的 G3–G5 工作目录。`G678_SOURCE_VIEW` 内含 `G6-G8-shared`。运行包目录内含 `REGISTERED-COURSES.json` 与 `assets/MANIFEST.json`。来源变化时先核版本、课页顺序、题位和数学内容，不能只替换旧哈希。
+`TEA_PDF_DIR` 含 `ch111a.pdf` 与 `ch111b.pdf`。`G35_PROJECT` 是含完整 1,751 个原始页位的 G3–G5 工作目录。`G678_SOURCE_VIEW` 内含 `G6-G8-shared`。运行包目录内含 `REGISTERED-COURSES.json` 与 `assets/MANIFEST.json`。`ORIGINALS` 是保存未公开审核原件和中学共享目录的工作目录。来源变化时先核版本、课页顺序、题位和数学内容，不能只替换旧哈希。

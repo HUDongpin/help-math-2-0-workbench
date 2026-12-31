@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
-import {itemId, json, review, rows, sharedLibrary} from '../shared/library.mjs';
+import {itemId, json, rows, sharedLibrary} from '../shared/library.mjs';
 
 const file = (name, fields) => rows('curriculum/texas/' + name + '.tsv', fields);
 const words = text => text === '-' ? [] : text.split(' ');
 const label = ({zh, en, es}) => ({zh, en, es});
 const unique = a => [...new Set(a)];
 const grades = [3, 4, 5, 6, 7, 8];
-const screeningHash = 'df7e0456253d08959d98842ddf79f3a90dba5f4e4243d90fec473a4231987d21';
+const screeningHash = '518c3b634e9aa6b028d8d017127c28fcdff391c17885f4b009e605f7a6860749';
 const roleOrder = ['context', 'model', 'practice', 'review'];
 
 export function readPlan() {
   return {
-    screen: json(review + '/texas-teks-screen.json', screeningHash),
+    screen: json('curriculum/texas/teks-screen.json', screeningHash),
     labels: file('standards', 'code en es'),
     units: file('units', 'unit after process zh en es'),
     progression: file('progression', 'unit codes concept prerequisites'),
@@ -53,7 +53,7 @@ function standardsFor({screen, labels}) {
       code: r.code, grade, type, title: {zh: r.focus, en: labels[i].en, es: labels[i].es},
       source: {section: r.section, part: r.part, page: r.page},
       // Retain the historical leads separately. Neither SST nor CCSS drives scheduling.
-      screening: {kind: r.kind, refs: r.refs, note: r.note},
+      screening: {kind: r.kind, refs: r.refs},
     });
   });
   assert.equal(standards.size, 313);
@@ -234,7 +234,7 @@ export function compileTexas(plan = readPlan(), library = sharedLibrary()) {
     version: 'tx-math-2012-20261219-v1', status: 'teacher-planning-draft',
     sources: {a, b, index: 'https://tea.texas.gov/laws-and-rules/texas-administrative-code/19-tac-chapter-111',
       creditReporting: 'https://www.consumerfinance.gov/ask-cfpb/how-long-does-information-stay-on-my-credit-report-en-323/',
-      screenSha256: screeningHash, screenDate: plan.screen.checkedOn},
+      screenSha256: plan.screen.originalSha256, screenDate: plan.screen.checkedOn},
     standards: Object.fromEntries(standards), concepts: Object.fromEntries(concepts), courses,
     library: Object.fromEntries(['lessons','pages','items','holds'].map(key => [key, Object.fromEntries(library[key])])),
   };

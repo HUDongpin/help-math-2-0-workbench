@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {itemId, json, read, sha, sharedLibrary} from '../shared/library.mjs';
+import {itemId, read, sha, sharedLibrary} from '../shared/library.mjs';
 import {compileTexas, ordered, readPlan} from './sequence.mjs';
 
 const plan = readPlan();
@@ -165,13 +165,12 @@ test('a held page, a whole quiz, a bad item or an incomplete set of standards ca
 });
 
 test('building twice does not mutate shared input, state or release files',()=>{
-  const paths=['catalog/g678-grade-mapping.v1.json','catalog/g678-page-only-release-manifest.v1.json',
+  const paths=['catalog/animations.json','catalog/lessons.json','apps/web/.g678-preview-inputs/REGISTERED-COURSES.json',
     'catalog/page-only-current-js-product-releases.json','catalog/lesson-release-ledger.json'];
   const before=paths.map(p=>sha(read(p)));
   const copy=compileTexas();
   assert.deepEqual(compileTexas(plan, library),copy);
   assert.deepEqual(paths.map(p=>sha(read(p))),before);
-  assert.equal(json('catalog/g678-grade-mapping.v1.json').mappingVersion,'ccss-math-2010-v1');
   assert(!JSON.stringify(copy).includes('/Volumes/'));
   assert.equal(copy.status,'teacher-planning-draft');
 });

@@ -5,7 +5,6 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 export const root = resolve(import.meta.dirname, '../..');
-export const review = 'reports/g678-grade-review-20261219';
 export const sha = data => createHash('sha256').update(data).digest('hex');
 export const pad = (n, length = 3) => String(n).padStart(length, '0');
 
@@ -33,79 +32,59 @@ function add(map, key, item) {
   map.set(key, item);
 }
 
-// Only the missing 350 references need an extra identity. Their XML positions
-// and labels come from the same lesson catalog as the other 1,401 placements.
+// Every active position comes from the lesson and animation catalogs. The
+// supplement marks the 350 paths added after the first screening.
 function elementaryLessons() {
-  const lessons = new Map(json('catalog/lessons.json',
-    '96602f48c3c2089ab90d63262645de267a58522dc2bae57ab3e87745f3547905').lessons.map(l => [l.path, {
+  const lessons = new Map(json('catalog/lessons.json').lessons.map(l => [l.path, {
     id: 'g' + pad(l.grade, 2) + '-l' + pad(l.lesson, 2),
     label: 'G' + l.grade + ' L' + l.lesson, title: l.titleDisplay, xmlHash: l.sha256,
     count: l.pageReferenceCount, pages: [],
   }]));
-  function place(ref, animationId, hash, section, title, origin) {
-    const lesson = lessons.get(ref.sourceXmlPath);
-    assert(lesson && ref.expectedPath.startsWith(ref.sourceXmlPath.slice(0, -9) + section + '/'),
-      'Section mismatch ' + ref.expectedPath);
-    const n = ref.occurrence;
-    lesson.pages.push({
-      id: lesson.id + '-placement-' + pad(n), ordinal: n, animationId, hash, section, title,
-      ref: ref.expectedPath, origin,
-    });
-  }
-  const {animations} = json('catalog/animations.json',
-    'a34521d38264a4b53351087b5ea2c5b4acdd539453cb6be1caa2f21ce32e3756');
-  for (const {references, source, classification: c, animationId} of animations) {
-    for (const ref of references.courseXml) {
-      assert.equal(ref.expectedPath, source.path);
-      place(ref, animationId, source.sha256, c.section.code, c.titleDisplay, 'catalog');
-    }
-  }
   const extra = new Map();
   for (const record of rows('curriculum/shared/elementary-supplement.tsv', 'ref animationId sha256',
     '33f156d075cebe8fb4001d61104ed4ab2779965ec0178e3e266cf8fd4c0e3e35')) {
     add(extra, record.ref, record);
   }
-  const missing = json('catalog/missing-references.json',
-    '1e315a35df38ce83cc06e0929b4356d0a132e80ea58a2b5c130c8541fb84fce4');
-  for (const entry of missing.course) {
-    const asset = extra.get(entry.expectedPath);
-    assert(asset && !entry.exists && extra.delete(entry.expectedPath), entry.expectedPath);
-    for (const ref of entry.occurrences) {
-      assert.equal(ref.expectedPath, asset.ref);
-      place(ref, asset.animationId, asset.sha256, ref.section.code, ref.knowledgePoint.titleEnglish, 'g35');
+  for (const {references, source, classification: c, animationId} of json('catalog/animations.json').animations) {
+    for (const ref of references.courseXml) {
+      assert.equal(ref.expectedPath, source.path);
+      const lesson = lessons.get(ref.sourceXmlPath);
+      assert(lesson && source.path.startsWith(ref.sourceXmlPath.slice(0, -9) + c.section.code + '/'),
+        'Section mismatch ' + source.path);
+      const added = extra.get(source.path);
+      if (added) {
+        assert.deepEqual([animationId, source.sha256], [added.animationId, added.sha256], source.path);
+        extra.delete(source.path);
+      }
+      const n = ref.occurrence;
+      lesson.pages.push({
+        id: lesson.id + '-placement-' + pad(n), ordinal: n, animationId, hash: source.sha256,
+        section: c.section.code, title: added ? c.titleEnglish : c.titleDisplay, ref: source.path, origin: added ? 'g35' : 'catalog',
+      });
     }
   }
-  assert.equal(extra.size, 0);
+  assert.equal(extra.size, 0, 'Supplementary pages missing from the catalog');
   for (const lesson of lessons.values()) lesson.pages.sort((a, b) => a.ordinal - b.ordinal);
   return [...lessons.values()];
 }
 
-function middleLessons(records) {
-  const {lessons} = json('catalog/g678-shared-catalog.v1.json',
-    'a1692c2a86c6771dcb104f59195b5bfdd2b5281cceff0aaeb63a3aabcf4a5657');
-  const {releases} = json('catalog/g678-page-only-release-manifest.v1.json',
-    '3695649f3fb9d508b4d4a3c519597395c41107e978e40a903cbbcea68c8eea2f');
-  return lessons.map((l, i) => {
-    const id = l.stableLessonKey;
-    const r = records.find(x => x.stableLessonKey === id);
-    const release = releases[i];
-    assert.equal(release.stableLessonKey, id);
-    assert.equal(r.xmlSha256, l.sourceXmlSha256);
-    assert.equal(r.pageCount, release.members.length);
-    const pages = l.pages.map((p, j) => {
-      const m = release.members[j];
-      assert.equal(p.sourceStatus, 'resolved-canonical');
-      assert.deepEqual([p.placementId, p.animationId, p.sourceSha256, p.sectionCode, p.globalOrdinal],
-        [m.placementId, m.animationId, m.source.sha256, m.sectionCode, m.ordinal]);
-      return {id: p.placementId, ordinal: p.globalOrdinal, animationId: p.animationId,
-        hash: p.sourceSha256, section: p.sectionCode, title: p.titleEnglish.trim(),
-        ref: p.placementId, origin: 'shared'};
-    });
-    const lesson = {id, label: l.moduleCode + ' L' + l.lessonNumber, title: l.titleEnglish,
-      xmlHash: l.sourceXmlSha256, count: r.pageCount, pages};
-    if (r.ownerPlacement) {
-      lesson.planning = {primary: r.ownerPlacement.primaryGrade, supplementary: r.ownerPlacement.gradeTags};
-    }
+// The middle grades use the same course list as the lesson player.
+function middleLessons() {
+  const {lessons} = json('apps/web/.g678-preview-inputs/REGISTERED-COURSES.json');
+  return lessons.map(({descriptor: {course, source, pages}}) => {
+    const id = 'shared-' + course.moduleCode.toLowerCase() + '-l' + pad(course.lesson, 2);
+    const lesson = {
+      id, label: course.moduleCode + ' L' + course.lesson, title: course.labels.en.text,
+      xmlHash: source.sourceXmlSha256, count: course.activePageCount,
+      pages: pages.map(p => {
+        assert(p.placementId.startsWith(id + '-p') && p.source.assetId.startsWith('swf-'), p.placementId);
+        return {id: p.placementId, ordinal: p.globalPageOrdinal, animationId: p.animationId,
+          hash: p.source.assetId.slice(4), section: p.sectionCode, title: p.labels.en.text.trim(),
+          ref: p.placementId, origin: 'shared'};
+      }),
+    };
+    // Owner decision of 2026-12-12: taught in Grade 7, supplementary in Grade 8.
+    if (id === 'shared-dat001-l04') lesson.planning = {primary: 7, supplementary: [8]};
     return lesson;
   });
 }
@@ -113,10 +92,8 @@ function middleLessons(records) {
 export const itemId = (pageId, number) => pageId + '-q' + pad(number);
 
 export function sharedLibrary() {
-  const {records} = json(review + '/grade-mapping.reviewed.json',
-    'f762eea9f42da3b276478e9980d475d8553e7a9a8ce09175f429ef69b848b614');
   const lessons = new Map(), pages = new Map(), byLabel = new Map(), items = new Map();
-  for (const {pages: placements, ...lesson} of [...elementaryLessons(), ...middleLessons(records)]) {
+  for (const {pages: placements, ...lesson} of [...elementaryLessons(), ...middleLessons()]) {
     add(lessons, lesson.id, lesson);
     assert.equal(placements.length, lesson.count, lesson.id);
     placements.forEach((p, i) => {
@@ -130,7 +107,10 @@ export function sharedLibrary() {
     });
   }
   assert.deepEqual([lessons.size, pages.size], [73, 4033]);
-  assert.deepEqual(lessons.get('shared-dat001-l04').planning, {primary: 7, supplementary: [8]});
+  // Pin the facts used here rather than whole catalogs, which also change for unrelated reasons.
+  assert.equal(sha(JSON.stringify([[...lessons.values()], [...pages.values()]])),
+    '298379ef76a099cf069a670477dabfffeed559ca996c8acb5df865f90f4b0673',
+    'Lesson or page sources changed. Reconcile the catalogs before updating this value.');
 
   // A bank's Q number stays stable even when the player draws in random order.
   const elementary = json('curriculum/shared/elementary-banks.json',
@@ -147,27 +127,25 @@ export function sharedLibrary() {
     for (let n = 1; n <= bank.questionCount; n++) register(p, n, bank.sprite, n + elementary.frameOffset);
   }
   assert.equal(items.size, 759);
-  const {groups, findings} = json(review + '/quiz-task-groups.json',
-    '87c2b9e19f5f19b2f28ba2edbd5f181234e31c422f6bd0ae3b8b88aaee0b307f');
-  for (const group of groups) {
-    const p = pages.get(group.placementId);
-    assert.equal(p.lessonId, group.lessonId);
-    assert.equal(p.ordinal, group.p);
-    assert.equal(group.frames.length, group.last - group.first + 1);
-    group.frames.forEach((frame, i) => register(p, group.first + i, group.sprite, frame, group.task));
-  }
-  for (const r of records) {
-    for (let n = 1; n <= r.questionPoolSize; n++) assert(items.has(itemId(r.quizPageId, n)));
+  const next = new Map();
+  for (const r of rows('curriculum/shared/middle-banks.tsv', 'page sprite first last task',
+    '934ffb204fca3df79b4bae87b21c6419806db0a9571c80fbc17978625553a8bd')) {
+    const p = pages.get(r.page);
+    const first = Number(r.first), last = Number(r.last);
+    assert(p?.origin === 'shared' && first === (next.get(r.page) ?? 1) && last >= first, 'Question gap in ' + r.page);
+    for (let n = first; n <= last; n++) register(p, n, Number(r.sprite), n + 1, r.task);
+    next.set(r.page, last + 1);
   }
   assert.deepEqual([items.size, new Set([...items.values()].map(q => q.pageId)).size], [1870, 73]);
 
   // Preserve both dated findings and the related positions flagged in their notes.
   // Changes on a separate repair branch do not silently clear this source snapshot.
   const holds = new Map();
-  for (const f of findings) {
-    const key = f.q ? itemId(f.placement, f.q) : f.placement;
-    assert(f.q ? items.has(key) : pages.has(key), key);
-    add(holds, key, f.finding);
+  for (const r of rows('curriculum/shared/middle-holds.tsv', 'page question',
+    '090b352526a900a5ad3c2ebe01ad914a86986ea7ea9b5362f4dde4d455833598')) {
+    const key = r.question === '-' ? r.page : itemId(r.page, r.question);
+    assert(items.has(key) || pages.has(key), key);
+    add(holds, key, '原件内容待核');
   }
   for (const [key, numbers, reason] of [
     ['NMS002 L6 P039', [0], '税额一律进位与通常按分四舍五入结果不同，舍入规则待核'],
