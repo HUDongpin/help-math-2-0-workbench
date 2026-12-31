@@ -144,6 +144,8 @@ interface ResponsiveFocusMemory {
 }
 
 export interface LegacyLessonShellVisualSkin {
+  /** Names the lesson card when the activity is not a numbered lesson page. */
+  activityLabel?: string;
   authoredStage: Readonly<{
     height: number;
     width: number;
@@ -2657,7 +2659,7 @@ export function LegacyResponsiveLessonShell({
         </header>
 
         <div
-          aria-label={`${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
+          aria-label={visualSkin.activityLabel ?? `${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
           className="lesson-shell2__legacy-stage"
           data-legacy-chrome-evidence={visualSkin.chromeEvidence}
           data-native-composite-stage={stageIdentity}
@@ -3134,6 +3136,7 @@ export function LegacyResponsiveLessonShell({
 
           {exitPromptOpen
             ? <LegacyExitPrompt
+                activityLabel={visualSkin.activityLabel}
                 authoredStage={visualSkin.authoredStage}
                 evidence={modernWide ? undefined : visualSkin.exitPrompt}
                 id={exitPromptId}

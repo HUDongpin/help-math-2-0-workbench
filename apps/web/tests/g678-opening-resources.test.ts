@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
+import {previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
@@ -38,6 +40,30 @@ test('early response links contain only shared dependencies and the active openi
     common: ['static/chunks/' + 'z'.repeat(2048) + '.abc.js'],
     courses: {[id]: [player]},
   }), '');
+});
+
+test('the shared document can announce its exact locale scripts with deployment queries', () => {
+  const id = 'shared-dat001-l08-p001';
+  const suffix = 'a'.repeat(16) + '.js';
+  const query = '?dpl=dpl_' + 'a'.repeat(28);
+  const common = ['65587', '5861', '46867', '78357', '45410', 'webpack', '87c73c54', '61968', 'main-app']
+    .map(name => 'static/chunks/' + name + '-' + suffix);
+  const locale = ['layout', 'page'].map(name => 'static/chunks/app/[locale]/' + name + '-' + suffix);
+  const files = ['static/chunks/95120.' + suffix,
+    'static/chunks/app/[locale]/courses/shared/[lesson]/[moduleLesson]/page-' + suffix,
+    'static/chunks/36028.' + suffix];
+  const courses = {[id]: files};
+  const links = coreScriptLinks(id, {common: [...common, ...locale], courses}, query);
+  assert(links && Buffer.byteLength(links) <= 2048);
+  const urls = [...links.matchAll(/<([^>]+)>/gu)].map(m => m[1]);
+  assert.deepEqual(urls, [...common, ...locale, ...files].map(file =>
+    '/_next/' + file.split('/').map(encodeURIComponent).join('/') + query));
+  for (const invalid of ['not-found-', 'account/page-', 'courses/[grade]/[lesson]/page-', 'layout/../page-', 'settings-']) {
+    assert.equal(coreScriptLinks(id, {common: ['static/chunks/app/[locale]/' + invalid + suffix], courses}, query), '');
+  }
+  assert.equal(coreScriptLinks(id, {common, courses: {[id]: locale}}, query), '');
+  assert.equal(coreScriptLinks(id, {common: [null], courses}, query), '');
+  assert.deepEqual(openingScripts(id, {[id]: locale}, query), []);
 });
 
 test('only the exact opening files are hinted, with the existing same-lesson and audio gates', () => {
@@ -91,4 +117,60 @@ test('only the admitted opening program is preloaded, with the active deployment
   ]);
   assert.deepEqual(openingScripts('shared-nms002-l01-p002', manifest, ''), []);
   assert.deepEqual(openingScripts('shared-nms002-l02-p001', manifest, ''), []);
+});
+
+test('an old classroom retains exactly its own player bytes without changing the active player', () => {
+  const previous = Buffer.from('const host="old.example";');
+  const input = Buffer.from('const host="current.example";');
+  const pin = {hostname: 'old.example', sha256: createHash('sha256').update(previous).digest('hex')};
+  const copy = restorePlayerBytes(input, 'current.example', pin);
+  assert.deepEqual(copy, previous);
+  assert.equal(input.toString(), 'const host="current.example";');
+  assert.equal(restorePlayerBytes(input, 'old.example', pin), null);
+  assert.equal(restorePlayerBytes(input, 'other.example', pin), null);
+  assert.equal(restorePlayerBytes(Buffer.concat([input, input]), 'current.example', pin), null);
+  assert.equal(restorePlayerBytes(Buffer.concat([input, Buffer.from(' ')]), 'current.example', pin), null);
+  assert.equal(restorePlayerBytes(input, 'current.example', {...pin, sha256: '0'.repeat(64)}), null);
+});
+
+const oldInventory = readFileSync(new URL('../lib/g678-prior-files.json', import.meta.url), 'utf8');
+
+test('the production retention list contains only the verified public script and CSS files', () => {
+  const rows = previousFiles(oldInventory);
+  const names = rows.map(row => row[0]);
+  assert.equal(rows.length, 4228);
+  assert.deepEqual(names, [...new Set(names)].sort());
+  assert.equal(names.filter(name => name.endsWith('.css')).length, 1);
+  assert.equal(names.filter(name => name.endsWith('.js')).length, 4227);
+  assert(rows.every(([, size, hash]) => Number.isSafeInteger(size) && size > 0 && /^[0-9a-f]{64}$/u.test(hash)));
+  assert.deepEqual(rows.find(([name]) => name === previousPlayer.filename),
+    [previousPlayer.filename, 866568, previousPlayer.sha256]);
+  assert.throws(() => previousFiles(oldInventory.replace(previousPlayer.filename, '../private.js')));
+  assert.throws(() => previousFiles(oldInventory.replace(previousPlayer.sha256, '0'.repeat(64))));
+});
+
+test('renumbered lessons reuse only verified bytes and same-path collisions fail closed', () => {
+  const [a, b, c] = previousFiles(oldInventory);
+  const moved = [b[0].replace(/[0-9a-f]{16}\.js$/u, '0123456789abcdef.js'), a[1], a[2]] as const;
+  const {missing, byHash} = retentionPlan([a, b, c], [moved, c]);
+  assert.deepEqual(missing, [a, b]);
+  assert.equal(byHash.get(a[2]), moved[0]);
+  assert(!byHash.has(b[2]));
+  assert.throws(() => retentionPlan([a], [[a[0], a[1], b[2]]]), /same path/u);
+  assert.throws(() => retentionPlan([b], [[b[0], b[1] + 1, b[2]]]), /same path/u);
+});
+
+test('retention refuses a missing, ambiguous, occupied or unrelated player before reading bytes', async () => {
+  const files = previousFiles(oldInventory).map(row => row[0]);
+  const one = 'static/chunks/45410.0101010101010101.js';
+  const two = 'static/chunks/45410.0202020202020202.js';
+  const active = files.map(name => name === previousPlayer.filename ? one : name).sort();
+  const unexpected = (): never => { throw new Error('unexpected access'); };
+  for (const list of [[], [one], files, active.slice(1), [...active, one], [two, ...active.slice(1)].sort(),
+    ['../escape.js', ...active.slice(1)], ['static/chunks/a.mp3', ...active.slice(1)]]) {
+    await assert.rejects(retainPreviousFiles(oldInventory, list, [one], 'new.example', unexpected, unexpected),
+      /Classroom retention ineligible/u);
+  }
+  await assert.rejects(retainPreviousFiles(oldInventory, active, [two], 'new.example', unexpected, unexpected),
+    /unexpected active player/u);
 });

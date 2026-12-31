@@ -1,0 +1,171 @@
+.tool {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
+  color:#183b67;
+  font-size:.94rem;
+  line-height:1.35;
+  font-variant-numeric:tabular-nums;
+}
+.controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+}
+.controls strong {min-width:0; max-width:100%; font-size:1rem; text-align:center; padding-inline:4px;}
+.controls label {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  max-width:100%;
+  gap:2px 8px;
+  font-weight:650;
+}
+.controls input {
+  width:clamp(110px,22cqw,186px);
+  max-width:100%;
+  min-height:42px;
+  accent-color:#0b7470;
+}
+.controls button {
+  max-width:100%;
+  padding:8px 12px;
+  min-height:44px;
+  color:#14498b;
+  border:1px solid #6484aa;
+  border-radius:10px;
+  background:white;
+  font:inherit;
+  font-weight:670;
+}
+.controls button[aria-pressed=true]:enabled {background:#1252ad; color:white; border-color:#1252ad;}
+.controls button:disabled {background:#e7eef6; color:#4f6781; border-color:#c6d6e6;}
+.controls button:enabled:hover {box-shadow:inset 0 0 0 1px currentColor;}
+.controls :is(button,input):focus-visible {outline:3px solid #165dd7; outline-offset:3px;}
+
+.counters {
+  display:grid;
+  width:min(100%,318px);
+  margin-inline:auto;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:3px;
+}
+.counters > div {
+  display:grid;
+  grid-template-rows:repeat(2,1fr);
+  justify-items:center;
+  gap:4px;
+  padding:3px 1px;
+  border:1px dashed transparent;
+  border-radius:20px;
+}
+.counters .pair {border-color:#7895b2; background:#fff;}
+.counters span {
+  display:grid;
+  place-items:center;
+  width:min(100%,32px);
+  aspect-ratio:1;
+  border-radius:50%;
+  color:white;
+  background:#08716a;
+  font-size:.86rem;
+  font-weight:730;
+}
+.counters .negative {grid-row:2; background:#a33548;}
+
+.bags, .bags > div {display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px;}
+.bags > div {
+  gap:3px;
+  padding:6px;
+  border:1px solid #6887a8;
+  border-radius:9px;
+  background:white;
+}
+.bags span {
+  display:grid;
+  place-items:center;
+  width:20px;
+  height:20px;
+  border:1px solid #c98524;
+  color:#633b06;
+  background:#ffe1a3;
+  border-radius:3px;
+  font-size:.86rem;
+  font-weight:700;
+}
+.bags .variable {
+  width:38px;
+  color:#154a89;
+  border-color:#628cbe;
+  background:#d8ebff;
+  font-size:1rem;
+  font-style:italic;
+}
+
+.axis {
+  position:relative;
+  width:84%;
+  max-width:540px;
+  height:2px;
+  margin:26px auto 32px;
+  background:#395675;
+}
+.major,.minor,.origin,.dot,.open,.travel,.travel::after {position:absolute;}
+.major,.minor,.origin,.dot,.open {top:1px; transform:translate(-50%,-50%);}
+.major,.minor {height:16px; width:2px; background:#395675;}
+.minor {height:9px; width:1px;}
+.major span {
+  position:absolute;
+  top:100%;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:.875rem;
+  white-space:nowrap;
+  font-weight:650;
+}
+.travel {height:3px; top:-18px; background:#0b746e;}
+.travel::after {
+  content:"";
+  top:50%;
+  right:0;
+  border:6px solid transparent;
+  border-right:0;
+  border-left:9px solid #0b746e;
+  transform:translateY(-50%);
+}
+.left::after {right:auto; left:0; transform:translateY(-50%) rotate(180deg);}
+.ray {height:5px; top:-1.5px;}
+.dot,.open,.origin {
+  width:15px;
+  height:15px;
+  border-radius:50%;
+  border:3px solid #1453ac;
+  background:#1453ac;
+}
+.open {background:white;}
+.origin {width:10px; height:10px; border:2px solid #0b746e; background:white;}
+.probe {
+  position:absolute;
+  top:-21px;
+  transform:translateX(-50%);
+  border:7px solid transparent;
+  border-bottom:0;
+  border-top:11px solid #a3460b;
+}
+@container (max-width:420px) {
+  .controls strong {width:100%;}
+  .controls button {padding-inline:9px;}
+  .controls input {min-height:44px;}
+  .bags span {width:17px;}
+  .bags .variable {width:30px;}
+}
+@media (forced-colors:active) {
+  .controls button[aria-pressed=true] {outline:2px solid Highlight; outline-offset:-4px;}
+  .axis,.major,.minor,.travel,.dot {background:CanvasText;}
+  .dot,.open,.origin,.bags span,.counters span {border:2px solid CanvasText;}
+  .probe {border-top-color:Highlight;}
+  .travel::after {border-left-color:CanvasText;}
+}

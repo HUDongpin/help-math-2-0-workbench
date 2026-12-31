@@ -8624,6 +8624,11 @@ body:has(.lesson-shell2) {
   width: 1.8rem;
 }
 
+/* Emoji fonts space digits widely. Use them only for the section emoji. */
+.lesson-shell2__spine-tick:not([data-section-emoji]) {
+  font-family: inherit;
+}
+
 .lesson-shell2__spine button[data-section-state='complete'] .lesson-shell2__spine-tick {
   background: #0e7a57;
   color: #fff;

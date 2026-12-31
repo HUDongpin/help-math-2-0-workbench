@@ -1,0 +1,192 @@
+.lab, .sketch {
+  --angle-blue: #174fb9;
+  --angle-ink: #163962;
+  --angle-teal: #056859;
+  --angle-mist: #f2f8ff;
+  --angle-border: #ccdcf0;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--angle-ink);
+}
+.lab { container: angles / inline-size; gap: 12px; margin: 15px auto 0; width: min(100%,780px); }
+.sketch { gap: 10px; margin: 8px auto; width: min(100%,490px); }
+.lab .sketch { max-width: 100%; margin: 0 auto; }
+.task { display: grid; min-width: 0; gap: 10px; }
+.task strong, .lab > strong { font-weight: 680; font-size: clamp(1rem,2.4cqi,1.13rem); text-wrap: balance; }
+.actions, .actions label, .align, .nudges, .feedback, .lab .choice, .shape span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.actions, .actions label, .align, .nudges { flex-wrap: wrap; }
+.actions label { font-weight: 700; font-size: 1.06rem; }
+.actions input {
+  background: white;
+  border: 2px solid #779fd6;
+  border-radius: 11px;
+  text-align: center;
+  width: 5em;
+  min-height: 46px;
+  color: var(--angle-ink);
+  font: inherit;
+}
+.lab .choice {
+  font-size: 1rem;
+  font-weight: 680;
+  min-height: 46px;
+  min-width: min(77px,100%);
+  max-width: 100%;
+  text-wrap: balance;
+  border: 2px solid #78a1e5;
+  border-radius: 12px;
+  background: white;
+  color: var(--angle-blue);
+  line-height: 1.25;
+  box-shadow: 0 2px 0 #d6e4fb;
+  margin: 0;
+  padding: 9px clamp(10px,2.1cqi,20px);
+  touch-action: manipulation;
+}
+.lab .choice:enabled:hover { background: #eaf3ff; border-color: var(--angle-blue); }
+.lab .choice:enabled:active { background: #d2e6ff; box-shadow: none; }
+.lab .choice:disabled { color: #5c6e84; background: #f1f5f9; border-color: #d3dfed; box-shadow: none; opacity: 1; }
+.lab :is(input,button):focus-visible { outline: 3px solid var(--angle-blue); outline-offset: 3px; }
+.result, .feedback {
+  padding: 10px 14px;
+  border-radius: 13px;
+  font-weight: 650;
+  text-wrap: balance;
+  background: #e6f7f2;
+  color: var(--angle-teal);
+}
+.result { font-size: 1.08rem; font-weight: 720; }
+.feedback { background: #fff2d7; color: #76430b; }
+.feedback svg { flex: none; }
+.feedback:empty { display: none; }
+.feedback[data-angle-feedback=success] { background: #e7f8ef; color: #065f4e; }
+
+.instrument, .circle, .adjacent, .lineBoard, .mirror, .zoom {
+  width: min(100%,490px);
+  margin-inline: auto;
+  display: block;
+  height: auto;
+  border-radius: 16px;
+  background: var(--angle-mist);
+  box-shadow: inset 0 0 0 1px var(--angle-border);
+}
+.instrument { aspect-ratio: 3/2; }
+/* Chromium can cancel a drag for page panning when touch-action is only
+   set on an SVG child. Reserve one-finger movement on the active board
+   while keeping pinch zoom and normal scrolling over saved drawings. */
+.instrument[role="group"] { touch-action: pinch-zoom; }
+.circle { width: min(100%,345px); }
+.adjacent { width: min(100%,480px); }
+.lineBoard, .mirror { width: min(100%,456px); position: relative; }
+.lineBoard > svg, .mirror > svg { display: block; width: 100%; height: auto; }
+.pointName { font-weight: 740; font-size: 24px; fill: #163e6b; stroke: white; stroke-width: 4; paint-order: stroke; }
+.pen { stroke: #21558d; stroke-width: 4.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.rows, .columns { position: absolute; inset: 0; pointer-events: none; }
+.rows button, .columns button, .mirror button {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  position: absolute;
+  border: none;
+  box-shadow: none;
+  color: var(--angle-blue);
+  background: transparent;
+  font-size: .96rem;
+  font-weight: 690;
+  pointer-events: auto;
+  touch-action: manipulation;
+  border-radius: 10px;
+}
+.rows button { left: 0; width: 100%; height: 20%; transform: translateY(-50%); align-items: center; padding-left: 3px; }
+.columns button { top: 0; width: 16.6667%; height: 100%; transform: translateX(-50%); justify-content: center; padding-top: 3px; }
+.rows button span, .columns button span, .mirror button span {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: white;
+  border: 2px solid #477ac8;
+  box-shadow: 0 2px 4px #11457c17;
+}
+.rows button:is(:focus-visible,:hover), .columns button:is(:focus-visible,:hover) { background: #2558a810; }
+.rows button[aria-pressed=true] span { color: white; background: var(--angle-teal); border-color: var(--angle-teal); }
+.mirror button { transform: translate(-50%,-50%); width: 46px; height: 46px; justify-content: center; align-items: center; }
+.mirror button span { width: 23px; height: 23px; border: 3px solid #13467f; box-shadow: 0 0 0 2px white; background: #ffd57f; }
+.mirror button:hover span { background: #ffebb8; }
+.mirror button[aria-pressed=true] span { border-color: var(--angle-teal); background: var(--angle-teal); box-shadow: 0 0 0 4px #c7f8e7; }
+
+.handle { cursor: grab; user-select: none; outline: none; }
+.handle:active { cursor: grabbing; }
+.handle:focus-visible circle:nth-child(2), .handle:hover circle:nth-child(2) { stroke: var(--angle-blue); stroke-width: 7; }
+.align { gap: 13px 24px; padding: 12px; border-radius: 14px; background: #f7faff; }
+.align > div { display: grid; gap: 7px; }
+.align b { color: #2c4d7c; font-size: .965rem; }
+.nudges { gap: 7px; }
+.nudges .choice { min-width: 48px; padding-inline: 8px; font-size: 1.13rem; }
+.zoom { width: min(100%,400px); background: #fef8eb; }
+.zoom svg { width: 100%; height: auto; display: block; }
+
+.triangles, .shapes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.triangles > div, .lab .shape {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 7px;
+  margin: 0;
+  border: 2px solid var(--angle-border);
+  border-radius: 15px;
+  background: var(--angle-mist);
+  color: var(--angle-ink);
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.25;
+}
+.triangles > div[data-current=true] { border-color: #bf7207; background: #fff5dc; }
+.triangles svg, .shape > svg { width: 100%; height: auto; display: block; }
+.triangles strong { font-size: clamp(1.13rem,3cqi,1.45rem); }
+.triangles b { color: var(--angle-teal); }
+.shapes { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.lab button.shape { touch-action: manipulation; }
+.lab .shape:disabled { opacity: 1; }
+.lab .shape:enabled { border-color: #85a9e0; }
+.lab .shape:enabled:hover { border-color: #1e5fbe; }
+.lab .shape[aria-pressed=true] { background: #e2f8f0; border-color: #117b65; color: #075f4b; }
+.shape span { gap: 4px; }
+@container angles (max-width: 550px) {
+  .shapes { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .shape > svg { max-width: 120px; }
+  .triangles { gap: 5px; }
+  .triangles > div { padding: 10px 3px; font-size: .84rem; }
+  .actions { gap: 8px; }
+  .lab .choice { min-width: 63px; padding-inline: 10px; }
+  .align { gap: 10px 15px; }
+  .align .nudges .choice, .actions .nudges .choice { min-width: 46px; }
+  .rows button span, .columns button span { width: 29px; height: 29px; font-size: .88rem; }
+  .mirror button span { width: 19px; height: 19px; }
+}
+@container angles (max-width: 350px) {
+  .actions .choice { min-width: 46px; font-size: .95rem; padding-inline: 9px; }
+  .triangles > div { font-size: .76rem; padding-inline: 1px; }
+  .lab .shape { font-size: .93rem; }
+  .shape span svg { width: 14px; }
+  .rows button span, .columns button span { width: 24px; height: 24px; font-size: .81rem; }
+}
+@media (forced-colors: active) {
+  .lab .choice, .lab .shape, .mirror button span { border: 2px solid ButtonText; }
+  .lab .shape[aria-pressed=true], .triangles > div[data-current=true], .mirror button[aria-pressed=true] span { outline: 3px solid Highlight; }
+  .handle:focus-visible circle:nth-child(2) { stroke: Highlight; }
+}

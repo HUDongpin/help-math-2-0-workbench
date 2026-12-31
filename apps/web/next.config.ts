@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 
+import {retainPreviousFiles, verifyClassroomOutput} from './lib/g678-previous-player';
 import {isClerkLocalAuthConfigurationReady} from './lib/clerk-local-auth-config';
 import {
   CLERK_SYNTHETIC_DIST_DIR,
@@ -547,26 +548,51 @@ const nextConfig: NextConfig = {
   },
   redirects: legacyRedirects,
   webpack(config, {webpack, isServer}) {
+    if (g678ReleaseBuild || process.env.VERCEL) {
+      // The Texas pilot runs only on a local computer. Leaving its code out also
+      // keeps the classroom file list, which open tabs rely on, unchanged.
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+        /\/components\/texas\/texas-pilot-page$/u,
+        path.resolve(webDirectory, 'components/texas/texas-pilot-page.release-stub.ts'),
+      ));
+    }
     if (g678ReleaseBuild) {
       // The host resolves animations in a client effect. Keep the empty SSR
       // stub so server functions never load or trace the 2,282 page programs.
       if (!isServer) {
+        // Keep Next's per-file content hashes. Open classrooms can request an
+        // unchanged page or glossary for the first time after a deployment.
+
         // Webpack discovers the small route entry only after hydration starts.
         // Collect its hashed URL alongside the 44 opening imports so the first
         // document can request both without tracing the entire module catalog.
         const plugin = 'SharedCourseOpenings';
         config.plugins.push({
           apply(compiler: Webpack.Compiler) {
+            let retained: Awaited<ReturnType<typeof retainPreviousFiles>> | null = null;
+            compiler.hooks.afterEmit.tapPromise(plugin, async () => {
+              if (retained) await verifyClassroomOutput(compiler.outputPath, retained, openingPlayerName);
+            });
             compiler.hooks.thisCompilation.tap(plugin, (compilation: Webpack.Compilation) => {
-              compilation.hooks.processAssets.tap({
+              retained = null;
+              compilation.hooks.processAssets.tapPromise({
                 name: plugin,
                 stage: webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT,
-              }, () => {
-                const route = 'app/[locale]/courses/shared/[lesson]/[moduleLesson]/page';
-                const files: string[] = compilation.entrypoints.get(route)?.getFiles() ?? [];
-                const entry = files.find(file => file.startsWith('static/chunks/' + route + '-') && file.endsWith('.js'));
-                if (!entry) throw new Error('Missing shared lesson client entry');
-                const manifest = JSON.parse(compilation.getAsset('react-loadable-manifest.json').source.source().toString());
+              }, async () => {
+                function clientEntry(route: string) {
+                  const files: string[] = compilation.entrypoints.get(route)?.getFiles() ?? [];
+                  const entry = files.find(file => file.startsWith('static/chunks/' + route + '-') && file.endsWith('.js'));
+                  if (!entry) throw new Error('Missing shared lesson client entry: ' + route);
+                  return entry;
+                }
+                const entry = clientEntry('app/[locale]/courses/shared/[lesson]/[moduleLesson]/page');
+                const manifest: Record<string, {files: string[]}> =
+                  JSON.parse(compilation.getAsset('react-loadable-manifest.json').source.source().toString());
+                // Compare the lazy URLs with the live loader before switching domains.
+                // The build log only needs the count and digest of public filenames.
+                const lazyFiles = [...new Set(Object.values(manifest).flatMap(row => row.files))].sort();
+                const digest = createHash('sha256').update(lazyFiles.join('\n')).digest('hex');
+                console.info(`Classroom lazy assets: ${lazyFiles.length} SHA-256 ${digest}`);
                 const programs: Record<string, string[]> = {};
                 const prefix = '../../packages/demos/src/registry.openings.generated.ts -> ./modules/';
                 for (const key of Object.keys(manifest)) {
@@ -581,7 +607,21 @@ const nextConfig: NextConfig = {
                   manifest['components/g678/course-players.tsx -> ./' + name].files;
                 const generic = playerFiles('descriptor-driven-whole-lesson-player');
                 const shared = playerFiles('g678-source-lesson-player').filter(file => generic.includes(file));
-                const common = [...new Set([...shared, ...runtime])].filter(file => file.endsWith('.js'));
+                if (g678ProductionBuild) {
+                  retained = await retainPreviousFiles(
+                    readFileSync(path.join(webDirectory, 'lib/g678-prior-files.json'), 'utf8'),
+                    lazyFiles, shared, process.env.VERCEL_URL ?? '',
+                    name => Buffer.from(compilation.getAsset(name).source.source()),
+                    (name, bytes) => {
+                      if (compilation.getAsset(name)) throw new Error('Previous classroom URL already occupied');
+                      compilation.emitAsset(name, new webpack.sources.RawSource(bytes));
+                    },
+                  );
+                }
+                // The locale providers and shared client references from the home
+                // entry both block hydration. The not-found entry does not.
+                const locale = [clientEntry('app/[locale]/layout'), clientEntry('app/[locale]/page')];
+                const common = [...new Set([...shared, ...runtime, ...locale])].filter(file => file.endsWith('.js'));
                 const courses: Record<string, string[]> = {};
                 for (const [id, opening] of Object.entries(programs)) {
                   const [, moduleCode, lesson] = id.split('-');
