@@ -1,4 +1,5 @@
 import {resolveByteRange} from '@/lib/media-byte-range';
+import {pilotHost} from '@/lib/texas-pilot-access';
 import {localNarration} from '@/lib/texas-pilot.server';
 
 export async function GET(request: Request, {params}: {params: Promise<{file:string}>}) {
@@ -9,7 +10,7 @@ export async function GET(request: Request, {params}: {params: Promise<{file:str
     'X-Content-Type-Options':'nosniff',
     'X-Robots-Tag':'noindex, nofollow',
   });
-  const audio = localNarration(request.headers.get('host'), file);
+  const audio = localNarration(pilotHost(request.headers), file);
   if (!audio) return new Response(null,{status:404,headers});
   const range = resolveByteRange(request.headers.get('range'), audio.length);
   if (range === 'unsatisfiable') {

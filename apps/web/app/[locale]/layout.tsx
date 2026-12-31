@@ -12,7 +12,7 @@ import {LocaleProvider} from '@/i18n/navigation';
 import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME} from '@/lib/site';
 import {trialDemoEnabled} from '@/lib/trial-demo-access';
-import {texasEnabled} from '@/lib/texas-pilot-access';
+import {pilotHost, texasEnabled} from '@/lib/texas-pilot-access';
 
 import 'katex/dist/katex.min.css';
 import '../globals.css';
@@ -48,7 +48,7 @@ export default async function LocaleLayout({
   if (!routing.locales.some((candidate) => candidate === locale)) notFound();
   const appLocale = locale as Locale;
   const localTexas = process.env.HELP_MATH_TEXAS_PILOT === '1' &&
-    texasEnabled(process.env, (await headers()).get('host'));
+    texasEnabled(process.env, pilotHost(await headers()));
   let contentSlot = children;
   if (process.env.NODE_ENV === 'development' && process.env.HELP_MATH_TRIAL_DEMO === '1'
     && trialDemoEnabled(process.env, (await headers()).get('host'))) {

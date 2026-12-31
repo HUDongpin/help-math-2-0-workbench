@@ -40,6 +40,7 @@ import {
   isG678ModuleCode,
   isG678ModuleCoursePath,
 } from './lib/g678-preview-policy';
+import {PILOT_BLOCKED_HEADER, pilotHost, texasEnabled} from './lib/texas-pilot-access';
 import {
   isPageOnlyCurrentJsShowcaseAssetAuthorized,
   isPageOnlyCurrentJsShowcaseAssetSegments,
@@ -244,6 +245,15 @@ function protectLocalReferenceDiagnosticResponse(response: NextResponse) {
   return response;
 }
 
+// The rewrite replaces the visitor's host details, so record a refusal first.
+function blockedPilotRequest(request: NextRequest) {
+  if (process.env.HELP_MATH_TEXAS_PILOT !== '1'
+    || texasEnabled(process.env, pilotHost(request.headers))) return undefined;
+  const headers = new Headers(request.headers);
+  headers.set(PILOT_BLOCKED_HEADER, '1');
+  return {request: {headers}};
+}
+
 export async function proxyForRequest(request: NextRequest) {
   const originalPath = normalizePath(request.nextUrl.pathname);
   const normalizedLocaleFree = normalizePath(localeFreePath(originalPath));
@@ -279,7 +289,7 @@ export async function proxyForRequest(request: NextRequest) {
       : (() => {
           const rewritten = request.nextUrl.clone();
           rewritten.pathname = `/${routing.defaultLocale}${originalPath === '/' ? '' : originalPath}`;
-          return NextResponse.rewrite(rewritten);
+          return NextResponse.rewrite(rewritten, blockedPilotRequest(request));
         })();
   }
 

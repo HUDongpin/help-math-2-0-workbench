@@ -5,6 +5,7 @@ import {notFound} from 'next/navigation';
 import {LearningPlatformWorkspace} from '@/components/learning-platform-workspace';
 import {TexasLesson} from '@/components/texas/texas-lesson';
 import {reviewStep} from '@/lib/texas-pilot';
+import {pilotHost} from '@/lib/texas-pilot-access';
 import {localPilot} from '@/lib/texas-pilot.server';
 import {isLocale} from '@/content';
 import {readAuthSession} from '@/lib/clerk-auth-session.server';
@@ -100,7 +101,7 @@ export default async function Home({
   if (!isLocale(locale)) notFound();
   const authSession = await readAuthSession();
   const pilot = authSession.status === 'disabled' && process.env.HELP_MATH_TEXAS_PILOT === '1'
-    ? localPilot((await headers()).get('host')) : null;
+    ? localPilot(pilotHost(await headers())) : null;
   const selected = first(query.pilot);
   if (pilot && first(query.screen) === 'texas-lesson') {
     const topic = pilot.topics.find(p => p.id === selected);
