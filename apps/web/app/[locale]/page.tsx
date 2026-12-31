@@ -9,6 +9,7 @@ import {isLocale} from '@/content';
 import {readAuthSession} from '@/lib/clerk-auth-session.server';
 import {availableLearningLessons, sharedLessonCards} from '@/lib/learning-lesson-availability.server';
 import {createPageMetadata} from '@/lib/metadata';
+import {practiceMode} from '@/lib/student-practice';
 import {
   isMigrationStatusAvailable,
   isMigrationStatusDesignerViewRequested,
@@ -112,6 +113,7 @@ export default async function Home({
   const designerToolsVisible = migrationStatusAvailable
     && isMigrationStatusDesignerViewRequested(query.view);
   const state = workspaceState(query, designerToolsVisible);
+  const activity = practiceMode(first(query.activity));
   const availableLessons = availableLearningLessons();
   const sharedLessons = await sharedLessonCards();
   let novaCourseHref: string | null = null;
@@ -147,9 +149,10 @@ export default async function Home({
     authStatus={authSession.status}
     availableLessons={availableLessons}
     designerToolsVisible={designerToolsVisible}
+    initialPracticeMode={activity}
     initialRole={state.role}
     initialScreen={state.screen}
-    key={`${locale}:${state.role}:${state.screen}:${designerToolsVisible ? 'designer' : 'learner'}`}
+    key={`${locale}:${state.role}:${state.screen}:${activity}:${designerToolsVisible ? 'designer' : 'learner'}`}
     locale={locale}
     migrationStatusAvailable={migrationStatusAvailable}
     novaCapabilities={novaCapabilities}
