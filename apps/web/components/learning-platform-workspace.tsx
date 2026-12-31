@@ -218,7 +218,7 @@ function StudentToday({
 }) {
   const spanish = locale === 'es';
   const trial = useTrialDemo();
-  const guest = trial && !trial.role;
+  const guest = trial && !trial.role && !trial.invited;
   const translatedTitle = spanish ? spanishLessonTitle(G4_L3_LESSON.titleEnglish) : undefined;
   const currentSection = G4_L3_LESSON.sections.find(
     (section) => section.code === progress.currentSectionCode,
@@ -803,7 +803,7 @@ export function LearningPlatformWorkspace({
     {screen: 'studio' as const, en: 'Today', es: 'Hoy'},
     {screen: 'class' as const, en: 'Skill mastery', es: 'Dominio por habilidad'},
     {screen: 'prep' as const, en: 'Lesson prep', es: 'Preparación'},
-    ...(trial?.role === 'teacher'
+    ...(trial?.role === 'teacher' || trial?.invited
       ? [{screen: 'lessons' as const, en: 'All lessons', es: 'Todas las lecciones'}]
       : []),
   ];

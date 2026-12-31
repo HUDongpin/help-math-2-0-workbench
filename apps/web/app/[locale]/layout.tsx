@@ -1,5 +1,5 @@
 import type {Metadata, Viewport} from 'next';
-import {headers} from 'next/headers';
+import {cookies, headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {Analytics} from '@vercel/analytics/next';
 
@@ -10,6 +10,7 @@ import type {Locale} from '@/content/types';
 import {LocaleProvider} from '@/i18n/navigation';
 import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME, siteDescription} from '@/lib/site';
+import {GUEST_ACCESS_COOKIE, guestAccessEnabled, isGuestCredential} from '@/lib/guest-access.server';
 import {trialDemoEnabled} from '@/lib/trial-demo-access';
 import {isPublic1751Production} from '@/lib/current-js-1751-public-production';
 import {isControlledCurrentJsPreview} from '@/lib/controlled-current-js-preview';
@@ -75,7 +76,9 @@ export default async function LocaleLayout({
   if (publicDemo || (process.env.NODE_ENV === 'development' && process.env.HELP_MATH_TRIAL_DEMO === '1'
     && trialDemoEnabled(process.env, (await headers()).get('host')))) {
     const {TrialDemoProvider} = await import('@/components/auth/trial-demo-provider');
-    contentSlot = <TrialDemoProvider locale={appLocale} sampleOnly={publicDemo}>{children}</TrialDemoProvider>;
+    const guestAccess = !guestAccessEnabled() ? 'off'
+      : isGuestCredential((await cookies()).get(GUEST_ACCESS_COOKIE)?.value) ? 'signed-in' : 'signed-out';
+    contentSlot = <TrialDemoProvider guestAccess={guestAccess} locale={appLocale} sampleOnly={publicDemo}>{children}</TrialDemoProvider>;
   }
   const content = getSiteContent(appLocale).shared;
   const organizationData = JSON.stringify({

@@ -8,6 +8,8 @@ export type DemoRole = 'student' | 'teacher';
 export type TrialDemo = {
   clock: TrialClock;
   role: DemoRole | null;
+  /** An invited guest: no time limit, and both the student and teacher views. */
+  invited: boolean;
   dialogOpen: boolean;
   guard: (proceed: () => void) => boolean;
   controls: (initialRole?: DemoRole, onRoleChange?: (role: DemoRole) => void) => ReactNode;
@@ -32,7 +34,7 @@ const allow = () => true;
 export function useTrialLesson(active: boolean) {
   const trial = useTrialDemo();
   const clock = trial?.clock;
-  const running = active && !trial?.role && !trial?.dialogOpen;
+  const running = active && !trial?.role && !trial?.invited && !trial?.dialogOpen;
 
   useEffect(() => {
     if (!clock || !running) return;

@@ -17,6 +17,7 @@ const ROLE_KEY = 'helpmath:trial-demo-role:v1';
 type Prompt = {
   initialRole: DemoRole;
   expired: boolean;
+  invitation?: 'failed';
   proceed?: (role: DemoRole) => void;
 };
 
@@ -33,10 +34,25 @@ function readVisit() {
   return {clock: new TrialClock(storage), role, storage, revision: 0};
 }
 
-type PageProps = {children: ReactNode; locale: AppLocale; sampleOnly: boolean};
+export type GuestAccess = 'off' | 'signed-out' | 'signed-in';
+type PageProps = {children: ReactNode; guestAccess: GuestAccess; locale: AppLocale; sampleOnly: boolean};
 
-export function TrialDemoProvider({children, locale, sampleOnly}: PageProps) {
+async function signInGuest(username: string, password: string) {
+  try {
+    const response = await fetch('/api/guest-access', {
+      body: JSON.stringify({username, password}),
+      headers: {'Content-Type': 'application/json'},
+      method: 'POST',
+    });
+    return response.ok ? 'ok' : response.status === 401 ? 'refused' : 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export function TrialDemoProvider({children, guestAccess: initialAccess, locale, sampleOnly}: PageProps) {
   const path = usePathname();
+  const [guestAccess, setGuestAccess] = useState(initialAccess);
   const [visit, setVisit] = useState(readVisit);
   useEffect(() => {
     // A restored document must use the latest balance from this tab.
@@ -52,13 +68,15 @@ export function TrialDemoProvider({children, locale, sampleOnly}: PageProps) {
 
   if (path !== '/' && !trialLimitsCourse(path)) return children;
   return <TrialPage key={visit.revision + path} visit={visit} course={path !== '/'} locale={locale}
+    guestAccess={guestAccess} onGuestSignIn={() => setGuestAccess('signed-in')}
     sampleOnly={sampleOnly} onRoleChange={role => setVisit({...visit, role})}>
     {children}
   </TrialPage>;
 }
 
-function TrialPage({children, course, locale, visit, onRoleChange, sampleOnly}: PageProps & {
+function TrialPage({children, course, guestAccess, locale, visit, onGuestSignIn, onRoleChange, sampleOnly}: PageProps & {
   course: boolean;
+  onGuestSignIn: () => void;
   visit: ReturnType<typeof readVisit>;
   onRoleChange: (role: DemoRole | null) => void;
 }) {
@@ -66,12 +84,43 @@ function TrialPage({children, course, locale, visit, onRoleChange, sampleOnly}: 
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const es = locale === 'es';
   const [restoreHome] = useState(() => !course && Boolean(role));
-  const signedIn = useRef(Boolean(role));
+  const invited = guestAccess === 'signed-in';
+  const signedIn = useRef(Boolean(role) || invited);
   // Only check admission on entry. Zero on the running page is a grace period.
-  const [blocked, setBlocked] = useState(() => course && !role && clock.remainingMs() === 0);
+  const [blocked, setBlocked] = useState(() => course && !role && !invited && clock.remainingMs() === 0);
   const [prompt, setPrompt] = useState<Prompt | null>(() =>
     blocked ? {initialRole: 'student', expired: true} : null,
   );
+
+  // A private link carries the details after "#", which browsers never send to a server.
+  useEffect(() => {
+    const invitation = /^#invite=([a-z0-9-]+)\.([a-z0-9-]+)$/iu.exec(window.location.hash);
+    if (!invitation || guestAccess === 'off') return;
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    if (invited) return;
+    void signInGuest(invitation[1]!, invitation[2]!).then(result => {
+      if (result === 'ok') enterAsGuest();
+      else setPrompt({initialRole: 'student', expired: false, invitation: 'failed'});
+    });
+    // The link is read once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function enterAsGuest() {
+    changeAccount(null);
+    signedIn.current = true;
+    onGuestSignIn();
+    setPrompt(null);
+    setBlocked(false);
+  }
+
+  async function signOutGuest() {
+    try {
+      await fetch('/api/guest-access', {method: 'DELETE'});
+    } finally {
+      window.location.reload();
+    }
+  }
 
   function changeAccount(next: DemoRole | null) {
     signedIn.current = Boolean(next);
@@ -85,15 +134,20 @@ function TrialPage({children, course, locale, visit, onRoleChange, sampleOnly}: 
   }
 
   const trial: TrialDemo = {
-    clock, role, dialogOpen: Boolean(prompt),
+    clock, invited, role, dialogOpen: Boolean(prompt),
     guard(proceed) {
       if (signedIn.current || clock.remainingMs() > 0) return true;
       setPrompt({initialRole: 'student', expired: true, proceed});
       return false;
     },
     controls(initialRole = 'student', onRoleChange) {
-      return <div className={styles.actions} data-trial-account={role ?? 'guest'}>
-        {role ? <>
+      return <div className={styles.actions} data-trial-account={invited ? 'invited' : role ?? 'guest'}>
+        {invited ? <>
+          <span className={styles.account}>{es ? 'Invitado' : 'Invited guest'}</span>
+          <button className={styles.action} type="button" onClick={() => void signOutGuest()}>
+            <LogOut size={16} aria-hidden="true" /> {es ? 'Salir' : 'Sign out'}
+          </button>
+        </> : role ? <>
           <span className={styles.account}>
             {role === 'student' ? (es ? 'Estudiante' : 'Student') : (es ? 'Docente' : 'Teacher')} · Demo
           </span>
@@ -128,6 +182,16 @@ function TrialPage({children, course, locale, visit, onRoleChange, sampleOnly}: 
     </main> : children}
     {prompt && <TrialLoginDialog
       sampleOnly={sampleOnly}
+      invitation={guestAccess === 'off' ? undefined : prompt.invitation ?? 'available'}
+      onInvitation={async (username, password) => {
+        const result = await signInGuest(username, password);
+        if (result === 'ok') {
+          enterAsGuest();
+          // Continue to the page the visitor asked for. A role change has no page to open.
+          if (prompt.expired) prompt.proceed?.('student');
+        }
+        return result;
+      }}
       locale={locale}
       expired={prompt.expired}
       initialRole={prompt.initialRole}
