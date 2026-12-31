@@ -1,0 +1,23 @@
+.activity {
+  margin: 16px auto;
+  padding: 18px;
+  border: 1px solid #aedbd6;
+  border-radius: 18px;
+  background: #f1fbfa;
+  color: #10365b;
+  text-align: left;
+  line-height: 1.45;
+  font-size: 1rem;
+}
+.activity h3 { font-size: 1.15rem; margin: 0 0 9px; }
+.activity p { margin: 10px 0; }
+.activity .plot { display: block; width: min(100%,300px); margin: 12px auto; }
+.plot text { font: 700 17px system-ui,sans-serif; text-anchor: middle; fill:#144572; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 12px; margin: 12px 0; }
+.fields :is(label,span) { font-weight: 650; }
+.fields strong { display: block; color:#0a6557; font-size: 1.2rem; }
+.fields input { display:block; width:100%; min-width:0; box-sizing:border-box; min-height:46px; margin-top:4px; border:1px solid #43879c; background:#fff; color:#113462; border-radius:8px; font:inherit; text-align:center; }
+.activity button { display:block; background:#0759bc;color:white; font-size:1rem; font-weight:650; padding:10px 18px; border:none; border-radius:10px; min-height:44px; }
+.activity button:disabled { background:#c8dce5; color:#355477; cursor:default; }
+.activity small { display:block; margin-top:9px; color:#375873; }
+.activity input:focus-visible { outline:3px solid #165dd7; outline-offset:3px; }

@@ -1,0 +1,245 @@
+{
+  "3.7C": {
+    "short": ["Elapsed time", "Tiempo transcurrido"],
+    "cues": [
+      ["Art starts at nine forty-five in the morning. How many minutes are left before ten o’clock?", "La clase de arte empieza a las nueve y cuarenta y cinco de la mañana. ¿Cuántos minutos faltan para las diez en punto?"],
+      ["The first jump adds twenty-five minutes for painting. The second adds fifteen minutes for cleanup.", "El primer salto suma veinticinco minutos para pintar. El segundo suma quince minutos para limpiar."],
+      ["Move the minute hand to mark both finishing times. Then move it back to check your work. Explain why the hour changed.", "Mueve el minutero para marcar cuándo termina cada actividad. Luego retrocede para comprobar. Explica por qué cambió la hora."]
+    ],
+    "terms": [
+      [["Elapsed time", "Tiempo transcurrido"], ["The amount of time from the start to the finish. You can measure it in minutes.", "El tiempo que pasa desde el inicio hasta el final de una actividad. Se puede medir en minutos."]],
+      [["Minute hand", "Minutero"], ["The long hand of a clock. It moves from one number to the next in 5 minutes. One full turn takes 60 minutes.", "La manecilla larga del reloj. Tarda 5 minutos en ir de un número al siguiente. Una vuelta completa toma 60 minutos."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["When does painting end, and when does cleanup end?", "¿A qué hora terminas de pintar y a qué hora terminas de limpiar?"],
+        "choices": [
+          ["10:00, then 10:15", "10:00 y luego 10:15"],
+          ["10:10, then 10:15", "10:10 y luego 10:15"],
+          ["10:10, then 10:25", "10:10 y luego 10:25"]
+        ],
+        "answer": 2,
+        "hint": ["The first 15 minutes take you to 10:00. How many minutes of painting remain? Then add cleanup.", "Los primeros 15 minutos te llevan a las 10:00. ¿Cuántos minutos faltan para terminar de pintar? Luego suma el tiempo de limpieza."],
+        "why": ["Painting takes 25 minutes. Go 15 minutes to 10:00 and 10 more to 10:10. Adding 15 minutes of cleanup takes you to 10:25.", "Pintar toma 25 minutos. Avanza 15 minutos hasta las 10:00 y otros 10 hasta las 10:10. Con 15 minutos de limpieza llegas a las 10:25."]
+      },
+      {
+        "prompt": ["Go back forty minutes from ten twenty-five. Which two jumps take you back to the start?", "Retrocede cuarenta minutos desde las diez y veinticinco. ¿Qué dos saltos te llevan de vuelta al inicio?"],
+        "choices": [
+          ["Back 25 to 10:00, then back 15 to 9:15.", "Retrocede 25 hasta las 10:00 y luego 15 hasta las 9:15."],
+          ["Back 25 to 10:00, then back 15 to 9:45.", "Retrocede 25 hasta las 10:00 y luego 15 hasta las 9:45."],
+          ["Back 25 to 10:00, then forward 15 to 10:15.", "Retrocede 25 hasta las 10:00 y luego avanza 15 hasta las 10:15."]
+        ],
+        "answer": 1,
+        "hint": ["At 10:00, go back a quarter turn of the minute hand. Which hour are you in now?", "Desde las 10:00, mueve el minutero un cuarto de vuelta hacia atrás. ¿En qué hora estás ahora?"],
+        "why": ["Subtract 25 minutes to reach 10:00. Then subtract 15 more. The previous hour has 60 minutes, so 60 − 15 = 45. You are back at 9:45.", "Resta 25 minutos para llegar a las 10:00. Luego resta otros 15. La hora anterior tiene 60 minutos, así que 60 − 15 = 45. Vuelves a las 9:45."]
+      }
+    ]
+  },
+  "3.7D": {
+    "short": ["One jug", "Una jarra"],
+    "cues": [
+      ["Look at this empty jug. Think of two questions. How much water can it hold? How heavy is it when full?", "Observa esta jarra vacía. Piensa en dos preguntas. ¿Cuánta agua cabe en ella? ¿Cuánto pesa cuando está llena?"],
+      ["Fill the jug to find how much water fits. Place the full jug on a scale to find how heavy it is.", "Llena la jarra para saber cuánta agua cabe. Pon la jarra llena en una báscula para saber cuánto pesa."],
+      ["Choose capacity or weight for each question. Empty the same jug and explain which measurement stays the same.", "Elige capacidad o peso para cada pregunta. Vacía la misma jarra y explica qué medida sigue igual."]
+    ],
+    "terms": [
+      [["Capacity", "Capacidad"], ["The most liquid a container can hold. A jug can have a capacity of 2 liters even when it is empty.", "La mayor cantidad de líquido que cabe en un recipiente. Una jarra puede tener una capacidad de 2 litros aunque esté vacía."]],
+      [["Weight", "Peso"], ["How heavy something is. A scale can show the weight of a jug and the water inside it in pounds.", "Indica qué tan pesado es algo. Una báscula puede mostrar en libras cuánto pesan juntos una jarra y el agua que contiene."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A jug can hold two liters. It is half full with one liter of water. What is the jug’s capacity?", "En una jarra caben dos litros. Está llena hasta la mitad con un litro de agua. ¿Cuál es la capacidad de la jarra?"],
+        "choices": [
+          ["1 liter", "1 litro"],
+          ["2 liters", "2 litros"],
+          ["3 liters", "3 litros"]
+        ],
+        "answer": 1,
+        "hint": ["Think about how much water would fit if you filled the jug to the top.", "Piensa en cuánta agua cabría si llenaras la jarra hasta el borde."],
+        "why": ["The jug holds up to 2 liters. The 1 liter tells how much water is in it right now. The capacity is still 2 liters.", "En la jarra caben hasta 2 litros. El litro de agua indica cuánto contiene ahora. La capacidad sigue siendo de 2 litros."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which pair answers both questions about the same jug?", "¿Qué opción responde las dos preguntas sobre la misma jarra?"],
+        "choices": [
+          ["How much fits is capacity. How heavy it is when full is weight.", "Cuánto cabe es capacidad. Cuánto pesa al estar llena es peso."],
+          ["How much fits is weight. How heavy it is when full is capacity.", "Cuánto cabe es peso. Cuánto pesa al estar llena es capacidad."],
+          ["Both questions ask about weight.", "Las dos preguntas son de peso."]
+        ],
+        "answer": 0,
+        "hint": ["Which question can you answer by filling the jug? Which one needs a scale?", "¿Qué pregunta puedes responder al llenar la jarra? ¿Para cuál necesitas una báscula?"],
+        "why": ["Filling the jug shows how much water it can hold. Weighing it when full includes the jug and all the water inside.", "Al llenar la jarra puedes medir cuánta agua cabe. Al pesarla llena incluyes tanto la jarra como toda el agua que contiene."]
+      },
+      {
+        "prompt": ["You pour all the water out. What changes, and why?", "Vacías toda el agua. ¿Qué cambia y por qué?"],
+        "choices": [
+          ["The capacity becomes zero because no water is left.", "La capacidad pasa a ser cero porque ya no queda agua."],
+          ["The weight stays the same because the jug has the same shape.", "El peso queda igual porque la jarra conserva su forma."],
+          ["The capacity stays the same. The jug is lighter without water.", "La capacidad sigue igual. La jarra pesa menos sin agua."]
+        ],
+        "answer": 2,
+        "hint": ["Could the jug hold the same amount if you filled it again? Would the water still be on the scale?", "¿Cabría la misma cantidad al volver a llenar la jarra? ¿Seguiría el agua sobre la báscula?"],
+        "why": ["The jug has the same space inside. Its capacity stays the same. The empty jug weighs less because you removed the water.", "El espacio dentro de la jarra no cambia. Su capacidad sigue igual. La jarra vacía pesa menos porque le quitaste el agua."]
+      }
+    ]
+  },
+  "3.7E": {
+    "short": ["Read the tools", "Leer las medidas"],
+    "cues": [
+      ["We need to measure the water in a cup and find how heavy a bag is. Each job needs a tool and a unit.", "Queremos medir el agua de una taza y saber cuánto pesa una bolsa. Para cada tarea necesitamos un instrumento y una unidad."],
+      ["One space on the measuring cup means one hundred milliliters. One space on the scale means one pound. Start counting at zero.", "Un espacio de la taza medidora representa cien mililitros. Un espacio de la báscula representa una libra. Empieza a contar en cero."],
+      ["Choose the tools and units. Pour water to the third mark above zero, weigh the bag and enter both readings.", "Elige los instrumentos y las unidades. Vierte agua hasta la tercera marca sobre el cero, pesa la bolsa y escribe las dos medidas."]
+    ],
+    "terms": [
+      [["Milliliter (mL)", "Mililitro (mL)"], ["A small unit for measuring the volume of a liquid. The water level on a measuring cup can show how many milliliters are in it.", "Unidad pequeña para medir el volumen de un líquido. El nivel del agua en una taza medidora puede indicar cuántos mililitros contiene."]],
+      [["Pound (lb)", "Libra (lb)"], ["A unit for measuring weight. A scale marked in pounds tells how heavy a bag is.", "Unidad para medir el peso. Una báscula marcada en libras indica cuánto pesa una bolsa."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["You want to measure the volume of water for a recipe. Which tool and unit go together for this job?", "Quieres medir el volumen de agua para una receta. ¿Qué instrumento y qué unidad usarías para esta tarea?"],
+        "choices": [
+          ["Measuring cup and milliliters", "Taza medidora y mililitros"],
+          ["Measuring cup and pounds", "Taza medidora y libras"],
+          ["Scale and pounds", "Báscula y libras"]
+        ],
+        "answer": 0,
+        "hint": ["Which tool has marks that you can line up with the surface of the water?", "¿Qué instrumento tiene marcas que puedes comparar con el nivel del agua?"],
+        "why": ["Read the water level in a measuring cup marked in milliliters. A scale marked in pounds measures weight.", "Lee el nivel del agua en una taza medidora marcada en mililitros. Una báscula marcada en libras mide el peso."]
+      },
+      {
+        "prompt": ["On this scale, each space means two pounds. The pointer is three spaces above zero. How heavy is the bag?", "En esta báscula cada espacio representa dos libras. La aguja está tres espacios después del cero. ¿Cuánto pesa la bolsa?"],
+        "choices": [
+          ["3 lb", "3 lb"],
+          ["6 lb", "6 lb"],
+          ["8 lb", "8 lb"]
+        ],
+        "answer": 1,
+        "hint": ["Start at zero and count by twos for three spaces.", "Empieza en cero y cuenta de dos en dos durante tres espacios."],
+        "why": ["The three spaces stand for 2 + 2 + 2 = 6 pounds. The pointer shows a weight of 6 lb.", "Los tres espacios representan 2 + 2 + 2 = 6 libras. La aguja indica un peso de 6 lb."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["How much water is in the measuring cup at the third mark above zero?", "¿Cuánta agua contiene la taza medidora al llegar a la tercera marca sobre el cero?"],
+        "choices": [
+          ["3 mL", "3 mL"],
+          ["300 lb", "300 lb"],
+          ["300 mL", "300 mL"]
+        ],
+        "answer": 2,
+        "hint": ["Use 100 milliliters for each space. How many spaces did the water level rise?", "Cuenta 100 mililitros por cada espacio. ¿Cuántos espacios subió el nivel del agua?"],
+        "why": ["Three spaces of 100 mL give 300 mL of water. This reading tells the amount in the cup at that level.", "Tres espacios de 100 mL indican 300 mL de agua. La lectura muestra la cantidad de agua que hay en la taza a ese nivel."]
+      },
+      {
+        "prompt": ["Which tool and reading give the weight of the bag?", "¿Qué instrumento y qué lectura indican el peso de la bolsa?"],
+        "choices": [
+          ["Scale · 4 lb", "Báscula · 4 lb"],
+          ["Scale · 4 mL", "Báscula · 4 mL"],
+          ["Measuring cup · 400 mL", "Taza medidora · 400 mL"]
+        ],
+        "answer": 0,
+        "hint": ["Find the fourth mark above zero on the scale. What is one space worth?", "Busca la cuarta marca después del cero en la báscula. ¿Cuánto vale un espacio?"],
+        "why": ["Each space is 1 lb. The pointer moves 4 spaces, so the bag weighs 4 lb.", "Cada espacio representa 1 lb. La aguja avanza 4 espacios, así que la bolsa pesa 4 lb."]
+      }
+    ]
+  },
+  "3.8A": {
+    "short": ["Pet votes", "Votos por mascotas"],
+    "cues": [
+      ["Eight votes came in. Cat, dog, fish, cat, dog, dog, fish and dog. Each vote goes in just one group.", "Llegaron ocho votos. Gato, perro, pez, gato, perro, perro, pez y perro. Cada voto va en un solo grupo."],
+      ["Each dot stands for one vote. Each paw print and each bar interval stand for two votes.", "Cada punto representa un voto. Cada huella y cada intervalo de la barra representan dos votos."],
+      ["Match each vote to its pet. Enter the counts, adjust the bars and explain how all four displays show the same votes.", "Relaciona cada voto con su mascota. Escribe las cantidades, ajusta las barras y explica cómo las cuatro representaciones muestran los mismos votos."]
+    ],
+    "terms": [
+      [["Frequency table", "Tabla de frecuencias"], ["A table with one row for each category. Its frequency tells how many times that category appears.", "Una tabla con una fila por categoría. La frecuencia indica cuántas veces aparece esa categoría."]],
+      [["Graph key", "Clave de la gráfica"], ["A note that tells what one symbol stands for. In a picture graph, one picture can stand for more than one vote.", "Una indicación de lo que representa un símbolo. En una pictografía, un dibujo puede representar más de un voto."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["The tiles are red, blue, red, green, blue and red. Which row of counts matches red, blue and green in that order?", "Las fichas son de color rojo, azul, rojo, verde, azul y rojo. ¿Qué cantidades corresponden a rojo, azul y verde, en ese orden?"],
+        "choices": [
+          ["2, 3, 1", "2, 3, 1"],
+          ["3, 1, 2", "3, 1, 2"],
+          ["3, 2, 1", "3, 2, 1"]
+        ],
+        "answer": 2,
+        "hint": ["Count each red tile first. Then do the same for blue and green.", "Cuenta primero las fichas rojas. Luego haz lo mismo con las azules y las verdes."],
+        "why": ["There are 3 red tiles, 2 blue tiles and 1 green tile. Their counts add to 6, the number of tiles we started with.", "Hay 3 fichas rojas, 2 azules y 1 verde. Las cantidades suman 6, el número de fichas que teníamos al inicio."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which frequency table matches the pet votes?", "¿Qué tabla de frecuencias corresponde a los votos por las mascotas?"],
+        "choices": [
+          ["Cat 4 · Dog 2 · Fish 2", "Gato 4 · Perro 2 · Pez 2"],
+          ["Cat 2 · Dog 4 · Fish 2", "Gato 2 · Perro 4 · Pez 2"],
+          ["Cat 1 · Dog 2 · Fish 1", "Gato 1 · Perro 2 · Pez 1"]
+        ],
+        "answer": 1,
+        "hint": ["Make one tally mark for each vote. Count the marks in each pet’s row.", "Haz una marca de conteo por cada voto. Cuenta las marcas en la fila de cada mascota."],
+        "why": ["Cat appears 2 times, dog 4 times and fish 2 times. A dot plot shows 2, 4 and 2 dots. The total is 8 votes.", "Gato aparece 2 veces, perro 4 veces y pez 2 veces. Un diagrama de puntos muestra 2, 4 y 2 puntos. En total hay 8 votos."]
+      },
+      {
+        "prompt": ["One dot means one vote. One paw print or one bar interval means two votes. Which displays match the dog votes?", "Un punto representa un voto. Una huella o un intervalo de la barra representa dos votos. ¿Qué representaciones corresponden a los votos por el perro?"],
+        "choices": [
+          ["4 dots · 2 paw prints · 2 bar intervals", "4 puntos · 2 huellas · 2 intervalos de la barra"],
+          ["4 dots · 4 paw prints · 4 bar intervals", "4 puntos · 4 huellas · 4 intervalos de la barra"],
+          ["2 dots · 2 paw prints · 2 bar intervals", "2 puntos · 2 huellas · 2 intervalos de la barra"]
+        ],
+        "answer": 0,
+        "hint": ["Group the dog votes in pairs. Use one paw print and one bar interval for each pair.", "Agrupa de dos en dos los votos por el perro. Usa una huella y un intervalo de la barra por cada par."],
+        "why": ["Four dots show 4 votes. Two paw prints show 2 × 2 = 4 votes. The bar reaches 4 after two intervals of 2 votes each.", "Cuatro puntos muestran 4 votos. Dos huellas muestran 2 × 2 = 4 votos. La barra llega a 4 después de dos intervalos de 2 votos cada uno."]
+      }
+    ]
+  },
+  "3.8B": {
+    "short": ["Compare books", "Comparar libros"],
+    "cues": [
+      ["Look at the book symbols. Fiction has four, science has three and art has two.", "Observa los símbolos de los libros. Hay cuatro de ficción, tres de ciencias y dos de arte."],
+      ["Read the key. Each symbol means two books, so count the books by twos.", "Lee la clave. Cada símbolo representa dos libros, así que cuenta los libros de dos en dos."],
+      ["Enter each book count. Add fiction and science, then find how many more books they have together than art. Explain your steps.", "Anota cuántos libros hay de cada tipo. Suma ficción y ciencias y luego halla cuántos libros más hay en esos dos grupos juntos que en arte. Explica tus pasos."]
+    ],
+    "terms": [
+      [["Pictograph", "Pictografía"], ["A graph that uses pictures or symbols to show counts. Read its key to find the value of each symbol.", "Gráfica que usa dibujos o símbolos para mostrar cantidades. Lee la clave para hallar el valor de cada símbolo."]],
+      [["How many more", "Cuántos más"], ["A question about the difference between two counts. Find how much the larger count exceeds the smaller one.", "Pregunta sobre la diferencia entre dos cantidades. Halla cuánto le falta a la cantidad menor para llegar a la mayor."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["In this picture graph, one kite symbol means three kites. The red row has three symbols. How many red kites does it show?", "En esta pictografía, cada símbolo de cometa representa tres cometas. La fila roja tiene tres símbolos. ¿Cuántas cometas rojas muestra?"],
+        "choices": [
+          ["3 kites", "3 cometas"],
+          ["6 kites", "6 cometas"],
+          ["9 kites", "9 cometas"]
+        ],
+        "answer": 2,
+        "hint": ["Point to each symbol in the red row. Count by threes.", "Señala cada símbolo de la fila roja. Cuenta de tres en tres."],
+        "why": ["Three symbols stand for 3 + 3 + 3 = 9 red kites.", "Tres símbolos representan 3 + 3 + 3 = 9 cometas rojas."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["How many fiction and science books are there together?", "¿Cuántos libros de ficción y de ciencias hay en total?"],
+        "choices": [
+          ["14 books", "14 libros"],
+          ["7 books", "7 libros"],
+          ["18 books", "18 libros"]
+        ],
+        "answer": 0,
+        "hint": ["Use two books for each symbol. Count fiction and science separately, then combine them.", "Cuenta dos libros por símbolo. Cuenta por separado los libros de ficción y de ciencias y luego júntalos."],
+        "why": ["Four fiction symbols give 8 books. Three science symbols give 6 books. The total for the two groups is 8 + 6 = 14 books.", "Cuatro símbolos de ficción representan 8 libros. Tres símbolos de ciencias representan 6 libros. Los dos grupos suman 8 + 6 = 14 libros."]
+      },
+      {
+        "prompt": ["Which calculation compares that total with the number of art books?", "¿Qué cálculo compara ese total con la cantidad de libros de arte?"],
+        "choices": [
+          ["14 − 2 = 12 more books", "14 − 2 = 12 libros más"],
+          ["14 − 4 = 10 more books", "14 − 4 = 10 libros más"],
+          ["14 + 4 = 18 books in all", "14 + 4 = 18 libros en total"]
+        ],
+        "answer": 1,
+        "hint": ["How many books do the two art symbols represent? Take that many away from the combined total.", "¿Cuántos libros representan los dos símbolos de arte? Resta esa cantidad del total de ficción y ciencias."],
+        "why": ["Art has 2 × 2 = 4 books. Fiction and science together have 14. The difference is 14 − 4 = 10 more books.", "Hay 2 × 2 = 4 libros de arte. Ficción y ciencias suman 14 libros. La diferencia es 14 − 4 = 10 libros más."]
+      }
+    ]
+  }
+}

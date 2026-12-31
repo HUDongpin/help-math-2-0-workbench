@@ -1,0 +1,304 @@
+.lab {
+  --ink: #173560;
+  --line: #ccd9ec;
+  --blue: #205ccb;
+  --green: #006357;
+  container: geometryLab / inline-size;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  color: var(--ink);
+  background: white;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.split,
+.plots {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: clamp(12px, 3cqi, 28px);
+  padding: 4px clamp(4px, 2cqi, 20px);
+}
+
+.plots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.shape,
+.board,
+.plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: auto;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.shape { max-width: 390px; }
+.board { max-width: 278px; }
+.lab svg text { text-anchor: middle; fill: var(--ink); }
+
+.math,
+.donutArea,
+.sample,
+.comparison,
+.plot {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.math {
+  padding: clamp(12px, 3cqi, 24px) 10px;
+  border-radius: 19px;
+  background: #f0f6ff;
+  animation: arrive 360ms ease-out both;
+}
+
+.math > strong,
+.math > b {
+  font-size: clamp(1.15rem, 3.6cqi, 1.72rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.math > b {
+  color: var(--green);
+  background: #d1f5e9;
+  border-radius: 11px;
+  padding: 6px 12px;
+}
+
+.math > small,
+.scale,
+.sample > span,
+.plotReadout { font-size: .915rem; color: #3d5379; }
+
+.trace {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  animation: trace 1.9s ease-out both;
+}
+
+.cell {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: grow 340ms ease-out backwards;
+}
+
+.band { transition: width 280ms ease, height 280ms ease; }
+.ruler { animation: arrive 700ms ease-out both; }
+.ruler rect { fill: #ffedb7; stroke: #b5842e; }
+.ruler path { stroke-width: 1.6; stroke: #674718; }
+.appear { animation: arrive 460ms ease-out both; }
+
+.chartTitle {
+  font-size: clamp(1rem, 2.8cqi, 1.22rem);
+  font-weight: 750;
+  margin-bottom: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.comparison {
+  align-items: stretch;
+  padding: 0 clamp(4px, 2cqi, 16px);
+  text-align: left;
+}
+
+.legend,
+.scale,
+.plotReadout,
+.share {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.legend { margin-top: 6px; }
+.legend b { font-size: 1.15rem; }
+
+.bar {
+  height: 24px;
+  border-radius: 7px;
+  background: #e8eef8;
+  overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  background: #007c75;
+  animation: expand 900ms ease-out both;
+  transform-origin: left;
+}
+
+.bar > .purple { background: #7151b4; }
+.ball { width: 130px; }
+.donutArea svg { width: min(190px, 100%); font-weight: 800; }
+.wedge { stroke-dasharray: 149 150; animation: revealSlice 800ms ease-out both; }
+.lab svg .vote { fill: white; font-size: 12px; }
+
+.plot,
+.sample {
+  padding: 12px 10px;
+  border: 1px solid #d8e3f4;
+  border-radius: 16px;
+  background: #f8fbff;
+}
+
+.plot { padding-inline: 4px; }
+.plot > strong { font-size: 1.125rem; }
+.plotReadout { justify-content: space-evenly; flex-wrap: wrap; }
+.plotReadout b { color: var(--ink); font-size: 1.15rem; }
+
+.grid {
+  display: grid;
+  width: min(100%, 260px);
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 6px;
+  margin: 7px auto;
+}
+
+.grid > span {
+  display: block;
+  aspect-ratio: 1;
+  border: 1.5px solid #8196b5;
+  border-radius: 50%;
+}
+
+.plots .sample { justify-content: space-between; padding-inline: 16px; }
+.share .bar { flex: 1; height: 17px; }
+.share strong { min-width: 50px; font-size: 1.125rem; }
+
+.exercise { margin-top: 14px; }
+
+.task {
+  color: var(--ink);
+  text-align: center;
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.options,
+.fields,
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 12px auto 0;
+}
+
+.lab button,
+.fields input {
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 46px;
+  color: var(--ink);
+  border: 1.5px solid #94add3;
+  border-radius: 12px;
+  background: white;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 10px 16px;
+}
+
+.lab button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #dce5f6;
+  transition: background 160ms, border-color 160ms;
+}
+
+.options button {
+  flex: 1 1 100px;
+  min-width: min(100%, 104px);
+  max-width: 245px;
+  text-wrap: balance;
+  padding-inline: 10px;
+}
+
+.stepper { margin: 5px 0; }
+.stepper button { padding: 8px; }
+.fields { align-items: flex-end; gap: 12px; }
+.fields label { display: grid; gap: 4px; font-weight: 700; }
+.fields label > span { display: flex; align-items: center; gap: 7px; }
+.fields input { text-align: center; width: 76px; padding-inline: 6px; }
+.fields button { color: white; background: var(--blue); border-color: var(--blue); }
+
+.lab button:disabled { cursor: default; box-shadow: none; }
+.lab button:disabled:not([aria-pressed="true"]) { color: #536684; background: #edf2fa; border-color: var(--line); }
+.lab button:enabled:hover { border-color: var(--blue); background: #e8f1ff; }
+.fields button:enabled:hover { color: white; background: #184cae; }
+.lab :is(button, input):focus-visible { outline: 3px solid #154bb3; outline-offset: 3px; }
+.lab button[aria-pressed="true"] { color: #873e14; background: #fff3e2; border-color: #c57b3e; }
+.lab[data-lab-complete="true"] button[aria-pressed="true"] { color: var(--green); background: #d4f8ea; border-color: #037668; }
+
+.feedback {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 5px 0;
+  color: #804012;
+  font-size: .965rem;
+  font-weight: 650;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.feedback:empty { padding: 0; }
+.feedback[data-success="true"] { color: var(--green); }
+.feedback svg { flex-shrink: 0; }
+
+@keyframes arrive {
+  from { opacity: .25; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes grow { from { opacity: .1; transform: scale(.48); } to { opacity: 1; transform: scale(1); } }
+@keyframes expand { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes revealSlice { from { stroke-dashoffset: 149; } to { stroke-dashoffset: 0; } }
+
+@container geometryLab (max-width: 535px) {
+  .split, .plots { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 0; }
+  .shape { max-width: 305px; }
+  .board { max-width: 220px; }
+  .math { padding: 10px; gap: 6px; flex-direction: row; flex-wrap: wrap; }
+  .math > span, .math > small { flex-basis: 100%; }
+  .comparison { gap: 5px; }
+  .ball { width: 82px; }
+  .donutArea { flex-direction: row; flex-wrap: wrap; }
+  .donutArea svg { width: 124px; }
+  .options button { max-width: none; flex-basis: 100%; }
+  .plot svg { max-width: 306px; }
+  .plot, .sample { padding-block: 8px; gap: 3px; }
+  .grid { max-width: 215px; gap: 5px; }
+  .fields button { flex-basis: 100%; }
+  .legend { margin-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab *, .lab *::before, .lab *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,220 @@
+.lab, .sketch {
+  --parts-ink: #16395f;
+  --parts-blue: #184fb9;
+  --parts-teal: #056a5c;
+  --parts-line: #c7daef;
+  --parts-pale: #f2f8ff;
+  container: fractionParts / inline-size;
+  width: min(100%, 672px);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 auto;
+  color: var(--parts-ink);
+  background: white;
+  border-radius: 14px;
+  line-height: 1.38;
+  font-size: 1rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: center;
+  text-wrap: balance;
+}
+.lab *, .sketch * { box-sizing: border-box; }
+.lab strong, .sketch strong { font-weight: 680; font-size: clamp(1rem,2.7cqi,1.13rem); }
+.lab button { cursor: pointer; touch-action: manipulation; }
+.lab button:disabled { cursor: default; opacity: 1; }
+.lab :is(button,input):focus-visible { outline: 3px solid #1459d3; outline-offset: 3px; z-index: 1; }
+.lab button:enabled:hover { border-color: var(--parts-blue); box-shadow: inset 0 0 0 2px #2259bd; }
+.task, .compare { display: grid; min-width: 0; gap: 10px; grid-template-columns: minmax(0,1fr); }
+.actions, .lab .action, .actions label, .feedback, .result, .result > span:not(.fraction), .total, .sum, .sum > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+}
+.actions, .actions label, .result, .total { flex-wrap: wrap; }
+.lab .action {
+  min-height: 46px;
+  min-width: min(76px,100%);
+  max-width: 100%;
+  border-radius: 12px;
+  border: 2px solid #7ca3e5;
+  padding: 8px clamp(10px, 2.2cqi, 20px);
+  margin: 0;
+  background: white;
+  color: var(--parts-blue);
+  box-shadow: 0 2px 0 #d9e5f9;
+  font: inherit;
+  font-weight: 690;
+  line-height: 1.28;
+  gap: 6px;
+}
+.lab .action:disabled { background: #f3f6fa; color: #506685; border-color: #d4dfee; box-shadow: none; }
+.lab .action[aria-pressed=true] { background: var(--parts-teal); color: white; border-color: var(--parts-teal); }
+.lab .action[aria-pressed=true]:hover { box-shadow: inset 0 0 0 2px white; }
+.actions label { font-size: 1.05rem; font-weight: 670; }
+.actions input {
+  width: 4em; min-height: 46px; padding: 5px; border: 2px solid #7298d7;
+  border-radius: 10px; color: var(--parts-ink); background: white; font: inherit; text-align: center;
+}
+.actions input[aria-invalid=true] { border-color: #a14a04; background: #fff6dc; }
+.feedback, .result { border-radius: 12px; font-weight: 680; padding: 11px 12px; }
+.feedback { color: #724206; background: #fff3da; }
+.feedback svg { flex: none; }
+.feedback:empty { display: none; }
+.result { color: #075c4e; background: #e3f6ef; gap: 8px 12px; }
+.total { color: var(--parts-blue); font-size: 1.09rem; font-weight: 730; }
+.fraction {
+  display: inline-grid;
+  grid-template-columns: minmax(1.15em,auto);
+  justify-items: stretch;
+  align-items: center;
+  vertical-align: middle;
+  text-align: center;
+  line-height: 1.02;
+  font-size: 1.03em;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+}
+.fraction > span:first-child { padding: 0 .09em .065em; border-bottom: 1.8px solid currentColor; }
+.fraction > span:last-child { padding: .05em .09em 0; }
+.sum, .sum > span, .result .sum { gap: clamp(3px,.85cqi,7px); }
+.lab .cut { stroke-width: 3; animation: draw 380ms ease-out backwards; }
+.lab .shade, .lab [data-eighth=first] .fraction, .lab [data-eighth=last] .fraction { animation: shade 250ms ease-out; }
+
+/* Keep the entire ribbon between 0 and 12, including the stitching. */
+.ribbon { display: grid; gap: 8px; min-width: 0; }
+.ribbon > svg { width: 100%; height: auto; display: block; border-radius: 15px; background: var(--parts-pale); }
+.sketch .cut { stroke-width: 3; }
+.marks { display: grid; grid-template-columns: repeat(11,minmax(0,1fr)); gap: 6px; }
+.marks .action { min-width: 0; padding: 7px 2px; }
+.lab[data-parts-model='3.3C'] .actions button[data-fraction-action^='piece-'] {
+  min-width: 0;
+  flex: 1;
+  padding-inline: 5px;
+}
+.sandwiches { width: min(100%,516px); margin: auto; display: grid; gap: clamp(4px,2.6cqi,17px); grid-template-columns: repeat(3,minmax(0,1fr)); }
+.sandwiches svg { display: block; width: 100%; height: auto; }
+.friends { display: grid; gap: 8px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.lab .friend, .sketch .friend {
+  display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; align-content: center; gap: 4px;
+  min-width: 0; margin: 0; padding: 9px 4px; border-radius: 13px; border: 2px solid #aac5e6;
+  background: var(--parts-pale); color: var(--parts-ink); font: inherit; font-weight: 680;
+}
+.friend b {
+  display: grid; place-items: center; border-radius: 50%; width: 31px; height: 31px; font-size: 1rem; color: white;
+}
+.lab .friend small { font-size: .88rem; color: #344f75; font-weight: 590; }
+.lab .friend:disabled { border-color: var(--parts-line); }
+.sketch .friend { border-width: 1px; font-size: .95rem; }
+
+.eighths {
+  display: grid;
+  grid-template-columns: repeat(8,minmax(0,1fr));
+  width: min(100%,646px);
+  margin: 0 auto;
+  outline: 2px solid #285587;
+  background: #285587;
+}
+.wrapNote { display: none; }
+.lab .eighth, .sketch .eighth {
+  display: grid; position: relative; place-items: center; min-width: 0; margin: 0;
+  padding: 7px 0; min-height: clamp(61px,13cqi,78px);
+  background: #f7fbff; color: #31547f; border: 1px solid #a3b7d2; border-radius: 0;
+  font: inherit; font-size: clamp(1rem,2.7cqi,1.2rem);
+}
+.eighths .eighth[data-eighth=first] { background: #12685c; color: white; border-color: #c3e3de; }
+.eighths .eighth[data-eighth=last] { background: #ffdb8a; color: #593700; border-color: #be8327; }
+.lab button.eighth:enabled:hover, .lab button.barCell:enabled:hover { box-shadow: inset 0 0 0 3px #bc6c06; }
+.eighths .eighth small {
+  position: absolute; top: 4px; left: 6px; font-size: .74rem; font-weight: 600; color: inherit;
+}
+.squares { width: min(100%,500px); margin: auto; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.squares > div { display: grid; grid-template-rows: 1fr auto; align-items: end; gap: 3px; min-width: 0; }
+.squares svg { width: 100%; height: auto; display: block; }
+.squares b { font-size: clamp(.93rem,2.6cqi,1.12rem); font-weight: 690; }
+.cutIcon { width: 35px; height: 35px; flex: none; }
+
+/* Physical lengths match across all bars regardless of denominator. */
+.compare { padding: 10px clamp(9px,2.4cqi,18px) 14px; background: var(--parts-pale); border-radius: 15px; }
+.bar { min-width: 0; display: grid; gap: 7px; }
+.barTitle { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--parts-ink); }
+.barTitle strong { font-size: .98rem; }
+.parts { display: grid; width: 100%; outline: 2px solid #295982; grid-template-columns: repeat(8,minmax(0,1fr)); }
+.parts[data-denominator='4'] { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.lab .barCell, .sketch .barCell {
+  display: grid; place-items: center; min-width: 0; padding: 0; margin: 0;
+  background: white; color: #425e80; font: inherit; font-weight: 690; font-size: 1.02rem;
+  border: 0; border-radius: 0; min-height: 49px;
+}
+.parts .barCell + .barCell { box-shadow: inset 1.5px 0 0 #8ca7c4; }
+.parts .barCell[data-fill=original] { background: #1457aa; color: white; }
+.bar[data-fraction-bar=fourth] .barCell[data-fill=original] { background: #067060; }
+.parts .barCell[data-fill=added] { background: #ffdb8a; color: #573700; }
+.lab [data-fill=original], .lab [data-fill=added] { animation: shade 220ms ease-out; }
+.aligned { height: 8px; margin-top: 2px; background: #d3e3f4; }
+.aligned > div { background: #1457aa; height: 100%; }
+.lab .aligned > div { transition: width 200ms ease-out; }
+.bar[data-fraction-bar=fourth] .aligned > div { background: #067060; }
+.sketch .barCell { min-height: 38px; }
+.sketch .barTitle { line-height: 1.18; }
+.sketch .result > span:not(.fraction) + span { margin-left: 15px; }
+@container fractionParts (max-width: 580px) {
+  .marks { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  .actions { gap: 7px; }
+  .lab .action { min-width: 63px; padding-inline: 10px; }
+  .marks .action { min-width: 0; padding-inline: 2px; }
+  .lab .friend, .sketch .friend { font-size: .91rem; }
+}
+@container fractionParts (max-width: 422px) {
+  .friends { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+  .lab .friend, .sketch .friend {
+    grid-template-columns: auto minmax(0,1fr); grid-template-rows: auto auto;
+    padding: 7px 6px; column-gap: 4px; row-gap: 2px;
+  }
+  .friend b { grid-row: 1 / 3; width: 28px; height: 28px; font-size: .93rem; }
+  .lab .action { min-width: 56px; font-size: .97rem; }
+  .marks .action { min-width: 0; }
+  .lab .friend small { font-size: .8rem; }
+  .result { gap: 7px; padding-inline: 7px; }
+  .cutIcon { width: 29px; height: 29px; }
+  .total, .result { font-size: 1rem; }
+  .fraction { font-size: 1rem; }
+  .eighths .eighth small { top: 3px; left: 4px; font-size: .69rem; }
+  .sketch .result > span:not(.fraction) + span { margin-left: 6px; }
+}
+@container fractionParts (max-width: 353px) {
+  .eighths { grid-template-columns: repeat(4,minmax(0,1fr)); outline: 0; }
+  .wrapNote {
+    display: block;
+    grid-column: 1/-1;
+    grid-row: 2;
+    padding: 5px 2px;
+    color: #365881;
+    background: white;
+    font-size: .82rem;
+    font-weight: 620;
+  }
+}
+@container fractionParts (max-width: 306px) {
+  .marks { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .lab .friend, .sketch .friend { font-size: .8rem; }
+  .lab .friend small { font-size: .75rem; }
+  .sum, .sum > span, .result .sum { gap: 3px; }
+  .result, .result .sum { gap: 5px; }
+  .sketch .result .fraction { font-size: .95rem; }
+  .lab .barCell, .sketch .barCell { font-size: .9rem; }
+}
+@keyframes draw { from { stroke-dasharray: 280; stroke-dashoffset: 280; } to { stroke-dasharray: 280; stroke-dashoffset: 0; } }
+@keyframes shade { from { opacity: .35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .lab *, .sketch * { transition: none !important; animation: none !important; }
+}
+@media (forced-colors: active) {
+  .lab button, .parts .barCell, .eighths .eighth { border: 1px solid ButtonText; }
+  .lab [aria-pressed=true], .eighth[data-eighth=first], .parts .barCell[data-fill=original] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .eighth[data-eighth=last], .parts .barCell[data-fill=added] { border: 4px double ButtonText; }
+}

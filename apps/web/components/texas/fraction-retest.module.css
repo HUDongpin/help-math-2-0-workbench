@@ -1,0 +1,42 @@
+.lines {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 9px;
+  color: #173863;
+  background: #f2f7ff;
+  padding: 13px clamp(6px,2%,14px);
+  border: 1px solid #c5d9f2;
+  border-radius: 14px;
+  margin: 12px auto;
+  width: min(100%, 660px);
+  font-size: .95rem;
+  line-height: 1.35;
+  text-align: left;
+}
+.lines p { color: #264878; margin: 0; }
+.entry { min-width: 0; }
+.entry strong { display: block; text-align: center; font-size: .92rem; }
+.axis, .ends { position: relative; display: grid; grid-template-columns: repeat(9,minmax(0,1fr)); }
+.axis::before {
+  content: ""; position: absolute; top: 50%; left: calc(100% / 18); right: calc(100% / 18);
+  height: 2px; background: #295486; translate: 0 -50%; pointer-events: none;
+}
+.axis button, .axis .mark {
+  position: relative; display: grid; place-items: center; height: 44px;
+  min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 9px;
+  background: transparent; color: inherit;
+}
+.axis button { touch-action: manipulation; cursor: pointer; }
+.axis button:focus-visible { outline: 3px solid #1f57bc; outline-offset: -3px; }
+.axis button:hover { background: #225bba18; }
+.tick { height: 18px; width: 2px; background: #295486; }
+.tick[data-selected=true] {
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #ffc646; border: 3px solid #143e76; box-shadow: 0 0 0 2px #fff;
+}
+.ends { margin-top: -9px; font-weight: 700; text-align: center; pointer-events: none; }
+.ends span:last-child { grid-column: 9; }
+@media (forced-colors: active) {
+  .tick,.axis::before { background: CanvasText; }
+  .tick[data-selected=true] { border-color: Highlight; }
+}

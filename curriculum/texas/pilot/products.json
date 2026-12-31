@@ -1,0 +1,231 @@
+{
+  "4.4B": {
+    "short": ["Tens and hundreds", "Decenas y centenas"],
+    "cues": [
+      ["Find the three in 306. It stands for three hundreds.", "Busca el tres en 306. Representa tres centenas."],
+      ["Multiplying by ten moves each digit one place to the left. Multiplying by a hundred has the same effect as multiplying by ten twice.", "Al multiplicar por diez, cada dígito pasa una posición a la izquierda. Multiplicar por cien equivale a multiplicar por diez dos veces."],
+      ["Find both products. Compare the value of the three in each product with its value in the original number.", "Halla los dos productos. Compara el valor del tres en cada producto con su valor en el número inicial."]
+    ],
+    "terms": [
+      [["Place value", "Valor de posición"], ["The amount a digit represents in its place. In 44, the first 4 is worth 40 and the last 4 is worth 4.", "La cantidad que representa un dígito según su posición. En 44, el primer 4 vale 40 y el último 4 vale 4."]],
+      [["Grouping factors", "Agrupación de factores"], ["You can group factors in different ways without changing the product. For example, (8 × 10) × 10 = 8 × (10 × 10).", "Puedes agrupar los factores de distintas maneras sin cambiar el producto. Por ejemplo, (8 × 10) × 10 = 8 × (10 × 10)."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A box holds 42 markers. Which calculation finds the number of markers in 100 such boxes by multiplying by ten twice?", "Una caja contiene 42 marcadores. ¿Qué cálculo permite hallar la cantidad de marcadores en 100 cajas iguales multiplicando por diez dos veces?"],
+        "choices": [
+          ["(42 × 10) × 10 = 4,200", "(42 × 10) × 10 = 4,200"],
+          ["(42 × 10) + 10 = 430", "(42 × 10) + 10 = 430"],
+          ["42 × (10 + 10) = 840", "42 × (10 + 10) = 840"]
+        ],
+        "answer": 0,
+        "hint": ["Picture 10 rows with 10 boxes in each row. How many boxes are there?", "Imagina 10 filas con 10 cajas en cada fila. ¿Cuántas cajas hay?"],
+        "why": ["10 × 10 = 100. One row holds 42 × 10 = 420 markers. Ten rows hold 420 × 10 = 4,200 markers.", "10 × 10 = 100. Una fila contiene 42 × 10 = 420 marcadores. Diez filas contienen 420 × 10 = 4,200 marcadores."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which pair gives the product with ten first and the product with one hundred second?", "¿Qué par muestra primero el producto por diez y después el producto por cien?"],
+        "choices": [
+          ["360 and 3,600", "360 y 3,600"],
+          ["3,060 and 30,600", "3,060 y 30,600"],
+          ["3,006 and 30,006", "3,006 y 30,006"]
+        ],
+        "answer": 1,
+        "hint": ["Follow both the 3 and the 6. How many places separate them after each multiplication?", "Sigue tanto el 3 como el 6. ¿Cuántas posiciones hay entre ellos después de cada multiplicación?"],
+        "why": ["306 × 10 = 3,060. Multiplying that product by 10 gives 30,600. The zero between the 3 and 6 stays between them.", "306 × 10 = 3,060. Al multiplicar ese producto por 10 obtienes 30,600. El cero entre el 3 y el 6 permanece entre ellos."]
+      },
+      {
+        "prompt": ["What happens to the value of the digit 3 when you multiply the original number by 100?", "¿Cómo cambia el valor del dígito 3 al multiplicar el número original por 100?"],
+        "choices": [
+          ["It stays at 300.", "Sigue siendo 300."],
+          ["It changes from 300 to 3,000.", "Pasa de 300 a 3,000."],
+          ["It changes from 300 to 30,000.", "Pasa de 300 a 30,000."]
+        ],
+        "answer": 2,
+        "hint": ["The 3 starts in the hundreds place. Move two places to the left on the chart.", "El 3 empieza en las centenas. Avanza dos posiciones a la izquierda en la tabla."],
+        "why": ["The 3 now counts ten-thousands. Its value is 300 × 100 = 30,000. The entire product is 30,600.", "El 3 ahora cuenta decenas de millar. Su valor es 300 × 100 = 30,000. El producto completo es 30,600."]
+      }
+    ]
+  },
+  "4.4C": {
+    "short": ["Square array", "Arreglo cuadrado"],
+    "cues": [
+      ["The square has fifteen rows of fifteen unit squares. Each side is fifteen units long.", "El cuadrado tiene quince filas de quince cuadrados unitarios. Cada lado mide quince unidades."],
+      ["A cut after ten columns and another after ten rows split the square into four parts.", "Un corte después de diez columnas y otro después de diez filas dividen el cuadrado en cuatro partes."],
+      ["Make both cuts. Find the area of each part and add all four areas to get the product.", "Haz los dos cortes. Halla el área de cada parte y suma las cuatro áreas para obtener el producto."]
+    ],
+    "terms": [
+      [["Area model", "Modelo de área"], ["A rectangle uses side lengths to show two factors. The number of unit squares inside gives their product.", "Las longitudes de los lados de un rectángulo representan dos factores. La cantidad de cuadrados unitarios en el interior da su producto."]],
+      [["Perfect square", "Cuadrado perfecto"], ["A number you get when you multiply a whole number by itself. For example, 12 × 12 = 144.", "Número que se obtiene al multiplicar un número entero por sí mismo. Por ejemplo, 12 × 12 = 144."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which four areas, in square units, come from splitting each side into ten and five?", "¿Qué cuatro áreas, en unidades cuadradas, se obtienen al dividir cada lado en diez y cinco?"],
+        "choices": [
+          ["100, 50, 50, 25", "100, 50, 50, 25"],
+          ["100, 10, 10, 25", "100, 10, 10, 25"],
+          ["100, 50, 25, 25", "100, 50, 25, 25"]
+        ],
+        "answer": 0,
+        "hint": ["Look at the two parts with different side lengths. Each has one side of 10 and one of 5.", "Observa las dos partes cuyos lados tienen distintas longitudes. Cada una tiene un lado de 10 y otro de 5."],
+        "why": ["The four areas are 10 × 10, 10 × 5, 5 × 10 and 5 × 5. The two rectangles of area 50 cover different parts of the square.", "Las cuatro áreas son 10 × 10, 10 × 5, 5 × 10 y 5 × 5. Los dos rectángulos de área 50 cubren partes distintas del cuadrado."]
+      },
+      {
+        "prompt": ["Which sum counts every unit square once and gives the square of fifteen?", "¿Qué suma cuenta cada cuadrado unitario una sola vez y da el cuadrado de quince?"],
+        "choices": [
+          ["100 + 50 + 25 = 175", "100 + 50 + 25 = 175"],
+          ["100 + 50 + 50 + 25 = 225", "100 + 50 + 50 + 25 = 225"],
+          ["100 + 25 = 125", "100 + 25 = 125"]
+        ],
+        "answer": 1,
+        "hint": ["Trace all four parts of the square. Include both rectangles even though their areas match.", "Recorre las cuatro partes del cuadrado. Incluye ambos rectángulos aunque sus áreas sean iguales."],
+        "why": ["The parts cover 225 square units. The sides are equal, so 15 × 15 = 225 is a perfect square.", "Las partes cubren 225 unidades cuadradas. Los lados son iguales, así que 15 × 15 = 225 es un cuadrado perfecto."]
+      }
+    ]
+  },
+  "4.4D": {
+    "short": ["Partial products", "Productos parciales"],
+    "cues": [
+      ["Start with 2,306 times four. Multiply the ones first and regroup. Keep the tens column even when it contains a zero.", "Empieza con 2,306 por cuatro. Multiplica primero las unidades y reagrupa. Conserva la columna de las decenas aunque tenga un cero."],
+      ["For twenty-three times fourteen, multiply by four ones, then by one ten. The second row starts in the tens place.", "Para multiplicar veintitrés por catorce, multiplica por cuatro unidades y luego por una decena. La segunda fila empieza en las decenas."],
+      ["Complete both calculations in columns. Check each answer by adding its partial products.", "Completa los dos cálculos en columna. Comprueba cada respuesta sumando sus productos parciales."]
+    ],
+    "terms": [
+      [["Standard algorithm", "Algoritmo estándar"], ["A set of steps for calculating by place value. In multiplication, line up the ones, tens and hundreds in columns.", "Conjunto de pasos para calcular según el valor de posición. Al multiplicar, alinea en columnas las unidades, decenas y centenas."]],
+      [["Partial product", "Producto parcial"], ["A product made by multiplying by one part of a factor. For 34 × 12, add the products of 34 × 10 and 34 × 2.", "Producto que se obtiene al multiplicar por una parte de un factor. Para 34 × 12, suma los productos de 34 × 10 y 34 × 2."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which sum checks the first product using the value of each nonzero digit?", "¿Qué suma comprueba el primer producto usando el valor de cada dígito distinto de cero?"],
+        "choices": [
+          ["8,000 + 120 + 24 = 8,144", "8,000 + 120 + 24 = 8,144"],
+          ["8,000 + 1,200 + 4 = 9,204", "8,000 + 1,200 + 4 = 9,204"],
+          ["8,000 + 1,200 + 24 = 9,224", "8,000 + 1,200 + 24 = 9,224"]
+        ],
+        "answer": 2,
+        "hint": ["Split 2,306 into 2,000, 300 and 6. Multiply each part by 4. Remember the tens you regroup from the ones.", "Separa 2,306 en 2,000, 300 y 6. Multiplica cada parte por 4. Recuerda las decenas que formas al reagrupar las unidades."],
+        "why": ["4 × 6 = 24, so write 4 ones and carry 2 tens. The other parts give 8,000 and 1,200. Together the parts give 9,224.", "4 × 6 = 24, así que escribes 4 unidades y llevas 2 decenas. Las otras partes dan 8,000 y 1,200. Juntas dan 9,224."]
+      },
+      {
+        "prompt": ["Which two rows give the product of twenty-three and fourteen?", "¿Qué dos filas dan el producto de veintitrés y catorce?"],
+        "choices": [
+          ["92 + 230 = 322", "92 + 230 = 322"],
+          ["92 + 23 = 115", "92 + 23 = 115"],
+          ["92 + 2,300 = 2,392", "92 + 2,300 = 2,392"]
+        ],
+        "answer": 0,
+        "hint": ["Look at the 1 in 14. Is it worth one, ten or one hundred?", "Observa el 1 de 14. ¿Vale uno, diez o cien?"],
+        "why": ["23 × 4 = 92. The 1 in 14 stands for 1 ten, so the next row is 23 × 10 = 230. The product is 322.", "23 × 4 = 92. El 1 de 14 representa 1 decena, así que la siguiente fila es 23 × 10 = 230. El producto es 322."]
+      }
+    ]
+  },
+  "4.4E": {
+    "short": ["Find the width", "Hallar el ancho"],
+    "cues": [
+      ["The rectangle has an area of 1,248 square units and a height of four units. Its width is unknown.", "El rectángulo tiene un área de mil doscientas cuarenta y ocho unidades cuadradas y una altura de cuatro unidades. Falta el ancho."],
+      ["The first section covers 1,200 square units, the second covers forty and the third covers eight. All three are four units tall.", "La primera sección cubre mil doscientas unidades cuadradas, la segunda cubre cuarenta y la tercera cubre ocho. Las tres miden cuatro unidades de alto."],
+      ["Divide each area by the height. Enter the three widths and add them to find the total width.", "Divide cada área entre la altura. Escribe los tres anchos y súmalos para hallar el ancho total."]
+    ],
+    "terms": [
+      [["Dividend", "Dividendo"], ["The amount being divided. In 60 ÷ 3 = 20, the dividend is 60.", "La cantidad que se divide. En 60 ÷ 3 = 20, el dividendo es 60."]],
+      [["Partial quotient", "Cociente parcial"], ["The result of dividing one part of a total by the divisor. For 84 ÷ 4, use 80 ÷ 4 and 4 ÷ 4.", "Resultado de dividir una parte del total entre el divisor. Para 84 ÷ 4, usa 80 ÷ 4 y 4 ÷ 4."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which widths match the three areas in the order shown?", "¿Qué anchos corresponden a las tres áreas en el orden indicado?"],
+        "choices": [
+          ["300, 40, 8", "300, 40, 8"],
+          ["300, 10, 2", "300, 10, 2"],
+          ["30, 10, 2", "30, 10, 2"]
+        ],
+        "answer": 1,
+        "hint": ["Multiply each possible width by 4. Does it give the area of that section?", "Multiplica cada ancho posible por 4. ¿Obtienes el área de esa sección?"],
+        "why": ["1,200 ÷ 4 = 300, 40 ÷ 4 = 10 and 8 ÷ 4 = 2. Each width uses the same height of 4.", "1,200 ÷ 4 = 300, 40 ÷ 4 = 10 y 8 ÷ 4 = 2. Para cada ancho se usa la misma altura de 4."]
+      },
+      {
+        "prompt": ["Which equation checks the total width using the area of the whole rectangle?", "¿Qué ecuación comprueba el ancho total usando el área de todo el rectángulo?"],
+        "choices": [
+          ["312 × 4 = 1,248", "312 × 4 = 1,248"],
+          ["310 × 4 = 1,240", "310 × 4 = 1,240"],
+          ["348 × 4 = 1,392", "348 × 4 = 1,392"]
+        ],
+        "answer": 0,
+        "hint": ["The sections are side by side. Add all three widths before multiplying by the height.", "Las secciones están una al lado de otra. Suma los tres anchos antes de multiplicar por la altura."],
+        "why": ["300 + 10 + 2 = 312 units. Multiplying the width by the height gives 312 × 4 = 1,248 square units.", "300 + 10 + 2 = 312 unidades. Al multiplicar el ancho por la altura se obtiene 312 × 4 = 1,248 unidades cuadradas."]
+      }
+    ]
+  },
+  "4.4F": {
+    "short": ["Zero in the quotient", "Cero en el cociente"],
+    "cues": [
+      ["Divide 4,218 by six. Start by sharing forty-two hundreds equally among six groups.", "Divide 4,218 entre seis. Empieza repartiendo cuarenta y dos centenas por igual entre seis grupos."],
+      ["Bring down one ten. Can each group get a whole ten? Regroup that ten with the eight ones to make eighteen ones.", "Baja una decena. ¿Puede cada grupo recibir una decena completa? Reagrupa esa decena con las ocho unidades para obtener dieciocho unidades."],
+      ["Fill in the quotient one place at a time. Explain the tens digit and check by multiplying.", "Completa el cociente una posición a la vez. Explica la cifra de las decenas y comprueba multiplicando."]
+    ],
+    "terms": [
+      [["Long division", "División larga"], ["A way to divide by place value. Divide, multiply, subtract, then bring down the next digit.", "Método para dividir según el valor de posición. Divide, multiplica, resta y luego baja la cifra siguiente."]],
+      [["Zero as a placeholder", "Cero como marcador de posición"], ["A zero shows that there are no units of a certain place. In 302, there are 3 hundreds, 0 tens and 2 ones.", "El cero indica que no hay unidades de cierta posición. En 302 hay 3 centenas, 0 decenas y 2 unidades."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Why do you write a zero in the tens place of the quotient?", "¿Por qué escribes un cero en las decenas del cociente?"],
+        "choices": [
+          ["One ten cannot give a whole ten to each of 6 groups.", "Con una decena no puedes dar una decena completa a cada uno de los 6 grupos."],
+          ["There are no more digits to bring down.", "Ya no quedan cifras por bajar."],
+          ["Every division by 6 needs a zero.", "Toda división entre 6 necesita un cero."]
+        ],
+        "answer": 0,
+        "hint": ["After sharing the hundreds, compare the number of tens available with the number of groups.", "Después de repartir las centenas, compara la cantidad de decenas disponibles con el número de grupos."],
+        "why": ["Each group gets 0 whole tens. Write the 0, then regroup the 1 ten as 10 ones and combine them with the 8 ones.", "Cada grupo recibe 0 decenas completas. Escribe el 0 y cambia la decena por 10 unidades. Júntalas con las 8 unidades."]
+      },
+      {
+        "prompt": ["Which quotient gives the original dividend when multiplied by six?", "¿Qué cociente da el dividendo original al multiplicarlo por seis?"],
+        "choices": [
+          ["73", "73"],
+          ["730", "730"],
+          ["703", "703"]
+        ],
+        "answer": 2,
+        "hint": ["How many ones are in each group after you share 18 ones? Keep that digit in the ones column.", "¿Cuántas unidades recibe cada grupo al repartir 18 unidades? Conserva esa cifra en la columna de las unidades."],
+        "why": ["Each group gets 7 hundreds, 0 tens and 3 ones. The quotient is 703. Check with 703 × 6 = 4,218.", "Cada grupo recibe 7 centenas, 0 decenas y 3 unidades. El cociente es 703. Comprueba con 703 × 6 = 4,218."]
+      }
+    ]
+  },
+  "4.4H": {
+    "short": ["Seats for all", "Lugar para todos"],
+    "cues": [
+      ["Seven teams are going on a trip. Each team has nine players. Count all the players before planning the rides.", "Siete equipos van de excursión. Cada equipo tiene nueve jugadores. Cuenta a todos los jugadores antes de organizar el viaje."],
+      ["A van holds eight players. The quotient counts full vans. The remainder counts players still waiting.", "En cada camioneta caben ocho jugadores. El cociente indica cuántas camionetas se llenan. El residuo cuenta los jugadores que aún esperan."],
+      ["Find the total, the quotient and the remainder. Decide how many vans are needed and explain what happens to the remaining players.", "Halla el total, el cociente y el residuo. Decide cuántas camionetas se necesitan y explica qué pasa con los jugadores que quedan."]
+    ],
+    "terms": [
+      [["Remainder", "Residuo"], ["The amount left after making as many equal groups as possible. It must be smaller than the size of a group.", "La cantidad que sobra después de formar todos los grupos completos posibles. Debe ser menor que el tamaño de un grupo."]],
+      [["Capacity", "Capacidad"], ["The most a container or vehicle can hold. A vehicle can carry fewer people than its capacity.", "La cantidad máxima que cabe en un recipiente o vehículo. Un vehículo puede llevar menos personas de las que caben."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["After filling as many vans as possible, what do the quotient and remainder tell you?", "Después de llenar todas las camionetas posibles, ¿qué indican el cociente y el residuo?"],
+        "choices": [
+          ["8 full vans and 0 players waiting", "8 camionetas llenas y 0 jugadores en espera"],
+          ["7 full vans and 8 players waiting", "7 camionetas llenas y 8 jugadores en espera"],
+          ["7 full vans and 7 players waiting", "7 camionetas llenas y 7 jugadores en espera"]
+        ],
+        "answer": 2,
+        "hint": ["Multiply the team count by the number of players per team. Then make groups of 8 and count who is left.", "Multiplica el número de equipos por los jugadores de cada equipo. Luego forma grupos de 8 y cuenta cuántos quedan."],
+        "why": ["There are 7 × 9 = 63 players. Seven full vans carry 7 × 8 = 56 players. The remaining 63 − 56 = 7 players still need seats.", "Hay 7 × 9 = 63 jugadores. Siete camionetas llenas llevan 7 × 8 = 56 jugadores. Los 63 − 56 = 7 jugadores restantes aún necesitan asiento."]
+      },
+      {
+        "prompt": ["Which plan uses the fewest vans while giving every player a seat?", "¿Qué plan usa el menor número de camionetas y da un asiento a cada jugador?"],
+        "choices": [
+          ["Use 7 vans because only full vans count.", "Usar 7 camionetas porque solo cuentan las llenas."],
+          ["Use 8 vans because the last 7 players can share one more van.", "Usar 8 camionetas porque los últimos 7 jugadores caben en una más."],
+          ["Use 14 vans because each remaining player needs a separate van.", "Usar 14 camionetas porque cada jugador restante necesita una camioneta aparte."]
+        ],
+        "answer": 1,
+        "hint": ["Can all the players still waiting fit in one more van? Does it have to be full?", "¿Caben todos los jugadores que esperan en una camioneta más? ¿Tiene que llenarse?"],
+        "why": ["The remainder counts 7 players. They fit in one more van with one empty seat. Seven vans are too few, and 8 vans carry everyone.", "El residuo representa 7 jugadores. Caben en una camioneta más y queda un asiento vacío. Siete camionetas no bastan y con 8 se lleva a todos."]
+      }
+    ]
+  }
+}

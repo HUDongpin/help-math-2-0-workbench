@@ -1,0 +1,67 @@
+{
+  "4.5C": {
+    "model": ["On a grid, trace the two pairs of equal sides in different colors. Count squares by rows. Make the rectangle a square and ask what changes in the perimeter rule.", "En una cuadrícula, traza con un color cada par de lados iguales. Cuenta los cuadrados por filas. Convierte el rectángulo en un cuadrado y pregunta qué cambia en la regla del perímetro."],
+    "prompt": ["On a unit grid, draw a rectangle 7 units long and 4 units wide. Draw a square with sides 5 units long. Find the perimeter and area of the rectangle and the perimeter of the square. Use your drawings to explain each rule.", "En una cuadrícula de unidades, dibuja un rectángulo de 7 unidades de largo y 4 de ancho. Dibuja un cuadrado de 5 unidades por lado. Halla el perímetro y el área del rectángulo y el perímetro del cuadrado. Explica cada regla con tus dibujos."],
+    "fields": [
+      {"label": ["Rectangle perimeter in units", "Perímetro del rectángulo en unidades"], "answer": 22},
+      {"label": ["Rectangle area in square units", "Área del rectángulo en unidades cuadradas"], "answer": 28},
+      {"label": ["Square perimeter in units", "Perímetro del cuadrado en unidades"], "answer": 20}
+    ],
+    "why": ["Two lengths and two widths give 7 + 7 + 4 + 4 = 22 units. Four rows of 7 squares cover 28 square units. The square has four equal sides, so its perimeter is 4 × 5 = 20 units.", "Dos largos y dos anchos suman 7 + 7 + 4 + 4 = 22 unidades. Cuatro filas de 7 cuadrados cubren 28 unidades cuadradas. El cuadrado tiene cuatro lados iguales, así que su perímetro es 4 × 5 = 20 unidades."],
+    "rubric": ["Ask the learner to point to each term on the border and each factor in the array. Look for rules that also work with other side lengths.", "Pide que señale en el borde cada término de la suma y en la cuadrícula cada factor. Comprueba que sus reglas sirvan también para otras medidas."]
+  },
+  "4.5D": {
+    "model": ["Mark the corner where a ruler starts at zero. Distinguish the lengths along the border from the squares that cover the surface.", "Marca la esquina donde empieza la regla en cero. Distingue las longitudes del borde de los cuadrados que cubren la superficie."],
+    "prompt": ["A rectangular poster is 45 centimeters long and 30 centimeters wide. How many centimeters of ribbon will cover the entire border without overlap? How many square centimeters of paper cover the front? Explain your choice of units.", "Un cartel rectangular mide 45 centímetros de largo y 30 centímetros de ancho. ¿Cuántos centímetros de cinta se necesitan para rodear todo el borde sin que se encime la cinta? ¿Cuántos centímetros cuadrados de papel cubren el frente? Explica por qué elegiste esas unidades."],
+    "fields": [
+      {"label": ["Ribbon in centimeters", "Cinta en centímetros"], "answer": 150},
+      {"label": ["Paper in square centimeters", "Papel en centímetros cuadrados"], "answer": 1350}
+    ],
+    "why": ["The ribbon follows all four edges, so its length is 45 + 30 + 45 + 30 = 150 centimeters. The paper covers 30 rows of 45 unit squares, or 1,350 square centimeters.", "La cinta recorre los cuatro lados y mide 45 + 30 + 45 + 30 = 150 centímetros. El papel cubre 30 filas de 45 cuadrados de un centímetro por lado, o sea, 1,350 centímetros cuadrados."],
+    "rubric": ["Check for both pairs of sides in the ribbon calculation. Ask how the unit used to cover the poster differs from the unit used to measure an edge.", "Verifica que se incluyan ambos pares de lados al calcular la longitud de la cinta. Pregunta en qué se diferencia la unidad para cubrir el cartel de la que se usa para medir un lado."]
+  },
+  "7.6G": {
+    "model": ["Use the heights of both bars to build a single circle. Ask which group is the denominator when comparing two groups and when finding a share of the total.", "Usa las alturas de ambas barras para formar un solo círculo. Pregunta qué cantidad corresponde al denominador al comparar dos grupos y al calcular la parte del total."],
+    "prompt": ["At practice, 2 runners finished exactly one lap, 6 finished exactly two laps and 8 finished exactly three laps. Make a dot plot, a bar graph and a circle graph. Divide the number of runners who finished two laps by the number who finished one. What percent of all runners finished three laps? How many degrees are in their sector?", "En un entrenamiento, 2 corredores completaron exactamente una vuelta, 6 completaron exactamente dos vueltas y 8 completaron exactamente tres vueltas. Haz un diagrama de puntos, una gráfica de barras y una gráfica circular. Divide el número de corredores que completaron dos vueltas entre el número de los que completaron una. ¿Qué porcentaje del total completó tres vueltas? ¿Cuántos grados mide su sector?"],
+    "fields": [
+      {"label": ["Two-lap group divided by one-lap group", "Grupo de dos vueltas dividido entre el de una"], "answer": 3},
+      {"label": ["Three-lap group as a percent of all runners", "Porcentaje de corredores que dieron tres vueltas"], "answer": 50},
+      {"label": ["Three-lap sector in degrees", "Sector de tres vueltas en grados"], "answer": 180}
+    ],
+    "why": ["The first comparison uses 6 ÷ 2 = 3. There are 2 + 6 + 8 = 16 runners. The 8 who ran three laps make up half the group, or 50%. Half a circle measures 180 degrees.", "La primera comparación es 6 ÷ 2 = 3. Hay 2 + 6 + 8 = 16 corredores. Los 8 que dieron tres vueltas son la mitad del grupo, o sea, el 50%. Medio círculo mide 180 grados."],
+    "rubric": ["Check for 2, 6 and 8 dots and matching bar heights, then sectors of 45, 135 and 180 degrees. Ask why one comparison uses 2 runners and the other uses 16.", "Comprueba que haya 2, 6 y 8 puntos con barras de esas alturas y sectores de 45, 135 y 180 grados. Pregunta por qué una comparación usa 2 corredores y la otra usa 16."]
+  },
+  "7.12A": {
+    "model": ["Line up the scales on the two dot plots. Compare the clusters and tails, then locate the middle scores and measure the distance between each pair of extremes.", "Alinea las escalas de los dos diagramas de puntos. Compara las agrupaciones y las colas. Luego ubica los valores centrales y mide la distancia entre los extremos de cada grupo."],
+    "prompt": ["The blue team scored 4, 6, 7, 8 and 10 points in five games. The gold team scored 2, 8, 9, 9 and 10 points. Draw dot plots on the same scale. Compare their shapes. Find the median and range for each team.", "En cinco partidos, el equipo azul anotó 4, 6, 7, 8 y 10 puntos. El equipo dorado anotó 2, 8, 9, 9 y 10 puntos. Haz diagramas de puntos con la misma escala. Compara sus formas. Halla la mediana y el rango de cada equipo."],
+    "fields": [
+      {"label": ["Blue median in points", "Mediana del azul en puntos"], "answer": 7},
+      {"label": ["Blue range in points", "Rango del azul en puntos"], "answer": 6},
+      {"label": ["Gold median in points", "Mediana del dorado en puntos"], "answer": 9},
+      {"label": ["Gold range in points", "Rango del dorado en puntos"], "answer": 8}
+    ],
+    "why": ["Blue is symmetric about 7 and its range is 10 − 4 = 6. Gold clusters near 9 with a tail to the left. Its middle score is 9 and its range is 10 − 2 = 8.", "El diagrama azul es simétrico alrededor de 7 y su rango es 10 − 4 = 6. Los puntos del dorado se agrupan cerca de 9 con una cola a la izquierda. Su valor central es 9 y su rango es 10 − 2 = 8."],
+    "rubric": ["Check for two dots at 9 for gold. Ask how the low score of 2 affects the range even though four scores are close together.", "Busca dos puntos en 9 para el equipo dorado. Pregunta cómo afecta la puntuación de 2 al rango aunque las otras cuatro estén muy juntas."]
+  },
+  "7.6F": {
+    "model": ["Name the population before using a survey fraction. Scale both the sample size and the count of responses by the same factor. Discuss why a second sample could differ.", "Identifica la población antes de usar la fracción de una encuesta. Multiplica el tamaño de la muestra y el número de respuestas por el mismo factor. Comenta por qué otra muestra podría dar un resultado diferente."],
+    "prompt": ["A library has 640 members. In a random sample of 40 members, 18 prefer audiobooks. What percent of the sample prefers audiobooks? Estimate how many members of this library prefer them. Explain why the estimate is uncertain.", "Una biblioteca tiene 640 socios. En una muestra aleatoria de 40 socios, 18 prefieren los audiolibros. ¿Qué porcentaje de la muestra prefiere los audiolibros? Estima cuántos socios de esta biblioteca los prefieren. Explica por qué la estimación es incierta."],
+    "fields": [
+      {"label": ["Sample percentage", "Porcentaje de la muestra"], "answer": 45},
+      {"label": ["Estimated number of members", "Número estimado de socios"], "answer": 288}
+    ],
+    "why": ["The sample share is 18 out of 40, or 45%. There are 16 times as many members as people in the sample, so the estimate is 16 × 18 = 288 members. A new random sample could give a different share.", "La proporción de la muestra es 18 de 40, o sea, el 45%. El total de socios es 16 veces el tamaño de la muestra, así que se estiman 16 × 18 = 288 socios. Otra muestra aleatoria podría dar una proporción diferente."],
+    "rubric": ["Listen for a claim limited to this library. Ask how random selection helps and why the estimate is not an exact count.", "Verifica que la conclusión se limite a esta biblioteca. Pregunta cómo ayuda la selección aleatoria y por qué la estimación no es un conteo exacto."]
+  },
+  "7.12C": {
+    "model": ["For each sample, divide the number of yes votes by its own sample size. Mark both percentages on one scale and describe the gap in percentage points.", "En cada muestra, divide los votos afirmativos entre el tamaño de esa muestra. Marca ambos porcentajes en una misma escala y expresa la diferencia en puntos porcentuales."],
+    "prompt": ["Two towns independently surveyed random samples of residents about a new park. In Oak, 36 of 60 supported it. In Pine, 30 of 40 supported it. Estimate each town's percentage in favor. Which town likely has greater support as a percentage? By how many percentage points? Explain why the result could change with new samples.", "Dos pueblos encuestaron de forma independiente a muestras aleatorias de sus habitantes sobre un parque nuevo. En Roble, 36 de 60 lo apoyaron. En Pino, 30 de 40 lo apoyaron. Estima el porcentaje a favor en cada pueblo. ¿En qué pueblo parece mayor ese porcentaje? ¿Por cuántos puntos porcentuales? Explica por qué el resultado podría cambiar con otras muestras."],
+    "fields": [
+      {"label": ["Percent in favor in Oak", "Porcentaje a favor en Roble"], "answer": 60},
+      {"label": ["Percent in favor in Pine", "Porcentaje a favor en Pino"], "answer": 75},
+      {"label": ["Gap in percentage points", "Diferencia en puntos porcentuales"], "answer": 15}
+    ],
+    "why": ["Oak has 36 out of 60, or 60%. Pine has 30 out of 40, or 75%. The samples suggest a higher share in Pine by 75 − 60 = 15 percentage points. Other samples could give different percentages.", "En Roble, 36 de 60 equivalen al 60%. En Pino, 30 de 40 equivalen al 75%. Las muestras sugieren que en Pino la proporción es mayor por 75 − 60 = 15 puntos porcentuales. Otras muestras podrían dar porcentajes diferentes."],
+    "rubric": ["Ask why the town with fewer yes votes in its sample can have a higher estimated share. Check that the learner distinguishes a sample difference from a certain population difference.", "Pregunta cómo el pueblo con menos votos a favor en su muestra puede tener la mayor proporción estimada. Comprueba que se distinga entre la diferencia observada en las muestras y lo que aún se desconoce de las poblaciones."]
+  }
+}

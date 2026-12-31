@@ -1,0 +1,436 @@
+{
+  "3.4B": {
+    "short": ["Estimate", "Estimar"],
+    "cues": [
+      ["The class collected 287 cans on Monday and 196 on Tuesday.", "La clase juntó 287 latas el lunes y 196 el martes."],
+      ["To estimate the total, find the nearest hundred for each day.", "Para estimar el total, busca la centena más cercana a la cantidad de cada día."],
+      ["Choose both rounded counts. Then add them and enter your estimate.", "Elige las dos cantidades redondeadas. Luego súmalas y escribe tu estimación."]
+    ],
+    "terms": [
+      [["Estimate", "Estimación"], ["A value close to the exact answer. Use nearby numbers that are easy to work with.", "Un valor cercano a la respuesta exacta. Usa números cercanos que faciliten el cálculo."]],
+      [["Nearest hundred", "Centena más cercana"], ["The multiple of 100 closest to a number. For 382, it is 400.", "El múltiplo de 100 más cercano a un número. Para 382, es 400."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which pair gives the nearest hundred for Monday and then Tuesday?", "¿Qué par muestra la centena más cercana para el lunes y después para el martes?"],
+        "choices": [
+          ["200 and 100", "200 y 100"],
+          ["300 and 200", "300 y 200"],
+          ["290 and 200", "290 y 200"]
+        ],
+        "answer": 1,
+        "hint": ["Compare 287 with 250 and 196 with 150. Which hundred is closer each time?", "Compara 287 con 250 y 196 con 150. ¿Qué centena queda más cerca en cada caso?"],
+        "why": ["287 is just 13 below 300. And 196 is just 4 below 200. Both counts round up.", "A 287 le faltan solo 13 para llegar a 300. A 196 le faltan solo 4 para llegar a 200. Las dos cantidades se redondean hacia arriba."]
+      },
+      {
+        "prompt": ["Which statement describes the total after rounding both counts to hundreds?", "¿Qué afirmación describe el total al redondear ambas cantidades a centenas?"],
+        "choices": [
+          ["About 100 cans, because 300 − 200 = 100.", "Unas 100 latas, porque 300 − 200 = 100."],
+          ["The class collected exactly 500 cans.", "La clase juntó exactamente 500 latas."],
+          ["About 500 cans, because 300 + 200 = 500.", "Unas 500 latas, porque 300 + 200 = 500."]
+        ],
+        "answer": 2,
+        "hint": ["Are you combining the days or comparing them? Did you use the original counts or rounded ones?", "¿Estás juntando las cantidades o comparándolas? ¿Usaste las cantidades originales o las redondeadas?"],
+        "why": ["Both days count toward the total. The rounded sum is 500 cans. The exact sum is 287 + 196 = 483 cans.", "Los dos días cuentan para el total. La suma estimada es 500 latas. La suma exacta es 287 + 196 = 483 latas."]
+      }
+    ]
+  },
+  "3.5A": {
+    "short": ["Two moves", "Dos saltos"],
+    "cues": [
+      ["Start at 240 books. Each small interval on this number line represents five books.", "Empieza en 240 libros. Cada intervalo pequeño de esta recta numérica representa cinco libros."],
+      ["Adding books moves the point to the right. Lending books moves it to the left.", "Al agregar libros, el punto se mueve a la derecha. Al prestar libros, se mueve a la izquierda."],
+      ["Choose the direction for 85 new books and then for 60 books lent out. Enter the final count.", "Elige el sentido del salto para los 85 libros nuevos y luego para los 60 prestados. Escribe cuántos quedan."]
+    ],
+    "terms": [
+      [["Number line", "Recta numérica"], ["A line with numbers spaced in equal units. Numbers increase to the right.", "Una recta con números separados por unidades iguales. Los números aumentan hacia la derecha."]],
+      [["Equation", "Ecuación"], ["A statement that two amounts are equal. For example, 45 + 10 − 5 = 50.", "Una expresión que indica que dos cantidades son iguales. Por ejemplo, 45 + 10 − 5 = 50."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["There are 130 people on a train. At a stop, 20 get off. Which move shows the change?", "En un tren viajan 130 personas. En una parada bajan 20. ¿Qué movimiento representa el cambio?"],
+        "choices": [
+          ["From 130, move right 20 to 150.", "Desde 130, avanza 20 a la derecha hasta 150."],
+          ["From 130, move left 20 to 110.", "Desde 130, avanza 20 a la izquierda hasta 110."],
+          ["From 130, move left 10 to 120.", "Desde 130, avanza 10 a la izquierda hasta 120."]
+        ],
+        "answer": 1,
+        "hint": ["Does the train have more or fewer people after they get off? How many fewer?", "¿Hay más o menos personas en el tren cuando bajan? ¿Cuántas menos?"],
+        "why": ["The count drops by 20. Moving left 20 shows 130 − 20 = 110.", "La cantidad disminuye en 20. Un salto de 20 a la izquierda muestra 130 − 20 = 110."]
+      },
+      {
+        "prompt": ["A point starts at 150, moves left 30, then moves right 12. Which equation matches both jumps?", "Un punto empieza en 150, se mueve 30 a la izquierda y luego 12 a la derecha. ¿Qué ecuación representa los dos saltos?"],
+        "choices": [
+          ["150 + 30 − 12 = 168", "150 + 30 − 12 = 168"],
+          ["150 − 30 − 12 = 108", "150 − 30 − 12 = 108"],
+          ["150 − 30 + 12 = 132", "150 − 30 + 12 = 132"]
+        ],
+        "answer": 2,
+        "hint": ["Which sign goes with a jump to the left? Which goes with a jump to the right?", "¿Qué signo corresponde a un salto a la izquierda? ¿Y a un salto a la derecha?"],
+        "why": ["Moving left takes you to 120. Moving right then adds 12, so you land on 132.", "Al ir a la izquierda llegas a 120. Al ir a la derecha sumas 12 y llegas a 132."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Where does the first jump land, before anyone borrows books?", "¿Dónde termina el primer salto, antes de que alguien pida libros prestados?"],
+        "choices": [
+          ["325", "325"],
+          ["155", "155"],
+          ["265", "265"]
+        ],
+        "answer": 0,
+        "hint": ["Start with 240 books and add just the books that arrive.", "Empieza con 240 libros y suma solo los que llegan."],
+        "why": ["The first jump goes right 85. From 240, add 80 to reach 320, then 5 to reach 325.", "El primer salto avanza 85 a la derecha. Desde 240, suma 80 para llegar a 320 y luego 5 para llegar a 325."]
+      },
+      {
+        "prompt": ["Which equation shows the two changes in the order they happen?", "¿Qué ecuación muestra los dos cambios en el orden en que ocurren?"],
+        "choices": [
+          ["240 + 85 + 60 = 385", "240 + 85 + 60 = 385"],
+          ["240 + 85 − 60 = 265", "240 + 85 − 60 = 265"],
+          ["240 − 60 + 85 = 265", "240 − 60 + 85 = 265"]
+        ],
+        "answer": 1,
+        "hint": ["Two choices end at the same number. Check which first jump matches the story.", "Dos opciones terminan en el mismo número. Revisa qué primer salto coincide con la historia."],
+        "why": ["First 85 books arrive, then 60 leave. The path is 240 to 325 to 265. Reversing the changes gives the wrong first stop.", "Primero llegan 85 libros y luego salen 60. El recorrido va de 240 a 325 y después a 265. Al invertir los cambios, la primera parada es distinta."]
+      }
+    ]
+  },
+  "3.4A": {
+    "short": ["Check a total", "Comprobar"],
+    "cues": [
+      ["The shop starts with 600 seeds. A sale takes seeds away.", "La tienda empieza con 600 semillas. Al vender, salen semillas de la tienda."],
+      ["The shop sells 238 seeds and buys 95 more. Track the count after each change.", "La tienda vende 238 semillas y compra 95 más. Observa cuántas quedan después de cada cambio."],
+      ["Enter both counts. Then undo the purchase and the sale to check your work.", "Escribe ambas cantidades. Luego deshaz la compra y la venta para comprobar el resultado."]
+    ],
+    "terms": [
+      [["Difference", "Diferencia"], ["The result of a subtraction. The difference between 80 and 35 is 45.", "El resultado de una resta. La diferencia entre 80 y 35 es 45."]],
+      [["Inverse operations", "Operaciones inversas"], ["Operations that undo each other. If you add 12 and then subtract 12, you return to the starting number.", "Operaciones que se deshacen entre sí. Si sumas 12 y luego restas 12, vuelves al número inicial."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["How many seeds does the shop have after both changes?", "¿Cuántas semillas tiene la tienda después de los dos cambios?"],
+        "choices": [
+          ["362", "362"],
+          ["267", "267"],
+          ["457", "457"]
+        ],
+        "answer": 2,
+        "hint": ["Subtract the sale first. To add 95, try adding 100 and taking away 5.", "Primero resta la venta. Para sumar 95, prueba sumar 100 y quitar 5."],
+        "why": ["600 − 238 = 362. Then 362 + 100 − 5 = 457. The shop now has 457 seeds.", "600 − 238 = 362. Luego, 362 + 100 − 5 = 457. Ahora la tienda tiene 457 semillas."]
+      },
+      {
+        "prompt": ["Which check undoes the last change first and returns to the starting count?", "¿Qué comprobación deshace primero el último cambio y vuelve a la cantidad inicial?"],
+        "choices": [
+          ["457 − 95 + 238 = 600", "457 − 95 + 238 = 600"],
+          ["457 + 95 − 238 = 314", "457 + 95 − 238 = 314"],
+          ["457 + 238 − 95 = 600", "457 + 238 − 95 = 600"]
+        ],
+        "answer": 0,
+        "hint": ["The last change added 95 seeds. Which move undoes that purchase?", "El último cambio agregó 95 semillas. ¿Qué operación deshace esa compra?"],
+        "why": ["Subtract 95 to return to 362. Add back the 238 sold to get 600. Both earlier counts match.", "Resta 95 para volver a 362. Suma las 238 semillas vendidas para obtener 600. Coinciden las dos cantidades anteriores."]
+      }
+    ]
+  },
+  "3.4C": {
+    "short": ["Count money", "Contar dinero"],
+    "cues": [
+      ["Each dollar bill is worth one hundred cents. Look at the two bills.", "Cada billete de un dólar vale cien centavos. Observa los dos billetes."],
+      ["Count the three quarters first. Then add the dime and the two pennies.", "Cuenta primero las tres monedas de veinticinco centavos. Luego suma la de diez y las dos de un centavo."],
+      ["Select each bill and coin once. Enter the cents from the coins, then the total cents including the bills.", "Selecciona cada billete y cada moneda una sola vez. Escribe los centavos de las monedas y luego el total en centavos con los billetes."]
+    ],
+    "terms": [
+      [["Dollar", "Dólar"], ["One dollar is worth 100 cents. Four quarters also make one dollar.", "Un dólar vale 100 centavos. Cuatro monedas de 25 centavos también forman un dólar."]],
+      [["Coin value", "Valor de una moneda"], ["A quarter is 25 cents, a dime is 10 cents, a nickel is 5 cents and a penny is 1 cent.", "Una moneda puede valer 25, 10, 5 o 1 centavo, según el tipo."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["How many cents are the coins alone worth?", "¿Cuántos centavos valen las monedas sin contar los billetes?"],
+        "choices": [
+          ["87 cents", "87 centavos"],
+          ["77 cents", "77 centavos"],
+          ["85 cents", "85 centavos"]
+        ],
+        "answer": 0,
+        "hint": ["Count three quarters, then one dime, then both pennies. Keep a running total.", "Cuenta tres monedas de 25, luego una de 10 y después las dos de 1 centavo. Suma cada grupo al total anterior."],
+        "why": ["Three quarters make 75 cents. Add 10 cents and 2 more cents to get 87 cents.", "Tres monedas de 25 suman 75 centavos. Agrega 10 centavos y otros 2 para obtener 87 centavos."]
+      },
+      {
+        "prompt": ["Which total includes both bills and every coin?", "¿Qué total incluye los dos billetes y todas las monedas?"],
+        "choices": [
+          ["89 cents = $0.89", "89 centavos = $0.89"],
+          ["287 cents = $2.87", "287 centavos = $2.87"],
+          ["187 cents = $1.87", "187 centavos = $1.87"]
+        ],
+        "answer": 1,
+        "hint": ["Convert each dollar bill to cents before adding the coins.", "Convierte cada billete de un dólar a centavos antes de sumar las monedas."],
+        "why": ["Two one-dollar bills give 200 cents. Add 87 cents to get 287 cents, or 2 dollars and 87 cents.", "Dos billetes de un dólar suman 200 centavos. Al agregar 87 centavos obtienes 287 centavos, o 2 dólares y 87 centavos."]
+      }
+    ]
+  },
+  "3.4D": {
+    "short": ["Dot rows", "Filas de puntos"],
+    "cues": [
+      ["This array has room for seven rows. Each row holds eight dots.", "En este arreglo caben siete filas. En cada fila caben ocho puntos."],
+      ["One full row gives eight dots. Each new row adds the same amount.", "Una fila completa tiene ocho puntos. Cada fila nueva agrega la misma cantidad."],
+      ["Build all seven rows. Count by eights and choose the total.", "Completa las siete filas. Cuenta de ocho en ocho y elige el total."]
+    ],
+    "terms": [
+      [["Array", "Arreglo"], ["Objects lined up in rows and columns. Each row has the same number of objects.", "Objetos alineados en filas y columnas. Cada fila tiene la misma cantidad de objetos."]],
+      [["Skip counting", "Conteo por intervalos"], ["Count by adding the same amount each time. Counting by threes gives 3, 6, 9, 12 and so on.", "Cuenta sumando la misma cantidad cada vez. Al contar de tres en tres obtienes 3, 6, 9, 12 y así sucesivamente."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which count gives the number of dots after each of the first four rows?", "¿Qué conteo muestra el total de puntos al completar cada una de las primeras cuatro filas?"],
+        "choices": [
+          ["7, 14, 21, 28", "7, 14, 21, 28"],
+          ["8, 9, 10, 11", "8, 9, 10, 11"],
+          ["8, 16, 24, 32", "8, 16, 24, 32"]
+        ],
+        "answer": 2,
+        "hint": ["How many dots does one full row add? Check the change from the first count to the second.", "¿Cuántos puntos agrega una fila completa? Revisa el cambio del primer total al segundo."],
+        "why": ["Each row adds 8 dots. Four full rows give 8 + 8 + 8 + 8 = 32 dots.", "Cada fila agrega 8 puntos. Cuatro filas completas dan 8 + 8 + 8 + 8 = 32 puntos."]
+      },
+      {
+        "prompt": ["There are 48 dots in six full rows. How many dots are there after one more full row?", "Hay 48 puntos en seis filas completas. ¿Cuántos puntos hay al agregar otra fila completa?"],
+        "choices": [
+          ["55", "55"],
+          ["56", "56"],
+          ["64", "64"]
+        ],
+        "answer": 1,
+        "hint": ["Add the number of dots in a row to 48. The number of rows tells you how many groups you have.", "Suma a 48 los puntos de una fila. El número de filas indica cuántos grupos tienes."],
+        "why": ["48 + 8 = 56. That matches 7 equal rows of 8 dots, or 7 × 8 = 56.", "48 + 8 = 56. Esto coincide con 7 filas iguales de 8 puntos, es decir, 7 × 8 = 56."]
+      }
+    ]
+  },
+  "3.4E": {
+    "short": ["Equal jumps", "Saltos iguales"],
+    "cues": [
+      ["Start at zero on the number line. Zero is the starting point.", "Empieza en cero en la recta numérica. El cero es el punto de partida."],
+      ["Four times six can mean four equal jumps of six units each.", "Cuatro por seis puede representarse con cuatro saltos iguales de seis unidades cada uno."],
+      ["Make the four jumps. Then choose the sum that adds six for every jump.", "Da los cuatro saltos. Luego elige la suma que agrega seis por cada salto."]
+    ],
+    "terms": [
+      [["Equal jumps", "Saltos iguales"], ["Moves of the same length on a number line. A jump from 0 to 3 is as long as a jump from 3 to 6.", "Movimientos de la misma longitud en una recta. Un salto de 0 a 3 mide lo mismo que uno de 3 a 6."]],
+      [["Repeated addition", "Suma repetida"], ["Add the same number several times. Three groups of 5 give 5 + 5 + 5.", "Suma el mismo número varias veces. Tres grupos de 5 dan 5 + 5 + 5."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which landing points show four jumps of six to the right from zero?", "¿Qué puntos de llegada muestran cuatro saltos de seis a la derecha desde cero?"],
+        "choices": [
+          ["6, 12, 18, 24", "6, 12, 18, 24"],
+          ["0, 6, 12, 18", "0, 6, 12, 18"],
+          ["4, 8, 12, 16", "4, 8, 12, 16"]
+        ],
+        "answer": 0,
+        "hint": ["Count where each jump ends. Does the starting point count as a landing?", "Cuenta dónde termina cada salto. ¿El punto de partida cuenta como punto de llegada?"],
+        "why": ["The first jump lands at 6. Three more jumps take you to 12, 18 and 24.", "El primer salto llega a 6. Tres saltos más te llevan a 12, 18 y 24."]
+      },
+      {
+        "prompt": ["Which sum uses one addend for each of those four jumps?", "¿Qué suma usa un sumando por cada uno de esos cuatro saltos?"],
+        "choices": [
+          ["4 + 4 + 4 + 4 + 4 + 4", "4 + 4 + 4 + 4 + 4 + 4"],
+          ["6 + 6 + 6", "6 + 6 + 6"],
+          ["6 + 6 + 6 + 6", "6 + 6 + 6 + 6"]
+        ],
+        "answer": 2,
+        "hint": ["Check both the number of jumps and the length of each jump.", "Revisa tanto el número de saltos como la longitud de cada salto."],
+        "why": ["Four jumps of 6 give 6 + 6 + 6 + 6 = 24. Six jumps of 4 reach 24 too, but use different jumps.", "Cuatro saltos de 6 dan 6 + 6 + 6 + 6 = 24. Seis saltos de 4 también llegan a 24, pero los saltos son distintos."]
+      }
+    ]
+  },
+  "3.5C": {
+    "short": ["How many times?", "¿Cuántas veces?"],
+    "cues": [
+      ["The small box holds eight pencils. Think of those pencils as one group.", "La caja pequeña tiene ocho lápices. Imagina que esos lápices forman un grupo."],
+      ["The large box holds three copies of the same group.", "En la caja grande caben tres grupos iguales al de la caja pequeña."],
+      ["Fill the large box. Find the total, then compare the boxes using the words “times as many.”", "Llena la caja grande. Halla el total y luego compara las cajas con la palabra «veces»."]
+    ],
+    "terms": [
+      [["Times as many", "Veces la cantidad"], ["Count how many copies of one amount make another. Four times as many means four equal copies.", "Cuenta cuántas copias de una cantidad forman otra. Cuatro veces la cantidad significa cuatro copias iguales."]],
+      [["Product", "Producto"], ["The result of multiplication. In 2 × 5 = 10, the product is 10.", "El resultado de una multiplicación. En 2 × 5 = 10, el producto es 10."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A red bag holds 5 marbles. A blue bag holds twice as many. How many marbles are in the blue bag?", "Una bolsa roja tiene 5 canicas. Una azul tiene el doble. ¿Cuántas canicas hay en la bolsa azul?"],
+        "choices": [
+          ["7", "7"],
+          ["15", "15"],
+          ["10", "10"]
+        ],
+        "answer": 2,
+        "hint": ["Draw two copies of the red bag’s group. Count all the marbles in the two copies.", "Dibuja dos copias del grupo de la bolsa roja. Cuenta todas las canicas de las dos copias."],
+        "why": ["Twice as many means 2 groups of 5. The blue bag holds 5 + 5 = 10 marbles.", "El doble significa 2 grupos de 5. La bolsa azul tiene 5 + 5 = 10 canicas."]
+      },
+      {
+        "prompt": ["A short ribbon is 4 inches long. A long ribbon is 16 inches long. How many times as long is the long ribbon?", "Una cinta corta mide 4 pulgadas y una larga mide 16 pulgadas. ¿Cuántas veces cabe la cinta corta en la larga?"],
+        "choices": [
+          ["12 times", "12 veces"],
+          ["4 times", "4 veces"],
+          ["20 times", "20 veces"]
+        ],
+        "answer": 1,
+        "hint": ["How many lengths of 4 inches fit end to end in 16 inches?", "¿Cuántos tramos de 4 pulgadas caben uno tras otro en 16 pulgadas?"],
+        "why": ["Four copies of 4 inches make 16 inches. The difference is 12 inches, but the length is 4 times as great.", "Cuatro tramos de 4 pulgadas forman 16 pulgadas. La diferencia es de 12 pulgadas y la cinta larga mide 4 veces lo que mide la corta."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which sentence describes what the 3 means in the product?", "¿Qué oración describe lo que representa el 3 en el producto?"],
+        "choices": [
+          ["The large box has 3 more pencils than the small box.", "La caja grande tiene 3 lápices más que la pequeña."],
+          ["The large box has 3 times as many pencils as the small box.", "La caja grande tiene 3 veces la cantidad de lápices de la pequeña."],
+          ["The small box has 3 times as many pencils as the large box.", "La caja pequeña tiene 3 veces la cantidad de lápices de la grande."]
+        ],
+        "answer": 1,
+        "hint": ["Which box holds three copies of the other box’s group?", "¿En qué caja hay tres copias del grupo de la otra caja?"],
+        "why": ["The 3 counts equal groups of 8 pencils. Adding only 3 pencils would give 11, just 3 more than 8.", "El 3 cuenta grupos iguales de 8 lápices. Si solo agregaras 3 lápices, tendrías 11, apenas 3 más que 8."]
+      },
+      {
+        "prompt": ["How many pencils are in the large box alone?", "¿Cuántos lápices hay solo en la caja grande?"],
+        "choices": [
+          ["24 pencils", "24 lápices"],
+          ["11 pencils", "11 lápices"],
+          ["32 pencils", "32 lápices"]
+        ],
+        "answer": 0,
+        "hint": ["Count one group of eight for each copy inside the large box.", "Cuenta un grupo de ocho por cada copia dentro de la caja grande."],
+        "why": ["Three groups of 8 give 8 + 8 + 8 = 24 pencils. The 8 in the small box stay separate.", "Tres grupos de 8 dan 8 + 8 + 8 = 24 lápices. Los 8 de la caja pequeña quedan aparte."]
+      }
+    ]
+  },
+  "3.4I": {
+    "short": ["Even or odd", "Par o impar"],
+    "cues": [
+      ["Look at the three amounts. Can you put every object into a pair?", "Observa las tres cantidades. ¿Puedes agrupar todos los objetos en pares?"],
+      ["Dividing by two tells us how many pairs we can make and whether one object is left over.", "Al dividir entre dos sabemos cuántos pares podemos formar y si sobra un objeto."],
+      ["Choose the remainder for each amount. Then select the numbers with no remainder.", "Elige el residuo de cada cantidad. Luego selecciona los números que no dejan residuo."]
+    ],
+    "terms": [
+      [["Even number", "Número par"], ["A whole number that divides by 2 with no remainder. All the objects can be paired.", "Un número entero que se divide entre 2 sin residuo. Todos los objetos se pueden agrupar en pares."]],
+      [["Odd number", "Número impar"], ["A whole number that leaves 1 after making pairs. For example, 9 makes 4 pairs with 1 left over.", "Un número entero que deja 1 al formar pares. Por ejemplo, con 9 se forman 4 pares y sobra 1."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["You put 31 socks into pairs. How many socks are left without a partner?", "Agrupas 31 calcetines en pares. ¿Cuántos quedan sin pareja?"],
+        "choices": [
+          ["0", "0"],
+          ["1", "1"],
+          ["15", "15"]
+        ],
+        "answer": 1,
+        "hint": ["How many socks do 15 complete pairs use?", "¿Cuántos calcetines se usan para formar 15 pares completos?"],
+        "why": ["15 pairs use 30 socks. One sock remains, so 31 is odd.", "15 pares usan 30 calcetines. Sobra un calcetín, así que 31 es impar."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which two numbers divide by two with no remainder?", "¿Qué dos números se dividen entre dos sin residuo?"],
+        "choices": [
+          ["47 and 68", "47 y 68"],
+          ["0 and 47", "0 y 47"],
+          ["0 and 68", "0 y 68"]
+        ],
+        "answer": 2,
+        "hint": ["For each number, ask whether one object remains after every possible pair is made.", "Para cada número, piensa si sobra un objeto después de formar todos los pares posibles."],
+        "why": ["0 gives 0 pairs with nothing left over. 68 gives 34 full pairs. Both are even.", "Con 0 se forman 0 pares y no sobra nada. Con 68 se forman 34 pares completos. Ambos números son pares."]
+      },
+      {
+        "prompt": ["Which equation explains why 47 is odd?", "¿Qué ecuación explica por qué 47 es impar?"],
+        "choices": [
+          ["47 = 2 × 23 + 1", "47 = 2 × 23 + 1"],
+          ["47 = 2 × 23", "47 = 2 × 23"],
+          ["47 = 2 × 24 + 1", "47 = 2 × 24 + 1"]
+        ],
+        "answer": 0,
+        "hint": ["Find the largest even number below 47. How much must you add to get 47?", "Busca el número par más grande menor que 47. ¿Cuánto tienes que sumar para llegar a 47?"],
+        "why": ["23 pairs use 46 objects. The remaining 1 shows that 47 divided by 2 has remainder 1.", "23 pares usan 46 objetos. Sobra 1, lo que indica que al dividir 47 entre 2 el residuo es 1."]
+      }
+    ]
+  },
+  "3.5E": {
+    "short": ["Bike table", "Bicicletas"],
+    "cues": [
+      ["Each bicycle has two wheels. Find both wheels on this bicycle.", "Cada bicicleta tiene dos ruedas. Busca las dos ruedas de esta bicicleta."],
+      ["Each row pairs a number of bicycles with the total number of wheels. Watch where the bicycle count skips a number.", "Cada fila relaciona una cantidad de bicicletas con el total de ruedas. Observa dónde se salta un número de bicicletas."],
+      ["Fill in the missing wheel counts. Then choose one rule that works for every row.", "Completa las cantidades de ruedas que faltan. Luego elige una regla que funcione en todas las filas."]
+    ],
+    "terms": [
+      [["Number pair", "Par de números"], ["Two related numbers in the same row. In a pets table, (3, 12) could mean 3 dogs and 12 legs.", "Dos números relacionados en una misma fila. En una tabla de mascotas, (3, 12) podría representar 3 perros y 12 patas."]],
+      [["Rule", "Regla"], ["A description of how to get from one quantity to the other. A rule must work in every row.", "Una explicación de cómo obtener una cantidad a partir de la otra. La regla debe funcionar en cada fila."]]
+    ],
+    "warmups": [
+      {
+        "prompt": ["Each toy car has 4 wheels. A table pairs 1 car with 4 wheels and 2 cars with 8 wheels. Which pair belongs in the row for 4 cars?", "Cada auto de juguete tiene 4 ruedas. Una tabla relaciona 1 auto con 4 ruedas y 2 autos con 8 ruedas. ¿Qué par corresponde a 4 autos?"],
+        "choices": [
+          ["(4, 16)", "(4, 16)"],
+          ["(4, 12)", "(4, 12)"],
+          ["(16, 4)", "(16, 4)"]
+        ],
+        "answer": 0,
+        "hint": ["The first number counts cars. The second counts all the wheels on those cars.", "El primer número cuenta los autos. El segundo cuenta todas las ruedas de esos autos."],
+        "why": ["4 cars have 4 × 4 = 16 wheels. We write the car count first, so the pair is (4, 16).", "4 autos tienen 4 × 4 = 16 ruedas. Escribimos primero la cantidad de autos, así que el par es (4, 16)."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which pair gives the number of bikes first and the number of wheels second for five bikes?", "¿Qué par muestra primero la cantidad de bicicletas y después la de ruedas para cinco bicicletas?"],
+        "choices": [
+          ["(5, 10)", "(5, 10)"],
+          ["(5, 8)", "(5, 8)"],
+          ["(10, 5)", "(10, 5)"]
+        ],
+        "answer": 0,
+        "hint": ["From 3 bikes to 5 bikes, how many more bikes are there? How many wheels do they add?", "De 3 a 5 bicicletas, ¿cuántas bicicletas más hay? ¿Cuántas ruedas agregan?"],
+        "why": ["3 bikes have 6 wheels. Two more bikes add 4 wheels, so 5 bikes have 10 wheels.", "3 bicicletas tienen 6 ruedas. Dos bicicletas más agregan 4 ruedas, así que 5 bicicletas tienen 10 ruedas."]
+      },
+      {
+        "prompt": ["Which rule connects the two columns in every row?", "¿Qué regla relaciona las dos columnas en todas las filas?"],
+        "choices": [
+          ["Add 2 to the number of bikes.", "Suma 2 a la cantidad de bicicletas."],
+          ["Double the number of bikes.", "Duplica la cantidad de bicicletas."],
+          ["Always add 2 to the previous wheel count.", "Suma siempre 2 a las ruedas de la fila anterior."]
+        ],
+        "answer": 1,
+        "hint": ["Test each rule on 1 bike and 5 bikes. The table skips the row for 4 bikes.", "Prueba cada regla con 1 bicicleta y con 5. La tabla omite la fila de 4 bicicletas."],
+        "why": ["Multiply the number of bikes by 2. For 1, 2, 3 and 5 bikes the wheel counts are 2, 4, 6 and 10.", "Multiplica la cantidad de bicicletas por 2. Para 1, 2, 3 y 5 bicicletas hay 2, 4, 6 y 10 ruedas."]
+      }
+    ]
+  },
+  "3.4G": {
+    "short": ["Multiply", "Multiplicar"],
+    "cues": [
+      ["To multiply twenty-seven by four, start with the ones. Four groups of seven give twenty-eight ones.", "Para multiplicar veintisiete por cuatro, empieza por las unidades. Cuatro grupos de siete dan veintiocho unidades."],
+      ["Regroup each set of ten ones as one ten. Keep the leftover ones in the ones column.", "Reagrupa cada conjunto de diez unidades en una decena. Deja las unidades que sobran en su columna."],
+      ["Split the ones into tens and ones. Finish the tens column, then check by multiplying the two parts of twenty-seven.", "Separa las decenas y las unidades. Completa la columna de las decenas y comprueba multiplicando las dos partes de veintisiete."]
+    ],
+    "terms": [
+      [["Regroup", "Reagrupar"], ["Trade 10 ones for 1 ten without changing the total. For example, 34 ones make 3 tens and 4 ones.", "Cambiar 10 unidades por 1 decena sin cambiar el total. Por ejemplo, 34 unidades forman 3 decenas y 4 unidades."]],
+      [["Partial product", "Producto parcial"], ["Multiply one part of a number by the other factor. For 32 × 3, the partial products are 30 × 3 and 2 × 3.", "Multiplica una parte de un número por el otro factor. Para 32 × 3, los productos parciales son 30 × 3 y 2 × 3."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["After multiplying 7 ones by 4, what do you write in the ones place and carry to the tens place?", "Después de multiplicar 7 unidades por 4, ¿qué escribes en las unidades y qué llevas a las decenas?"],
+        "choices": [
+          ["Write 2 ones and carry 8 tens.", "Escribe 2 unidades y lleva 8 decenas."],
+          ["Write 8 ones and carry 0 tens.", "Escribe 8 unidades y lleva 0 decenas."],
+          ["Write 8 ones and carry 2 tens.", "Escribe 8 unidades y lleva 2 decenas."]
+        ],
+        "answer": 2,
+        "hint": ["How many complete tens can you make from 28 ones? How many ones remain?", "¿Cuántas decenas completas formas con 28 unidades? ¿Cuántas unidades sobran?"],
+        "why": ["7 × 4 = 28 ones. Trade 20 ones for 2 tens and write the remaining 8 ones.", "7 × 4 = 28 unidades. Cambia 20 unidades por 2 decenas y escribe las 8 unidades que quedan."]
+      },
+      {
+        "prompt": ["Which calculation checks the product by splitting 27 into tens and ones?", "¿Qué cálculo comprueba el producto al separar 27 en decenas y unidades?"],
+        "choices": [
+          ["(20 × 4) + 7 = 87", "(20 × 4) + 7 = 87"],
+          ["(20 × 4) + (7 × 4) = 108", "(20 × 4) + (7 × 4) = 108"],
+          ["20 + (7 × 4) = 48", "20 + (7 × 4) = 48"]
+        ],
+        "answer": 1,
+        "hint": ["Each of the four groups contains both 20 and 7. Did you multiply both parts by 4?", "Cada uno de los cuatro grupos contiene 20 y 7. ¿Multiplicaste las dos partes por 4?"],
+        "why": ["20 × 4 = 80 and 7 × 4 = 28. Together they give 108, the same as 10 tens and 8 ones.", "20 × 4 = 80 y 7 × 4 = 28. Juntos dan 108, lo mismo que 10 decenas y 8 unidades."]
+      }
+    ]
+  }
+}

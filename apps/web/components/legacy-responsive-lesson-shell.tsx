@@ -140,6 +140,8 @@ interface ResponsiveFocusMemory {
 }
 
 export interface LegacyLessonShellVisualSkin {
+  /** Descriptive name for native activities with a responsive teaching surface. */
+  activityLabel?: string;
   authoredStage: Readonly<{
     height: number;
     width: number;
@@ -2620,7 +2622,7 @@ export function LegacyResponsiveLessonShell({
         </header>
 
         <div
-          aria-label={`${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
+          aria-label={visualSkin.activityLabel ?? `${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
           className="lesson-shell2__legacy-stage"
           data-legacy-chrome-evidence={visualSkin.chromeEvidence}
           data-native-composite-stage={stageIdentity}

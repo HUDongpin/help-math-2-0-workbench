@@ -1,0 +1,74 @@
+{
+  "4.5A": {
+    "short": ["Build a strip", "Armar una tira"],
+    "cues": [
+      ["A teacher has 120 cards. This whole strip stands for all the cards, before she gives any away.", "Una maestra tiene 120 tarjetas. La tira completa representa todas las tarjetas antes de repartirlas."],
+      ["Each of nine groups gets eight cards. One small part of the strip shows the cards for one group. The parts must be equal.", "Cada uno de los nueve grupos recibe ocho tarjetas. Una parte pequeña de la tira muestra las de un grupo. Esas partes deben ser iguales."],
+      ["Build the nine groups. Put the letter r on the part left over. Write an equation, find both amounts, and explain how the parts fit together.", "Forma los nueve grupos. Coloca la letra r en la parte que sobra. Escribe una ecuación, calcula ambas cantidades y explica cómo se juntan las partes."]
+    ],
+    "terms": [
+      [["Strip diagram", "Diagrama de tiras"], ["A bar split into parts to show how amounts fit together. Equal lengths represent equal amounts.", "Una barra dividida en partes que muestra cómo se relacionan las cantidades. Las partes de igual longitud representan cantidades iguales."]],
+      [["Unknown", "Incógnita"], ["A quantity we need to find. A letter can stand for it. In 7 + m = 10, m stands for 3.", "Una cantidad que necesitamos averiguar. Podemos representarla con una letra. En 7 + m = 10, la letra m representa 3."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which equation shows how the groups and the cards left over make the whole?", "¿Qué ecuación muestra cómo las tarjetas de los grupos y las que sobran forman el total?"],
+        "choices": [
+          ["9 × 8 + r = 120", "9 × 8 + r = 120"],
+          ["9 + 8 + r = 120", "9 + 8 + r = 120"],
+          ["9 × (8 + r) = 120", "9 × (8 + r) = 120"]
+        ],
+        "answer": 0,
+        "hint": ["Trace one part for each group. Which amount repeats nine times? Which part appears only once?", "Recorre una parte por cada grupo. ¿Qué cantidad se repite nueve veces? ¿Qué parte aparece una sola vez?"],
+        "why": ["The nine equal parts each hold 8 cards. The one part marked r holds all the cards left over. Together they make 120.", "Cada una de las nueve partes iguales representa 8 tarjetas. La parte marcada con r representa todas las que sobran. Juntas suman 120."]
+      },
+      {
+        "prompt": ["A classmate says 72 cards are left. Which explanation checks that claim against the whole strip?", "Un compañero dice que sobran 72 tarjetas. ¿Qué explicación comprueba esa idea con la tira completa?"],
+        "choices": [
+          ["72 are left because 9 × 8 = 72.", "Sobran 72 porque 9 × 8 = 72."],
+          ["103 are left because 120 − 9 − 8 = 103.", "Sobran 103 porque 120 − 9 − 8 = 103."],
+          ["72 go to the groups and 48 are left. 72 + 48 = 120.", "Los grupos reciben 72 y sobran 48. Se comprueba con 72 + 48 = 120."]
+        ],
+        "answer": 2,
+        "hint": ["Point to the nine parts. What does their total count? Find the other part needed to reach 120.", "Señala las nueve partes. ¿Qué representa su suma? Busca la otra parte que falta para llegar a 120."],
+        "why": ["The product 9 × 8 counts the 72 cards given out. Subtract 72 from 120 to get r = 48 cards. The check is 9 × 8 + 48 = 120.", "El producto 9 × 8 cuenta las 72 tarjetas repartidas. Resta 72 de 120 y obtendrás r = 48 tarjetas. Comprueba con 9 × 8 + 48 = 120."]
+      }
+    ]
+  },
+  "4.5B": {
+    "short": ["Find a term", "Hallar un término"],
+    "cues": [
+      ["Look at the tile pattern. At position one there is one group of three teal tiles. At position two there are two groups. Both pictures have two gold tiles.", "En la primera figura hay un grupo de tres fichas de color verde azulado. En la segunda hay dos grupos. Ambas tienen dos fichas doradas."],
+      ["The letter n tells us the position. Multiply that input by three, then add two just once. The output counts all the tiles.", "La posición n es la entrada. Multiplica por tres y suma dos una sola vez. La salida indica el total de fichas."],
+      ["Build the rule. Fill the table for positions one through four. Jump to position ten and explain how to find its value without filling the missing rows.", "Arma la regla. Completa la tabla del uno al cuatro. Salta a la posición diez y explica cómo hallar su valor sin llenar las filas intermedias."]
+    ],
+    "terms": [
+      [["Position", "Posición"], ["The place of a term in a sequence. The first term has position 1, whatever its value is.", "El lugar de un término en una sucesión. El primer término ocupa la posición 1, sea cual sea su valor."]],
+      [["Input-output table", "Tabla de entradas y salidas"], ["A table that pairs each input with the value produced by a rule. In this pattern an input counts groups and the output counts all the tiles.", "Una tabla que relaciona cada entrada con el valor que produce una regla. En este patrón la entrada indica el número de grupos y la salida cuenta todas las fichas."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which row of outputs belongs to positions 1, 2, 3 and 4, in that order?", "¿Qué fila de salidas corresponde a las posiciones 1, 2, 3 y 4, en ese orden?"],
+        "choices": [
+          ["3, 6, 9, 12", "3, 6, 9, 12"],
+          ["5, 10, 15, 20", "5, 10, 15, 20"],
+          ["5, 8, 11, 14", "5, 8, 11, 14"]
+        ],
+        "answer": 2,
+        "hint": ["Count one group of three and the two fixed tiles. When the position increases by one, which tiles are added?", "Cuenta un grupo de tres y las dos fichas fijas. Cuando la posición aumenta en uno, ¿qué fichas se agregan?"],
+        "why": ["The fixed pair appears once in every figure. The expressions 3 × 1 + 2, 3 × 2 + 2, 3 × 3 + 2 and 3 × 4 + 2 give 5, 8, 11 and 14.", "El par fijo aparece una sola vez en cada figura. Las expresiones 3 × 1 + 2, 3 × 2 + 2, 3 × 3 + 2 y 3 × 4 + 2 dan 5, 8, 11 y 14."]
+      },
+      {
+        "prompt": ["Which expression uses position 10 to find the tenth term directly?", "¿Qué expresión usa la posición 10 para hallar directamente el décimo término?"],
+        "choices": [
+          ["3 × (10 + 2) = 36", "3 × (10 + 2) = 36"],
+          ["3 × 10 + 2 = 32", "3 × 10 + 2 = 32"],
+          ["14 + 3 = 17", "14 + 3 = 17"]
+        ],
+        "answer": 1,
+        "hint": ["From position 4, adding 3 once takes you only to position 5. Use 10 as the number of groups.", "Desde la posición 4, sumar 3 una vez solo te lleva a la posición 5. Usa 10 como número de grupos."],
+        "why": ["Ten groups of 3 make 30 tiles. The two fixed tiles bring the total to 32. Adding 3 to 14 would give the fifth term.", "Diez grupos de 3 forman 30 fichas. Con las dos fichas fijas hay 32 en total. Al sumar 3 a 14 se obtiene el quinto término."]
+      }
+    ]
+  }
+}
