@@ -6174,6 +6174,19 @@ body:has(.lesson-shell2) {
   background: rgb(0 15 45 / 58%);
 }
 
+/* Keep the modern exit decision above the quiz and in view on long pages. */
+.lesson-shell2[data-host-presentation='modern-wide'][data-exit-decision='prompt']
+  .lesson-shell2__legacy-stage:has(> .lesson-shell2__exit-prompt--modern) {
+  isolation: auto;
+}
+
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__exit-prompt--modern {
+  backdrop-filter: blur(7px);
+  position: fixed;
+  z-index: 102;
+}
+
 .lesson-shell2__exit-source-image {
   height: var(--lesson-exit-source-height);
   left: var(--lesson-exit-source-left);
@@ -11389,6 +11402,56 @@ html[data-learning-platform-theme='dark'] body:has(.lesson-shell2) {
   .lesson-shell2__theme-toggle {
     grid-column: 2;
     grid-row: 2;
+  }
+}
+
+/* The short landscape exercise needs one header row and, like wider touch
+   screens, its jump controls after the transport. Keep every action available. */
+@media (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+  @media (min-width: 561px) and (max-width: 760px) {
+    .lesson-shell2[data-host-presentation='modern-wide']:has([data-in006-touch-line])
+      .lesson-shell2__learning-nav[data-lesson-platform-header] {
+      grid-template-columns: max-content minmax(0, 1fr) 48px;
+      grid-template-rows: minmax(48px, auto);
+      min-height: calc(60px + env(safe-area-inset-top));
+      padding-block: calc(5px + env(safe-area-inset-top)) 5px;
+    }
+
+    .lesson-shell2[data-host-presentation='modern-wide']:has([data-in006-touch-line])
+      .lesson-shell2__learning-nav[data-lesson-platform-header] > * {
+      grid-column: auto;
+      grid-row: 1;
+    }
+
+    .lesson-shell2[data-host-presentation='modern-wide']:has([data-in006-touch-line])
+      [data-assignment-header] .lesson-shell2__platform-brand > span {
+      display: none;
+    }
+  }
+
+  /* With larger text the directory can be taller than the lesson. Let the
+     last row absorb that difference, keeping the drawing in its own row. */
+  @media (min-width: 681px) and (max-width: 1279px) {
+    .lesson-shell2[data-host-presentation='modern-wide']
+      .lesson-shell2__learning-column:has([data-in006-touch-line]) {
+      align-self: stretch;
+      grid-template-rows: repeat(5, max-content) minmax(max-content, 1fr);
+    }
+
+    .lesson-shell2[data-host-presentation='modern-wide']
+      .course-g04-l03-in-006-mobile-controls--portal {
+      align-self: end;
+      grid-column: 1;
+      grid-row: 6;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .lesson-shell2[data-host-presentation='modern-wide']
+      .lesson-shell2__learning-column:has([data-in006-touch-line]) {
+      display: flex;
+      flex-direction: column;
+    }
   }
 }
 
