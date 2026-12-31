@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {parseArgs} from 'node:util';
-import {sharedLibrary, json, review, sha} from './library.mjs';
+import {sharedLibrary, json, sha} from './library.mjs';
 
-const {values: {elementary, middle, runtime}} = parseArgs({options: {
+const {values: {elementary, middle, runtime, originals}} = parseArgs({options: {
   elementary: {type: 'string'}, middle: {type: 'string'}, runtime: {type: 'string'},
+  originals: {type: 'string'},
 }});
-assert(elementary && middle && runtime, 'Pass --elementary <G35 project> --middle <source view> --runtime <CP2282 runtime>');
+assert(elementary && middle && runtime && originals, 'Pass --elementary <G35 project> --middle <source view> ' +
+  '--runtime <CP2282 runtime> --originals <checkout holding the original review and shared catalog>');
 const {pages, lessons, items} = sharedLibrary();
 const source = join(elementary, 'source-assets/flash/HELP MATH_ORIGINAL FILES');
 const digest = (file, hash) => assert.equal(sha(readFileSync(file)), hash, file);
@@ -22,10 +24,12 @@ for (const l of json(join(elementary,'catalog/lessons.json'),
   digest(join(source, l.path), l.sha256);
   xml.set(l.sha256, l.path);
 }
-const {source: evidence, records} = json(review + '/grade-mapping.reviewed.json');
+const {source: evidence, records} = json(join(originals, 'reports/g678-grade-review-20261219/grade-mapping.reviewed.json'),
+  'f762eea9f42da3b276478e9980d475d8553e7a9a8ce09175f429ef69b848b614');
 const registry = json(join(runtime, 'REGISTERED-COURSES.json'), evidence.runtimeCourseOrderSha256);
 const manifest = json(join(runtime, 'assets/MANIFEST.json'), evidence.runtimeAssetManifestSha256);
-const raw = json('catalog/g678-shared-catalog.v1.json').lessons;
+const raw = json(join(originals, 'catalog/g678-shared-catalog.v1.json'),
+  'a1692c2a86c6771dcb104f59195b5bfdd2b5281cceff0aaeb63a3aabcf4a5657').lessons;
 const registered = registry.lessons.flatMap(l => l.descriptor.pages);
 const original = raw.flatMap(l => l.pages);
 assert.equal(original.length, registered.length);

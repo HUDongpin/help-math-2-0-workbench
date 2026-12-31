@@ -17,7 +17,7 @@ from pypdf import PdfReader
 
 
 HERE = Path(__file__).resolve().parent
-SCREEN = HERE.parents[1] / "reports/g678-grade-review-20261219/texas-teks-screen.json"
+SCREEN = HERE / "teks-screen.json"
 
 
 def extract(part, data):
