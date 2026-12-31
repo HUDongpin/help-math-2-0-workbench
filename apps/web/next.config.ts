@@ -548,6 +548,14 @@ const nextConfig: NextConfig = {
   },
   redirects: legacyRedirects,
   webpack(config, {webpack, isServer}) {
+    if (g678ReleaseBuild || process.env.VERCEL) {
+      // The Texas pilot runs only on a local computer. Leaving its code out also
+      // keeps the classroom file list, which open tabs rely on, unchanged.
+      config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+        /\/components\/texas\/texas-pilot-page$/u,
+        path.resolve(webDirectory, 'components/texas/texas-pilot-page.release-stub.ts'),
+      ));
+    }
     if (g678ReleaseBuild) {
       // The host resolves animations in a client effect. Keep the empty SSR
       // stub so server functions never load or trace the 2,282 page programs.

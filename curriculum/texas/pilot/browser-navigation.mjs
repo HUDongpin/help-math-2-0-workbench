@@ -1,4 +1,4 @@
-// Exercise the workspace entry points and the normal shell with fresh state.
+// Exercise the home page links, the pilot pages and the normal shell with fresh state.
 // Does not start a second narration over a concurrent full course walk.
 import assert from 'node:assert/strict';
 import {parseArgs} from 'node:util';
@@ -29,11 +29,20 @@ async function frame(name,sel){
   report.views.push(name);
   assert.equal(faults.length,0,name+' '+JSON.stringify(faults));
 }
+// The home page keeps its own content and adds one bar of pilot links.
+const bar='[data-texas-entry]';
+const barLinks=()=>get(bar+' a').evaluateAll(els=>els.map(e=>{
+  const query=new URL(e.href).searchParams;
+  return query.get('screen')+':'+query.get('pilot');
+}));
+const openFromHome=screen=>click(bar+' a[href*="screen='+screen+'&"]');
 const change=async(width,height)=>{await page.setViewportSize({width,height});await page.waitForTimeout(150);};
 try{
-  await page.goto(origin+prefix+'?role=teacher',{waitUntil:'domcontentloaded'});
-  await visible('[data-texas-entry="teacher"]');
-  await click('[data-texas-entry="teacher"] a');
+  await page.goto(origin+prefix,{waitUntil:'domcontentloaded'});
+  await visible(bar);
+  assert.deepEqual(await barLinks(),['galaxy:geometry','texas:geometry']);
+  await openFromHome('texas');
+  await visible('[data-texas-frame="texas"]');
   await visible('[data-teacher-stats="geometry"]');
   for(const topic of pilot.topics){
     await click('[data-teacher-topic="'+topic.id+'"]');
@@ -100,32 +109,34 @@ try{
   await visible('[data-active-texas-topic="finance"]');
   await keys('[data-assign="finance"]');
   await visible('[data-assignment="finance"]');
-  await role(es?'Dominio por habilidad':'Skill mastery');
-  await visible('[data-workspace-screen="class"]');
-  assert.equal(new URL(page.url()).searchParams.get('screen'),'class');
-  await page.reload();await visible('[data-workspace-screen="class"]');
-  await click('[data-texas-nav="studio"]');
+  await page.reload();
   await visible('[data-active-texas-topic="finance"]');
   await visible('[data-assignment="finance"]');
   await change(390,844);await frame('studio-mobile','[data-texas-studio]');
   await change(768,1024);await frame('studio-tablet','[data-texas-studio]');
   await change(1366,768);
-  await role(es?'Estudiante':'Student');
-  await frame('today','[data-texas-entry="student"]');
-  assert.equal(await get('[data-texas-entry="student"] [data-planet]').count(),13);
-  await click('[data-all-texas-paths]');await visible('[data-texas-galaxy="finance"]');
-  await role(es?'Hoy':'Today');
-  await visible('[data-workspace-screen="today"] [data-planet="7.13A"]');
-  await page.reload();await visible('[data-workspace-screen="today"] [data-planet="7.13A"]');
+  // An assignment adds the lesson to the home page and to the pilot header.
+  await click('[data-texas-frame] header a[href="'+prefix+'"]:not([hreflang])');
+  await visible(bar+' a[href*="screen=texas-lesson&"]');
+  assert.deepEqual(await barLinks(),['galaxy:finance','texas:finance','texas-lesson:finance']);
+  await frame('home',bar);
+  await change(390,844);await frame('home-mobile',bar);
+  await change(1366,768);
+  await openFromHome('galaxy');
+  await visible('[data-texas-galaxy="finance"] [data-planet="7.13A"]');
+  await page.reload();await visible('[data-texas-galaxy="finance"] [data-planet="7.13A"]');
+  assert.equal(await get('[data-planet]').count(),13);
+  await click('[data-texas-nav="studio"]');await visible('[data-active-texas-topic="finance"]');
   await click('[data-texas-nav="galaxy"]');await visible('[data-texas-galaxy="finance"]');
-  await role(es?'Hoy':'Today');
-  await visible('[data-texas-entry="student"]');
   assert((await get('[data-texas-nav="lesson"]').getAttribute('href')).includes('pilot=finance'));
-  await click('[data-texas-entry="student"] a[data-galaxy-start][href*="texas-lesson"]');
+  await click('[data-galaxy-start][href*="texas-lesson"]');
   await visible('[data-texas-stage="7.13A"]');
   assert(await get(next).isDisabled());
   const badges=await get('.lesson-shell2__spine [data-section-code]').evaluateAll(cells=>cells.map(cell=>{
-    const num=cell.querySelector('.lesson-shell2__spine-badge').getBoundingClientRect();
+    // Measure the printed number, which can be wider than its circle.
+    const digits=document.createRange();
+    digits.selectNodeContents(cell.querySelector('.lesson-shell2__spine-tick'));
+    const num=digits.getBoundingClientRect();
     const text=cell.querySelector('.lesson-shell2__spine-name').getBoundingClientRect();
     return {code:cell.dataset.sectionCode,right:num.right,start:text.left};
   }));
@@ -161,7 +172,7 @@ try{
   await visible('[data-texas-galaxy=finance]');
   await frame('galaxy-dark','[data-texas-galaxy]');
   await role(es?'Cambiar a tema claro':'Switch to light theme');
-  await visible('[data-learning-platform-home][data-theme="light"]');
+  await visible('[data-texas-frame="galaxy"][data-theme="light"]');
   for(const [width,height]of [[390,844],[768,1024],[1024,768],[1366,768]]){
     await change(width,height);
     await frame('galaxy-'+width,'[data-texas-galaxy]');
@@ -233,16 +244,17 @@ try{
   await click('[data-texas-nav="lesson"]');
   await visible('[data-texas-stage="7.13A"]');
   await click(button('learning-home'));
-  await visible('[data-texas-entry="student"]');
-  await role(es?'Docente':'Teacher');
-  await click('[data-texas-nav="studio"]');
+  await openFromHome('texas');
   await visible('[data-assignment="finance"]');
   await click('[data-unassign]');
   await visible('[data-assignment="none"]');
-  await role(es?'Estudiante':'Student');
-  await visible('[data-texas-entry="student"]');
   assert.equal(await get('[data-texas-nav="lesson"]').count(),0);
-  assert.equal(await get('[data-texas-entry] [data-planet]').count(),0);
+  await click('[data-texas-nav="galaxy"]');await visible('[data-texas-galaxy="finance"]');
+  assert.equal(await get('[data-texas-nav="lesson"]').count(),0);
+  await page.goto(origin+prefix,{waitUntil:'domcontentloaded'});
+  await visible(bar);
+  await page.waitForLoadState('networkidle');
+  assert.deepEqual(await barLinks(),['galaxy:geometry','texas:geometry']);
   // A fresh learner may view locked objectives but cannot skip by URL.
   await page.goto(origin+prefix+'?screen=texas-lesson&pilot=finance&step=8.12G&part=4',{waitUntil:'domcontentloaded'});
   await visible('[data-texas-stage="7.13A"][data-activity="lab"]');

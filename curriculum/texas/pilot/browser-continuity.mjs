@@ -35,8 +35,6 @@ const role=name=>page.getByRole('button',{name,exact:true}).click();
 try{
   await page.goto(studio);
   await click('[data-assign=geometry]');await visible('[data-assignment=geometry]');
-  await role(L?'Estudiante':'Student');
-  await visible('[data-texas-entry=student] [data-planet="4.5C"]');
   await click('[data-texas-nav=lesson]');
   await at(step,lang);
   await sound(step,{slug:'example',exercise:true});
@@ -89,8 +87,8 @@ try{
   await click('[data-exit-choice="stay"]');
   await at(q3,lang);
   await click(button('exit'));await click('[data-exit-choice="exit"]');
-  await visible('[data-workspace-screen="today"] [data-texas-entry="student"], [data-workspace-screen="today"][data-texas-entry="student"]');
-  await click('[data-all-texas-paths]');await visible('[data-texas-galaxy=geometry]');
+  await visible('[data-texas-entry] a[href*="screen=texas-lesson&"]');
+  await click('[data-texas-entry] a[href*="screen=galaxy&"]');await visible('[data-texas-galaxy=geometry]');
   await visible('[data-galaxy-detail="4.5C"]');
   assert.match(await get('[data-galaxy-detail]').innerText(),/2\/5/);
   await click('[data-galaxy-start]');await at(q3,lang);
@@ -98,7 +96,6 @@ try{
   await page.setViewportSize({width:1280,height:900});
   await click('[data-lesson-galaxy]');await visible('[data-texas-galaxy=geometry]');
   passed('mobile exit and galaxy continue resumed the third item in both languages');
-  await role(L?'Teacher':'Docente');
   await click('[data-texas-nav=studio]');await visible('[data-teacher-stats=geometry]');
   for(const [name,value] of Object.entries({steps:'0/2',solved:'2/10',retry:'1',first:'1',hints:'1'})){
     assert.equal(await get('[data-stat="'+name+'"]').innerText(),value);
@@ -112,7 +109,6 @@ try{
   await page.reload();await visible('[data-assignment=none]');
   assert.equal(await get('[data-stat=solved]').innerText(),'2/10');
   await click('[data-assign=geometry]');await visible('[data-assignment=geometry]');
-  await role(L?'Student':'Estudiante');
   await click('[data-texas-nav=lesson]');await at(q3,other);
   passed('review did not change teacher results, reassign preserved progress');
   assert.deepEqual(issues,[]);
