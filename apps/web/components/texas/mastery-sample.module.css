@@ -1,0 +1,14 @@
+.mastery {margin:0 0 28px;padding:18px;border:1px solid var(--hair);border-radius:14px;min-width:0;}
+.mastery h3 {font-size:1.06rem;}
+.mastery p {margin-top:6px;color:var(--ink-2);font-size:.88rem;line-height:1.5;}
+.scroll {overflow-x:auto;margin-top:14px;}
+.scroll:focus-visible {outline:3px solid var(--blue);outline-offset:2px;}
+.mastery table {width:100%;min-width:780px;border-collapse:separate;border-spacing:4px;font-size:.88rem;}
+.mastery th {text-align:left;overflow-wrap:normal;word-break:normal;padding:8px;font-weight:650;color:var(--ink);vertical-align:top;}
+.mastery th:first-child {white-space:nowrap;}
+.mastery td {padding:10px;border-radius:10px;background:var(--card-2);color:var(--ink-2);vertical-align:top;}
+.mastery :is(td,th) small,.mastery td :is(b,span) {display:block;}
+.mastery :is(td,th) small {font-size:.8rem;font-weight:500;margin-top:2px;}
+.mastery td b {font-size:1.1rem;font-variant-numeric:tabular-nums;}
+.mastery td[data-mastery=mastered] {background:var(--mint-soft);color:var(--mint-text);}
+.mastery td[data-mastery=learning] {background:var(--sun-soft);color:var(--sun-text);}

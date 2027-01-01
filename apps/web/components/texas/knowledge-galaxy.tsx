@@ -12,6 +12,7 @@ import {
   type PilotData, type PilotProgress, type PilotTopic,
   adjacentTopic, galaxyHref, lastPage, lessonHref, nextStepIndex, optionalReviews, pilotStats, reviewStep, stepDone, supportHref,
 } from '@/lib/texas-pilot';
+import {freshOpen, freshPage, needsHelp, pathHold, pathLimit} from '@/lib/adaptive-path';
 
 import styles from './knowledge-galaxy.module.css';
 
@@ -175,7 +176,9 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
   const [selection, setSelection] = useState<string | null>(null);
   const details = useRef<HTMLElement>(null);
   const id = useId();
-  const current = nextStepIndex(topic, progress);
+  const current = pathLimit(topic, progress);
+  const hold = pathHold(topic, progress);
+  const stars = nextStepIndex(topic, progress);
   const following = adjacentTopic(pilot,topic);
   const count = topic.steps.length;
   const finished = current === count;
@@ -188,6 +191,7 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
   const open = index <= current;
   const earned = index < current && stepDone(step, progress);
   const work = progress.work[step.id];
+  const held = hold?.index === index ? hold : null;
   const optional = optionalReviews(step);
   const started = work?.explored;
   const settled = pilotStats([step], progress).solved;
@@ -203,7 +207,14 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
     current: t('Your step', 'Tu paso'),
     next: t('Up next', 'Siguiente'),
     locked: t('Locked', 'Bloqueado'),
+    held: t('Review first', 'Repasa primero'),
   };
+  const heldWords = {
+    review: words.held,
+    check: t('New questions ready', 'Preguntas nuevas listas'),
+    wait: t('Waiting for your teacher', 'Esperando a tu docente'),
+  };
+  const fresh = freshOpen(topic, index, progress);
   const totalSteps = pilot.topics.reduce((n, path) => n + path.steps.length, 0);
   const totalStars = pilot.topics.reduce((n, path) => n + nextStepIndex(path, progress), 0);
   function select(i: number) {
@@ -261,8 +272,8 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
           <h2 id={id + 'map'}>{finished ? t('All stars earned!', '¡Ganaste todas las estrellas!') :
             unitLabel(topic)+' · '+topic.short[lang]}</h2>
           <div className={styles.progress}>
-            <progress value={current} max={count} aria-label={t('Steps completed', 'Pasos completados')} />
-            <span>{current} / {count}</span>
+            <progress value={stars} max={count} aria-label={t('Steps completed', 'Pasos completados')} />
+            <span>{stars} / {count}</span>
           </div>
         </div>
         <div className={styles.chart}>
@@ -279,7 +290,7 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
                 <button type="button" className={styles.planet} data-planet={code} data-status={state}
                   aria-pressed={index === i} aria-current={state === 'current' ? 'step' : undefined}
                   title={s.lessonTitle[lang]} aria-controls={id + 'objective'} onClick={() => select(i)}
-                  aria-label={`${t('Step', 'Paso')} ${i + 1}, ${s.lessonTitle[lang]}, ${s.codes.join(', ')}, ${words[state]}${state === 'next' ? ', ' + words.locked : ''}`}>
+                  aria-label={`${t('Step', 'Paso')} ${i + 1}, ${s.lessonTitle[lang]}, ${s.codes.join(', ')}, ${i === hold?.index ? heldWords[hold.stage] : words[state]}${state === 'next' ? ', ' + words.locked : ''}`}>
                   <span className={styles.orb} aria-hidden="true">
                     <Star className={styles.star} fill="currentColor" strokeWidth={1.6} />
                     <strong>{i + 1}</strong>
@@ -313,6 +324,7 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
           <div className={styles.meta}>
             <span>TEKS {step.codes.join(' · ')}</span>
             {earned ? <strong><Check size={16} strokeWidth={3} aria-hidden="true" />{words.earned}</strong>
+              : held ? <span data-galaxy-hold={held.by} data-hold-stage={held.stage}>{heldWords[held.stage]}</span>
               : open ? <span>{started
                 ? t(`${settled}/${step.questions.length} solved`, `${settled}/${step.questions.length} resueltas`)
                 : t(`${step.questions.length} questions`, `${step.questions.length} preguntas`)}</span>
@@ -330,22 +342,34 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
             : work.judgment === 'explain' ? t('Show your teacher how you found your answer.', 'Muéstrale a tu docente cómo encontraste tu respuesta.')
             : t('Try the example again with your teacher.', 'Repite el ejemplo con tu docente.')}
         </p>}
+        {held && (held.by === 'mastery' || held.stage !== 'review') && <p className={styles.judgment} role="status">
+          {held.stage === 'wait' ? t('Review finished. Ask your teacher to check your work.', 'Repaso terminado. Pide a tu docente que revise tu trabajo.')
+            : held.stage === 'check' ? t('Try three new questions to show what you know now.', 'Prueba tres preguntas nuevas para mostrar lo que sabes ahora.')
+            : t('Work through the example once more. Then try three new questions.', 'Trabaja el ejemplo una vez más. Después prueba tres preguntas nuevas.')}
+        </p>}
+        {needsHelp(topic, step, progress) && <p className={styles.judgment} data-galaxy-help role="status">
+          {t('Ask your teacher to go over this step with you.', 'Pide a tu docente que repase este paso contigo.')}
+        </p>}
         {open ? <Link className={styles.start} data-galaxy-start
           data-galaxy-review={work?.judgment === 'reteach' ? step.codes[0] : undefined}
-          href={lessonHref(topic.id, step.codes[0], work?.guidedRevision ? lastPage(step) : work?.judgment === 'reteach' ? 0 : undefined)}>
-          {work?.judgment === 'reteach' ? t('Review the example', 'Repasar el ejemplo')
+          href={lessonHref(topic.id, step.codes[0], work?.guidedRevision ? lastPage(step) : held?.stage === 'check' ? freshPage(step, progress) : held || work?.judgment === 'reteach' ? 0 : undefined)}>
+          {held?.stage === 'check' ? t('Try new questions', 'Probar preguntas nuevas')
+            : held || work?.judgment === 'reteach' ? t('Review the example', 'Repasar el ejemplo')
             : work?.guidedRevision ? t('Open independent check', 'Abrir la comprobación independiente')
             : earned ? t('Review lesson', 'Repasar la lección') : started
             ? t('Continue my lesson', 'Continuar mi lección') : t('Start my lesson', 'Comenzar mi lección')}
           <ArrowRight size={20} aria-hidden="true" />
         </Link> : <div className={styles.blocked}>
-          <p>{current + 1 === index
+          <p>{hold ? t(`Review step ${current + 1} to open this star.`, `Repasa el paso ${current + 1} para abrir esta estrella.`) : current + 1 === index
             ? t(`Finish step ${current + 1} to unlock this star.`, `Completa el paso ${current + 1} para desbloquear esta estrella.`)
             : t(`Finish steps ${current + 1}–${index} to unlock this star.`, `Completa los pasos ${current + 1}–${index} para desbloquear esta estrella.`)}</p>
           <button className={styles.start} type="button" data-galaxy-current onClick={() => select(current)}>
             {t('Go to my step', 'Ir a mi paso')}<ArrowRight size={19} aria-hidden="true" />
           </button>
         </div>}
+        {fresh && !held && <Link className={styles.next} data-galaxy-fresh href={lessonHref(topic.id, step.codes[0], freshPage(step, progress))}>
+          {t('Show what you know · 3 new questions', 'Muestra lo que sabes · 3 preguntas nuevas')} <ChevronRight size={16} aria-hidden="true"/>
+        </Link>}
         {[step.prerequisites,optional].map((codes,kind) => codes && (codes.length || !optional) ? <div key={kind} className={styles.prior}>
           <h3>{kind ? t('Optional review', 'Repaso opcional') : t('Builds on', 'Se basa en')}</h3>
           {codes.length ? <ul>{codes.map(code => {
