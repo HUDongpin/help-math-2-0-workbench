@@ -8,6 +8,7 @@ import {copyFile, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+import {registerOpeningBrotli} from '../apps/web/lib/g678-opening-brotli.ts';
 import {G678_RELEASE_RUNTIME_LOCK as lock, G678_VERCEL_PREVIEW_INPUT_DIR} from '../apps/web/lib/g678-release-runtime-lock.ts';
 
 const workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -161,4 +162,7 @@ if (operation === 'build' || operation === 'start') {
     child.on('error', reject);
     child.on('exit', (code, signal) => resolve(code ?? (signal === 'SIGINT' ? 130 : 1)));
   });
+  if (operation === 'build' && process.exitCode === 0) {
+    registerOpeningBrotli(path.join(web, '.next-g678-compiled-local-qa'));
+  }
 }

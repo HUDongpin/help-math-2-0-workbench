@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 
-import {emitOpeningBrotli, openingBrotliHeaders, openingBrotliRewrite} from './lib/g678-opening-brotli';
+import {emitOpeningBrotli} from './lib/g678-opening-brotli';
 import {retainPreviousFiles, verifyClassroomOutput} from './lib/g678-previous-player';
 import {isClerkLocalAuthConfigurationReady} from './lib/clerk-local-auth-config';
 import {
@@ -527,7 +527,6 @@ const nextConfig: NextConfig = {
           },
         ],
       },
-      ...(g678ReleaseBuild ? openingBrotliHeaders : []),
       {
         // Content-hashed lesson backgrounds, verified at build time by
         // scripts/emit-hashed-lesson-backgrounds.mjs. Listed last so it
@@ -541,10 +540,9 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      beforeFiles: [
-        ...(currentJsCandidateQaBuild ? currentJsCandidateQaRewrites : []),
-        ...(g678ReleaseBuild ? [openingBrotliRewrite] : []),
-      ],
+      beforeFiles: currentJsCandidateQaBuild
+        ? currentJsCandidateQaRewrites
+        : [],
       afterFiles: [],
       fallback: [],
     };

@@ -5,7 +5,7 @@ import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
 import {previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
-import {emitOpeningBrotli, openingBrotliHeaders, openingBrotliRewrite} from '../lib/g678-opening-brotli';
+import {emitOpeningBrotli, openingBrotliRoutes} from '../lib/g678-opening-brotli';
 import {brotliCompressSync, constants} from 'node:zlib';
 import {createRequire} from 'node:module';
 
@@ -202,7 +202,8 @@ test('Brotli routing and response headers agree for browser encodings and fallba
   const require = createRequire(import.meta.url);
   const {pathToRegexp} = require('next/dist/compiled/path-to-regexp');
   const {matchHas} = require('next/dist/shared/lib/router/utils/prepare-destination');
-  const {source, has, missing} = openingBrotliRewrite;
+  const {headers, rewrite} = openingBrotliRoutes('static/chunks/45410.0123456789abcdef.js');
+  const {source, has, missing} = rewrite;
   const route = pathToRegexp(source, [], {delimiter: '/', strict: true, sensitive: true});
   assert(route.test('/_next/static/chunks/45410.0123456789abcdef.js'));
   for (const path of [
@@ -211,11 +212,13 @@ test('Brotli routing and response headers agree for browser encodings and fallba
     '/_next/static/chunks/45410.0123456789abcdef.mp3',
     '/_next/static/chunks/45410.0123456789abcdef.js.map',
     '/_next/static/chunks/12345.0123456789abcdef.js',
+    '/_next/static/chunks/45410.0000000000000000.js',
   ]) assert(!route.test(path));
-  assert.equal(openingBrotliHeaders[1].source, source);
-  assert.deepEqual(openingBrotliHeaders[1].has, has);
-  assert.deepEqual(openingBrotliHeaders[1].missing, missing);
-  assert(openingBrotliHeaders[0].headers.some(h => h.key === 'Vary' && h.value === 'Accept-Encoding'));
+  assert.equal(rewrite.destination, source + '.br');
+  assert.equal(headers[1].source, source);
+  assert.deepEqual(headers[1].has, has);
+  assert.deepEqual(headers[1].missing, missing);
+  assert(headers[0].headers.some(h => h.key === 'Vary' && h.value === 'Accept-Encoding'));
   const matches = (encoding: string, range?: string) =>
     Boolean(matchHas({headers: {'accept-encoding': encoding, range}}, {}, has, missing));
   for (const encoding of ['br', 'gzip, deflate, br, zstd', 'gzip, br', 'BR']) {

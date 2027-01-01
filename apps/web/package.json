@@ -10,6 +10,7 @@
     "dev": "next dev",
     "dev:trial": "HELP_MATH_TRIAL_DEMO=1 CLERK_LOCAL_AUTH_ENABLED=false LRS_ENABLED=false NEXT_TELEMETRY_DISABLED=1 next dev --webpack --hostname 127.0.0.1 --port 3275",
     "build": "node scripts/controlled-preview-supplement-index.mjs --check && npm run verify:asset-profiles:deployment && next build --webpack",
+    "postbuild": "node --import tsx --input-type=module -e \"import {registerOpeningBrotli} from './lib/g678-opening-brotli.ts'; registerOpeningBrotli('.next')\"",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "node --max-old-space-size=8192 ../../node_modules/typescript/bin/tsc --noEmit",
