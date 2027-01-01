@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import {useRouter} from 'next/navigation';
-import {useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {useSpanishSupport} from '@/hooks/use-spanish-support';
@@ -542,6 +542,24 @@ function DesignNotesScreen({
   </section>;
 }
 
+// A pilot screen change is a route change that remounts the workspace, so the
+// request to focus the new screen has to outlive the screen that made it.
+let pilotFocusPending = false;
+// The same remount would turn every flipped word card back. Kept until reload.
+let pilotFlippedWords: ReadonlySet<string> = new Set();
+
+function focusUnclaimed(target: RefObject<HTMLElement | null>) {
+  const focusOwner = document.activeElement;
+  window.requestAnimationFrame(() => {
+    // A later keyboard choice owns focus. The initiating control may have
+    // unmounted during navigation, leaving the document body focused.
+    if (document.activeElement === focusOwner || document.activeElement === document.body) {
+      target.current?.focus({preventScroll: true});
+      window.scrollTo({top: 0, behavior: 'instant'});
+    }
+  });
+}
+
 export function LearningPlatformWorkspace({
   activeLesson,
   allLessons,
@@ -598,7 +616,9 @@ export function LearningPlatformWorkspace({
   const englishOnly = role === 'student' && !spanishOn;
   const [theme, setTheme] = useState<Theme>('light');
   const [browserProgress, setBrowserProgress] = useState<G4L3WholeLessonProgress | null>(null);
-  const [flippedWords, setFlippedWords] = useState<Set<string>>(() => new Set());
+  const [flippedWords, setFlippedWords] = useState<ReadonlySet<string>>(
+    () => texasPilot ? pilotFlippedWords : new Set(),
+  );
   const workspaceRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -633,17 +653,12 @@ export function LearningPlatformWorkspace({
     };
   }, [locale]);
 
-  const focusWorkspace = () => {
-    const focusOwner = document.activeElement;
-    window.requestAnimationFrame(() => {
-      // A later keyboard choice owns focus. The initiating control may have
-      // unmounted during navigation, leaving the document body focused.
-      if (document.activeElement === focusOwner || document.activeElement === document.body) {
-        workspaceRef.current?.focus({preventScroll: true});
-        window.scrollTo({top: 0, behavior: 'instant'});
-      }
-    });
-  };
+  const focusWorkspace = () => focusUnclaimed(workspaceRef);
+  useEffect(() => {
+    if (!pilotFocusPending) return;
+    pilotFocusPending = false;
+    focusUnclaimed(workspaceRef);
+  }, []);
   // The pilot has deep links. Leaving it through an existing workspace
   // button must also leave its URL, so refresh and re-entry reach the
   // visible screen. Keep the ordinary workspace's local navigation intact.
@@ -652,6 +667,9 @@ export function LearningPlatformWorkspace({
     if (selectedTopic) params.set('pilot',selectedTopic.id);
     if (next === 'practice' && mode !== 'stories') params.set('activity',mode);
     if (designerToolsVisible) params.set('view','designer');
+    // Choosing the screen already shown does not remount it.
+    if (nextRole === role && next === screen && mode === activity) focusWorkspace();
+    else pilotFocusPending = true;
     router.push((spanish ? '/es?' : '/?') + params.toString());
   };
   const changeRole = (next: Role) => {
@@ -676,7 +694,11 @@ export function LearningPlatformWorkspace({
     setActivity(mode);
     openScreen('practice');
   };
-  const flipWord = (key: string) => setFlippedWords((current) => toggleSet(current, key));
+  const flipWord = (key: string) => {
+    const next = toggleSet(flippedWords, key);
+    if (texasPilot) pilotFlippedWords = next;
+    setFlippedWords(next);
+  };
   const localeParameters = new URLSearchParams();
   if (role !== 'student' || screen !== 'today') {
     if (!trial?.role || screen !== 'lessons') localeParameters.set('role', role);
