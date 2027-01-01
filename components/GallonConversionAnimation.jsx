@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useId } from "react";
 
 import {
   GALLON_FLASH_MOVIE,
@@ -213,7 +213,7 @@ function BottleLayer({ bottle }) {
 
 function ReplayButton({ opacity, onReplay }) {
   const onKeyDown = (event) => {
-    if (event.key === "Enter" || event.key === " ") {
+    if (opacity > 0 && !event.repeat && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
       onReplay();
     }
@@ -223,10 +223,13 @@ function ReplayButton({ opacity, onReplay }) {
     <g
       className="flash-replay"
       opacity={opacity}
+      aria-hidden={opacity <= 0}
+      aria-disabled={opacity <= 0}
+      style={{ pointerEvents: opacity > 0 ? "auto" : "none" }}
       role="button"
       tabIndex={opacity > 0 ? 0 : -1}
       aria-label="Replay animation"
-      onClick={onReplay}
+      onClick={opacity > 0 ? onReplay : undefined}
       onKeyDown={onKeyDown}
     >
       <image
@@ -246,6 +249,7 @@ export function GallonConversionAnimation({
   captureStageAttributes,
   captureVisualAttributes,
 }) {
+  const labelId = useId();
   const normalizedCaptureFrame = Number.isInteger(captureFrame)
     ? Math.min(GALLON_FLASH_MOVIE.frameCount, Math.max(1, captureFrame))
     : null;
@@ -253,8 +257,9 @@ export function GallonConversionAnimation({
     ? ((normalizedCaptureFrame - 1) * 1000) / GALLON_FLASH_MOVIE.fps + 0.001
     : 0;
   const [runId, setRunId] = useState(0);
-  const [elapsedMs, setElapsedMs] = useState(capturedElapsedMs);
-  const [isPlaying, setIsPlaying] = useState(normalizedCaptureFrame === null);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  // Capture holds rendering without changing the natural playback intent.
+  const [isPlaying, setIsPlaying] = useState(true);
   const rafRef = useRef(0);
   const languageOptions = useMemo(
     () => ({ spanishFormulaFlag }),
@@ -305,12 +310,12 @@ export function GallonConversionAnimation({
           className="faithful-stage"
           viewBox="0 0 780 379"
           role="group"
-          aria-labelledby="gallon-conversion-title gallon-conversion-desc"
+          aria-labelledby={`${labelId}-title ${labelId}-desc`}
         >
-          <title id="gallon-conversion-title">
+          <title id={`${labelId}-title`}>
             1 gallon equals 128 fluid ounces
           </title>
-          <desc id="gallon-conversion-desc">
+          <desc id={`${labelId}-desc`}>
             Four quart bottles pour into a gallon jug as the fluid-ounce total
             increases from 32 to 128.
           </desc>

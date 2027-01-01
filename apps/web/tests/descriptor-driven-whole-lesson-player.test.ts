@@ -76,7 +76,7 @@ test('descriptor-driven player never mounts or prefetches unavailable renderers'
   );
   assert.match(
     component,
-    /courseContext=\{\{[\s\S]*?courseTitle: descriptor\.course\.labels\[progress\.locale\],[\s\S]*?pageTitle: currentLabel,[\s\S]*?title: sectionLabel/,
+    /courseContext=\{\{[\s\S]*?courseTitle: displayTitle[\s\S]*?text: displayTitle, sourceLanguage: progress\.locale, usesEnglishFallback: false[\s\S]*?: descriptor\.course\.labels\[progress\.locale\],[\s\S]*?pageTitle: currentLabel,[\s\S]*?title: sectionLabel/,
   );
   assert.match(
     component,
@@ -484,7 +484,7 @@ test('the descriptor-driven player forwards the header title band to the shell',
   );
   assert.match(
     component,
-    /courseContext=\{\{[\s\S]*?courseTitle: descriptor\.course\.labels\[progress\.locale\],/,
+    /courseContext=\{\{[\s\S]*?courseTitle: displayTitle[\s\S]*?text: displayTitle, sourceLanguage: progress\.locale, usesEnglishFallback: false[\s\S]*?: descriptor\.course\.labels\[progress\.locale\],/,
   );
   assert.match(shell, /chromeTitleBand\?: WholeLessonChromeTitleBand;/);
   assert.match(

@@ -195,7 +195,7 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
   const staggered = !routes[topic.id]&&!wideRoute;
   const route = routes[topic.id] ?? (wideRoute?routes.angles4.slice(0,count):staggeredRoute(count));
   const allSteps = pilot.topics.flatMap(path => path.steps);
-  const name = (code: string) => allSteps.find(s => s.codes.includes(code))?.short?.[lang] ?? labels[code]?.[lang] ?? code;
+  const name = (code: string) => allSteps.find(s => s.codes.includes(code))?.lessonTitle[lang] ?? labels[code]?.[lang] ?? code;
   const followUp = topic.steps.findIndex((s, i) => i !== index &&
     (progress.work[s.id]?.judgment === 'explain' || progress.work[s.id]?.judgment === 'reteach'));
   const words = {
@@ -278,8 +278,8 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
               return <li key={s.id} style={{left: x + '%', top: y + '%'}}>
                 <button type="button" className={styles.planet} data-planet={code} data-status={state}
                   aria-pressed={index === i} aria-current={state === 'current' ? 'step' : undefined}
-                  aria-controls={id + 'objective'} onClick={() => select(i)}
-                  aria-label={`${t('Step', 'Paso')} ${i + 1}, ${name(code)}, ${s.codes.join(', ')}, ${words[state]}${state === 'next' ? ', ' + words.locked : ''}`}>
+                  title={s.lessonTitle[lang]} aria-controls={id + 'objective'} onClick={() => select(i)}
+                  aria-label={`${t('Step', 'Paso')} ${i + 1}, ${s.lessonTitle[lang]}, ${s.codes.join(', ')}, ${words[state]}${state === 'next' ? ', ' + words.locked : ''}`}>
                   <span className={styles.orb} aria-hidden="true">
                     <Star className={styles.star} fill="currentColor" strokeWidth={1.6} />
                     <strong>{i + 1}</strong>
@@ -287,7 +287,7 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
                       {state === 'earned' ? <Check strokeWidth={3} /> : <LockKeyhole strokeWidth={2.6} />}
                     </span>}
                   </span>
-                  <span className={styles.planetName}>{name(code)}</span>
+                  <span className={styles.planetName}>{s.short?.[lang] ?? labels[code]?.[lang] ?? s.lessonTitle[lang]}</span>
                 </button>
               </li>;
             })}
@@ -308,7 +308,7 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
             <span>{t('Grade', 'Grado')} {step.grade}</span>
             <span>{t(`Step ${index + 1} of ${count}`, `Paso ${index + 1} de ${count}`)}</span>
           </div>
-          <h2 id={id + 'title'}>{name(step.codes[0])}</h2>
+          <h2 id={id + 'title'}>{step.lessonTitle[lang]}</h2>
           <p>{step.title[lang]}</p>
           <div className={styles.meta}>
             <span>TEKS {step.codes.join(' · ')}</span>
@@ -387,12 +387,12 @@ export function KnowledgeGalaxy({pilot, topic, locale, progress, today=false}: G
         {followUp >= 0 && <button type="button" className={styles.next} data-galaxy-follow-up={topic.steps[followUp].codes[0]}
           aria-controls={id + 'objective'} onClick={() => select(followUp)}>
           <span>{t('Teacher feedback', 'Comentario de tu docente')}</span>
-          <strong>{name(topic.steps[followUp].codes[0])}<ChevronRight size={17} aria-hidden="true" /></strong>
+          <strong>{topic.steps[followUp].lessonTitle[lang]}<ChevronRight size={17} aria-hidden="true" /></strong>
         </button>}
         {index < count - 1 && <button type="button" className={styles.next}
           aria-controls={id + 'objective'} onClick={() => select(index + 1)}>
           <span>{earned ? t('Next step', 'Paso siguiente') : t('Next to unlock', 'Siguiente paso')}</span>
-          <strong>{name(topic.steps[index + 1].codes[0])}<ChevronRight size={17} aria-hidden="true" /></strong>
+          <strong>{topic.steps[index + 1].lessonTitle[lang]}<ChevronRight size={17} aria-hidden="true" /></strong>
         </button>}
       </section>
     </div>

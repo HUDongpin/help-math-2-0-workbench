@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useEffect, useState} from 'react';
+import React, {useState, useId} from 'react';
 
 import type {AnimationModule, AnimationRendererProps, RuntimeContext} from '../contract';
 import {
@@ -45,13 +45,18 @@ export function ComputeghghRenderer({
   state,
   traceId
 }: AnimationRendererProps) {
+  const labelId = useId();
   const deterministicState = isComputeghghState(state)
     ? state
     : getComputeghghFrameState(frame, {lang, scenario});
   const scenarioButtonState = replayButtonStateForScenario(scenario);
   const [buttonState, setButtonState] = useState<ReplayButtonState>(scenarioButtonState);
 
-  useEffect(() => setButtonState(scenarioButtonState), [scenarioButtonState]);
+  const [previousScenarioButtonState, setPreviousScenarioButtonState] = useState(scenarioButtonState);
+  if (previousScenarioButtonState !== scenarioButtonState) {
+    setPreviousScenarioButtonState(scenarioButtonState);
+    setButtonState(scenarioButtonState);
+  }
 
   const applyButtonEvent = (event: ReplayButtonEvent) => {
     const transition = transitionReplayButton(buttonState, event);
@@ -88,14 +93,14 @@ export function ComputeghghRenderer({
       >
         <svg
           {...captureAttributes.visual}
-          aria-labelledby="computeghgh-title computeghgh-description"
+          aria-labelledby={`${labelId}-title ${labelId}-description`}
           className="faithful-stage"
           role="img"
           viewBox="0 0 225 225"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <title id="computeghgh-title">{deterministicState.accessibleTitle}</title>
-          <desc id="computeghgh-description">
+          <title id={`${labelId}-title`}>{deterministicState.accessibleTitle}</title>
+          <desc id={`${labelId}-description`}>
             {lang === 'es'
               ? 'La fuente muestra a un estudiante sosteniendo el número 13 y un control para repetir.'
               : 'The source shows a student holding the number 13 and a Replay control.'}

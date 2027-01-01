@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -75,9 +75,9 @@ function PageCompanionPortal({children, targetId}: {
   return target ? createPortal(children, target) : children;
 }
 
-function CoordinateGrid({state, dispatch, isSpanish}: {
+function CoordinateGrid({state, dispatch, isSpanish, paused}: {
   state: CourseG04L11Ti004PointEntryState;
-  dispatch: React.Dispatch<CourseG04L11Ti004PointEntryEvent>; isSpanish: boolean;
+  dispatch: React.Dispatch<CourseG04L11Ti004PointEntryEvent>; isSpanish: boolean; paused: boolean;
 }) {
   const originX = 62; const originY = 418; const unit = 34;
   return <div className="course-g04-l11-ti004-grid-wrap"><svg
@@ -106,22 +106,37 @@ function CoordinateGrid({state, dispatch, isSpanish}: {
     state.visiblePointIds.includes(point.id)).map((point) => <button
       aria-label={isSpanish ? `Seleccionar punto ${point.id}` : `Select point ${point.id}`}
       className={state.selectedPointId === point.id ? "selected" : ""}
-      data-source-point-timeline-id={point.sourceTimelineId} disabled={state.phase !== "selecting"}
+      data-source-point-timeline-id={point.sourceTimelineId} disabled={paused || state.phase !== "selecting"}
       key={point.id} onClick={() => dispatch({type: "select-point", pointId: point.id})}
       style={{left: `${((originX + point.x * unit) / 460) * 100}%`,
         top: `${((originY - point.y * unit) / 460) * 100}%`}} type="button">
       {point.id}</button>)}</div>;
 }
 
-function PointEntryControls({state, dispatch, lang, replayLocally}: {
+function PointEntryControls({state, dispatch, lang, replayLocally, paused}: {
   state: CourseG04L11Ti004PointEntryState;
   dispatch: React.Dispatch<CourseG04L11Ti004PointEntryEvent>;
-  lang: "en" | "es"; replayLocally: () => void;
+  lang: "en" | "es"; replayLocally: () => void; paused: boolean;
 }) {
+  const helpDialogRef = useRef<HTMLDialogElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (state.phase !== "help") return;
+    const dialog = helpDialogRef.current;
+    dialog?.showModal();
+    return () => {dialog?.close(); helpButtonRef.current?.focus();};
+  }, [state.phase]);
+  const setField = (axis: "x" | "y", value: string) => {
+    // inputMode and pattern do not constrain pasted text or physical keyboards.
+    // Keep unsupported input outside the reducer's exact coordinate contract.
+    if (value === "" || (/^\d{1,2}$/u.test(value) && Number(value) <= 10)) {
+      dispatch({type: "set-field", axis, value});
+    }
+  };
   const isSpanish = lang === "es"; const selected = state.selectedPointId;
   const entry = selected ? state.fields[selected] : {x: "", y: ""};
   const glossary = getCourseG04L11Ti004SelectedGlossary(state);
-  const fieldDisabled = state.phase !== "answering";
+  const fieldDisabled = paused || state.phase !== "answering";
   const clearEnabled = state.phase === "clearable" || state.phase === "revealed";
   return <section aria-label={isSpanish ? "Actividad de coordenadas de puntos" :
     "Point coordinate entry activity"} className="course-g04-l11-ti004-entry"
@@ -138,7 +153,7 @@ function PointEntryControls({state, dispatch, lang, replayLocally}: {
         ? "Selecciona un punto, escribe sus coordenadas y comprueba tu respuesta."
         : COURSE_G04_L11_TI_004_INTERACTION_SOURCE.prompt}</p></header>
     <div className="course-g04-l11-ti004-workspace"><CoordinateGrid dispatch={dispatch}
-      isSpanish={isSpanish} state={state} /><aside><div className="point-card">
+      isSpanish={isSpanish} paused={paused} state={state} /><aside><div className="point-card">
       <small>{isSpanish ? "Punto seleccionado" : "Selected point"}</small>
       <strong>{selected ?? "—"}</strong><p>{selected ? isSpanish
         ? "Escribe primero x y después y." : "Enter x first, then y." : isSpanish
@@ -147,21 +162,19 @@ function PointEntryControls({state, dispatch, lang, replayLocally}: {
       <div className="coordinate-fields"><label htmlFor="ti004-x">{isSpanish
         ? "Coordenada x" : "x-coordinate"}<input autoComplete="off"
         disabled={fieldDisabled} id="ti004-x" inputMode="numeric" maxLength={2}
-        onChange={(event) => dispatch({type: "set-field", axis: "x",
-          value: event.currentTarget.value})} pattern="(?:0|[1-9]|10)" value={entry.x} /></label>
+        onChange={(event) => setField("x", event.currentTarget.value)} pattern="(?:0|[1-9]|10)" value={entry.x} /></label>
       <label htmlFor="ti004-y">{isSpanish ? "Coordenada y" : "y-coordinate"}
         <input autoComplete="off" disabled={fieldDisabled} id="ti004-y"
-        inputMode="numeric" maxLength={2} onChange={(event) => dispatch({type: "set-field",
-          axis: "y", value: event.currentTarget.value})} pattern="(?:0|[1-9]|10)"
+        inputMode="numeric" maxLength={2} onChange={(event) => setField("y", event.currentTarget.value)} pattern="(?:0|[1-9]|10)"
         value={entry.y} /></label></div>
       <button className="primary" disabled={fieldDisabled || entry.x === "" || entry.y === ""}
         onClick={() => dispatch({type: "submit-answer"})} type="button">
         {isSpanish ? "Comprobar respuesta" : "Done — check answer"}</button>
-      <button disabled={!clearEnabled} onClick={() => dispatch({type: "clear-selected"})}
+      <button disabled={paused || !clearEnabled} onClick={() => dispatch({type: "clear-selected"})}
         type="button">{isSpanish ? "Borrar y elegir otro punto" :
           "Clear — choose another point"}</button>
-      <button disabled={state.phase !== "selecting" && state.phase !== "answering" &&
-        state.phase !== "clearable" && state.phase !== "revealed"}
+      <button ref={helpButtonRef} disabled={paused || (state.phase !== "selecting" && state.phase !== "answering" &&
+        state.phase !== "clearable" && state.phase !== "revealed")}
         onClick={() => dispatch({type: "open-help"})} type="button">
         {isSpanish ? "Necesito más ayuda" : "Need More Help"}</button>
       {state.phase === "revealed" ? <div className="reveal" role="status"><strong>{isSpanish
@@ -173,7 +186,7 @@ function PointEntryControls({state, dispatch, lang, replayLocally}: {
       aria-label={isSpanish ? "Glosario" : "Glossary"}>
       {COURSE_G04_L11_TI_004_GLOSSARY.map((term) => <button
         data-source-glossary-button-object-ids={term.sourceButtonObjectIds.join(",")}
-        disabled={state.phase === "wrong-feedback" || state.phase === "correct-feedback" ||
+        disabled={paused || state.phase === "wrong-feedback" || state.phase === "correct-feedback" ||
           state.phase === "help" || state.phase === "glossary"}
         key={term.id} onClick={() => dispatch({type: "open-glossary",
           glossaryId: term.id})} type="button">{isSpanish ? ES_LABELS[term.id] :
@@ -184,20 +197,26 @@ function PointEntryControls({state, dispatch, lang, replayLocally}: {
           ? "¡Correcto!" : "Correct!" : isSpanish ? "Inténtalo de nuevo" : "Try again"}</strong>
         <p>{state.phase === "wrong-feedback" && isSpanish
           ? "El primer número es x. El segundo número es y. Inténtalo otra vez."
-          : state.feedbackMessage}</p><button onClick={() => dispatch({type: "close-feedback"})}
+          : state.feedbackMessage}</p><button disabled={paused} onClick={() => dispatch({type: "close-feedback"})}
           type="button">{isSpanish ? "Continuar" : "Continue"}</button></div> : null}
-    {state.phase === "help" ? <div aria-modal="true" className="course-g04-l11-ti004-modal"
-      role="dialog"><div><span>{isSpanish ? "Ejemplo guiado" : "Guided example"}</span>
+    {state.phase === "help" ? <dialog aria-label={isSpanish ? "Ejemplo guiado" : "Guided example"}
+      aria-modal="true" className="course-g04-l11-ti004-modal" ref={helpDialogRef} onKeyDown={(event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          event.currentTarget.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        }
+      }}
+      onCancel={(event) => {event.preventDefault(); dispatch({type: "close-help"});}}><div><span>{isSpanish ? "Ejemplo guiado" : "Guided example"}</span>
       <strong>{isSpanish ? "El punto M es (4,3)" : "Point M is (4,3)"}</strong><p>{isSpanish
         ? "Empieza en cero. Avanza 4 unidades en el eje x y sube 3 unidades en el eje y."
         : "Start at zero. Move 4 units over on the x-axis, then 3 units up on the y-axis."}</p>
       <div aria-hidden="true" className="example">0 → <b>4 over</b> → <b>3 up</b> → M(4,3)</div>
-      <button onClick={() => dispatch({type: "close-help"})} type="button">{isSpanish
-        ? "Cerrar ayuda" : "Close help"}</button></div></div> : null}
+      <button autoFocus disabled={paused} onClick={() => dispatch({type: "close-help"})} type="button">{isSpanish
+        ? "Cerrar ayuda" : "Close help"}</button></div></dialog> : null}
     {glossary ? <div aria-live="polite" className="course-g04-l11-ti004-term-panel"
       role="status"><div><strong>{isSpanish ? ES_LABELS[glossary.id] : glossary.label}</strong>
       <p>{isSpanish ? ES_GLOSSARY[glossary.id] : EN_GLOSSARY[glossary.id]}</p></div>
-      <button onClick={() => dispatch({type: "close-glossary"})} type="button">{isSpanish
+      <button disabled={paused} onClick={() => dispatch({type: "close-glossary"})} type="button">{isSpanish
         ? "Cerrar" : "Close"}</button></div> : null}
     <div className="course-g04-l11-ti004-playback"><span>{isSpanish
       ? "La actividad conserva los controles matemáticos del recurso original."
@@ -215,11 +234,23 @@ export function createCourseG04L11Ti004PointEntryCandidate<SourceContract extend
       props.scenario === SOURCE_SCENARIO && !props.entryStateSha256;
     const [state, dispatch] = useReducer(reduceCourseG04L11Ti004PointEntry,
       {frame: props.frame}, ({frame}) => createCourseG04L11Ti004PointEntryState(frame));
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
-      [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplayRef = useRef(props.replay);
+    useEffect(() => {
+      if (lastReplayRef.current !== props.replay) {
+        lastReplayRef.current = props.replay;
+        dispatch({type: "replay"});
+      }
+      dispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.replay]);
+    const paused = props.paused ?? false;
+    const dispatchInteraction = (event: CourseG04L11Ti004PointEntryEvent) => {
+      if (!paused) dispatch(event);
+    };
+    const replayLocally = () => {
+      dispatch({type: "replay"});
+      dispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     return <div className="course-g04-l11-ti004-candidate"
       data-authoritative-original-runtime-evidence="false"
       data-current-js-functional-candidate="true"
@@ -239,7 +270,7 @@ export function createCourseG04L11Ti004PointEntryCandidate<SourceContract extend
           data-modern-replaced-source-control-surface="true" /> : null}</div>
       {interactionVisible ? <PageCompanionPortal
         targetId={props.pageInteractionCompanionTargetId}><PointEntryControls state={state}
-        dispatch={dispatch} lang={props.uiLanguage ?? props.lang}
+        dispatch={dispatchInteraction} paused={paused} lang={props.uiLanguage ?? props.lang}
         replayLocally={replayLocally} /></PageCompanionPortal> : null}
       <style>{`
         .course-g04-l11-ti004-candidate [data-source-replay-parity="unvalidated"]{display:none}.course-g04-l11-ti004-source-stage{position:relative}.course-g04-l11-ti004-source-stage[hidden]{display:none}.course-g04-l11-ti004-source-interaction-mask{background:#b8d8f7;inset:0;position:absolute;z-index:2}
@@ -249,6 +280,7 @@ export function createCourseG04L11Ti004PointEntryCandidate<SourceContract extend
         .course-g04-l11-ti004-glossary{background:#fff;border:2px solid #75a6d5;border-radius:14px;padding:11px}.course-g04-l11-ti004-glossary summary{color:#0758ba;cursor:pointer;font-weight:900}.course-g04-l11-ti004-glossary>div{display:grid;gap:7px;grid-template-columns:repeat(4,1fr);margin-top:10px}.course-g04-l11-ti004-glossary button{font-size:13px;min-height:38px;padding:6px}.course-g04-l11-ti004-feedback,.course-g04-l11-ti004-term-panel{background:#fff;border:3px solid #1c75bc;border-radius:14px;padding:14px}.course-g04-l11-ti004-feedback.wrong-feedback{border-color:#c65100}.course-g04-l11-ti004-feedback strong{display:block;font-size:23px}.course-g04-l11-ti004-term-panel{align-items:center;display:flex;gap:14px;justify-content:space-between}.course-g04-l11-ti004-playback{align-items:center;display:flex;font-family:system-ui,sans-serif;font-weight:750;justify-content:space-between}
         .course-g04-l11-ti004-modal{align-items:center;background:rgba(7,45,82,.58);display:flex;inset:0;justify-content:center;padding:18px;position:fixed;z-index:100}.course-g04-l11-ti004-modal>div{background:#fff;border:4px solid #2168a7;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.3);max-width:520px;padding:20px;width:100%}.course-g04-l11-ti004-modal strong{display:block;font-size:28px;margin:3px 0 10px}.course-g04-l11-ti004-modal .example{background:#e8f6ff;border-radius:12px;color:#174c7e;font-size:20px;margin:14px 0;padding:14px;text-align:center}
         @media(max-width:700px){.course-g04-l11-ti004-workspace{grid-template-columns:1fr}.course-g04-l11-ti004-glossary>div{grid-template-columns:repeat(2,1fr)}.course-g04-l11-ti004-term-panel,.course-g04-l11-ti004-playback{align-items:stretch;flex-direction:column;gap:9px}.course-g04-l11-ti004-playback button{width:100%}}
+        .course-g04-l11-ti004-modal:not([open]){display:none}.course-g04-l11-ti004-modal::backdrop{background:#17395f66}.course-g04-l11-ti004-modal{max-height:75vh;overflow:auto}
       `}</style>
     </div>;
   }
@@ -271,6 +303,6 @@ export function createCourseG04L11Ti004PointEntryCandidate<SourceContract extend
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, visualFidelityEstablished: false,
     strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, reducedMotionFrame: 274, Renderer}),
     sourceContract});
 }

@@ -45,3 +45,23 @@ test('LRS config rejects aliases, insecure URLs, URL credentials, and unsupporte
     LRS_XAPI_VERSION: '2.0.0',
   })), {ok: false, reason: 'invalid-version'});
 });
+
+test('previous identity keys are explicit, bounded, and fail closed on malformed configuration', () => {
+  const retiredAt = new Date(Date.now() - 1_000).toISOString();
+  const entry = {secret: 'previous-test-secret-'.repeat(3), retiredAt};
+  const loaded = loadLrsConfig(enabledEnvironment({LRS_IDENTITY_PREVIOUS_KEYS: JSON.stringify([entry])}));
+  assert.ok(loaded.ok);
+  assert.deepEqual(loaded.config.previousIdentityKeys, [{secret: entry.secret, retiredAtMs: Date.parse(retiredAt)}]);
+  for (const raw of [
+    '', '{', '{}', JSON.stringify([entry, entry]), JSON.stringify(Array(4).fill(entry)),
+    JSON.stringify([{...entry, secret: 'short'}]),
+    JSON.stringify([{...entry, secret: entry.secret + ' '}]),
+    JSON.stringify([{...entry, retiredAt: 'not-a-date'}]),
+    JSON.stringify([{...entry, retiredAt: new Date(Date.now() + 6 * 60_000).toISOString()}]),
+    JSON.stringify([{...entry, unexpected: true}]),
+  ]) {
+    assert.deepEqual(loadLrsConfig(enabledEnvironment({LRS_IDENTITY_PREVIOUS_KEYS: raw})),
+      {ok: false, reason: 'invalid-previous-identity-keys'});
+  }
+  assert.equal(loadLrsConfig(enabledEnvironment()).ok, true, 'existing configuration remains supported');
+});

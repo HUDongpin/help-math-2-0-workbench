@@ -55,7 +55,7 @@ test('the lesson directory pairs the live lesson icons with fully readable Snowl
     /aria-hidden="true"\s+className="lesson-shell2__spine-tick"\s*>\s*<span className="lesson-shell2__spine-badge">\{symbol \?\? section\.code\}<\/span>/,
   );
   assert.match(sections, /section\.state === 'complete' && <Check className="lesson-shell2__spine-check"/);
-  assert.match(sections, /<span className="lesson-shell2__spine-name">\{title\}<\/span>/);
+  assert.match(sections, /<span className="lesson-shell2__spine-name">\s*\{title\}\s*\{section\.subtitle && <small>\{section\.subtitle\}<\/small>\}\s*<\/span>/);
   assert.match(
     shellSource,
     /aria-label=\{`\$\{spanish \? 'Narración' : 'Narration'\}: \$\{action\}`\}/,
@@ -103,7 +103,9 @@ test('long section names wrap and the mobile directory reveals the current tab w
   assert.match(reveal, /button\.left < bounds\.left \|\| button\.right > bounds\.right/);
   assert.match(reveal, /list\.scrollLeft \+= button\.left - bounds\.left - \(bounds\.width - button\.width\) \/ 2;/);
   assert.match(reveal, /reveal\(\);\s*const resize = typeof ResizeObserver === 'undefined' \? null : new ResizeObserver\(reveal\);\s*resize\?\.observe\(list\);/);
-  assert.doesNotMatch(reveal, /\.focus\(|\.scrollIntoView\(|\.scrollTop\b/);
+  assert.match(reveal, /flexDirection === 'column'\) \{[^}]*list\.scrollTop \+= [^}]*\} else if \(list\.scrollWidth/);
+  assert.doesNotMatch(reveal, /\.focus\(|\.scrollIntoView\(|window\.scroll|document\.\w+\.scrollTop/);
+  assert.doesNotMatch(reveal.split('else if (list.scrollWidth')[1], /\.scrollTop\b/);
 });
 
 test('lesson platform header is title-free, auth-aware, bilingual, and theme-persistent', async () => {
@@ -147,7 +149,7 @@ test('lesson platform header is title-free, auth-aware, bilingual, and theme-per
 
   assert.match(shellSource, /data-lesson-platform-header="true"/);
   assert.match(shellSource, /className="lesson-shell2__platform-brand"/);
-  assert.match(shellSource, /src="\/brand\/help-math-2-logo\.png"/);
+  assert.match(shellSource, /src="\/brand\/help-math-logo-a1\.png"/);
   assert.doesNotMatch(shellSource, /lesson-shell2__learning-nav-context/);
   assert.doesNotMatch(shellSource, /lesson-shell2__audience-switch/);
   assert.doesNotMatch(shellSource, /student-workspace|teacher-workspace/);
@@ -374,12 +376,10 @@ test('source-bound resume prompt stays local, explicit, and acceptance-neutral',
     promptSource,
     /modern-functional-equivalent-source-evidence-retained/,
   );
-  assert.match(promptSource, /Saved on this device/);
   assert.match(promptSource, /Continue from page/);
-  assert.match(promptSource, /Starting at Page 1 changes only your place/);
-  assert.match(promptSource, /resumePageLabelLanguage/);
-  assert.match(promptSource, /lang=\{resumePageLabelLanguage\}/);
-  assert.match(promptSource, /aria-describedby=\{`\$\{descriptionId\} \$\{locationId\} \$\{noteId\}`\}/);
+  assert.match(promptSource, /Start at page 1/);
+  // The title and two choices carry the whole decision; no extra copy.
+  assert.doesNotMatch(promptSource, /<p\b|<small\b|aria-describedby/);
   assert.match(
     playerSource,
     /resumeFocusAfterDecisionRef\.current = focusPageHeading/,
@@ -508,7 +508,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   );
   assert.match(shellSource, /data-lesson-platform-header="true"/);
   assert.match(shellSource, /className="lesson-shell2__platform-brand"/);
-  assert.match(shellSource, /src="\/brand\/help-math-2-logo\.png"/);
+  assert.match(shellSource, /src="\/brand\/help-math-logo-a1\.png"/);
   assert.match(
     shellSource,
     /aria-hidden="true"\s+className="lesson-shell2__learning-home-icon"\s*>\s*🏡\s*<\/span>\s*<span>\{learningHomeLabel\}<\/span>/,

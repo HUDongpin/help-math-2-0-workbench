@@ -56,8 +56,11 @@ export default defineConfig({
       CLERK_LOCAL_AUTH_ENABLED: 'false',
       // The browser suite exercises unfinished candidates only in a local
       // development server. Production does not expose a review route.
-      MODERN_WIDE_SHELL_ENABLED:
-        process.env.MODERN_WIDE_SHELL_ENABLED ?? 'false',
+      // Inherit the product default unless the selected regression explicitly
+      // requests the legacy comparison or the Nova-enabled wide fixture.
+      ...(process.env.MODERN_WIDE_SHELL_ENABLED === undefined ? {} : {
+        MODERN_WIDE_SHELL_ENABLED: process.env.MODERN_WIDE_SHELL_ENABLED,
+      }),
       NOVA_TUTOR_ENABLED: novaClientRenderMockEnabled ? 'true' : 'false',
       NOVA_TUTOR_RELEASE_IDS: novaClientRenderMockEnabled
         ? 'lesson-g04-l03-negative-numbers'

@@ -47,10 +47,20 @@ test('showcase asset policy binds exactly the 39 page packages and one shell', a
     .filter((name) => name.startsWith('course-g04-l03-')
       || name === 'shell-course-g04-l03-index-local')
     .sort();
-  assert.deepEqual(
-    [...G4_L3_SHOWCASE_ASSET_DIRECTORIES].sort(),
-    diskDirectories,
-  );
+  for (const directory of G4_L3_SHOWCASE_ASSET_DIRECTORIES) {
+    assert.ok(diskDirectories.includes(directory), `Missing registered package: ${directory}`);
+    assert.equal(isG4L3ShowcaseAssetSegments([
+      'courses', directory, 'canvas-renderer.js',
+    ]), true);
+  }
+  // Local migration candidates may coexist with registered packages. Their
+  // presence must never extend this production showcase authorization.
+  const registered = new Set<string>(G4_L3_SHOWCASE_ASSET_DIRECTORIES);
+  for (const directory of diskDirectories.filter((name) => !registered.has(name))) {
+    assert.equal(isG4L3ShowcaseAssetSegments([
+      'courses', directory, 'canvas-renderer.js',
+    ]), false, `Unregistered local package was admitted: ${directory}`);
+  }
 });
 
 test('showcase asset classification is narrow and fails closed', () => {

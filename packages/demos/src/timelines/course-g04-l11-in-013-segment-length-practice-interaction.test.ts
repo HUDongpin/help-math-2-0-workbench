@@ -102,3 +102,13 @@ test("invalid and premature events fail closed without authority expansion", () 
   assert.equal(COURSE_G04_L11_IN_013_INTERACTION_AUTHORITY.strictAcceptanceEffect,
     "none");
 });
+
+test("glossary holds the instruction frame until Close", () => {
+ let state=reduceCourseG04L11In013Practice(createCourseG04L11In013PracticeState(20),
+  {type:"select-term",termId:"length"});
+ state=reduceCourseG04L11In013Practice(state,{type:"synchronize-frame",frame:40});
+ assert.equal(state.frame,20);
+ state=reduceCourseG04L11In013Practice(state,{type:"close-term"});
+ state=reduceCourseG04L11In013Practice(state,{type:"synchronize-frame",frame:40});
+ assert.equal(state.frame,40);
+});

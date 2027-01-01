@@ -187,6 +187,94 @@ test('modern support handles contextual percent and classroom-safe result text',
   ]).display, 'Error');
 });
 
+test('modern chained operators use the same rounded result text as equals', () => {
+  const actions: LegacyCalculatorAction[] = [
+    {type: 'decimal'},
+    {type: 'digit', digit: '1'},
+    {type: 'operator', operator: '+'},
+    {type: 'decimal'},
+    {type: 'digit', digit: '2'},
+    {type: 'operator', operator: '+'},
+  ];
+  assert.equal(runModern(actions).display, '0.3');
+  assert.equal(run(actions).display, '0.30000000000000004');
+  assert.equal(runModern([
+    ...actions,
+    {type: 'decimal'},
+    {type: 'digit', digit: '4'},
+    {type: 'equals'},
+  ]).display, '0.7');
+});
+
+test('modern chained division reports Error and a new operand recovers the calculator', () => {
+  const divided = runModern([
+    {type: 'digit', digit: '1'},
+    {type: 'operator', operator: '/'},
+    {type: 'digit', digit: '0'},
+    {type: 'operator', operator: '+'},
+  ]);
+  assert.equal(divided.display, 'Error');
+  assert.equal(reduceModernCalculator(divided, {type: 'operator', operator: '*'}), divided);
+  const recovery: LegacyCalculatorAction[] = [
+    {type: 'digit', digit: '3'},
+    {type: 'operator', operator: '+'},
+    {type: 'digit', digit: '2'},
+    {type: 'equals'},
+  ];
+  assert.equal(recovery.reduce(reduceModernCalculator, divided).display, '5');
+  const decimalRecovery: LegacyCalculatorAction[] = [
+    {type: 'decimal'},
+    {type: 'digit', digit: '5'},
+  ];
+  assert.equal(decimalRecovery.reduce(reduceModernCalculator, divided).display, '0.5');
+});
+
+test('modern chained operators consume percent and square-root operands', () => {
+  assert.equal(runModern([
+    {type: 'digit', digit: '2'},
+    {type: 'digit', digit: '0'},
+    {type: 'digit', digit: '0'},
+    {type: 'operator', operator: '+'},
+    {type: 'digit', digit: '1'},
+    {type: 'digit', digit: '0'},
+    {type: 'percent'},
+    {type: 'operator', operator: '+'},
+    {type: 'digit', digit: '5'},
+    {type: 'digit', digit: '0'},
+    {type: 'equals'},
+  ]).display, '270');
+  assert.equal(runModern([
+    {type: 'digit', digit: '9'},
+    {type: 'operator', operator: '+'},
+    {type: 'digit', digit: '1'},
+    {type: 'digit', digit: '6'},
+    {type: 'square-root'},
+    {type: 'operator', operator: '+'},
+    {type: 'digit', digit: '1'},
+    {type: 'equals'},
+  ]).display, '14');
+});
+
+test('modern unary results still clear on new digits while untouched operators remain replaceable', () => {
+  assert.equal(runModern([
+    {type: 'digit', digit: '9'},
+    {type: 'operator', operator: '+'},
+    {type: 'digit', digit: '1'},
+    {type: 'digit', digit: '6'},
+    {type: 'square-root'},
+    {type: 'digit', digit: '5'},
+    {type: 'equals'},
+  ]).display, '14');
+  assert.equal(runModern([
+    {type: 'digit', digit: '9'},
+    {type: 'operator', operator: '+'},
+    {type: 'operator', operator: '*'},
+    {type: 'operator', operator: '-'},
+    {type: 'digit', digit: '5'},
+    {type: 'equals'},
+  ]).display, '4');
+});
+
 test('modern support distinguishes C from AC when zero is an entered operand', () => {
   const enteredZero = runModern([
     {type: 'digit', digit: '5'},

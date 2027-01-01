@@ -1513,21 +1513,29 @@ async function cacheEntry(cacheRoot, cacheKey) {
   return path.join(cacheRoot, cacheKey);
 }
 
+async function validatedCacheRecord(destination, payload, cacheKey) {
+  await assertNoWorkPathSymlinks(destination, "CACHE_PATH_SYMLINK", "cache entry");
+  await assertNoWorkPathSymlinks(path.join(destination, "cache-record.json"), "CACHE_PATH_SYMLINK", "cache record");
+  const existing = await readFile(path.join(destination, "cache-record.json"), "utf8").catch(() => null);
+  if (!existing) throw new FactoryError("CACHE_CORRUPT", `cache entry lacks cache-record.json: ${destination}`);
+  let record;
+  try {
+    record = JSON.parse(existing);
+  } catch (error) {
+    throw new FactoryError("CACHE_CORRUPT", `cache record is invalid JSON: ${destination}`, {cause: error.message});
+  }
+  if (stableJson(record) !== stableJson(payload)) {
+    throw new FactoryError("CACHE_CONTENT_DRIFT", `content-addressed cache payload drifted: ${destination}`, {cacheKey});
+  }
+  return record;
+}
+
 async function materializeCacheRecord(cacheRoot, cacheKey, payload) {
   await mkdir(cacheRoot, {recursive: true});
   const destination = await cacheEntry(cacheRoot, cacheKey);
+  await assertNoWorkPathSymlinks(destination, "CACHE_PATH_SYMLINK", "cache entry");
   if (await pathExists(destination)) {
-    const existing = await readFile(path.join(destination, "cache-record.json"), "utf8").catch(() => null);
-    if (!existing) throw new FactoryError("CACHE_CORRUPT", `cache entry lacks cache-record.json: ${destination}`);
-    let record;
-    try {
-      record = JSON.parse(existing);
-    } catch (error) {
-      throw new FactoryError("CACHE_CORRUPT", `cache record is invalid JSON: ${destination}`, {cause: error.message});
-    }
-    if (stableJson(record) !== stableJson(payload)) {
-      throw new FactoryError("CACHE_CONTENT_DRIFT", `content-addressed cache payload drifted: ${destination}`, {cacheKey});
-    }
+    const record = await validatedCacheRecord(destination, payload, cacheKey);
     return {hit: true, path: destination, record};
   }
   const staging = `${destination}.staging-${process.pid}-${randomUUID()}`;
@@ -1538,9 +1546,10 @@ async function materializeCacheRecord(cacheRoot, cacheKey, payload) {
     try {
       await rename(staging, destination);
     } catch (error) {
-      if (error?.code === "EEXIST") {
-        const existing = JSON.parse(await readFile(path.join(destination, "cache-record.json"), "utf8"));
-        if (stableJson(existing) !== stableJson(payload)) throw new FactoryError("CACHE_CONTENT_DRIFT", `content-addressed cache payload drifted after race: ${destination}`, {cacheKey});
+      if (error?.code === "EEXIST" || error?.code === "ENOTEMPTY") {
+        // macOS reports ENOTEMPTY for an already-published directory. Accept
+        // an identical winner only after repeating the normal cache guards.
+        const existing = await validatedCacheRecord(destination, payload, cacheKey);
         return {hit: true, path: destination, record: existing};
       }
       throw error;
@@ -1553,8 +1562,9 @@ async function materializeCacheRecord(cacheRoot, cacheKey, payload) {
 }
 
 async function tasksFromExistingRun(options) {
-  const output = resolveOutput(options.output);
+  const output = await resolveOutput(options.output);
   const manifestPath = path.join(output, "run-manifest.json");
+  await assertNoWorkPathSymlinks(manifestPath, "OUTPUT_PATH_SYMLINK", "run manifest");
   let manifest;
   try {
     manifest = JSON.parse(await readFile(manifestPath, "utf8"));
@@ -1622,7 +1632,8 @@ export async function runFactory(optionsInput) {
     };
   }
   if (options.mode === "check") return checkRun(options, profile, source, cacheKey, scriptSha256);
-  const output = resolveOutput(options.output);
+  const output = await resolveOutput(options.output);
+  const cacheRoot = await resolveCache(options.cache);
   invariant(!(await pathExists(output)), "OUTPUT_EXISTS", `output already exists; use a new run/output path: ${output}`, {output});
   const runId = options.runId ?? `${new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14)}-${randomUUID().slice(0, 12)}`;
   const staging = `${output}.staging-${process.pid}-${randomUUID()}`;
@@ -1640,7 +1651,7 @@ export async function runFactory(optionsInput) {
   });
   runManifest.staging.staging = portable(path.relative(PROJECT_ROOT, staging));
   try {
-    const cache = await materializeCacheRecord(resolveCache(options.cache), cacheKey, {
+    const cache = await materializeCacheRecord(cacheRoot, cacheKey, {
       schemaVersion: 1,
       cacheKey,
       payload: cachePayload,
@@ -1684,20 +1695,43 @@ export async function runFactory(optionsInput) {
   }
 }
 
-function resolveOutput(outputValue) {
-  const output = resolvePath(outputValue || DEFAULT_OUTPUT, "output");
-  return ensureWithin(output, path.join(PROJECT_ROOT, "work"), "OUTPUT_ESCAPES_WORK", "output");
+/** Reject existing symlink components before following a work path. */
+async function assertNoWorkPathSymlinks(target, code, label) {
+  const workRoot = path.join(PROJECT_ROOT, "work");
+  let current = workRoot;
+  const components = ["", ...path.relative(workRoot, target).split(path.sep).filter(Boolean)];
+  for (const component of components) {
+    if (component) current = path.join(current, component);
+    let info;
+    try {
+      info = await lstat(current);
+    } catch (error) {
+      if (error?.code === "ENOENT") return;
+      throw error;
+    }
+    invariant(!info.isSymbolicLink(), code, `${label}: symbolic-link path component rejected`, {path: current});
+  }
 }
 
-function resolveCache(cacheValue) {
+async function resolveOutput(outputValue) {
+  const output = resolvePath(outputValue || DEFAULT_OUTPUT, "output");
+  ensureWithin(output, path.join(PROJECT_ROOT, "work"), "OUTPUT_ESCAPES_WORK", "output");
+  await assertNoWorkPathSymlinks(output, "OUTPUT_PATH_SYMLINK", "output");
+  return output;
+}
+
+async function resolveCache(cacheValue) {
   const cache = resolvePath(cacheValue || DEFAULT_CACHE, "cache");
-  return ensureWithin(cache, path.join(PROJECT_ROOT, "work"), "CACHE_ESCAPES_WORK", "cache");
+  ensureWithin(cache, path.join(PROJECT_ROOT, "work"), "CACHE_ESCAPES_WORK", "cache");
+  await assertNoWorkPathSymlinks(cache, "CACHE_PATH_SYMLINK", "cache");
+  return cache;
 }
 
 async function checkRun(options, profile, source, cacheKey, scriptSha256) {
-  const output = resolveOutput(options.output);
+  const output = await resolveOutput(options.output);
   invariant(await pathExists(output), "OUTPUT_MISSING", `check output does not exist: ${output}`, {output});
   const manifestPath = path.join(output, "run-manifest.json");
+  await assertNoWorkPathSymlinks(manifestPath, "OUTPUT_PATH_SYMLINK", "run manifest");
   let manifest;
   try {
     manifest = JSON.parse(await readFile(manifestPath, "utf8"));

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -57,7 +57,8 @@ function PageCompanionPortal({children, targetId}: {
   return target ? createPortal(children, target) : children;
 }
 
-function PointChoiceCompanion({dispatch, lang, replayLocally, state}: {
+function PointChoiceCompanion({paused, dispatch, lang, replayLocally, state}: {
+  paused?: boolean;
   dispatch: React.Dispatch<CourseG04L11In010PracticeEvent>;
   lang: "en" | "es";
   replayLocally: () => void;
@@ -95,7 +96,7 @@ function PointChoiceCompanion({dispatch, lang, replayLocally, state}: {
       <div aria-label={lang === "es" ? "Términos matemáticos" : "Math terms"}
         className="course-g04-l11-in010-terms" role="group">
         {COURSE_G04_L11_IN_010_TERMS.map((term) => (
-          <button aria-pressed={state.selectedTermId === term.id} key={term.id}
+          <button disabled={paused || state.frame < 6 || state.popupOpen} aria-pressed={state.selectedTermId === term.id} key={term.id}
             onClick={() => dispatch({type: "select-term", termId: term.id})}
             type="button">{termLabel(term.id, term.label)}</button>
         ))}
@@ -104,15 +105,15 @@ function PointChoiceCompanion({dispatch, lang, replayLocally, state}: {
         <div aria-live="polite" className="course-g04-l11-in010-term-panel" role="status">
           <div><strong>{termLabel(selectedTerm.id, selectedTerm.label)}</strong>
             <p>{lang === "es" ? ES_PROMPTS[selectedTerm.id] : selectedTerm.prompt}</p></div>
-          <button onClick={() => dispatch({type: "close-term"})} type="button">
+          <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
             {lang === "es" ? "Cerrar" : "Close"}</button>
         </div>
       ) : null}
-      <fieldset className="course-g04-l11-in010-answers" disabled={!quizVisible ||
+      <fieldset className="course-g04-l11-in010-answers" disabled={paused || !quizVisible ||
         state.popupOpen || state.glossaryOpen}>
         <legend>{lang === "es" ? "Elige un punto" : "Choose a point"}</legend>
         {COURSE_G04_L11_IN_010_CHOICES.map((choice) => (
-          <button aria-pressed={state.selectedChoiceId === choice.id}
+          <button disabled={paused} aria-pressed={state.selectedChoiceId === choice.id}
             data-source-answer-control={choice.sourceInstance}
             key={choice.id} onClick={() => dispatch({type: "choose-answer",
               choiceId: choice.id})} type="button">
@@ -132,11 +133,11 @@ function PointChoiceCompanion({dispatch, lang, replayLocally, state}: {
             <small>{lang === "es" ? "La variante de audio de la fuente está silenciada." :
               "Source feedback audio variant is muted and not accepted."}</small></div>
           {state.phase === "wrong-feedback" ? (
-            <button data-source-control="BtnClose"
+            <button disabled={paused} data-source-control="BtnClose"
               onClick={() => dispatch({type: "close-wrong-feedback"})} type="button">
               {lang === "es" ? "Cerrar" : "Close"}</button>
           ) : (
-            <button data-modern-timing-substitute="true"
+            <button disabled={paused} data-modern-timing-substitute="true"
               onClick={() => dispatch({type: "continue-after-correct"})} type="button">
               {lang === "es" ? "Continuar" : "Continue"}</button>
           )}
@@ -167,18 +168,30 @@ export function createCourseG04L11In010PointChoiceCandidate<
     const deterministicCapture = Boolean(props.entryStateSha256);
     const interactionVisible = frameDomain === SOURCE_DOMAIN &&
       props.scenario === SOURCE_SCENARIO && !deterministicCapture;
-    const [state, dispatch] = useReducer(
+    const [state, rawDispatch] = useReducer(
       reduceCourseG04L11In010Practice,
       {frame: props.frame, seed: props.seed},
       ({frame, seed}) => createCourseG04L11In010PracticeState(frame, seed),
     );
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
+    const lastReplay = useRef(props.replay ?? 0);
     useEffect(() => {
-      if ((props.replay ?? 0) > 0) dispatch({type: "replay", seed: props.seed});
-    }, [props.replay, props.seed]);
-    const replayLocally = () => { dispatch({type: "replay", seed: props.seed});
-      props.onReplay?.(); };
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay", seed: props.seed});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay, props.seed]);
+    const dispatch: React.Dispatch<CourseG04L11In010PracticeEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
+    const replayLocally = () => {
+      rawDispatch({type: "replay", seed: props.seed});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
+    useEffect(() => {
+      if (interactionVisible && state.completed) props.onActivityComplete?.();
+    }, [interactionVisible, state.completed, props.onActivityComplete]);
     const sourceFrame = interactionVisible ? state.sourceCanvasFrame : props.frame;
     return (
       <div className="course-g04-l11-in010-candidate"
@@ -197,7 +210,7 @@ export function createCourseG04L11In010PointChoiceCandidate<
         <SourceRenderer {...props} frame={sourceFrame} state={undefined} />
         {interactionVisible ? (
           <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-            <PointChoiceCompanion dispatch={dispatch}
+            <PointChoiceCompanion paused={props.paused} dispatch={dispatch}
               lang={props.uiLanguage ?? props.lang} replayLocally={replayLocally}
               state={state} />
           </PageCompanionPortal>
@@ -246,6 +259,8 @@ export function createCourseG04L11In010PointChoiceCandidate<
   const privateModule: AnimationModule = Object.freeze({
     ...candidate.module,
     maturity: "private-current-js" as const,
+    reducedMotionFrame: 191,
+    completionMode: "activity" as const,
     Renderer,
   });
   return Object.freeze({Renderer, module: privateModule, movie: candidate.movie,

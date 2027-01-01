@@ -1,5 +1,6 @@
 'use client';
 
+import {lessonDisplay} from '@/lib/lesson-display';
 import {isSkillPracticeKey, skillPractice, type SkillPracticeKey} from '@/lib/g678-teaching';
 import dynamic from 'next/dynamic';
 import {
@@ -430,6 +431,7 @@ function LessonsScreen({
         const supplementaryGrades = sharedLesson
           ? lesson.gradeTags.filter((grade) => grade !== lesson.grade)
           : [];
+        const display = lessonDisplay(lesson.grade, lesson.lesson);
         const practiceKey = lesson.curriculumReview?.practiceCodes && isSkillPracticeKey(key) ? key : null;
         const translatedTitle = lesson.titleSpanish ?? (practiceKey ? skillPractice[practiceKey].es : null);
         const lessonTitle = spanish && translatedTitle ? translatedTitle : lesson.titleEnglish;
@@ -452,7 +454,7 @@ function LessonsScreen({
         const content = <>
           <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><LessonIcon aria-hidden="true" size={22} /></span>
           <span className={styles.lessonTileCopy} data-lesson-card-copy>
-            <small>{gradeLabel} · L{lesson.lesson}</small>
+            <small>{gradeLabel} · L{display.number}</small>
             <strong lang={spanish && translatedTitle ? 'es' : 'en'}>{lessonTitle}</strong>
             {supplementaryGrades.length > 0 && <span>
               {spanish ? 'Uso complementario' : 'Supplementary use'} · {supplementaryGrades.map((grade) => `G${grade}`).join(', ')}
@@ -711,7 +713,7 @@ export function LearningPlatformWorkspace({
   ];
   const brand = (
     <Link aria-label={spanish ? 'Inicio de HELP Math' : 'HELP Math home'} className={styles.workspaceBrand} href="/">
-      <span className={styles.brandBadge}><Image alt="" aria-hidden="true" height={44} priority src="/brand/help-math-2-logo.png" width={44} /></span>
+      <span className={styles.brandBadge}><Image alt="" aria-hidden="true" height={44} priority src="/brand/help-math-logo-a1.png" width={44} /></span>
       <span className={styles.brandName}><span data-brand-word="help">HELP</span> <strong data-brand-word="math">Math</strong><small>2.0</small></span>
     </Link>
   );

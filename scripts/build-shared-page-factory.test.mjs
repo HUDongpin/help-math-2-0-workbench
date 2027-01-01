@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {access, mkdir, readFile, rm, writeFile} from "node:fs/promises";
+import {access, mkdir, mkdtemp, readFile, rm, symlink, writeFile} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -17,6 +17,74 @@ import {
 } from "./build-shared-page-factory.mjs";
 
 const WORK_ROOT = path.join(PROJECT_ROOT, "work");
+
+for (const role of ["output", "cache"]) {
+  test(`${role} symlink ancestors cannot route factory writes outside work`, async (t) => {
+    const value = await fixture();
+    const local = await mkdtemp(path.join(WORK_ROOT, "g678-factory-links-"));
+    const external = await mkdtemp(path.join(os.tmpdir(), "g678-factory-outside-"));
+    t.after(async () => {
+      await cleanupFixture(value);
+      await rm(local, {recursive: true, force: true});
+      await rm(external, {recursive: true, force: true});
+    });
+    await symlink(external, path.join(local, "linked"), "dir");
+    const output = path.relative(PROJECT_ROOT, path.join(local, role === "output" ? "linked/run" : "run"));
+    const cache = path.relative(PROJECT_ROOT, path.join(local, role === "cache" ? "linked/cache" : "cache"));
+    await assert.rejects(() => runFactory({mode: "calibrate", profile: value.profilePath, output, cache}),
+      error => error.code === `${role.toUpperCase()}_PATH_SYMLINK`);
+  });
+}
+
+test("check mode rejects a symlink output before reading its run manifest", async (t) => {
+  const value = await fixture();
+  const local = await mkdtemp(path.join(WORK_ROOT, "g678-factory-check-links-"));
+  const external = await mkdtemp(path.join(os.tmpdir(), "g678-factory-check-outside-"));
+  t.after(async () => {
+    await cleanupFixture(value);
+    await rm(local, {recursive: true, force: true});
+    await rm(external, {recursive: true, force: true});
+  });
+  await writeFile(path.join(external, "run-manifest.json"), "not a fixture manifest");
+  await symlink(external, path.join(local, "linked"), "dir");
+  await assert.rejects(() => runFactory({mode: "check", profile: value.profilePath,
+    output: path.relative(PROJECT_ROOT, path.join(local, "linked"))}),
+    error => error.code === "OUTPUT_PATH_SYMLINK");
+});
+
+test("a linked content-addressed cache entry is rejected before reading its record", async (t) => {
+  const value = await fixture();
+  const local = await mkdtemp(path.join(WORK_ROOT, "g678-factory-cache-entry-"));
+  const external = await mkdtemp(path.join(os.tmpdir(), "g678-factory-cache-outside-"));
+  t.after(async () => {
+    await cleanupFixture(value);
+    await rm(local, {recursive: true, force: true});
+    await rm(external, {recursive: true, force: true});
+  });
+  const options = {mode: "calibrate", profile: value.profilePath,
+    output: path.relative(PROJECT_ROOT, path.join(local, "run")),
+    cache: path.relative(PROJECT_ROOT, path.join(local, "cache"))};
+  const dry = await runFactory({...options, dryRun: true});
+  await mkdir(path.join(local, "cache"));
+  await writeFile(path.join(external, "cache-record.json"), "{}");
+  await symlink(external, path.join(local, "cache", dry.cacheKey), "dir");
+  await assert.rejects(() => runFactory(options), error => error.code === "CACHE_PATH_SYMLINK");
+});
+
+test("check mode rejects a linked manifest inside an otherwise ordinary output directory", async (t) => {
+  const value = await fixture();
+  const local = await mkdtemp(path.join(WORK_ROOT, "g678-factory-manifest-link-"));
+  const external = await mkdtemp(path.join(os.tmpdir(), "g678-factory-manifest-outside-"));
+  t.after(async () => {
+    await cleanupFixture(value);
+    await rm(local, {recursive: true, force: true});
+    await rm(external, {recursive: true, force: true});
+  });
+  await writeFile(path.join(external, "run-manifest.json"), "not a fixture manifest");
+  await symlink(path.join(external, "run-manifest.json"), path.join(local, "run-manifest.json"));
+  await assert.rejects(() => runFactory({mode: "check", profile: value.profilePath,
+    output: path.relative(PROJECT_ROOT, local)}), error => error.code === "OUTPUT_PATH_SYMLINK");
+});
 
 async function fixture() {
   const root = await (async () => {
@@ -289,3 +357,73 @@ test("G678 extend is fail-closed until the representative product path receipt a
     {mode: "extend"},
   ));
 });
+
+async function runConcurrentCacheFixture(value,t,winner='valid') {
+ const local=await mkdtemp(path.join(WORK_ROOT,'g678-factory-parallel-'));
+ const cacheAbsolute=path.join(local,'cache');
+ const children=[];
+ t.after(async()=>{for(const child of children)if(child.exitCode===null)child.kill();await rm(local,{recursive:true,force:true});});
+ const {fork}=await import('node:child_process');
+ const {fileURLToPath}=await import('node:url');
+ const start=index=>{
+  const run={mode:'calibrate',profile:value.profilePath,
+   output:path.relative(PROJECT_ROOT,path.join(local,`run-${index}`)),
+   cache:path.relative(PROJECT_ROOT,cacheAbsolute)};
+  const child=fork(fileURLToPath(new URL('./fixtures/shared-page-factory-cache-race.mjs',import.meta.url)),
+   [JSON.stringify({run,cacheAbsolute})],{execArgv:['--experimental-test-module-mocks'],silent:true});
+  children.push(child);
+  const messages=[];let stderr='';child.stderr.on('data',chunk=>stderr+=chunk);child.stdout.resume();
+  const waiting=new Map();
+  child.on('message',message=>{messages.push(message);waiting.get(message.type)?.(message);});
+  const receive=type=>new Promise(resolve=>{const old=messages.find(x=>x.type===type);if(old)resolve(old);else waiting.set(type,resolve);});
+  const closed=new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',(code,signal)=>{
+   if(code!==0)reject(new Error(`Cache fixture exited ${code}/${signal}: ${stderr}`));else resolve();
+  });});
+  return {child,receive,closed,messages};
+ };
+ const first=start(1),second=start(2);
+ const [firstReady,secondReady]=await Promise.all([first.receive('rename-ready'),second.receive('rename-ready')]);
+ assert.notEqual(firstReady.pid,secondReady.pid);
+ assert.equal(firstReady.to,secondReady.to);
+ assert.ok(firstReady.to.startsWith(cacheAbsolute+path.sep));
+ first.child.send({type:'publish'});
+ const firstRename=await first.receive('physical-rename');assert.equal(firstRename.status,'published');
+ const recordPath=path.join(firstReady.to,'cache-record.json');
+ const original=await readFile(recordPath,'utf8');
+ if(winner==='invalid-json')await writeFile(recordPath,'{');
+ if(winner==='drift')await writeFile(recordPath,JSON.stringify({schemaVersion:1,cacheKey:'unrelated'}));
+ if(winner==='linked-record') {
+  const external=path.join(local,'outside-cache-record.json');await writeFile(external,original);
+  await rm(recordPath);await symlink(external,recordPath,'file');
+ }
+ second.child.send({type:'publish'});
+ const secondRename=await second.receive('physical-rename');
+ assert.equal(secondRename.status,'rejected');assert.ok(['EEXIST','ENOTEMPTY'].includes(secondRename.code));
+ const results=await Promise.all([first.receive('result'),second.receive('result')]);
+ await Promise.all([first.closed,second.closed]);
+ const after=await readFile(recordPath,'utf8');
+ return {results,secondRename,original,after,local};
+}
+
+test('concurrent factory processes reuse an identical physically published cache winner',{timeout:30_000},async(t)=>{
+ const value=await fixture();t.after(()=>cleanupFixture(value));
+ const {results,original,after}=await runConcurrentCacheFixture(value,t);
+ assert.equal(results[0].status,'fulfilled');assert.equal(results[1].status,'fulfilled',results[1].message);
+ assert.equal(results[0].result.cacheHit,false);assert.equal(results[1].result.cacheHit,true);
+ assert.equal(results[0].result.cacheKey,results[1].result.cacheKey);assert.equal(after,original);
+ for(const row of results)assert.deepEqual(row.result.acceptanceEffects,ACCEPTANCE_EFFECTS_FALSE);
+ for(const row of results)assert.equal((await runFactory({mode:'check',profile:value.profilePath,output:row.result.output})).status,'PASS');
+});
+for(const [winner,code] of [['invalid-json','CACHE_CORRUPT'],['drift','CACHE_CONTENT_DRIFT'],['linked-record','CACHE_PATH_SYMLINK']]) {
+ test(`concurrent factory cache rejects ${winner} winner before accepting a hit`,{timeout:30_000},async(t)=>{
+  const value=await fixture();t.after(()=>cleanupFixture(value));
+  const {results,original,after,local}=await runConcurrentCacheFixture(value,t,winner);
+  assert.equal(results[0].status,'fulfilled');assert.equal(results[1].status,'rejected');assert.equal(results[1].code,code,results[1].message);
+  if(winner==='invalid-json')assert.equal(after,'{');
+  if(winner==='drift')assert.equal(after,JSON.stringify({schemaVersion:1,cacheKey:'unrelated'}));
+  if(winner==='linked-record')assert.equal(after,original);
+  const retained=(await (await import('node:fs/promises')).readdir(local)).filter(n=>n.startsWith('run-2.staging-'));
+  assert.equal(retained.length,1);const failure=JSON.parse(await readFile(path.join(local,retained[0],'failure.json'),'utf8'));
+  assert.equal(failure.code,code);assert.deepEqual(failure.acceptanceEffects,ACCEPTANCE_EFFECTS_FALSE);
+ });
+}

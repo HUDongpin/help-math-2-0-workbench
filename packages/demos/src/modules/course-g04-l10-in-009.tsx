@@ -83,7 +83,7 @@ export const COURSE_G04_L10_IN_009_PRIVATE_AUDIO_TRACKS: readonly AudioTrack[] =
   ]);
 
 const candidate = createPrivateSourceStaticGlossaryCandidate(
-  COURSE_G04_L10_IN_009_CONFIG,
+  Object.freeze({...COURSE_G04_L10_IN_009_CONFIG, playbackMode: "loop" as const}),
   Object.freeze({
     calibrationId: "g4-l10-candidate-to-product-v29",
     companionSurfaceId: "g4-l10-in009-glossary",

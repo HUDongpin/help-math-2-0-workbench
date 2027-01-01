@@ -230,6 +230,16 @@ function novaErrorMessage(locale: 'en' | 'es', code: string) {
   }
 }
 
+/** Errors that sending the same words again cannot fix. */
+const NOVA_FINAL_ERRORS = new Set([
+  'NOVA_NOT_CONFIGURED',
+  'NOVA_COURSE_NOT_AVAILABLE',
+  'NOVA_FRAME_NOT_AVAILABLE',
+  'VALIDATION_ERROR',
+  'REQUEST_TOO_LARGE',
+  'ORIGIN_DENIED',
+]);
+
 /**
  * The lesson shell owns this state, so closing the panel or changing page
  * keeps the chat. It stays in memory only, and a new `scope` (another lesson,
@@ -253,6 +263,8 @@ export function useNovaConversation({
   const [conversation, setConversation] = useState<NovaConversationEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // The failed question, when sending it again could work.
+  const [failed, setFailed] = useState<{message: string; context: TutorPageContext} | null>(null);
   const [lastModel, setLastModel] = useState<NovaTutorModel | null>(null);
   // The page of the latest answer, which may not be the page now on screen.
   const [lastContext, setLastContext] = useState<TutorPageContext | null>(null);
@@ -267,6 +279,7 @@ export function useNovaConversation({
     setConversation([]);
     setBusy(false);
     setError('');
+    setFailed(null);
     setLastModel(null);
     setLastContext(null);
   }
@@ -289,6 +302,7 @@ export function useNovaConversation({
     busyRef.current = true;
     setBusy(true);
     setError('');
+    setFailed(null);
     // Show the pending question immediately. Only completed exchanges belong
     // in subsequent requests, including when a learner retries a failed send.
     // Quiz questions stay on quiz pages: an ordinary page has no hint-only rule.
@@ -380,6 +394,7 @@ export function useNovaConversation({
         : 'NETWORK_ERROR';
       setConversation(conversationRef.current);
       setError(novaErrorMessage(locale, code));
+      setFailed(NOVA_FINAL_ERRORS.has(code) ? null : {message, context});
       return false;
     } finally {
       if (requestRef.current === controller) {
@@ -390,7 +405,15 @@ export function useNovaConversation({
     }
   }, [context, locale, mode, onProviderConfirmed, readPageText]);
 
-  return {askNova, busy, conversation, error, lastContext, lastModel};
+  // Offer a retry only on the page where the question was asked, so a quiz
+  // question is never sent again from a page without the hint-only rule.
+  const retryQuestion = failed && context &&
+      failed.context.releaseId === context.releaseId &&
+      failed.context.globalPageOrdinal === context.globalPageOrdinal
+    ? failed.message
+    : null;
+
+  return {askNova, busy, conversation, error, lastContext, lastModel, retryQuestion};
 }
 
 export type NovaConversation = ReturnType<typeof useNovaConversation>;
@@ -853,20 +876,22 @@ export function LessonNovaTutor({
   useEffect(() => {
     const thread = threadRef.current;
     if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [nova.busy, nova.conversation]);
+  }, [nova.busy, nova.conversation, nova.error]);
 
   const directReply = nova.lastModel === NOVA_DIRECT_OPENAI_MODEL;
-  const statusDetail = nova.busy
-    ? (spanish ? 'Nova Tutor está pensando…' : 'Nova Tutor is thinking…')
-    : nova.error
-      ? (spanish ? 'Nova Tutor no pudo responder.' : 'Nova Tutor could not respond.')
-      : directReply
-        ? (spanish ? 'Los mensajes recientes se envían a OpenAI.' : 'Recent messages are sent to OpenAI.')
-        : nova.lastModel
-          ? null
-          : (spanish
-              ? '¿Qué has intentado? Te ayudo con el siguiente paso.'
-              : 'What have you tried? I’ll help you find the next step.');
+  // Waiting and error messages appear once, in the conversation.
+  const statusDetail = nova.busy || nova.error
+    ? null
+    : directReply
+      ? (spanish ? 'Los mensajes recientes se envían a OpenAI.' : 'Recent messages are sent to OpenAI.')
+      : nova.lastModel
+        ? null
+        : (spanish
+            ? '¿Qué has intentado? Te ayudo con el siguiente paso.'
+            : 'What have you tried? I’ll help you find the next step.');
+  // Once the learner edits the draft, Send is the clear choice.
+  const draft = question.trim();
+  const retryQuestion = !draft || draft === nova.retryQuestion ? nova.retryQuestion : null;
   const [lastQuestion, lastAnswer] = nova.conversation.slice(-2);
   const framePreview = currentAttachedFrame ?? currentFrameSnapshot;
   return <aside
@@ -923,7 +948,7 @@ export function LessonNovaTutor({
         aria-label={spanish ? 'Mensajes' : 'Messages'}
         aria-live="polite"
         className="lesson-shell2__nova-thread"
-        data-nova-thread-empty={nova.conversation.length === 0 && !nova.busy ? 'true' : 'false'}
+        data-nova-thread-empty={nova.conversation.length === 0 && !nova.busy && !nova.error ? 'true' : 'false'}
         ref={threadRef}
         role="log"
       >
@@ -957,6 +982,16 @@ export function LessonNovaTutor({
               <span>{spanish ? 'Pensando en una pista útil…' : 'Thinking of a helpful next step…'}</span>
             </div>
           : null}
+        {/* The alert announces itself, so the log must not repeat it. */}
+        {nova.error && <div aria-live="off" className="lesson-shell2__nova-failure">
+          <p role="alert" className="lesson-shell2__nova-notice">{nova.error}</p>
+          {retryQuestion && <button
+            className="lesson-shell2__nova-retry"
+            disabled={framePreparing || speech.listening}
+            onClick={() => void sendQuestion(retryQuestion)}
+            type="button"
+          >{spanish ? 'Intentar de nuevo' : 'Try again'}</button>}
+        </div>}
       </div>
 
       {framePreview && <div className="lesson-shell2__nova-context" aria-live="polite">
@@ -1068,10 +1103,9 @@ export function LessonNovaTutor({
             className="lesson-shell2__nova-send"
             disabled={nova.busy || framePreparing || speech.listening || !question.trim()}
             type="submit"
-          >{nova.busy ? (spanish ? 'Enviando…' : 'Sending…') : (spanish ? 'Enviar' : 'Send')}</button>
+          >{spanish ? 'Enviar' : 'Send'}</button>
         </div>
       </form>
-      {nova.error && <p role="alert" className="lesson-shell2__nova-notice">{nova.error}</p>}
       {notice && <p aria-live="polite" className="lesson-shell2__nova-notice">{notice}</p>}
     </section>
   </aside>;

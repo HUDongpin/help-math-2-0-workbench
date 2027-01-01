@@ -1,7 +1,9 @@
 "use client";
 
 import React, {useEffect, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 
+import {createLegacyCanvasAssetLoader} from "../legacy-canvas-asset-loader";
 import type {
   AnimationModule,
   AnimationRendererProps,
@@ -51,42 +53,11 @@ declare global {
   }
 }
 
-let assetLoadPromise: Promise<CanvasAsset> | null = null;
-
-function loadCanvasAsset(): Promise<CanvasAsset> {
-  const registered = window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID];
-  if (registered) return Promise.resolve(registered);
-  if (assetLoadPromise) return assetLoadPromise;
-  assetLoadPromise = new Promise<CanvasAsset>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[data-help-math-canvas-asset="${ANIMATION_ID}"]`,
-    );
-    const script = existing ?? document.createElement("script");
-    const finish = () => {
-      const asset = window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID];
-      if (asset) resolve(asset);
-      else
-        reject(
-          new Error(
-            "Canvas asset loaded without registering the expected animation",
-          ),
-        );
-    };
-    script.onload = finish;
-    script.onerror = () =>
-      reject(new Error("The local Canvas asset could not be loaded"));
-    if (!existing) {
-      script.async = true;
-      script.dataset.helpMathCanvasAsset = ANIMATION_ID;
-      script.src = ASSET_SOURCE;
-      document.head.appendChild(script);
-    } else if (window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID]) finish();
-  }).catch((error) => {
-    assetLoadPromise = null;
-    throw error;
-  });
-  return assetLoadPromise;
-}
+const loadCanvasAsset = createLegacyCanvasAssetLoader<CanvasAsset>({
+  animationId: ANIMATION_ID,
+  source: ASSET_SOURCE,
+  registered: () => window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID],
+});
 
 function isFrameState(value: unknown): value is CourseG04L03In003FrameState {
   return Boolean(
@@ -214,6 +185,7 @@ export function CourseG04L03In003Renderer({
   frame,
   frameDomain,
   lang,
+  pageInteractionCompanionTargetId,
   requirementId = "",
   scenario,
   seed,
@@ -230,6 +202,12 @@ export function CourseG04L03In003Renderer({
       });
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [canvasStatus, setCanvasStatus] = useState<CanvasStatus>("idle");
+  const [companionTarget, setCompanionTarget] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setCompanionTarget(pageInteractionCompanionTargetId
+      ? document.getElementById(pageInteractionCompanionTargetId)
+      : null);
+  }, [pageInteractionCompanionTargetId]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -372,6 +350,20 @@ export function CourseG04L03In003Renderer({
         original-runtime synchronization, visual review, and acceptance are
         not claimed.
       </p>
+      {companionTarget && !entryStateSha256 && canvasStatus === "ready"
+        && deterministicState.status === "ready" && deterministicState.frame === 472
+        ? createPortal(
+            <p data-number-line-summary="in003" style={{
+              background: "#f2f8ff", border: "1px solid #bccbdb", borderRadius: 10,
+              color: "#15354e", fontSize: 16, lineHeight: 1.5, margin: 0, padding: "12px 16px",
+            }}>
+              {"Numbers increase to the right and decrease to the left. For example, "}
+              <span style={{whiteSpace: "nowrap"}}>{"−10 < −8"}</span>
+              {" and "}
+              <span style={{whiteSpace: "nowrap"}}>{"10 > 8."}</span>
+            </p>, companionTarget,
+          )
+        : null}
     </section>
   );
 }
@@ -381,9 +373,9 @@ const animationModule: AnimationModule<CourseG04L03In003FrameState> =
     key: ANIMATION_ID,
     movie: COURSE_G04_L03_IN_003_MOVIE,
     runtime: COURSE_G04_L03_IN_003_RUNTIME,
-    playbackMode: "loop",
+    playbackMode: "once",
     playbackEndFrameByDomain: Object.freeze({root: 1, "sprite-84": 472}),
-    reducedMotionFrame: 1,
+    reducedMotionFrame: 472,
     defaultScenarioByFrameDomain: Object.freeze({
       root: "root-unavailable",
       "sprite-84": "source-static-frame",

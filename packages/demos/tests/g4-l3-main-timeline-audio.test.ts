@@ -5,6 +5,7 @@ import test from "node:test";
 import {fileURLToPath} from "node:url";
 
 import {loadAnimationModule} from "../src/animation-registry";
+import {getG4L3VisibleCompanionAudioCandidates} from "../src/g4-l3-visible-companion-audio.generated";
 import {
   G4_L3_MAIN_TIMELINE_AUDIO_CANDIDATES,
 } from "../src/g4-l3-main-timeline-audio.generated";
@@ -112,7 +113,12 @@ test("generated cues are integrated without promoting module maturity", async ()
     const module = await loadAnimationModule(animationId);
     assert.ok(module, animationId);
     assert.equal(module.maturity, "legacy-prototype", animationId);
-    assert.deepEqual(module.audioCues, expected.audioCues, animationId);
+    const mainCues = expected.audioCues.map((cue) =>
+      animationId === "course-g04-l03-in-004" && cue.frameDomain === "sprite-160"
+        ? {...cue, endFrame: 126} : cue);
+    assert.deepEqual(module.audioCues, [
+      ...mainCues, ...getG4L3VisibleCompanionAudioCandidates(animationId),
+    ], animationId);
     if (animationId !== "course-g04-l03-ts-006") {
       assert.deepEqual(module.audioTracks, expected.audioTracks, animationId);
     } else {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -34,14 +34,19 @@ const SPANISH_PROMPTS: Readonly<Record<CourseG04L11In005TermId, string>> =
 function CompanionPortal({children, targetId}: {children: React.ReactNode;
   targetId?: string}) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => { setTarget(targetId ? document.getElementById(targetId) : null); },
-    [targetId]);
+  const [resolvedId, setResolvedId] = useState<string | null>(null);
+  useEffect(() => {
+    setTarget(targetId ? document.getElementById(targetId) : null);
+    setResolvedId(targetId ?? null);
+  }, [targetId]);
   if (!targetId) return children;
+  if (resolvedId !== targetId) return null;
   return target ? createPortal(children, target) : children;
 }
 function position(value: number) { return 62 + value * 42; }
 
-function PointPractice({dispatch, lang, state}: {dispatch:
+function PointPractice({paused, dispatch, lang, state}: {
+  paused?: boolean;dispatch:
   React.Dispatch<CourseG04L11In005HoverEvent>; lang: "en" | "es";
   state: CourseG04L11In005HoverState}) {
   const select = (label: (typeof COURSE_G04_L11_IN_005_POINTS)[number]["label"]) =>
@@ -75,7 +80,7 @@ function PointPractice({dispatch, lang, state}: {dispatch:
           className={state.selectedPoint === point.label ? "point selected" : "point"}
           data-coordinate={`${point.x},${point.y}`} data-point-label={point.label}
           onClick={() => select(point.label)} onFocus={() => select(point.label)}
-          onMouseEnter={() => select(point.label)} role="button" tabIndex={0}
+          onMouseEnter={() => select(point.label)} role="button" aria-disabled={paused} tabIndex={paused ? -1 : 0}
           aria-label={lang === "es" ?
             `Punto ${point.label}, mostrar coordenadas` :
             `Point ${point.label}, reveal coordinates`}>
@@ -102,7 +107,8 @@ function PointPractice({dispatch, lang, state}: {dispatch:
   </section>;
 }
 
-function Controls({dispatch, lang, replay, state}: {dispatch:
+function Controls({paused, dispatch, lang, replay, state}: {
+  paused?: boolean;dispatch:
   React.Dispatch<CourseG04L11In005HoverEvent>; lang: "en" | "es";
   replay: () => void; state: CourseG04L11In005HoverState}) {
   const selected = state.selectedTermId ? COURSE_G04_L11_IN_005_TERMS.find(
@@ -118,7 +124,7 @@ function Controls({dispatch, lang, replay, state}: {dispatch:
       <p>{lang === "es" ? "Explora los puntos A–F y observa el orden x, y." :
         "Explore points A–F and notice the x, y order."}</p></header>
     <div className="course-g04-l11-in005-terms" role="group">
-      {COURSE_G04_L11_IN_005_TERMS.map((term) => <button
+      {COURSE_G04_L11_IN_005_TERMS.map((term) => <button disabled={paused}
         aria-pressed={state.selectedTermId === term.id}
         data-source-button-object-id={term.sourceButtonObjectId} key={term.id}
         onClick={() => dispatch({type: "select-term", termId: term.id})} type="button">
@@ -127,7 +133,7 @@ function Controls({dispatch, lang, replay, state}: {dispatch:
     {selected ? <div aria-live="polite" className="course-g04-l11-in005-term" role="status">
       <div><strong>{lang === "es" ? SPANISH_TERMS[selected.id] : selected.label}</strong>
         <p>{lang === "es" ? SPANISH_PROMPTS[selected.id] : selected.prompt}</p></div>
-      <button onClick={() => dispatch({type: "close-term"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
         {lang === "es" ? "Cerrar" : "Close"}</button>
     </div> : null}
     <button className="course-g04-l11-in005-replay" onClick={replay} type="button">
@@ -141,11 +147,24 @@ export function createCourseG04L11In005PointHoverCandidate<SourceContract extend
   function Renderer(props: AnimationRendererProps) {
     const interactionVisible = (props.frameDomain ?? SOURCE_DOMAIN) === SOURCE_DOMAIN &&
       props.scenario === SOURCE_SCENARIO && !props.entryStateSha256;
-    const [state, dispatch] = useReducer(reduceCourseG04L11In005Hover, props.frame,
+    const [state, rawDispatch] = useReducer(reduceCourseG04L11In005Hover, props.frame,
       createCourseG04L11In005HoverState);
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); }, [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); }, [props.replay]);
-    const replay = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplay = useRef(props.replay ?? 0);
+    useEffect(() => {
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay"});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay]);
+    const dispatch: React.Dispatch<CourseG04L11In005HoverEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
+    const replay = () => {
+      rawDispatch({type: "replay"});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     const practice = interactionVisible && state.phase === "hover-practice";
     const lang = props.uiLanguage ?? props.lang;
     return <div className="course-g04-l11-in005-candidate"
@@ -155,11 +174,11 @@ export function createCourseG04L11In005PointHoverCandidate<SourceContract extend
       data-registered-current-javascript="false" data-source-audio-enabled="false"
       data-strict-migration-complete="false" data-owner-accepted="false"
       style={{margin: "0 auto", maxWidth: candidate.movie.stage.width, width: "100%"}}>
-      {practice ? <PointPractice dispatch={dispatch} lang={lang} state={state} /> :
-        <SourceRenderer {...props} frame={interactionVisible ? state.frame : props.frame}
-          state={undefined} />}
+      {!practice ? <SourceRenderer {...props} frame={interactionVisible ? state.frame : props.frame}
+          state={undefined} /> : null}
       {interactionVisible ? <CompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-        <Controls dispatch={dispatch} lang={lang} replay={replay} state={state} />
+        {practice ? <PointPractice paused={props.paused} dispatch={dispatch} lang={lang} state={state} /> : null}
+        <Controls paused={props.paused} dispatch={dispatch} lang={lang} replay={replay} state={state} />
       </CompanionPortal> : null}
       <style>{`
         .course-g04-l11-in005-practice{background:linear-gradient(145deg,#d9efff,#b9dcf7);border:2px solid #2168a7;border-radius:20px;box-sizing:border-box;color:#17395f;font-family:${UI_FONT};padding:20px}
@@ -183,7 +202,7 @@ export function createCourseG04L11In005PointHoverCandidate<SourceContract extend
     legacyCourseShellNavigationAndPlayerChromeExcluded: true,
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, reducedMotionFrame: 647, Renderer}),
     movie: candidate.movie, sourceContract,
     interactionAuthority: COURSE_G04_L11_IN_005_INTERACTION_AUTHORITY});
 }

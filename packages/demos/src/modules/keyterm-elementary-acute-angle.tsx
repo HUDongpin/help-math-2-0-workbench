@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, {useId} from 'react';
 
 import type {AnimationModule, AnimationRendererProps, RuntimeContext} from '../contract';
 import {
@@ -39,6 +39,7 @@ export function AcuteAngleRenderer({
   traceId,
   state
 }: AnimationRendererProps) {
+  const labelId = useId();
   const frameState = isAcuteAngleState(state)
     ? state
     : getAcuteAngleFrameState(frame, {lang});
@@ -68,14 +69,14 @@ export function AcuteAngleRenderer({
       >
         <svg
           {...captureAttributes.visual}
-          aria-labelledby="acute-angle-title acute-angle-description"
+          aria-labelledby={`${labelId}-title ${labelId}-description`}
           className="faithful-stage"
           role="img"
           viewBox="0 0 225 225"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <title id="acute-angle-title">{frameState.accessibleTitle}</title>
-          <desc id="acute-angle-description">
+          <title id={`${labelId}-title`}>{frameState.accessibleTitle}</title>
+          <desc id={`${labelId}-description`}>
             {lang === 'es'
               ? 'El diagrama bilingüe gira el rayo AC alrededor del punto A mientras el rayo AB permanece horizontal.'
               : 'The bilingual source diagram rotates ray AC around point A while ray AB remains horizontal.'}

@@ -123,6 +123,15 @@ export function decodeSwfAdpcmSoundData(bytes, {channels, sampleCountPerChannel}
   const reader = new MsbBitReader(bytes);
   const codeSizeBits = reader.readUnsigned(2, "AdpcmCodeSize") + 2;
   invariant(SWF_ADPCM_INDEX_TABLES[codeSizeBits], `Unsupported SWF ADPCM code size ${codeSizeBits}`);
+  // Each packet begins with one 16-bit sample and 6-bit index per channel.
+  // The remaining samples are codes; reject impossible source counts before
+  // allocating from a possibly corrupt SoundStreamBlock declaration.
+  const packetCount = Math.ceil(sampleCountPerChannel / 4096);
+  const requiredBits = 2 + channels * (
+    packetCount * 22 + (sampleCountPerChannel - packetCount) * codeSizeBits
+  );
+  invariant(reader.bitLength >= requiredBits,
+    `SWF ADPCM record needs ${requiredBits} bits for the declared samples, only ${reader.bitLength} are available`);
   const pcm16 = new Int16Array(sampleCountPerChannel * channels);
   const packets = [];
   let producedPerChannel = 0;

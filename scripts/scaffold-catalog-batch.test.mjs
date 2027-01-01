@@ -66,11 +66,11 @@ test("checked-in batches are unique, bounded, and resolve canonical sources", as
     readFile(new URL("../catalog/animations.json", import.meta.url), "utf8").then(JSON.parse),
   ]);
   const ids = batches.queues.flatMap((queue) => queue.batches.map((batch) => batch.batchId));
-  assert.equal(ids.length, 85);
+  assert.equal(ids.length, 87);
   assert.deepEqual(
     ids,
     Array.from(
-      {length: 85},
+      {length: 87},
       (_, index) => `batch-${String(index + 1).padStart(3, "0")}`,
     ),
   );
@@ -98,7 +98,7 @@ test("the checked-in G4 L3 release exposes two parallel development shards and a
   assert.equal(second.releaseId, first.releaseId);
   assert.equal(second.releasePart, 2);
   assert.equal(second.releasePartCount, 2);
-  assert.equal(second.canonicalAssetCount, 15);
+  assert.equal(second.canonicalAssetCount, 14);
   assert.deepEqual(first.scaffoldingPrerequisite, {kind: "none"});
   assert.deepEqual(second.scaffoldingPrerequisite, {kind: "none"});
   assert.deepEqual(third.scaffoldingPrerequisite, {
@@ -145,7 +145,7 @@ test("the checked-in G4 L3 release exposes two parallel development shards and a
     ledgerCurrent: true,
   });
   assert.equal(openThirdGate.open, true);
-  assert.equal(openThirdGate.requiredAnimationIds.length, 40);
+  assert.equal(openThirdGate.requiredAnimationIds.length, 39);
 
   const ordered = batches.queues.flatMap((queue) => queue.batches);
   for (let index = 3; index < ordered.length; index += 1) {
@@ -156,7 +156,7 @@ test("the checked-in G4 L3 release exposes two parallel development shards and a
   }
 });
 
-test("the checked-in G5 L4 release selects the exact 55 members and 15/21/19 development shards", async () => {
+test("the checked-in G5 L4 release selects the exact 54 page members and 14/21/19 development shards", async () => {
   const [releases, catalog] = await Promise.all([
     readFile(new URL("../catalog/lesson-releases.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../catalog/animations.json", import.meta.url), "utf8").then(JSON.parse),
@@ -165,20 +165,23 @@ test("the checked-in G5 L4 release selects the exact 55 members and 15/21/19 dev
   const full = selectCatalogRelease(releases, releaseId);
   assert.equal(full.selectionKind, "release");
   assert.equal(full.selectionId, releaseId);
-  assert.equal(full.canonicalAssetCount, 55);
-  assert.equal(full.items.length, 55);
-  assert.deepEqual(full.items.slice(0, 54).map(({xmlOccurrence}) => xmlOccurrence),
+  assert.equal(full.canonicalAssetCount, 54);
+  assert.equal(full.items.length, 54);
+  assert.deepEqual(full.items.map(({xmlOccurrence}) => xmlOccurrence),
     Array.from({length: 54}, (_, index) => index + 1));
-  assert.equal(full.items.at(-1).canonicalAnimationId, "shell-course-g05-l04-index-local");
-  assert.equal(full.items.at(-1).shardId, "g05-l04-host-language");
+  assert.ok(full.items.every(({canonicalAnimationId}) => !canonicalAnimationId.startsWith("shell-course-")));
+  const declared = releases.releases.find(({releaseId: id}) => id === releaseId);
+  assert.equal(declared.scope.pageOnly, true);
+  assert.equal(declared.scope.legacyFlashCourseShellExcluded, true);
+  assert.equal(declared.expectedCounts.courseShells, 0);
 
   const pilots = pilotsForBatch(full, catalog);
-  assert.equal(pilots.length, 55);
+  assert.equal(pilots.length, 54);
   assert.equal(pilots.filter(({fla}) => fla).length, 44);
-  assert.equal(pilots.filter(({fla}) => !fla).length, 11);
+  assert.equal(pilots.filter(({fla}) => !fla).length, 10);
 
   const expectedShards = [
-    ["g05-l04-host-language", 15],
+    ["g05-l04-host-language", 14],
     ["g05-l04-instruction", 21],
     ["g05-l04-practice-assessment", 19],
   ];
@@ -195,11 +198,11 @@ test("the checked-in G5 L4 release selects the exact 55 members and 15/21/19 dev
       selectedIds.add(item.canonicalAnimationId);
     }
   }
-  assert.equal(selectedIds.size, 55);
+  assert.equal(selectedIds.size, 54);
   assert.deepEqual(selectedIds, new Set(full.items.map(({canonicalAnimationId}) => canonicalAnimationId)));
 });
 
-test("the checked-in G5 L5 release selects the exact 57 members and 18/19/20 development shards", async () => {
+test("the checked-in G5 L5 release selects the exact 56 page members and 17/19/20 development shards", async () => {
   const [releases, catalog] = await Promise.all([
     readFile(new URL("../catalog/lesson-releases.json", import.meta.url), "utf8").then(JSON.parse),
     readFile(new URL("../catalog/animations.json", import.meta.url), "utf8").then(JSON.parse),
@@ -208,22 +211,25 @@ test("the checked-in G5 L5 release selects the exact 57 members and 18/19/20 dev
   const full = selectCatalogRelease(releases, releaseId);
   assert.equal(full.selectionKind, "release");
   assert.equal(full.selectionId, releaseId);
-  assert.equal(full.canonicalAssetCount, 57);
-  assert.equal(full.items.length, 57);
+  assert.equal(full.canonicalAssetCount, 56);
+  assert.equal(full.items.length, 56);
   assert.deepEqual(
-    full.items.slice(0, 56).map(({xmlOccurrence}) => xmlOccurrence),
+    full.items.map(({xmlOccurrence}) => xmlOccurrence),
     Array.from({length: 56}, (_, index) => index + 1),
   );
-  assert.equal(full.items.at(-1).canonicalAnimationId, "shell-course-g05-l05-index-local");
-  assert.equal(full.items.at(-1).shardId, "g05-l05-host-language");
+  assert.ok(full.items.every(({canonicalAnimationId}) => !canonicalAnimationId.startsWith("shell-course-")));
+  const declared = releases.releases.find(({releaseId: id}) => id === releaseId);
+  assert.equal(declared.scope.pageOnly, true);
+  assert.equal(declared.scope.legacyFlashCourseShellExcluded, true);
+  assert.equal(declared.expectedCounts.courseShells, 0);
 
   const pilots = pilotsForBatch(full, catalog);
-  assert.equal(pilots.length, 57);
+  assert.equal(pilots.length, 56);
   assert.equal(pilots.filter(({fla}) => fla).length, 49);
-  assert.equal(pilots.filter(({fla}) => !fla).length, 8);
+  assert.equal(pilots.filter(({fla}) => !fla).length, 7);
 
   const expectedShards = [
-    ["g05-l05-host-language", 18],
+    ["g05-l05-host-language", 17],
     ["g05-l05-instruction", 19],
     ["g05-l05-practice-assessment", 20],
   ];
@@ -240,7 +246,7 @@ test("the checked-in G5 L5 release selects the exact 57 members and 18/19/20 dev
       selectedIds.add(item.canonicalAnimationId);
     }
   }
-  assert.equal(selectedIds.size, 57);
+  assert.equal(selectedIds.size, 56);
   assert.deepEqual(
     selectedIds,
     new Set(full.items.map(({canonicalAnimationId}) => canonicalAnimationId)),
@@ -543,5 +549,38 @@ test("closed dry-run remains a write-free preview while closed write mode stops 
     assert.equal(syncCalls.length, 0);
   } finally {
     await rm(root, {recursive: true, force: true});
+  }
+});
+
+test("CLI rejects excluded legacy lesson shells before invoking any scaffold or sync writer", async (t) => {
+  for (const selector of ["batch", "next"]) for (const dryRun of [false, true]) {
+    await t.test(`${selector} ${dryRun ? "dry-run" : "write"}`, async () => {
+      const root = await mkdtemp(path.join(os.tmpdir(), "catalog-shell-scope-"));
+      try {
+        const batch = {batchId: "batch-001", scaffoldingPrerequisite: {kind: "none"}, items: [
+          {assetId: "swf-page", canonicalAnimationId: "course-g04-l01-in-001"},
+          {assetId: "swf-shell", canonicalAnimationId: "shell-course-g04-l01-index-local"},
+        ]};
+        const catalog = {animations: batch.items.map(({assetId, canonicalAnimationId}) => ({
+          animationId: canonicalAnimationId, assetId, isCanonical: true,
+          source: {path: canonicalAnimationId.startsWith("shell-")
+            ? "HELP_COURSES/ELMGR4/L1/index_local.swf" : "HELP_COURSES/ELMGR4/L1/IN/L1IN01.swf"},
+        }))};
+        const batchPath = path.join(root, "batches.json"), catalogPath = path.join(root, "catalog.json");
+        await writeFile(batchPath, JSON.stringify({queues: [{queueId: "synthetic", batches: [batch]}]}));
+        await writeFile(catalogPath, JSON.stringify(catalog));
+        const calls = [];
+        await assert.rejects(scaffoldCatalogBatch({
+          ...(selector === "batch" ? {batchId: batch.batchId} : {next: true}), dryRun, batchPath, catalogPath,
+          output: path.join(root, "migrations"),
+          completionLedgerCheck: async () => ({ok: true, ledger: strictLedger([])}),
+          scaffoldMigrations: async ({pilots}) => {calls.push("scaffold");return pilots.map(pilot => ({id: pilot.id}));},
+          syncMigrations: async () => {calls.push("sync");},
+        }), /excluded.*page-only|outside.*page-only/i);
+        assert.deepEqual(calls, [], "policy denial must precede both mocked writer calls");
+        assert.deepEqual(JSON.parse(await readFile(batchPath, "utf8")).queues[0].batches[0], batch,
+          "historical batch metadata is retained byte-for-byte rather than silently filtered");
+      } finally {await rm(root, {recursive: true, force: true});}
+    });
   }
 });

@@ -9,6 +9,7 @@ import {
 } from '../lib/whole-lesson-host-presentation';
 import {G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR} from '../lib/g4-l3-whole-lesson-player-descriptor';
 import {G5_L4_WHOLE_LESSON_PLAYER_DESCRIPTOR} from '../lib/g5-l4-whole-lesson-player-descriptor';
+import {buildG3L2WholeLessonPlayerDescriptor} from '../lib/g3-l2-whole-lesson-player-descriptor';
 
 const AUTHORED_STAGE = Object.freeze({height: 600, width: 800});
 
@@ -226,4 +227,109 @@ test('reading support keeps a reading measure instead of the plane width', async
       candidate.includes('max-width'));
   assert.ok(rule, 'the widescreen support region must bound its measure');
   assert.match(rule!, /max-width:\s*\d+ch/);
+});
+
+test('a page focus area narrows the plane on both axes', () => {
+  const plane = wholeLessonContentPlane({
+    stage: AUTHORED_STAGE,
+    headerHeight: 0,
+    footerHeight: 0,
+    focusArea: {left: 71, top: 83, width: 676, height: 399},
+  });
+  assert.equal(plane.width, 676);
+  assert.equal(plane.height, 399);
+  assert.equal(plane.left, 71);
+  assert.equal(plane.top, 83);
+  // The full stage, in plane units, must land back on its authored size and
+  // the plane's corner on the declared focus corner.
+  assert.ok(Math.abs(plane.stageWidthPercent / 100 * plane.width - 800) < 1e-9);
+  assert.ok(Math.abs(plane.stageHeightPercent / 100 * plane.height - 600) < 1e-9);
+  assert.ok(Math.abs(-plane.stageLeftPercent / 100 * plane.width - 71) < 1e-9);
+  assert.ok(Math.abs(-plane.stageTopPercent / 100 * plane.height - 83) < 1e-9);
+});
+
+test('without a focus area the plane keeps the full stage width', () => {
+  const plane = wholeLessonContentPlane({
+    stage: AUTHORED_STAGE,
+    headerHeight: 109,
+    footerHeight: 76,
+  });
+  assert.equal(plane.left, 0);
+  assert.equal(plane.stageWidthPercent, 100);
+  assert.equal(plane.stageLeftPercent, 0);
+});
+
+test('a focus area outside the content band is rejected', () => {
+  const base = {stage: AUTHORED_STAGE, headerHeight: 109, footerHeight: 76};
+  // Reaches into the header band.
+  assert.throws(() => wholeLessonContentPlane({
+    ...base, focusArea: {left: 0, top: 100, width: 800, height: 200},
+  }));
+  // Reaches into the footer band.
+  assert.throws(() => wholeLessonContentPlane({
+    ...base, focusArea: {left: 0, top: 200, width: 800, height: 400},
+  }));
+  // Past the right edge of the stage.
+  assert.throws(() => wholeLessonContentPlane({
+    ...base, focusArea: {left: 200, top: 200, width: 700, height: 100},
+  }));
+  assert.throws(() => wholeLessonContentPlane({
+    ...base, focusArea: {left: 0, top: 200, width: 0, height: 100},
+  }));
+});
+
+test('only the measured G3 L2 pages declare a focus area', () => {
+  const descriptor = buildG3L2WholeLessonPlayerDescriptor();
+  assert.ok(descriptor);
+  const focused = descriptor.pages.filter((page) => page.focusArea);
+  assert.deepEqual(
+    focused.map((page) => page.animationId).sort(),
+    [
+      ...['002', '003', '004', '005']
+        .map((ordinal) => `course-g03-l02-rw-${ordinal}`),
+      ...[
+        '002', '003', '004', '005', '006', '007', '008',
+        '009', '010', '011', '012', '013', '014',
+      ].map((ordinal) => `course-g03-l02-vb-${ordinal}`),
+      ...Array.from(
+        {length: 31},
+        (_, index) => `course-g03-l02-in-${String(index + 2).padStart(3, '0')}`,
+      ),
+      ...Array.from(
+        {length: 9},
+        (_, index) => `course-g03-l02-ti-${String(index + 2).padStart(3, '0')}`,
+      ),
+      'course-g03-l02-gs-002',
+      'course-g03-l02-gs-003',
+      ...Array.from(
+        {length: 7},
+        (_, index) => `course-g03-l02-ts-${String(index + 2).padStart(3, '0')}`,
+      ),
+    ].sort(),
+  );
+  // Every page of a section shares one rectangle, so text keeps one size.
+  for (const section of ['RW', 'VB', 'IN', 'TI', 'GS', 'TS']) {
+    const areas = new Set(
+      focused
+        .filter((page) => page.sectionCode === section)
+        .map((page) => JSON.stringify(page.focusArea)),
+    );
+    assert.equal(areas.size, 1, section);
+  }
+  for (const page of focused) {
+    // Each declared area must be acceptable to the plane calculation.
+    wholeLessonContentPlane({
+      stage: AUTHORED_STAGE,
+      headerHeight: 0,
+      footerHeight: 0,
+      focusArea: page.focusArea,
+    });
+  }
+  for (const other of [
+    G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR,
+    G5_L4_WHOLE_LESSON_PLAYER_DESCRIPTOR,
+  ]) {
+    assert.ok(other);
+    assert.equal(other.pages.some((page) => 'focusArea' in page && page.focusArea), false);
+  }
 });

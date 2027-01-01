@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 import {createHash} from "node:crypto";
-import {copyFile, mkdir, readFile, stat, writeFile} from "node:fs/promises";
+import {readFile, realpath, stat} from "node:fs/promises";
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -71,13 +72,20 @@ async function validateSource(root, entry) {
   if (observed !== entry.sourceSha256) {
     throw new Error(`${entry.animationId}/${entry.language}: source MP3 hash mismatch`);
   }
-  return {source, bytes};
+  return {source, bytes, mode: (await stat(source)).mode & 0o777};
+}
+
+async function physicalOutput(file) {
+  return realpath(file).catch((error) => {
+    if (error?.code === "ENOENT") return file;
+    throw error;
+  });
 }
 
 export async function syncFormulaAudioAssets({root = ROOT, check = false} = {}) {
   const entries = await loadEntries(root);
   for (const entry of entries) {
-    const {source, bytes} = await validateSource(root, entry);
+    const {bytes, mode} = await validateSource(root, entry);
     const output = path.join(root, entry.output);
     if (check) {
       const outputBytes = await readFile(output);
@@ -85,8 +93,7 @@ export async function syncFormulaAudioAssets({root = ROOT, check = false} = {}) 
         throw new Error(`${entry.animationId}/${entry.language}: public MP3 hash mismatch`);
       }
     } else {
-      await mkdir(path.dirname(output), {recursive: true});
-      await copyFile(source, output);
+      await writeAtomicFile(await physicalOutput(output), bytes, {mode});
       const copied = await readFile(output);
       if (sha256(copied) !== entry.sourceSha256 || copied.length !== bytes.length) {
         throw new Error(`${entry.animationId}/${entry.language}: copied MP3 failed integrity verification`);
@@ -103,8 +110,12 @@ export async function syncFormulaAudioAssets({root = ROOT, check = false} = {}) 
   if (check) {
     if ((await readFile(manifestPath, "utf8")) !== encoded) throw new Error("Formula audio manifest is stale");
   } else {
-    await mkdir(path.dirname(manifestPath), {recursive: true});
-    await writeFile(manifestPath, encoded);
+    const destination = await physicalOutput(manifestPath);
+    const info = await stat(destination).catch((error) => {
+      if (error?.code === "ENOENT") return null;
+      throw error;
+    });
+    await writeAtomicFile(destination, encoded, {mode: info ? info.mode & 0o777 : undefined});
   }
   for (const entry of entries) {
     const info = await stat(path.join(root, entry.output));

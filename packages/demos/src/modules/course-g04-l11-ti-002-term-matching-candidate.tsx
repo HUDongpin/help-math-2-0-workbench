@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -119,11 +119,21 @@ function PictureDiagram({row}: {row: CourseG04L11Ti002TargetRow}) {
   </svg>;
 }
 
-function MatchingControls({state, dispatch, lang, replayLocally}: {
+function MatchingControls({state, dispatch, lang, replayLocally, paused}: {
   state: CourseG04L11Ti002MatchingState;
   dispatch: React.Dispatch<CourseG04L11Ti002MatchingEvent>;
-  lang: "en" | "es"; replayLocally: () => void;
+  lang: "en" | "es"; replayLocally: () => void; paused: boolean;
 }) {
+  const pictureDialogRef = useRef<HTMLDialogElement>(null);
+  const pictureOpenerRef = useRef<HTMLButtonElement | null>(null);
+  const pictureOpen = state.enlargedPictureRow !== null;
+  useEffect(() => {
+    if (!pictureOpen) return;
+    const dialog = pictureDialogRef.current;
+    dialog?.showModal();
+    return () => {dialog?.close(); pictureOpenerRef.current?.focus();};
+  }, [pictureOpen]);
+  const blocked = paused || state.phase !== "matching";
   const isSpanish = lang === "es";
   const selectedMatch = getCourseG04L11Ti002SelectedMatch(state);
   const selectedGlossary = getCourseG04L11Ti002SelectedGlossary(state);
@@ -151,7 +161,7 @@ function MatchingControls({state, dispatch, lang, replayLocally}: {
       {COURSE_G04_L11_TI_002_MATCHES.map((match) => <button
         aria-pressed={state.selectedTermId === match.id}
         data-source-instance-name={match.sourceInstanceName}
-        data-source-object-id={match.sourceObjectId} disabled={state.popupOpen ||
+        data-source-object-id={match.sourceObjectId} disabled={blocked || state.popupOpen ||
           state.completed || state.placedTermIds.includes(match.id)} key={match.id}
         onClick={() => dispatch({type: "select-term", termId: match.id})}
         type="button">{state.placedTermIds.includes(match.id) ? "✓ " : ""}
@@ -176,10 +186,13 @@ function MatchingControls({state, dispatch, lang, replayLocally}: {
           <div className="target-actions"><button aria-label={isSpanish
             ? `Ver la imagen ampliada de la definición ${target.row}`
             : `View enlarged picture for definition ${target.row}`}
-            disabled={state.popupOpen || state.completed}
-            onClick={() => dispatch({type: "open-picture", row: target.row})}
+            disabled={blocked || state.popupOpen || state.completed}
+            onClick={(event) => {
+              pictureOpenerRef.current = event.currentTarget;
+              dispatch({type: "open-picture", row: target.row});
+            }}
             type="button">{isSpanish ? "Ver imagen" : "View picture"}</button>
-            <button disabled={!state.selectedTermId || state.popupOpen || state.completed || filled}
+            <button disabled={blocked || !state.selectedTermId || state.popupOpen || state.completed || filled}
               onClick={() => dispatch({type: "choose-target", row: target.row})}
               type="button">{isSpanish ? "Elegir esta definición" : "Choose this definition"}</button></div>
         </article>;
@@ -191,7 +204,7 @@ function MatchingControls({state, dispatch, lang, replayLocally}: {
       {COURSE_G04_L11_TI_002_GLOSSARY.map((term) => <button
         aria-pressed={state.selectedGlossaryId === term.id}
         data-source-glossary-button-object-id={term.sourceButtonObjectId}
-        disabled={state.popupOpen || state.completed} key={term.id}
+        disabled={blocked || state.popupOpen || state.completed} key={term.id}
         onClick={() => dispatch({type: "open-glossary", glossaryId: term.id})}
         type="button">{isSpanish ? ES_GLOSSARY_LABELS[term.id] : term.label}</button>)}</div></details>
     {state.popupOpen ? <div aria-live="assertive"
@@ -202,25 +215,32 @@ function MatchingControls({state, dispatch, lang, replayLocally}: {
       <p>{state.phase === "wrong-feedback" && isSpanish
         ? "Ese término corresponde a otra definición. Cierra este mensaje y vuelve a intentarlo."
         : state.feedbackMessage}</p>
-      <button onClick={() => dispatch({type: "close-feedback"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-feedback"})} type="button">
         {state.pendingCompletion ? isSpanish ? "Terminar" : "Finish"
           : isSpanish ? "Cerrar" : "Close"}</button>
     </div> : null}
-    {pictureMatch && state.enlargedPictureRow ? <div aria-modal="true"
-      className="course-g04-l11-ti002-modal" role="dialog">
+    {pictureMatch && state.enlargedPictureRow ? <dialog aria-modal="true"
+      aria-label={isSpanish ? "Imagen matemática ampliada" : "Enlarged math picture"}
+      className="course-g04-l11-ti002-modal" ref={pictureDialogRef}
+      onKeyDown={(event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          event.currentTarget.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        }
+      }} onCancel={(event) => {event.preventDefault(); dispatch({type: "close-picture"});}}>
       <div><span>{isSpanish ? "Imagen matemática ampliada" : "Enlarged math picture"}</span>
         <strong>{isSpanish ? ES_TERMS[pictureMatch.id] : pictureMatch.term}</strong>
         <PictureDiagram row={state.enlargedPictureRow} />
         <p>{isSpanish ? ES_DEFINITIONS[state.enlargedPictureRow] :
           pictureMatch.pictureDescription}</p>
-        <button onClick={() => dispatch({type: "close-picture"})} type="button">
+        <button autoFocus disabled={paused} onClick={() => dispatch({type: "close-picture"})} type="button">
           {isSpanish ? "Cerrar imagen" : "Close picture"}</button></div>
-    </div> : null}
+    </dialog> : null}
     {selectedGlossary ? <div aria-live="polite" className="course-g04-l11-ti002-glossary-panel"
       role="status"><div><strong>{isSpanish ? ES_GLOSSARY_LABELS[selectedGlossary.id] :
         selectedGlossary.label}</strong><p>{isSpanish
         ? ES_GLOSSARY_PROMPTS[selectedGlossary.id] : GLOSSARY_PROMPTS[selectedGlossary.id]}</p></div>
-      <button onClick={() => dispatch({type: "close-glossary"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-glossary"})} type="button">
         {isSpanish ? "Cerrar" : "Close"}</button></div> : null}
     {state.completed ? <div aria-live="polite" className="course-g04-l11-ti002-complete">
       <strong>{isSpanish ? "¡Completaste las cinco parejas!" :
@@ -240,11 +260,26 @@ export function createCourseG04L11Ti002TermMatchingCandidate<
     const [state, dispatch] = useReducer(reduceCourseG04L11Ti002Matching,
       {frame: props.frame, seed: props.seed}, ({frame, seed}) =>
         createCourseG04L11Ti002MatchingState(frame, seed));
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
-      [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplayRef = useRef(props.replay);
+    useEffect(() => {
+      if (lastReplayRef.current !== props.replay) {
+        lastReplayRef.current = props.replay;
+        dispatch({type: "replay"});
+      }
+      dispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.replay]);
+    const paused = props.paused ?? false;
+    useEffect(() => {
+      if (interactionVisible && state.completed) props.onActivityComplete?.();
+    }, [interactionVisible, state.completed, props.onActivityComplete]);
+    const dispatchInteraction = (event: CourseG04L11Ti002MatchingEvent) => {
+      if (!paused) dispatch(event);
+    };
+    const replayLocally = () => {
+      dispatch({type: "replay"});
+      dispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     return <div className="course-g04-l11-ti002-candidate"
       data-authoritative-original-runtime-evidence="false"
       data-current-js-functional-candidate="true"
@@ -259,7 +294,7 @@ export function createCourseG04L11Ti002TermMatchingCandidate<
         frame={interactionVisible ? state.sourceCanvasFrame : props.frame} state={undefined} /></div>
       {interactionVisible ? <PageCompanionPortal
         targetId={props.pageInteractionCompanionTargetId}><MatchingControls state={state}
-          dispatch={dispatch} lang={props.uiLanguage ?? props.lang}
+          dispatch={dispatchInteraction} paused={paused} lang={props.uiLanguage ?? props.lang}
           replayLocally={replayLocally} /></PageCompanionPortal> : null}
       <style>{`
         .course-g04-l11-ti002-candidate [data-source-replay-parity="unvalidated"]{display:none}.course-g04-l11-ti002-source-stage{position:relative}
@@ -269,7 +304,7 @@ export function createCourseG04L11Ti002TermMatchingCandidate<
         .course-g04-l11-ti002-targets{display:grid;gap:10px}.course-g04-l11-ti002-targets article{align-items:center;background:#fff;border:2px solid #75a6d5;border-radius:14px;display:grid;gap:12px;grid-template-columns:1fr minmax(180px,240px);padding:12px}.course-g04-l11-ti002-targets article p{margin-top:3px}.target-actions{display:grid;gap:7px}.target-actions button:first-child{background:#e7f6ff;border-color:#2168a7}.placed-term{color:#157240;display:block;font-size:17px;margin-top:7px;text-transform:capitalize}
         .course-g04-l11-ti002-glossary{background:#fff;border:2px solid #75a6d5;border-radius:14px;padding:11px}.course-g04-l11-ti002-glossary summary{color:#0758ba;cursor:pointer;font-weight:900}.course-g04-l11-ti002-glossary>div{display:grid;gap:7px;grid-template-columns:repeat(5,1fr);margin-top:10px}.course-g04-l11-ti002-glossary button{font-size:13px;min-height:38px;padding:6px}
         .course-g04-l11-ti002-feedback,.course-g04-l11-ti002-complete,.course-g04-l11-ti002-glossary-panel{background:#fff;border:3px solid #1c75bc;border-radius:14px;padding:14px}.course-g04-l11-ti002-feedback.wrong-feedback{border-color:#c65100}.course-g04-l11-ti002-feedback strong,.course-g04-l11-ti002-complete strong{display:block;font-size:23px}.course-g04-l11-ti002-glossary-panel{align-items:center;display:flex;gap:14px;justify-content:space-between}.course-g04-l11-ti002-playback{display:flex;justify-content:flex-end}
-        .course-g04-l11-ti002-modal{align-items:center;background:rgba(7,45,82,.58);display:flex;inset:0;justify-content:center;padding:18px;position:fixed;z-index:100}.course-g04-l11-ti002-modal>div{background:#fff;border:4px solid #2168a7;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.3);max-width:520px;padding:18px;width:100%}.course-g04-l11-ti002-modal strong{display:block;font-size:27px;margin:3px 0 10px;text-transform:capitalize}.course-g04-l11-ti002-modal svg{display:block;height:auto;width:100%}.course-g04-l11-ti002-modal button{float:right;margin-top:12px}
+        .course-g04-l11-ti002-modal:not([open]){display:none}.course-g04-l11-ti002-modal::backdrop{background:#17395f66}.course-g04-l11-ti002-modal{border:0;box-sizing:border-box;width:100%;height:100%;max-width:none;max-height:none;margin:0;align-items:center;background:rgba(7,45,82,.58);display:flex;inset:0;justify-content:center;padding:18px;position:fixed;z-index:100}.course-g04-l11-ti002-modal>div{background:#fff;border:4px solid #2168a7;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.3);max-width:520px;padding:18px;width:100%}.course-g04-l11-ti002-modal strong{display:block;font-size:27px;margin:3px 0 10px;text-transform:capitalize}.course-g04-l11-ti002-modal svg{display:block;height:auto;width:100%}.course-g04-l11-ti002-modal button{float:right;margin-top:12px}
         @media(max-width:700px){.course-g04-l11-ti002-matching header>strong{margin-right:0}.course-g04-l11-ti002-matching .progress{margin-top:10px;position:static;width:max-content}.course-g04-l11-ti002-terms{grid-template-columns:repeat(2,1fr)}.course-g04-l11-ti002-targets article{grid-template-columns:1fr}.course-g04-l11-ti002-glossary>div{grid-template-columns:repeat(2,1fr)}.course-g04-l11-ti002-glossary-panel{align-items:stretch;flex-direction:column}.course-g04-l11-ti002-playback button{width:100%}}
       `}</style>
     </div>;
@@ -289,6 +324,7 @@ export function createCourseG04L11Ti002TermMatchingCandidate<
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, visualFidelityEstablished: false,
     strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, completionMode: "activity" as const,
+    reducedMotionFrame: 230, Renderer}),
     sourceContract});
 }

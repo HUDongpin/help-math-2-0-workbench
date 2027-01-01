@@ -438,6 +438,7 @@ export function retainedCanvasStatus({
 }
 
 const assetPromises = new Map<string, Promise<BehaviorAwareCanvasAsset>>();
+const assetScripts = new WeakMap<BehaviorAwareCanvasAsset, HTMLScriptElement>();
 
 function invariant(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);
@@ -701,11 +702,19 @@ function loadCanvasAsset(
     const script = existing ?? document.createElement("script");
     const finish = () => {
       const asset = window.HELP_MATH_CANVAS_ASSETS?.[config.animationId];
-      if (asset) resolve(asset as BehaviorAwareCanvasAsset);
+      if (asset) {
+        assetScripts.set(asset as BehaviorAwareCanvasAsset, script);
+        resolve(asset as BehaviorAwareCanvasAsset);
+      }
       else reject(new Error("Canvas asset did not register the expected animation"));
     };
     script.onload = finish;
-    script.onerror = () => reject(new Error("Local Canvas asset could not load"));
+    script.onerror = () => {
+      // A failed element will never emit another load event. Remove it so an
+      // exact, integrity-bound retry can insert a fresh script.
+      script.remove();
+      reject(new Error("Local Canvas asset could not load"));
+    };
     if (!existing) {
       script.async = true;
       script.dataset.helpMathCanvasAsset = config.animationId;
@@ -1094,6 +1103,19 @@ export function createSourceStaticCanvasCandidate(
     const [, setCanvasPresentation] = useState<
       "pending" | "painted" | "error"
     >("pending");
+    const [assetRetryRevision, setAssetRetryRevision] = useState(0);
+    const onlineRevisionRef = useRef(0);
+    const failedReadinessRevisionRef = useRef<number | null>(null);
+    useEffect(() => {
+      const retry = () => {
+        onlineRevisionRef.current += 1;
+        if (canvasStatusRef.current === "error") {
+          setAssetRetryRevision((revision) => revision + 1);
+        }
+      };
+      window.addEventListener("online", retry);
+      return () => window.removeEventListener("online", retry);
+    }, []);
     const renderedVisualKeyRef = useRef<string | null>(null);
     const requestedVisualKey = sourceStaticCanvasVisualKey(deterministicState);
     const requestedRenderKey = sourceStaticCanvasRenderKey(deterministicState);
@@ -1149,7 +1171,8 @@ export function createSourceStaticCanvasCandidate(
 
     useLayoutEffect(() => {
       const canvas = canvasRef.current;
-      if (!canvas || renderStatus !== "ready") return;
+      if (!canvas || renderStatus !== "ready"
+          || failedReadinessRevisionRef.current === assetRetryRevision) return;
       if (renderedRequestKeyRef.current === requestedRenderKey) {
         canvasStatusRef.current = "ready";
         applyCanvasCapturePresentationStatus(canvas, {
@@ -1174,6 +1197,7 @@ export function createSourceStaticCanvasCandidate(
       });
       canvasHostRef.current?.setAttribute("data-canvas-status", pendingStatus);
     }, [
+      assetRetryRevision,
       renderStatus,
       requestedCaptureReady,
       requestedRenderKey,
@@ -1192,6 +1216,7 @@ export function createSourceStaticCanvasCandidate(
         }
         return;
       }
+      if (failedReadinessRevisionRef.current === assetRetryRevision) return;
       const renderRequest = Object.freeze({
         canvas,
         captureReady: requestedCaptureReady,
@@ -1221,10 +1246,31 @@ export function createSourceStaticCanvasCandidate(
       if (renderedRequestKeyRef.current === requestedRenderKey) {
         return;
       }
+      const startedOnlineRevision = onlineRevisionRef.current;
       const run = renderCoordinator.run(
         async () => {
           const asset = await loadCanvasAsset(config);
-          await asset.ready();
+          const request = buildCanvasAssetRequest(config);
+          const ownedScript = assetScripts.get(asset);
+          try {
+            await asset.ready();
+          } catch (error) {
+            // An asset may retain a rejected decode promise. Only a deliberate
+            // retry or a new renderer attempt should reload its exact bytes.
+            failedReadinessRevisionRef.current = assetRetryRevision;
+            if (window.HELP_MATH_CANVAS_ASSETS?.[config.animationId] === asset
+                && ownedScript?.isConnected
+                && ownedScript.src === new URL(request.src, document.baseURI).href
+                && ownedScript.integrity === (request.integrity ?? "")
+                && ownedScript.crossOrigin === request.crossOrigin) {
+              delete window.HELP_MATH_CANVAS_ASSETS[config.animationId];
+              assetPromises.delete(request.key);
+              ownedScript.onload = null;
+              ownedScript.onerror = null;
+              ownedScript.remove();
+            }
+            throw error;
+          }
           return asset;
         },
         (request, asset) => {
@@ -1304,8 +1350,12 @@ export function createSourceStaticCanvasCandidate(
             canvasPresentationRef.current = "error";
             setCanvasPresentation("error");
           }
+          if (startedOnlineRevision !== onlineRevisionRef.current) {
+            setAssetRetryRevision((revision) => revision + 1);
+          }
         });
     }, [
+      assetRetryRevision,
       renderBehaviorCompositeContractId,
       renderBehaviorCompositeState,
       renderEntryStateSha256,
@@ -1332,7 +1382,9 @@ export function createSourceStaticCanvasCandidate(
         : null;
     return (
       <section
-        aria-label={config.title}
+        // The lesson host announces the localized number. Keep only the page
+        // name here so the generated source ID cannot contradict that label.
+        aria-label={config.title.replace(/ — G[345] L\d+ source-static engineering candidate$/u, "")}
         data-audio-rendered="false"
         data-authoritative-runtime-validated="false"
         data-candidate-status="source-static-engineering-not-strict"

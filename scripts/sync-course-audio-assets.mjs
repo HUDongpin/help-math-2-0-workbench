@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 import {createHash} from "node:crypto";
-import {constants as fsConstants} from "node:fs";
-import {copyFile, mkdir, readFile, stat, writeFile} from "node:fs/promises";
+import {readFile, realpath, stat} from "node:fs/promises";
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 
@@ -84,13 +84,13 @@ async function verifiedSource(root, entry) {
   invariant(relative && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative), `${entry.id}: source escapes project root`);
   const bytes = await readFile(source);
   invariant(sha256(bytes) === entry.sourceSha256, `${entry.id}: source MP3 hash mismatch`);
-  return {source, bytes};
+  return {source, bytes, mode: (await stat(source)).mode & 0o777};
 }
 
 export async function syncCourseAudioAssets({root = ROOT, check = false} = {}) {
   const entries = await loadEntries(root);
   for (const entry of entries) {
-    const {source, bytes} = await verifiedSource(root, entry);
+    const {bytes, mode} = await verifiedSource(root, entry);
     const output = path.join(root, entry.output);
     const outputBytes = await readFile(output).catch((error) => {
       if (error?.code === "ENOENT") return null;
@@ -101,8 +101,7 @@ export async function syncCourseAudioAssets({root = ROOT, check = false} = {}) {
     } else if (check) {
       invariant(false, `${entry.id}: public MP3 is missing`);
     } else {
-      await mkdir(path.dirname(output), {recursive: true});
-      await copyFile(source, output, fsConstants.COPYFILE_EXCL);
+      await writeAtomicFile(output, bytes, {overwrite: false, mode});
       const copiedBytes = await readFile(output);
       invariant(copiedBytes.length === bytes.length && sha256(copiedBytes) === entry.sourceSha256, `${entry.id}: copied MP3 failed integrity verification`);
     }
@@ -120,8 +119,15 @@ export async function syncCourseAudioAssets({root = ROOT, check = false} = {}) {
   const encoded = `${JSON.stringify(manifest, null, 2)}\n`;
   if (check) invariant(await readFile(manifestPath, "utf8") === encoded, "Course audio public manifest is stale");
   else {
-    await mkdir(path.dirname(manifestPath), {recursive: true});
-    await writeFile(manifestPath, encoded);
+    const destination = await realpath(manifestPath).catch((error) => {
+      if (error?.code === "ENOENT") return manifestPath;
+      throw error;
+    });
+    const info = await stat(destination).catch((error) => {
+      if (error?.code === "ENOENT") return null;
+      throw error;
+    });
+    await writeAtomicFile(destination, encoded, {mode: info ? info.mode & 0o777 : undefined});
   }
   for (const entry of entries) invariant((await stat(path.join(root, entry.output))).isFile(), `${entry.output}: output is not a file`);
   return {entries: entries.length, manifest: portable(path.relative(root, manifestPath))};

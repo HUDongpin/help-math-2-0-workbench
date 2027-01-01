@@ -9,6 +9,21 @@ import {
   learningEventSchema,
 } from '../lib/learning-event-schema';
 
+test('privacy scanning retains field order and paths through deeply nested JSON', () => {
+  const depth = 4_000;
+  const prefix = '{"x":'.repeat(depth);
+  const suffix = '}'.repeat(depth);
+  assert.equal(findProhibitedLearningEventField(JSON.parse(prefix + '0' + suffix)), null);
+  assert.deepEqual(
+    findProhibitedLearningEventField(JSON.parse(prefix + '{"email":""}' + suffix)),
+    [...Array<string>(depth).fill('x'), 'email'],
+  );
+  assert.deepEqual(findProhibitedLearningEventField({
+    first: [{nested: {email: ''}}],
+    message: '',
+  }, ['root']), ['root', 'first', 0, 'nested', 'email']);
+});
+
 function validEvent(overrides: Record<string, unknown> = {}) {
   return {
     schemaVersion: 1,

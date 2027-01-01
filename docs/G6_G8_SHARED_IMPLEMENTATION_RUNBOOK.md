@@ -182,20 +182,18 @@ SHA-256. The guard is enforced by
 `ensureScaleOutAuthorization`; the current profile has no such receipt and
 therefore returns `SCALE_OUT_NOT_AUTHORIZED` even for a dry-run.
 
-The current checked-in mapping report is intentionally `blocked`: the 44
-records are pending independent Common Core review and no official CCSS
-snapshot has been hash-bound. `--require-approved` is available for a CI gate
-that must fail rather than return a structured blocked report. Do not replace
-the pending mapping with a guessed grade to make a route appear.
+The application reads `reports/g678-grade-mapping-readiness.json`. This
+undated baseline omits the standards snapshot. The dated successor below
+binds the approved corpus and still shows 44 pending lesson decisions.
+Use `--require-approved` for the gate that must fail while approvals are
+missing.
 
 The official standards witness is
 `catalog/ccss/ccss-math-2010-v1.snapshot.json`, bound to the Common Core State
 Standards Initiative Mathematics PDF at `corestandards.org` (1,242,082 bytes,
 SHA-256 `2d28ded26c7394f55525550e32bb96786da2e9a3276ccca8873e80ebcdebab11`).
-`catalog/ccss/ccss-math-2010-v1.authority-receipt.json` is an unsigned,
-acceptance-neutral receipt template. It must receive a named independent
-authority reviewer and approval statement before any of the 44 mapping records
-can unlock a grade route.
+`catalog/ccss/ccss-math-2010-v1.authority-receipt.json` remains an unsigned
+template. Use the approved successor for corpus verification.
 
 The current successor authority receipt is
 `catalog/ccss/ccss-math-2010-v1.authority-receipt-approved-20260901T104409Z.json`.
@@ -234,11 +232,9 @@ The web route has a second defense-in-depth check: even an individually marked
 report says `authority-approved` and `gradeRouteGenerationAllowed=true`. A
 stale, missing, or unsigned readiness report leaves every shared card locked.
 
-`catalog/g678-review-governance.v1.json` is the machine-readable M0 staffing
-gate. It intentionally contains null primary/backup assignments and a null
-budget cap; `governance:g678:check` therefore returns `blocked`. No identity is
-invented by the migration tooling, and M0 cannot be reported ready until the
-Owner supplies distinct named people, backups, time capacity, and budget.
+`catalog/g678-review-governance.v1.json` records the primary assignments
+and planning cap. `governance:g678:check` still reports missing backups,
+unverified capacity and independence conflicts.
 
 `catalog/g678-page-only-release-manifest.v1.json` is the isolated G6-G8
 source-of-truth membership plan. It contains 44 atomic, page-only lesson
@@ -248,6 +244,22 @@ authority until mapping, registry, runtime, fidelity, audio, review, and
 strict gates have independently passed.
 
 ## Grade mapping contract
+
+On 2026-12-12 the Owner opened the [44-lesson grade review](../reports/g678-grade-review-20261212/README.md)
+and selected **DAT001 L4, Interpret Data** (`shared-dat001-l04`) as the
+[first formal G6–G8 publication](../reports/g678-grade-review-20261212/formal-publication-priority.json).
+Use that decision for publication planning. The other 43 lessons have no
+assigned launch rank. The engineering manifest derives `releaseOrder = 40`
+from module and lesson order. Preserve its hash and the P001–P039 sequence.
+This decision grants no grade, route, acceptance or deployment.
+
+The [working draft](../reports/g678-grade-review-20261212/grade-mapping.review-draft.json)
+records candidate standards and source locators separately from signed
+decisions. Keep v1 active during review. Use the existing mapping validator
+and the approved corpus for a reviewed successor. Before enabling any route,
+verify the application can resolve the exact snapshot bytes and the receipt
+from the reviewed paths. The dated report's `$EXTERNAL` label alone cannot
+satisfy the application file check.
 
 The four module codes are a shared middle-school source scope, not grade
 identifiers. Mapping uses the frozen Common Core Mathematics snapshot recorded

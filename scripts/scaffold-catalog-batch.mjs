@@ -6,7 +6,7 @@ import {fileURLToPath} from "node:url";
 
 import {checkCompletionLedger} from "./build-completion-ledger.mjs";
 import {validateLessonReleases} from "./build-lesson-release-ledger.mjs";
-import {scaffoldPilotMigrations} from "./scaffold-pilot-migrations.mjs";
+import {assertPilotScaffoldingScope, scaffoldPilotMigrations} from "./scaffold-pilot-migrations.mjs";
 import {syncMigrationsFromCatalog} from "./sync-migrations-from-catalog.mjs";
 
 const scriptPath = fileURLToPath(import.meta.url);
@@ -346,6 +346,7 @@ export async function scaffoldCatalogBatch({
     throw new Error(`${batch.batchId}: declarative scaffolding gate is closed: ${gate.reason}`);
   }
   const pilots = pilotsForBatch(batch, catalogDocument);
+  assertPilotScaffoldingScope(pilots);
   const results = await scaffoldMigrations({pilots, output, dryRun});
   if (!dryRun) await syncMigrations({catalogPath, migrationsRoot: path.resolve(output)});
   return {batch, results, gate};

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {
@@ -106,10 +106,11 @@ function PracticeGraph({lang, state}: {
   );
 }
 
-function PracticeCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
+function PracticeCompanion({dispatch, hostFrame, lang, paused, replayLocally, state}: {
   dispatch: React.Dispatch<CourseG04L11In009PracticeEvent>;
   hostFrame: number;
   lang: "en" | "es";
+  paused: boolean;
   replayLocally: () => void;
   state: CourseG04L11In009PracticeState;
 }) {
@@ -146,7 +147,7 @@ function PracticeCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
       <div aria-label={lang === "es" ? "Términos matemáticos" : "Math terms"}
         className="course-g04-l11-in009-terms" role="group">
         {COURSE_G04_L11_IN_009_TERMS.map((term) => (
-          <button aria-pressed={state.selectedTermId === term.id} key={term.id}
+          <button aria-pressed={state.selectedTermId === term.id} disabled={paused} key={term.id}
             onClick={() => dispatch({type: "select-term", termId: term.id,
               frame: state.frame})} type="button">{label(term.id, term.label)}</button>
         ))}
@@ -155,11 +156,15 @@ function PracticeCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
         <div aria-live="polite" className="course-g04-l11-in009-term-panel" role="status">
           <div><strong>{label(selectedTerm.id, selectedTerm.label)}</strong>
             <p>{lang === "es" ? ES_PROMPTS[selectedTerm.id] : selectedTerm.prompt}</p></div>
-          <div><button onClick={() => dispatch({type: "close-term"})} type="button">
+          <div><button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
             {lang === "es" ? "Cerrar" : "Close"}</button>
-            <button onClick={() => dispatch({type: "resume", frame: hostFrame})}
+            <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})}
               type="button">{lang === "es" ? "Continuar" : "Resume"}</button></div>
         </div>
+      ) : null}
+      {!state.playing && !state.glossaryOpen && state.phase === "instruction" ? (
+        <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})}
+          type="button">{lang === "es" ? "Continuar animación" : "Resume animation"}</button>
       ) : null}
       <div className="course-g04-l11-in009-practice-layout">
         <PracticeGraph lang={lang} state={state} />
@@ -172,11 +177,13 @@ function PracticeCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
               <tr data-completed={row.completed ? "true" : "false"} key={row.row}>
                 <th scope="row">{row.x}</th>
                 <td><input aria-label={`${lang === "es" ? "Valor y para x" : "y-value for x"} ${row.x}`}
-                  disabled={!active || row.completed || state.popupOpen || state.glossaryOpen}
-                  inputMode="decimal" onChange={(event) => dispatch({type: "set-input",
-                    row: row.row, value: event.target.value})} value={row.input} /></td>
+                  disabled={paused || !active || row.completed || state.popupOpen || state.glossaryOpen}
+                  inputMode="decimal" maxLength={64} onChange={(event) => {
+                    const value = event.currentTarget.value;
+                    if (value.length <= 64) dispatch({type: "set-input", row: row.row, value});
+                  }} value={row.input} /></td>
                 <td><button data-source-control={`plot${row.row}`}
-                  disabled={!active || row.completed || state.popupOpen || state.glossaryOpen}
+                  disabled={paused || !active || row.completed || state.popupOpen || state.glossaryOpen}
                   onClick={() => dispatch({type: "plot-row", row: row.row})} type="button">
                   {row.completed ? (lang === "es" ? "Trazado" : "Plotted") :
                     (lang === "es" ? "Trazar punto" : "Plot Point")}</button></td>
@@ -188,7 +195,7 @@ function PracticeCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
             <strong>{state.completedCount} / 5</strong>
           </div>
           <button className="draw-line" data-source-control="drawline_btn"
-            disabled={!state.drawLineVisible || state.lineDrawn || state.popupOpen ||
+            disabled={paused || !state.drawLineVisible || state.lineDrawn || state.popupOpen ||
               state.glossaryOpen}
             onClick={() => dispatch({type: "draw-line"})} type="button">
             {state.lineDrawn ? (lang === "es" ? "Línea dibujada" : "Line drawn") :
@@ -208,7 +215,7 @@ function PracticeCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
             {state.coachBranch ? <small data-coach-branch={state.coachBranch}>
               {lang === "es" ? "Guía visual silenciosa" : "Muted source coach branch"} {state.coachBranch}
             </small> : null}</div>
-          {state.popupOpen ? <button onClick={() => dispatch({type: "close-feedback"})}
+          {state.popupOpen ? <button disabled={paused} onClick={() => dispatch({type: "close-feedback"})}
             type="button">{lang === "es" ? "Cerrar" : "Close"}</button> : null}
         </div>
       ) : null}
@@ -234,14 +241,26 @@ export function createCourseG04L11In009LinePracticeCandidate<
       {frame: props.frame, seed: props.seed},
       ({frame, seed}) => createCourseG04L11In009PracticeState(frame, seed),
     );
+    const lastReplayRef = useRef(props.replay);
+    const lastSeedRef = useRef(props.seed);
     useEffect(() => {
+      if (lastReplayRef.current !== props.replay || lastSeedRef.current !== props.seed) {
+        lastReplayRef.current = props.replay;
+        lastSeedRef.current = props.seed;
+        dispatch({type: "replay", seed: props.seed});
+      }
       dispatch({type: "synchronize-frame", frame: props.frame});
-    }, [props.frame]);
+    }, [props.frame, props.replay, props.seed]);
+    const paused = props.paused ?? false;
+    const dispatchInteraction = (event: CourseG04L11In009PracticeEvent) => {
+      if (!paused) dispatch(event);
+    };
     useEffect(() => {
-      if ((props.replay ?? 0) > 0) dispatch({type: "replay", seed: props.seed});
-    }, [props.replay, props.seed]);
+      if (interactionVisible && state.lineDrawn) props.onActivityComplete?.();
+    }, [interactionVisible, state.lineDrawn, props.onActivityComplete]);
     const replayLocally = () => {
       dispatch({type: "replay", seed: props.seed});
+      dispatch({type: "synchronize-frame", frame: props.frame});
       props.onReplay?.();
     };
     const sourceFrame = interactionVisible ? state.sourceCanvasFrame : props.frame;
@@ -262,7 +281,7 @@ export function createCourseG04L11In009LinePracticeCandidate<
         <SourceRenderer {...props} frame={sourceFrame} state={undefined} />
         {interactionVisible ? (
           <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-            <PracticeCompanion dispatch={dispatch} hostFrame={props.frame}
+            <PracticeCompanion dispatch={dispatchInteraction} paused={paused} hostFrame={props.frame}
               lang={props.uiLanguage ?? props.lang} replayLocally={replayLocally}
               state={state} />
           </PageCompanionPortal>
@@ -323,7 +342,7 @@ export function createCourseG04L11In009LinePracticeCandidate<
   }
   return Object.freeze({
     Renderer,
-    module: candidate.module,
+    module: Object.freeze({...candidate.module, completionMode: "activity" as const, reducedMotionFrame: 407, Renderer}),
     movie: candidate.movie,
     sourceContract: Object.freeze({
       source: candidate.sourceContract,

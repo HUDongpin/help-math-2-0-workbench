@@ -150,6 +150,7 @@ export function reduceCourseG04L11In010Practice(
 ): CourseG04L11In010PracticeState {
   switch (event.type) {
     case "synchronize-frame": {
+      if (state.glossaryOpen || state.popupOpen) return state;
       const requested = exactFrame(event.frame);
       if (state.completed) {
         const frame = Math.max(192, requested);

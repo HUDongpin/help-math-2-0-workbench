@@ -613,26 +613,40 @@ test('FQ2 and FQ3 expose only exact speakers and clean up play, end, stop, and p
     src: exactAsset!.publicPath,
   });
 
+  const readingRecordId = records.at(-1)!.id;
+  const readingRecordCount = records.length;
   const pause = await liveControl(page, 'pause');
   await pause.click();
   await expect(page.locator(RUNTIME)).toHaveAttribute('data-runtime-paused', 'true');
-  await expect(page.locator(RUNTIME)).not.toHaveAttribute(
-    'data-interactive-audio-playing',
-  );
-  await expect(playable).toHaveAttribute('aria-pressed', 'false');
-  await expect(playable).toBeDisabled();
-  records = await audioHarnessSnapshot(page);
-  expect(records.at(-1)).toMatchObject({paused: true, pauseCount: 1});
-
-  await pause.click();
-  await expect(page.locator(RUNTIME)).toHaveAttribute('data-runtime-paused', 'false');
-  await expect(playable).toHaveAttribute('aria-pressed', 'false');
-  await expect(playable).toBeEnabled();
-  await playable.click();
+  // Pause retains this reading for Play; Stop retires it. The shared audio
+  // lifecycle cases separately cover stale play rejection during resume.
   await expect(page.locator(RUNTIME)).toHaveAttribute(
     'data-interactive-audio-playing',
     assetId!,
   );
+  await expect(playable).toHaveAttribute('aria-pressed', 'true');
+  await expect(playable).toBeDisabled();
+  records = await audioHarnessSnapshot(page);
+  expect(records).toHaveLength(readingRecordCount);
+  expect(records.at(-1)).toMatchObject({
+    id: readingRecordId, paused: true, playCount: 1, pauseCount: 1,
+    src: exactAsset!.publicPath,
+  });
+
+  await pause.click();
+  await expect(page.locator(RUNTIME)).toHaveAttribute('data-runtime-paused', 'false');
+  await expect(playable).toHaveAttribute('aria-pressed', 'true');
+  await expect(playable).toBeEnabled();
+  await expect(page.locator(RUNTIME)).toHaveAttribute(
+    'data-interactive-audio-playing',
+    assetId!,
+  );
+  records = await audioHarnessSnapshot(page);
+  expect(records).toHaveLength(readingRecordCount);
+  expect(records.at(-1)).toMatchObject({
+    id: readingRecordId, paused: false, playCount: 2, pauseCount: 1,
+    src: exactAsset!.publicPath,
+  });
 
   // A deterministic ended event checks state cleanup only; it is not a
   // listening or synchronization assertion.
@@ -682,6 +696,61 @@ test('FQ2 and FQ3 expose only exact speakers and clean up play, end, stop, and p
   await page.waitForLoadState('networkidle');
   expect(local404s).toEqual([]);
 });
+
+for (const viewport of [
+  {width: 1280, height: 720},
+  {width: 390, height: 844},
+]) {
+  test(`FQ3 keyboard audio stays stopped after leaving and returning at ${viewport.width}px`, async ({page}) => {
+    test.setTimeout(60_000);
+    await page.setViewportSize(viewport);
+    await openLesson(page);
+    await selectPageFromMap(page, FQ3);
+    const runtime = page.locator(RUNTIME);
+    const speaker = page.locator(
+      '[data-current-javascript-question-controls="true"]:visible '
+      + 'button[data-interactive-audio-status="available"]',
+    ).first();
+    const assetId = await speaker.getAttribute('data-interactive-audio-asset-id');
+    const exactAsset = audioReport.finalQuiz.assets.find((asset) => asset.id === assetId);
+    expect(exactAsset).toBeDefined();
+    await speaker.focus();
+    await expect(speaker).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(runtime).toHaveAttribute('data-interactive-audio-playing', assetId!);
+    const sounding = (await audioHarnessSnapshot(page)).at(-1)!;
+    expect(sounding).toMatchObject({src: exactAsset!.publicPath, paused: false, playCount: 1});
+
+    await (await liveControl(page, 'previous')).click();
+    await expect(page.locator(PLAYER)).toHaveAttribute('data-current-animation-id', FQ2);
+    expect((await audioHarnessSnapshot(page)).find(({id}) => id === sounding.id))
+      .toMatchObject({paused: true, currentTime: 0, pauseCount: 1});
+    const beforeReturn = await audioHarnessSnapshot(page);
+    await (await liveControl(page, 'next')).click();
+    await expect(page.locator(PLAYER)).toHaveAttribute('data-current-animation-id', FQ3);
+    await expect(speaker).toBeEnabled();
+    await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+    await expect(runtime).not.toHaveAttribute('data-interactive-audio-playing');
+    expect(await audioHarnessSnapshot(page)).toEqual(beforeReturn);
+
+    // A callback from the abandoned page must not start audio or press a button.
+    await endAudioById(page, sounding.id);
+    await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+    await speaker.focus();
+    await page.keyboard.press('Space');
+    await expect(runtime).toHaveAttribute('data-interactive-audio-playing', assetId!);
+    const restarted = (await audioHarnessSnapshot(page)).at(-1)!;
+    expect(restarted.id).not.toBe(sounding.id);
+    expect(restarted).toMatchObject({src: exactAsset!.publicPath, paused: false, playCount: 1});
+
+    await (await liveControl(page, 'replay')).click();
+    await expect(speaker).toBeEnabled();
+    await expect(speaker).toHaveAttribute('aria-pressed', 'false');
+    await expect(runtime).not.toHaveAttribute('data-interactive-audio-playing');
+    expect((await audioHarnessSnapshot(page)).find(({id}) => id === restarted.id))
+      .toMatchObject({paused: true, currentTime: 0, pauseCount: 1});
+  });
+}
 
 test.describe('live timeline audio', () => {
   test('English RW002 starts its exact cue, honors shell Stop, and cleans up on page change', async ({

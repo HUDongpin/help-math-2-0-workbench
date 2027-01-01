@@ -104,8 +104,11 @@ function recordReadiness(record, profile) {
     blockers.push("source-manifest-binding-missing-or-stale");
   }
   if ((record.ccssStandardCodes ?? []).length === 0) blockers.push("ccss-standard-codes-required");
-  if ([6, 7, 8].includes(record.primaryGrade)) {
-    const primaryIndex = Number(record.primaryGrade) - 6;
+  // A reviewed proposal can be scored before sign-off. Only the approved
+  // primaryGrade can satisfy the approval checks above.
+  const gradeToScore = record.primaryGrade ?? record.proposedPrimaryGrade;
+  if ([6, 7, 8].includes(gradeToScore)) {
+    const primaryIndex = gradeToScore - 6;
     const primaryScore = scores[primaryIndex];
     const competitors = scores.filter((_score, index) => index !== primaryIndex).sort((left, right) => right - left);
     if (primaryScore < (profile.gradeMapping?.minimumPrimaryScore ?? 5)) {
@@ -124,6 +127,7 @@ function recordReadiness(record, profile) {
     sourceManifestSha256: record.sourceManifestSha256 ?? null,
     status,
     primaryGrade: record.primaryGrade,
+    ...(record.proposedPrimaryGrade === undefined ? {} : {proposedPrimaryGrade: record.proposedPrimaryGrade}),
     gradeTags: [...(record.gradeTags ?? [])],
     ccssStandardCodes: [...(record.ccssStandardCodes ?? [])],
     scoresByGrade: {...(record.scoresByGrade ?? {})},

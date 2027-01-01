@@ -5,6 +5,7 @@ import test from 'node:test';
 import {
   createHelpMathLearningEvent,
   learningEventDeliveryOutcomes,
+  learningEventRetryAfterMs,
 } from '../hooks/use-learning-event-recorder';
 import {G4_L3_LESSON} from '../lib/g4-l3-lesson-navigation';
 
@@ -52,4 +53,41 @@ test('the recorder never labels permanently rejected delivery as synced', async 
   );
   assert.match(source, /const rejected = outcomes\.some/);
   assert.match(source, /if \(rejected\)[\s\S]*?setStatus\('error'\)/);
+});
+
+test('HTTP Retry-After applies to missing and partial retry acknowledgements only', () => {
+  const first = '11111111-1111-4111-8111-111111111111';
+  const second = '22222222-2222-4222-8222-222222222222';
+  assert.deepEqual(learningEventDeliveryOutcomes([first], 429, null, '60'), [
+    {eventId: first, status: 'retryable', retryAfterMs: 60_000},
+  ]);
+  assert.deepEqual(learningEventDeliveryOutcomes([first, second], 207, {
+    results: [{eventId: first, status: 'stored'}, {eventId: second, status: 'retryable', retryAfterMs: 2_000}],
+  }, '60'), [
+    {eventId: first, status: 'stored'},
+    {eventId: second, status: 'retryable', retryAfterMs: 60_000},
+  ]);
+  assert.deepEqual(learningEventDeliveryOutcomes([first], 400, null, '60'), [
+    {eventId: first, status: 'rejected'},
+  ]);
+});
+
+test('retry acknowledgements cannot postpone delivery beyond the supported five-minute bound', () => {
+  const first = '11111111-1111-4111-8111-111111111111';
+  assert.deepEqual(learningEventDeliveryOutcomes([first], 503, {
+    results: [{eventId: first, status: 'retryable', retryAfterMs: Number.MAX_VALUE}],
+  }, '999999999999999999999999999999'), [
+    {eventId: first, status: 'retryable', retryAfterMs: 300_000},
+  ]);
+});
+
+test('Retry-After dates, elapsed dates and malformed values are bounded', () => {
+  const now = Date.parse('2026-09-30T20:00:00.000Z');
+  assert.equal(learningEventRetryAfterMs('Wed, 30 Sep 2026 20:01:00 GMT', now), 60_000);
+  assert.equal(learningEventRetryAfterMs('Wed, 30 Sep 2026 19:59:00 GMT', now), 0);
+  assert.equal(learningEventRetryAfterMs('Wed, 30 Sep 2026 21:00:00 GMT', now), 300_000);
+  for (const value of [null, '', 'nonsense', '-1', '+3', '0x10', '1.5']) {
+    assert.equal(learningEventRetryAfterMs(value, now), undefined);
+  }
+  assert.equal(learningEventRetryAfterMs('0', now), 0);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -83,12 +83,22 @@ function EquationGrid({state, isSpanish}: {state: CourseG04L11Ti005EquationPlotS
   </svg>;
 }
 
-function EquationControls({state, dispatch, lang, replayLocally}: {
+function EquationControls({state, dispatch, paused, lang, replayLocally}: {
   state: CourseG04L11Ti005EquationPlotState;
   dispatch: React.Dispatch<CourseG04L11Ti005EquationPlotEvent>;
-  lang: "en" | "es"; replayLocally: () => void;
+  paused: boolean; lang: "en" | "es"; replayLocally: () => void;
 }) {
-  const es = lang === "es"; const glossary = getCourseG04L11Ti005SelectedGlossary(state);
+  const es = lang === "es";
+  const helpDialogRef = useRef<HTMLDialogElement>(null);
+  const helpButtonRef = useRef<HTMLButtonElement>(null);
+  const helpOpen = state.phase === "help";
+  useEffect(() => {
+    if (!helpOpen) return;
+    const dialog = helpDialogRef.current;
+    dialog?.showModal();
+    return () => {dialog?.close(); helpButtonRef.current?.focus();};
+  }, [helpOpen]); const glossary = getCourseG04L11Ti005SelectedGlossary(state);
+  const controlsUnavailable = paused || state.phase === "instruction";
   const modal = state.phase === "feedback" || state.phase === "help" || state.phase === "glossary";
   return <section aria-label={es ? "Actividad de tabla y gráfica" : "Equation table and graph activity"}
     className="course-g04-l11-ti005-plot" data-animation-internal-pedagogical-control-count="18"
@@ -109,44 +119,52 @@ function EquationControls({state, dispatch, lang, replayLocally}: {
           key={row.id}><th scope="row">{row.x}</th><td><label><span className="sr-only">{es
           ? `Valor y cuando x es ${row.x}` : `y-value when x is ${row.x}`}</span><input
           aria-label={es ? `Valor y para x igual a ${row.x}` : `y-value for x equals ${row.x}`}
-          disabled={modal || current.completed || state.phase !== "working"} inputMode="numeric"
-          maxLength={2} onChange={(event) => dispatch({type: "set-row-input", rowId: row.id,
-            value: event.currentTarget.value})} pattern="(?:0|[1-9]|10)" value={current.input} /></label></td>
+          disabled={controlsUnavailable || modal || current.completed || state.phase !== "working"} inputMode="numeric"
+          maxLength={2} onChange={(event) => {
+            const value = event.currentTarget.value;
+            if (value === "" || (/^\d{1,2}$/u.test(value) && Number(value) <= 10))
+              dispatch({type: "set-row-input", rowId: row.id, value});
+          }} pattern="(?:0|[1-9]|10)" value={current.input} /></label></td>
           <td><button data-source-plot-button-object-id={row.sourcePlotButtonObjectId}
-          disabled={modal || current.completed || state.phase !== "working" || current.input === ""}
+          disabled={controlsUnavailable || modal || current.completed || state.phase !== "working" || !/^(?:0|[1-9]|10)$/u.test(current.input)}
           onClick={() => dispatch({type: "plot-row", rowId: row.id})} type="button">{current.completed
             ? es ? "Representado" : "Plotted" : es ? "Representar punto" : "Plot Point"}</button></td></tr>;
       })}</tbody></table><div aria-live="polite" className="progress">{es
         ? `${state.completedRowIds.length} de 5 puntos representados` :
           `${state.completedRowIds.length} of 5 points plotted`}</div>
-      <button className="draw" disabled={state.phase !== "ready-line"}
+      <button className="draw" disabled={paused || state.phase !== "ready-line"}
         onClick={() => dispatch({type: "draw-line"})} type="button">{state.lineDrawn
           ? es ? "Línea dibujada" : "Line drawn" : es ? "Dibujar línea" : "Draw Line"}</button>
-      <button disabled={modal} onClick={() => dispatch({type: "open-help"})} type="button">{es
+      <button ref={helpButtonRef} disabled={controlsUnavailable || modal} onClick={() => dispatch({type: "open-help"})} type="button">{es
         ? "Necesito más ayuda" : "Need More Help"}</button></div>
       <EquationGrid isSpanish={es} state={state} /></div>
     <details className="course-g04-l11-ti005-glossary"><summary>{es ? "Palabras matemáticas" :
       "Math words"}</summary><div role="group" aria-label={es ? "Glosario" : "Glossary"}>
       {COURSE_G04_L11_TI_005_GLOSSARY.map((term) => <button
         data-source-glossary-button-object-ids={term.sourceButtonObjectIds.join(",")}
-        disabled={modal} key={term.id} onClick={() => dispatch({type: "open-glossary",
+        disabled={controlsUnavailable || modal} key={term.id} onClick={() => dispatch({type: "open-glossary",
           glossaryId: term.id})} type="button">{es ? ES_LABELS[term.id] : term.label}</button>)}</div></details>
     {state.phase === "feedback" ? <div aria-live="assertive"
       className={`course-g04-l11-ti005-feedback ${state.feedbackKind}`} role="alert"><strong>{
       state.feedbackKind === "retry" ? es ? "Inténtalo de nuevo" : "Try again" : es
         ? "Revisa el valor" : "Review the value"}</strong><p>{state.feedbackKind === "retry" && es
         ? "Comprueba la ecuación x + 3 = y e inténtalo otra vez." : state.feedbackMessage}</p>
-      <button onClick={() => dispatch({type: "close-feedback"})} type="button">{es
+      <button disabled={paused} onClick={() => dispatch({type: "close-feedback"})} type="button">{es
         ? "Continuar" : "Continue"}</button></div> : null}
-    {state.phase === "help" ? <div aria-modal="true" className="course-g04-l11-ti005-modal"
-      role="dialog"><div><span>{es ? "Ejemplo guiado" : "Guided example"}</span><strong>
+    {state.phase === "help" ? <dialog aria-label={es ? "Ejemplo guiado" : "Guided example"}
+      aria-modal="true" className="course-g04-l11-ti005-modal" ref={helpDialogRef} onKeyDown={(event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          event.currentTarget.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        }
+      }} onCancel={(event) => {event.preventDefault(); dispatch({type: "close-help"});}}><div><span>{es ? "Ejemplo guiado" : "Guided example"}</span><strong>
       x + 1 = y</strong><p>{es ? "Los pares (1,2), (2,3), (3,4), (4,5) y (5,6) forman un segmento."
         : "The ordered pairs (1,2), (2,3), (3,4), (4,5), and (5,6) form a line segment."}</p>
-      <button onClick={() => dispatch({type: "close-help"})} type="button">{es
-        ? "Cerrar ayuda" : "Close help"}</button></div></div> : null}
+      <button autoFocus disabled={paused} onClick={() => dispatch({type: "close-help"})} type="button">{es
+        ? "Cerrar ayuda" : "Close help"}</button></div></dialog> : null}
     {glossary ? <div className="course-g04-l11-ti005-term-panel" role="status"><div><strong>{es
       ? ES_LABELS[glossary.id] : glossary.label}</strong><p>{es ? ES_GLOSSARY[glossary.id] :
-      EN_GLOSSARY[glossary.id]}</p></div><button onClick={() => dispatch({type: "close-glossary"})}
+      EN_GLOSSARY[glossary.id]}</p></div><button disabled={paused} onClick={() => dispatch({type: "close-glossary"})}
       type="button">{es ? "Cerrar" : "Close"}</button></div> : null}
     <div className="course-g04-l11-ti005-playback"><span>{es
       ? "Los controles matemáticos se conservan sin el reproductor antiguo."
@@ -163,9 +181,26 @@ export function createCourseG04L11Ti005EquationPlotCandidate<SourceContract exte
       props.scenario === SOURCE_SCENARIO && !props.entryStateSha256;
     const [state, dispatch] = useReducer(reduceCourseG04L11Ti005EquationPlot,
       {frame: props.frame}, ({frame}) => createCourseG04L11Ti005EquationPlotState(frame));
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); }, [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); }, [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplayRef = useRef(props.replay);
+    useEffect(() => {
+      if (lastReplayRef.current !== props.replay) {
+        lastReplayRef.current = props.replay;
+        dispatch({type: "replay"});
+      }
+      dispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.replay]);
+    const paused = props.paused ?? false;
+    useEffect(() => {
+      if (interactionVisible && state.lineDrawn) props.onActivityComplete?.();
+    }, [interactionVisible, state.lineDrawn, props.onActivityComplete]);
+    const dispatchInteraction = (event: CourseG04L11Ti005EquationPlotEvent) => {
+      if (!paused) dispatch(event);
+    };
+    const replayLocally = () => {
+      dispatch({type: "replay"});
+      dispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     return <div className="course-g04-l11-ti005-candidate"
       data-authoritative-original-runtime-evidence="false" data-current-js-functional-candidate="true"
       data-current-js-functional-scope="433-source-canvas-frames-five-y-inputs-five-plot-controls-draw-line-help-eleven-glossary-controls"
@@ -181,11 +216,11 @@ export function createCourseG04L11Ti005EquationPlotCandidate<SourceContract exte
           className="course-g04-l11-ti005-source-interaction-mask"
           data-modern-replaced-source-control-surface="true" /> : null}</div>
       {interactionVisible ? <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-        <EquationControls state={state} dispatch={dispatch} lang={props.uiLanguage ?? props.lang}
+        <EquationControls state={state} dispatch={dispatchInteraction} paused={paused} lang={props.uiLanguage ?? props.lang}
           replayLocally={replayLocally} /></PageCompanionPortal> : null}
       <style>{`
         .course-g04-l11-ti005-source-stage{position:relative}.course-g04-l11-ti005-source-stage[hidden]{display:none}.course-g04-l11-ti005-source-interaction-mask{background:#b8d8f7;inset:0;position:absolute;z-index:2}.course-g04-l11-ti005-plot{background:linear-gradient(145deg,#f5fbff,#e3f5ff);border:2px solid #2168a7;border-radius:20px;box-sizing:border-box;color:#17395f;display:grid;font-family:${UI_FONT};gap:14px;margin-top:12px;padding:17px;width:100%}.course-g04-l11-ti005-plot header{position:relative}.course-g04-l11-ti005-plot header>span,.course-g04-l11-ti005-modal span{color:#0758ba;display:block;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.course-g04-l11-ti005-plot header>h2{display:block;font-size:clamp(23px,4vw,34px);margin:0}.course-g04-l11-ti005-plot p{font-family:system-ui,sans-serif;line-height:1.45;margin:5px 0}.course-g04-l11-ti005-plot .equation{background:#fff8ad;border:3px solid #a95000;border-radius:14px;color:#8b3100;font-size:28px;padding:7px 14px;position:absolute;right:0;top:0}.course-g04-l11-ti005-workspace{align-items:start;display:grid;gap:15px;grid-template-columns:minmax(290px,.9fr) minmax(310px,1.1fr)}.course-g04-l11-ti005-grid{display:block;height:auto;width:100%}.table-side{display:grid;gap:9px}.course-g04-l11-ti005-plot table{background:#fff;border:2px solid #75a6d5;border-collapse:separate;border-radius:14px;border-spacing:0;overflow:hidden;width:100%}.course-g04-l11-ti005-plot caption{font-size:18px;font-weight:900;padding:8px}.course-g04-l11-ti005-plot th,.course-g04-l11-ti005-plot td{border-top:1px solid #bfd8eb;padding:7px;text-align:center}.course-g04-l11-ti005-plot thead th{background:#e8f6ff}.course-g04-l11-ti005-plot tr.completed{background:#e1f7ee}.course-g04-l11-ti005-plot input{border:2px solid #75a6d5;border-radius:8px;color:#8b3100;font:900 22px ${UI_FONT};padding:5px;text-align:center;width:48px}.sr-only{height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;width:1px}.progress{background:#fff;border:2px solid #75a6d5;border-radius:11px;font-family:system-ui,sans-serif;font-weight:800;padding:9px;text-align:center}
-        .course-g04-l11-ti005-plot button{background:linear-gradient(#fff8ad,#ffc72f);border:2px solid #a95000;border-radius:10px;color:#102b70;cursor:pointer;font:800 14px ${UI_FONT};min-height:40px;padding:7px 9px}.course-g04-l11-ti005-plot button.draw{background:linear-gradient(#45c896,#087f5b);border-color:#075a42;color:#fff}.course-g04-l11-ti005-plot button:disabled{cursor:not-allowed;opacity:.55}.course-g04-l11-ti005-plot button:focus-visible,.course-g04-l11-ti005-plot input:focus-visible,.course-g04-l11-ti005-plot summary:focus-visible{outline:4px solid #0758ba;outline-offset:2px}.course-g04-l11-ti005-glossary{background:#fff;border:2px solid #75a6d5;border-radius:14px;padding:11px}.course-g04-l11-ti005-glossary summary{color:#0758ba;cursor:pointer;font-weight:900}.course-g04-l11-ti005-glossary>div{display:grid;gap:7px;grid-template-columns:repeat(4,1fr);margin-top:9px}.course-g04-l11-ti005-feedback,.course-g04-l11-ti005-term-panel{background:#fff;border:3px solid #1c75bc;border-radius:14px;padding:14px}.course-g04-l11-ti005-feedback.retry{border-color:#c65100}.course-g04-l11-ti005-term-panel{align-items:center;display:flex;gap:14px;justify-content:space-between}.course-g04-l11-ti005-playback{align-items:center;display:flex;font-family:system-ui,sans-serif;font-weight:750;justify-content:space-between}.course-g04-l11-ti005-modal{align-items:center;background:rgba(7,45,82,.58);display:flex;inset:0;justify-content:center;padding:18px;position:fixed;z-index:100}.course-g04-l11-ti005-modal>div{background:#fff;border:4px solid #2168a7;border-radius:20px;max-width:540px;padding:20px;width:100%}.course-g04-l11-ti005-modal strong{display:block;font-size:30px}
+        .course-g04-l11-ti005-plot button{background:linear-gradient(#fff8ad,#ffc72f);border:2px solid #a95000;border-radius:10px;color:#102b70;cursor:pointer;font:800 14px ${UI_FONT};min-height:40px;padding:7px 9px}.course-g04-l11-ti005-plot button.draw{background:linear-gradient(#45c896,#087f5b);border-color:#075a42;color:#fff}.course-g04-l11-ti005-plot button:disabled{cursor:not-allowed;opacity:.55}.course-g04-l11-ti005-plot button:focus-visible,.course-g04-l11-ti005-plot input:focus-visible,.course-g04-l11-ti005-plot summary:focus-visible{outline:4px solid #0758ba;outline-offset:2px}.course-g04-l11-ti005-glossary{background:#fff;border:2px solid #75a6d5;border-radius:14px;padding:11px}.course-g04-l11-ti005-glossary summary{color:#0758ba;cursor:pointer;font-weight:900}.course-g04-l11-ti005-glossary>div{display:grid;gap:7px;grid-template-columns:repeat(4,1fr);margin-top:9px}.course-g04-l11-ti005-feedback,.course-g04-l11-ti005-term-panel{background:#fff;border:3px solid #1c75bc;border-radius:14px;padding:14px}.course-g04-l11-ti005-feedback.retry{border-color:#c65100}.course-g04-l11-ti005-term-panel{align-items:center;display:flex;gap:14px;justify-content:space-between}.course-g04-l11-ti005-playback{align-items:center;display:flex;font-family:system-ui,sans-serif;font-weight:750;justify-content:space-between}.course-g04-l11-ti005-modal:not([open]){display:none}.course-g04-l11-ti005-modal::backdrop{background:#17395f66}.course-g04-l11-ti005-modal{align-items:center;background:rgba(7,45,82,.58);display:flex;inset:0;justify-content:center;padding:18px;position:fixed;z-index:100}.course-g04-l11-ti005-modal>div{background:#fff;border:4px solid #2168a7;border-radius:20px;max-width:540px;padding:20px;width:100%}.course-g04-l11-ti005-modal strong{display:block;font-size:30px}
         @media(max-width:700px){.course-g04-l11-ti005-plot .equation{display:inline-block;margin-top:9px;position:static;width:max-content}.course-g04-l11-ti005-workspace{grid-template-columns:1fr}.course-g04-l11-ti005-glossary>div{grid-template-columns:repeat(2,1fr)}.course-g04-l11-ti005-term-panel,.course-g04-l11-ti005-playback{align-items:stretch;flex-direction:column;gap:9px}}
       `}</style></div>;
   }
@@ -204,6 +239,6 @@ export function createCourseG04L11Ti005EquationPlotCandidate<SourceContract exte
     duplicateOldAndModernControlsExcluded: true, registeredCurrentJavascript: false,
     sourceAudioAccepted: false, behaviorParityEstablished: false,
     visualFidelityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, completionMode: "activity" as const, reducedMotionFrame: 419, Renderer}),
     sourceContract});
 }

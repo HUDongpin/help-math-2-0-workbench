@@ -6,6 +6,40 @@ releases, but code eligibility is not learner release. This is an engineering
 configuration and verification record, not an authorization to release Nova to
 students.
 
+## Optional Mac trial using the OpenAI API
+
+The default gateway remains OpenRouter. For a separate local G4 L3 text test
+with an authorized OpenAI project, run
+`npm run dev:trial:nova --workspace @helpmath/web` from the repository root.
+Supply the project credential to the
+server through a private, server-only `OPENAI_API_KEY` binding. Verify the
+organization, credits and project before making a live request. A ChatGPT or
+Codex session credential cannot be used for this purpose. Keep the key outside
+the repository, browser, command arguments, diagnostics and deployment inputs.
+
+The trial listens at `http://127.0.0.1:3275/courses/4/3?mode=focus`. It uses
+the wide player and only the Negative Numbers release. The demo login and
+clock affect the trial UI. They do not authorize API calls or identify real
+students. The additional opt-in `NOVA_LOCAL_OPENAI_ENABLED=true` is limited to
+development on port 3275 with the trial enabled, production identity and LRS
+off, and no Vercel or mock runtime. Missing or invalid configuration leaves
+the tutor unavailable. Plain `dev:trial` does not opt into the direct provider.
+
+The server sends only minimized text and trusted course context to the fixed
+OpenAI Chat Completions endpoint with `gpt-5.6-luna`, `store: false`, no tools
+and no fallback. It validates one complete assistant reply and its model before
+showing a verified result. OpenRouter's routing settings do not apply to that
+endpoint. Disabling storage of completions does not establish Zero Data
+Retention. Use synthetic questions only. See the
+[OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data).
+This trial does not authorize real students, additional lessons or deployment.
+
+Run the offline checks with `npm run test:nova:server --workspace @helpmath/web`.
+For live acceptance, verify the English G4 L3 page, a nonempty relevant
+answer, the verified OpenAI model, and Replay and Next after closing the panel.
+Check that G5 L4 still works without an Ask Nova Tutor button. Retain only sanitized
+status and timing evidence. Apply the private-cache precautions below.
+
 ## Fixed provider contract
 
 - Gateway: OpenRouter's OpenAI-compatible Chat Completions API.
@@ -40,7 +74,7 @@ keeps the API key out of browser code.
 For a local text trial of all eight courses below through OpenRouter, put the key in
 `apps/web/.env.local` and run `npm run dev:nova --workspace @helpmath/web`, then
 open `http://127.0.0.1:3275/courses/4/3?mode=focus` (or another course's grade
-and lesson). Use synthetic questions only. This local list is not a release.
+and lesson). Use synthetic questions only. This local list is not a release. The OpenAI trial above still uses GPT-5.6 Luna without reasoning.
 
 Copy the following names to `apps/web/.env.local` and enter the key locally.
 Never paste a real key into this document, `.env.example`, a command argument,

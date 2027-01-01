@@ -1,7 +1,55 @@
 import assert from "node:assert/strict";
+import {fork} from "node:child_process";
+import {mkdtemp, rm} from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
 import test from "node:test";
 
 import {buildFormulaAudioEntries} from "./sync-formula-audio-assets.mjs";
+
+async function runFormulaFixture(t, mode) {
+  const root = await mkdtemp(path.join(os.tmpdir(), "helpmath-other-audio-"));
+  t.after(() => rm(root, {recursive: true, force: true}));
+  const child = fork(new URL("./fixtures/audio-materializer-interruption.mjs", import.meta.url),
+    [JSON.stringify({root, family: "formula", mode})], {execArgv: ["--experimental-test-module-mocks"], stdio: ["ignore", "ignore", "pipe", "ipc"]});
+  let row, stderr = "";
+  child.on("message", value => {row = value;});
+  child.stderr.on("data", value => {stderr += value;});
+  const code = await new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("exit", (value, signal) => signal ? reject(new Error(signal)) : resolve(value));
+  });
+  assert.equal(code, 0, stderr);
+  assert.ok(row, stderr);
+  return row;
+}
+for (const mode of ["audio", "manifest"]) {
+  test(`formula ${mode} interrupted replacement preserves prior bytes and recovers`, async t => {
+    const row = await runFormulaFixture(t, mode);
+    assert.equal(row.error?.code, "EIO");
+    assert.deepEqual(row.actualSourceHashes, row.sourceHashes);
+    assert.equal(mode === "audio" ? row.afterAudio : row.afterManifest, mode === "audio" ? row.priorAudio : row.priorManifest);
+    assert.equal(row.recoveryError, undefined, JSON.stringify(row));
+    for (const [relative, binding] of Object.entries(row.expected)) {
+      assert.equal(row.outputs[relative].sha256, binding.sha256);
+      assert.equal(row.outputs[relative].mode, binding.mode);
+    }
+  });
+}
+test("formula regeneration preserves supported audio/manifest aliases and private permissions", async t => {
+  const row = await runFormulaFixture(t, "normal-alias");
+  assert.equal(row.error, undefined);
+  assert.equal(row.recoveryError, undefined, JSON.stringify(row));
+  assert.deepEqual(row.actualSourceHashes, row.sourceHashes);
+  assert.equal(row.audioAlias, true);
+  assert.equal(row.manifestAlias, true);
+  assert.equal(row.manifestMode, 0o600);
+  for (const [relative, binding] of Object.entries(row.expected)) {
+    assert.equal(row.outputs[relative].sha256, binding.sha256);
+    assert.equal(row.outputs[relative].mode, binding.mode);
+    assert.equal(row.outputs[relative].nlink, 1);
+  }
+});
 
 function association(language, hash) {
   return {

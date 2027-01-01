@@ -84,3 +84,26 @@ test("invalid or premature events fail closed", () => {
     createCourseG04L11In006PracticeState(275),
     {type: "select-point", label: "Z" as "A"}), /unknown IN006 point/u);
 });
+
+test("early glossary interruption resumes instruction through the practice stop", () => {
+  let state = createCourseG04L11In006PracticeState(100);
+  state = reduceCourseG04L11In006Practice(state, {type: "select-term", termId: "point"});
+  state = reduceCourseG04L11In006Practice(state, {type: "close-term"});
+  state = reduceCourseG04L11In006Practice(state, {type: "synchronize-frame", frame: 275});
+  assert.equal(state.phase, "name-points-practice");
+  assert.equal(state.frame, 275); assert.equal(state.playing, false);
+});
+
+test("glossary return preserves unfinished practice, feedback and AS2 parsing", () => {
+  let state = enter("C", "1 unit", "04");
+  const original = state;
+  state = reduceCourseG04L11In006Practice(state, {type: "select-term", termId: "point"});
+  state = reduceCourseG04L11In006Practice(state, {type: "close-term"});
+  assert.equal(state.playing, false); assert.deepEqual(state.fields, original.fields);
+  assert.equal(state.selectedPoint, "C");
+  state = reduceCourseG04L11In006Practice(state, {type: "submit"});
+  assert.equal(state.feedback, "correct"); assert.equal(state.controlsEnabled, false);
+  state = reduceCourseG04L11In006Practice(state, {type: "select-term", termId: "point"});
+  state = reduceCourseG04L11In006Practice(state, {type: "close-term"});
+  assert.equal(state.feedback, "correct"); assert.equal(state.controlsEnabled, false);
+});

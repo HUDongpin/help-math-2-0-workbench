@@ -1,6 +1,9 @@
 "use client";
 
-import React, {useEffect, useReducer} from "react";
+import React, {useEffect, useReducer, useRef} from "react";
+
+import {createPortal} from "react-dom";
+import {usePageCompanionTarget} from "../use-page-companion-target";
 
 import type {
   AnimationModule,
@@ -52,6 +55,14 @@ Readonly<{en: string; es: string}>>> = Object.freeze({
     es: "Una coordenada es un número de un par ordenado, como 3 o 4 en (3,4)."}),
 });
 
+
+function PageCompanionPortal({children, targetId}: {children: React.ReactNode; targetId?: string}) {
+  const target = usePageCompanionTarget(targetId);
+  if (!targetId) return children;
+  if (target === undefined) return null;
+  return target ? createPortal(children, target) : children;
+}
+
 function VisualEmphasis({term}: {term: CourseG04L11Vb006TermId | null}) {
   if (!term) return null;
   const pointFocused = term === "point" || term === "locate"
@@ -88,12 +99,14 @@ function Controls({
   hostFrame,
   interaction,
   lang,
+  paused,
   replay,
 }: {
   dispatch: React.Dispatch<CourseG04L11Vb006InteractionEvent>;
   hostFrame: number;
   interaction: CourseG04L11Vb006InteractionState;
   lang: "en" | "es";
+  paused: boolean;
   replay: () => void;
 }) {
   const selected = getCourseG04L11Vb006SelectedTerm(interaction);
@@ -123,7 +136,7 @@ function Controls({
           return <button
             aria-pressed={interaction.selectedTermId === term.id}
             data-source-button-object-id={term.sourceButtonObjectId}
-            disabled={opacity < 1}
+            disabled={paused || opacity < 1}
             key={term.id}
             onClick={() => dispatch({type: "select-term", termId: term.id})}
             style={{opacity}}
@@ -141,17 +154,17 @@ function Controls({
               : "Modern help; this does not claim parity with the missing Flash glossary."}</small>
           </div>
           <div>
-            <button onClick={() => dispatch({type: "close-term"})} type="button">
+            <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
               {lang === "es" ? "Cerrar" : "Close"}
             </button>
-            <button onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
+            <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
               {lang === "es" ? "Continuar" : "Resume"}
             </button>
           </div>
         </div>
       ) : null}
       {!interaction.playing && !interaction.panelOpen ? (
-        <button onClick={() => dispatch({type: "resume", frame: hostFrame})}
+        <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})}
           type="button">{lang === "es" ? "Continuar animación" : "Resume animation"}</button>
       ) : null}
       <button className="course-g04-l11-vb006-replay" onClick={replay} type="button">
@@ -174,14 +187,21 @@ export function createCourseG04L11Vb006OrderedPairCandidate<
       props.frame,
       createCourseG04L11Vb006InteractionState,
     );
+    const lastReplayRef = useRef(props.replay);
     useEffect(() => {
+      if (lastReplayRef.current !== props.replay) {
+        lastReplayRef.current = props.replay;
+        dispatch({type: "replay"});
+      }
       dispatch({type: "synchronize-frame", frame: props.frame});
-    }, [props.frame]);
-    useEffect(() => {
-      if ((props.replay ?? 0) > 0) dispatch({type: "replay"});
-    }, [props.replay]);
+    }, [props.frame, props.replay]);
+    const paused = props.paused ?? false;
+    const dispatchInteraction = (event: CourseG04L11Vb006InteractionEvent) => {
+      if (!paused) dispatch(event);
+    };
     const replay = () => {
       dispatch({type: "replay"});
+      dispatch({type: "synchronize-frame", frame: props.frame});
       props.onReplay?.();
     };
     const visualFrame = interactionVisible ? interaction.frame : props.frame;
@@ -200,9 +220,11 @@ export function createCourseG04L11Vb006OrderedPairCandidate<
           <SourceRenderer {...props} frame={visualFrame} state={undefined} />
           {interactionVisible ? <VisualEmphasis term={interaction.selectedTermId} /> : null}
         </div>
-        {interactionVisible ? <Controls dispatch={dispatch} hostFrame={props.frame}
-          interaction={interaction} lang={props.uiLanguage ?? props.lang}
-          replay={replay} /> : null}
+        {interactionVisible ? <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
+          <Controls dispatch={dispatchInteraction} hostFrame={props.frame}
+            interaction={interaction} lang={props.uiLanguage ?? props.lang} paused={paused}
+            replay={replay} />
+        </PageCompanionPortal> : null}
         <style>{`
           .course-g04-l11-vb006-candidate [data-source-replay-parity="unvalidated"] {display:none}
           .course-g04-l11-vb006-controls {background:linear-gradient(145deg,#f5fbff,#e2f1ff);border:2px solid #1d5b96;border-radius:16px;color:#17395f;display:grid;font-family:${UI_FONT};gap:14px;margin-top:12px;padding:16px}

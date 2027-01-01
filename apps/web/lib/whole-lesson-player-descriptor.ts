@@ -1,4 +1,7 @@
-import type {WholeLessonHostPresentation} from './whole-lesson-host-presentation';
+import type {
+  WholeLessonFocusArea,
+  WholeLessonHostPresentation,
+} from './whole-lesson-host-presentation';
 
 export type WholeLessonPlayerLocale = 'en' | 'es';
 
@@ -113,6 +116,13 @@ export interface WholeLessonPlayerPage {
     pageInteractionCompanionTargetIdSuffix: string;
     pageInteractionStageTargetIdSuffix?: string;
   }>;
+  /**
+   * The rectangle of the authored stage this page draws on, when its artwork
+   * leaves a wide empty margin. The modern presentation shows this rectangle
+   * instead of the whole stage. Measured from the page's renderer over its
+   * whole timeline; a presentation statement only.
+   */
+  readonly focusArea?: WholeLessonFocusArea;
   /**
    * Reading support this page offers in the widescreen gutter.
    *

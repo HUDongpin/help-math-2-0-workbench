@@ -52,3 +52,14 @@ test("invalid frames, labels, terms, and early point reveals fail closed", () =>
     createCourseG04L11In005HoverState(647),
     {type: "reveal-point", label: "Z" as "A"}), /unknown IN005 point/u);
 });
+
+test("early glossary Close resumes instruction but preserves the practice stop", () => {
+ for(const initialFrame of [20,647]){
+  let state=createCourseG04L11In005HoverState(initialFrame);
+  state=reduceCourseG04L11In005Hover(state,{type:"select-term",termId:"coordinate-grid"});
+  state=reduceCourseG04L11In005Hover(state,{type:"close-term"});
+  assert.equal(state.playing,initialFrame===20);
+  state=reduceCourseG04L11In005Hover(state,{type:"synchronize-frame",frame:40});
+  assert.equal(state.frame,initialFrame===20?40:647);
+ }
+});

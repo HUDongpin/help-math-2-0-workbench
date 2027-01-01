@@ -399,8 +399,10 @@ for (const locale of ['en', 'es'] as const) {
     expect(stage.y + stage.height).toBeLessThanOrEqual(bar.y + 1);
     expect(bar.x + bar.width).toBeLessThanOrEqual(845);
     await expectControlsReachableByVerticalScroll(page, [
-      'map', 'help', 'exit', 'key-terms', 'calculator', 'replay', 'pause', 'previous', 'next',
+      'map', 'exit', 'key-terms', 'calculator', 'replay', 'pause', 'previous', 'next',
     ].map(key => liveControl(page, key)));
+    await expect(toolbar.locator('[data-responsive-focus-key="help"]')).toHaveCount(0);
+    await expect(liveControl(page, 'exit')).toHaveAccessibleName(locale === 'es' ? 'Salir' : 'Exit');
     await exerciseMapOverlay(page);
     await exerciseSpineCalculator(page);
     const exit = liveControl(page, 'exit');

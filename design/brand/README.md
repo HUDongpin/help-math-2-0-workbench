@@ -1,5 +1,10 @@
 # HELP Math 2.0 — logo
 
+> **Current design, chosen 2027-01-01:** use the set in
+> [`logo-final-20270101/`](logo-final-20270101/README.md). The rest of this file
+> describes the earlier version. Its color, spacing
+> and plus-sign rules still apply; its hand drawing and fingertip nodes do not.
+
 Every file here is generated. Edit `build-logo.mjs`, then:
 
 ```bash

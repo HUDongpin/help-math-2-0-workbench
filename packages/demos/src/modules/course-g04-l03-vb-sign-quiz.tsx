@@ -51,6 +51,7 @@ function spokenChoice(label: string) {
 function StageQuizSurface({
   config,
   controlsReady,
+  paused,
   interaction,
   onCloseWrong,
   onChoose,
@@ -58,6 +59,7 @@ function StageQuizSurface({
 }: {
   config: CourseG04L03VbSignQuizConfig;
   controlsReady: boolean;
+  paused: boolean;
   interaction: CourseG04L03VbSignQuizState;
   onCloseWrong: () => void;
   onChoose: (
@@ -66,7 +68,7 @@ function StageQuizSurface({
   ) => void;
   wrongCloseRef: React.RefObject<HTMLButtonElement | null>;
 }) {
-  const locked = !controlsReady || interaction.mode !== "ready";
+  const locked = !controlsReady || paused || interaction.mode !== "ready";
   return (
     <svg
       aria-label={config.instruction}
@@ -167,6 +169,7 @@ function StageQuizSurface({
                 }}
               >{interaction.feedbackText}</span>
               <button
+                disabled={!controlsReady || paused}
                 onClick={onCloseWrong}
                 ref={wrongCloseRef}
                 style={{
@@ -222,6 +225,7 @@ function StageQuizSurface({
 function MobileQuizSurface({
   config,
   controlsReady,
+  paused,
   interaction,
   onCloseWrong,
   onChoose,
@@ -229,6 +233,7 @@ function MobileQuizSurface({
 }: {
   config: CourseG04L03VbSignQuizConfig;
   controlsReady: boolean;
+  paused: boolean;
   interaction: CourseG04L03VbSignQuizState;
   onCloseWrong: () => void;
   onChoose: (
@@ -262,7 +267,7 @@ function MobileQuizSurface({
       >
         {config.choices.map((choice) => (
           <button
-            disabled={!controlsReady || interaction.mode !== "ready"}
+            disabled={!controlsReady || paused || interaction.mode !== "ready"}
             key={choice.id}
             onClick={(event) => onChoose(choice.id, event.currentTarget)}
             type="button"
@@ -286,6 +291,7 @@ function MobileQuizSurface({
             {interaction.feedbackText}
           </p>
           <button
+            disabled={!controlsReady || paused}
             onClick={onCloseWrong}
             ref={wrongCloseRef}
             type="button"
@@ -309,13 +315,15 @@ function MobileQuizSurface({
 
 function InteractionOverlay({
   config,
+  onActivityComplete,
+  paused = false,
   pageInteractionCompanionTargetId,
   replay = 0,
   seed,
   visualHostRef,
 }: Pick<
   AnimationRendererProps,
-  "pageInteractionCompanionTargetId" | "replay" | "seed"
+  "onActivityComplete" | "paused" | "pageInteractionCompanionTargetId" | "replay" | "seed"
 > & {
   config: CourseG04L03VbSignQuizConfig;
   visualHostRef: React.RefObject<HTMLDivElement | null>;
@@ -334,6 +342,9 @@ function InteractionOverlay({
   );
   const [companionTarget, setCompanionTarget] =
     useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (interaction.mode === "completed") onActivityComplete?.();
+  }, [interaction.mode, onActivityComplete]);
   const [controlsReady, setControlsReady] = useState(false);
   const stageWrongCloseRef = useRef<HTMLButtonElement>(null);
   const mobileWrongCloseRef = useRef<HTMLButtonElement>(null);
@@ -345,11 +356,13 @@ function InteractionOverlay({
     choiceId: CourseG04L03VbSignQuizChoiceId,
     trigger: HTMLButtonElement,
   ) => {
+    if (!controlsReady || paused) return;
     lastAnswerTriggerRef.current = trigger;
     dispatch({type: "choose", choiceId});
   };
 
   const closeWrong = () => {
+    if (!controlsReady || paused) return;
     restoreAfterCloseRef.current = true;
     dispatch({type: "close-wrong"});
   };
@@ -425,6 +438,7 @@ function InteractionOverlay({
     <MobileQuizSurface
       config={config}
       controlsReady={controlsReady}
+      paused={paused}
       interaction={interaction}
       onCloseWrong={closeWrong}
       onChoose={choose}
@@ -530,6 +544,7 @@ function InteractionOverlay({
       <StageQuizSurface
         config={config}
         controlsReady={controlsReady}
+        paused={paused}
         interaction={interaction}
         onCloseWrong={closeWrong}
         onChoose={choose}
@@ -583,6 +598,8 @@ export function createCourseG04L03VbSignQuizCandidate(
         {interactionEnabled ? (
           <InteractionOverlay
             config={config}
+            onActivityComplete={props.onActivityComplete}
+            paused={props.paused}
             pageInteractionCompanionTargetId={
               props.pageInteractionCompanionTargetId
             }
@@ -620,6 +637,7 @@ export function createCourseG04L03VbSignQuizCandidate(
 
   const module = Object.freeze({
     ...candidate.module,
+    completionMode: "activity" as const,
     reducedMotionFrame: config.activityFrame,
     Renderer,
   });

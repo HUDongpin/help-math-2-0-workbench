@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -53,10 +53,10 @@ function PageCompanionPortal({children, targetId}: {
   return target ? createPortal(children, target) : children;
 }
 
-function SegmentLengthControls({state, dispatch, lang, replayLocally}: {
+function SegmentLengthControls({state, dispatch, paused, lang, replayLocally}: {
   state: CourseG04L11Ti007State;
   dispatch: React.Dispatch<CourseG04L11Ti007Event>;
-  lang: "en" | "es"; replayLocally: () => void;
+  paused: boolean; lang: "en" | "es"; replayLocally: () => void;
 }) {
   const isSpanish = lang === "es";
   const selectedGlossary = getCourseG04L11Ti007SelectedGlossary(state);
@@ -93,14 +93,14 @@ function SegmentLengthControls({state, dispatch, lang, replayLocally}: {
         aria-pressed={state.selectedChoiceId === choice.id}
         data-source-answer-control={choice.sourceInstanceName}
         data-source-button-object-id={choice.sourceButtonObjectId}
-        disabled={modal || state.completed} key={choice.id}
+        disabled={paused || modal || state.completed || state.phase !== "quiz"} key={choice.id}
         onClick={() => dispatch({type: "choose-answer", choiceId: choice.id})}
         type="button">{isSpanish ? choice.label.replace("units", "unidades") :
           choice.label}</button>)}
     </div>
     <div className="course-g04-l11-ti007-support">
       <button data-source-help-control="NMHBtn" data-source-button-object-id="55"
-        disabled={modal || state.completed} onClick={() => dispatch({type: "open-help"})}
+        disabled={paused || modal || state.completed || state.phase !== "quiz"} onClick={() => dispatch({type: "open-help"})}
         type="button">{isSpanish ? "Necesito más ayuda" : "Need More Help"}</button>
     </div>
     <div className="course-g04-l11-ti007-terms" role="group"
@@ -109,7 +109,7 @@ function SegmentLengthControls({state, dispatch, lang, replayLocally}: {
         aria-pressed={state.selectedGlossaryId === term.id}
         data-source-glossary-button-object-id={term.sourceButtonObjectId}
         data-source-key-attribute={term.sourceKeyAttribute}
-        disabled={modal || state.completed} key={term.id}
+        disabled={paused || modal || state.completed || state.phase !== "quiz"} key={term.id}
         onClick={() => dispatch({type: "open-glossary", glossaryId: term.id})}
         type="button">{isSpanish ? ES_TERMS[term.id] : term.label}</button>)}
     </div>
@@ -124,10 +124,10 @@ function SegmentLengthControls({state, dispatch, lang, replayLocally}: {
           ? "Lee la segunda parte de la regla. Inténtalo de nuevo."
           : state.feedbackMessage}</p>
         {state.phase === "wrong-feedback"
-          ? <button onClick={() => dispatch({type: "close-wrong-feedback"})}
+          ? <button disabled={paused} onClick={() => dispatch({type: "close-wrong-feedback"})}
             type="button">{isSpanish ? "Cerrar y volver a intentar" :
               "Close and try again"}</button>
-          : <button onClick={() => dispatch({type: "continue-after-correct"})}
+          : <button disabled={paused} onClick={() => dispatch({type: "continue-after-correct"})}
             type="button">{isSpanish ? "Continuar" : "Continue"}</button>}
       </div> : null}
     {state.phase === "help" ? <div aria-live="polite"
@@ -135,7 +135,7 @@ function SegmentLengthControls({state, dispatch, lang, replayLocally}: {
       <strong>{isSpanish ? "Cómo hallar la longitud" : "How to find the length"}</strong>
       <p>{isSpanish ? "Resta las coordenadas x: 9 menos 4. La diferencia es la longitud." :
         COURSE_G04_L11_TI_007_INTERACTION_SOURCE.visibleCoaching}</p>
-      <button onClick={() => dispatch({type: "close-help"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-help"})} type="button">
         {isSpanish ? "Cerrar ayuda" : "Close help"}</button>
     </div> : null}
     {selectedGlossary ? <div aria-live="polite"
@@ -143,7 +143,7 @@ function SegmentLengthControls({state, dispatch, lang, replayLocally}: {
       <div><strong>{isSpanish ? ES_TERMS[selectedGlossary.id] :
         selectedGlossary.label}</strong><p>{isSpanish ?
         ES_TERM_PROMPTS[selectedGlossary.id] : selectedGlossary.prompt}</p></div>
-      <button onClick={() => dispatch({type: "close-glossary"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-glossary"})} type="button">
         {isSpanish ? "Cerrar" : "Close"}</button>
     </div> : null}
     {state.completed ? <div aria-live="polite"
@@ -169,11 +169,26 @@ export function createCourseG04L11Ti007SegmentLengthCandidate<
     const [state, dispatch] = useReducer(reduceCourseG04L11Ti007State,
       {frame: props.frame, seed: props.seed}, ({frame, seed}) =>
         createCourseG04L11Ti007State(frame, seed));
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
-      [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplayRef = useRef(props.replay);
+    useEffect(() => {
+      if (lastReplayRef.current !== props.replay) {
+        lastReplayRef.current = props.replay;
+        dispatch({type: "replay"});
+      }
+      dispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.replay]);
+    const paused = props.paused ?? false;
+    useEffect(() => {
+      if (interactionVisible && state.completed) props.onActivityComplete?.();
+    }, [interactionVisible, state.completed, props.onActivityComplete]);
+    const dispatchInteraction = (event: CourseG04L11Ti007Event) => {
+      if (!paused) dispatch(event);
+    };
+    const replayLocally = () => {
+      dispatch({type: "replay"});
+      dispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     return <div className="course-g04-l11-ti007-candidate"
       data-authoritative-original-runtime-evidence="false"
       data-current-js-functional-candidate="true"
@@ -194,7 +209,7 @@ export function createCourseG04L11Ti007SegmentLengthCandidate<
       </div>
       {interactionVisible ? <PageCompanionPortal
         targetId={props.pageInteractionCompanionTargetId}>
-        <SegmentLengthControls state={state} dispatch={dispatch}
+        <SegmentLengthControls state={state} dispatch={dispatchInteraction} paused={paused}
           lang={props.uiLanguage ?? props.lang} replayLocally={replayLocally} />
       </PageCompanionPortal> : null}
       <style>{`
@@ -224,6 +239,6 @@ export function createCourseG04L11Ti007SegmentLengthCandidate<
     legacyCourseShellNavigationAndPlayerChromeExcluded: true,
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, completionMode: "activity" as const, reducedMotionFrame: 119, Renderer}),
     sourceContract});
 }

@@ -44,6 +44,29 @@ export interface WholeLessonContentPlane {
   readonly stageHeightPercent: number;
   /** Offset of the stage top relative to the band, as a percentage of it. */
   readonly stageTopPercent: number;
+  /** Authored offset of the plane's left edge from the stage left. */
+  readonly left: number;
+  /** Width of the full authored stage as a percentage of the plane. */
+  readonly stageWidthPercent: number;
+  /** Offset of the stage left relative to the plane, as a percentage of it. */
+  readonly stageLeftPercent: number;
+}
+
+/**
+ * The part of the authored stage one page actually draws on, in authored
+ * stage units. A page whose artwork fills only the middle of the stage can
+ * declare it, and the modern presentation then shows that rectangle instead
+ * of the whole content band, so the artwork is larger on screen.
+ *
+ * It is measured from the page's own renderer across its whole timeline. It
+ * changes what the host shows, never what the renderer draws: the authored
+ * stage, coordinates and frame identity stay as they are.
+ */
+export interface WholeLessonFocusArea {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 function positiveFinite(value: number, label: string) {
@@ -64,10 +87,13 @@ export function wholeLessonContentPlane({
   stage,
   headerHeight,
   footerHeight,
+  focusArea,
 }: {
   stage: Readonly<{width: number; height: number}>;
   headerHeight: number;
   footerHeight: number;
+  /** Omitted shows the whole content band, as before. */
+  focusArea?: WholeLessonFocusArea;
 }): WholeLessonContentPlane {
   const width = positiveFinite(stage.width, 'stage.width');
   const stageHeight = positiveFinite(stage.height, 'stage.height');
@@ -81,12 +107,43 @@ export function wholeLessonContentPlane({
     );
   }
 
+  if (!focusArea) {
+    return Object.freeze({
+      width,
+      height,
+      top,
+      stageHeightPercent: (stageHeight / height) * 100,
+      stageTopPercent: (-top / height) * 100,
+      left: 0,
+      stageWidthPercent: 100,
+      stageLeftPercent: 0,
+    });
+  }
+
+  // A focus area may only narrow the content band. One that reaches into a
+  // chrome band or past the stage edge is a wrong measurement, not a request
+  // to show chrome, so it is rejected instead of being clipped silently.
+  const focusLeft = nonNegativeFinite(focusArea.left, 'focusArea.left');
+  const focusTop = nonNegativeFinite(focusArea.top, 'focusArea.top');
+  const focusWidth = positiveFinite(focusArea.width, 'focusArea.width');
+  const focusHeight = positiveFinite(focusArea.height, 'focusArea.height');
+  if (
+    focusLeft + focusWidth > width ||
+    focusTop < top ||
+    focusTop + focusHeight > top + height
+  ) {
+    throw new Error('focusArea must lie inside the authored content band');
+  }
+
   return Object.freeze({
-    width,
-    height,
-    top,
-    stageHeightPercent: (stageHeight / height) * 100,
-    stageTopPercent: (-top / height) * 100,
+    width: focusWidth,
+    height: focusHeight,
+    top: focusTop,
+    stageHeightPercent: (stageHeight / focusHeight) * 100,
+    stageTopPercent: (-focusTop / focusHeight) * 100,
+    left: focusLeft,
+    stageWidthPercent: (width / focusWidth) * 100,
+    stageLeftPercent: (-focusLeft / focusWidth) * 100,
   });
 }
 

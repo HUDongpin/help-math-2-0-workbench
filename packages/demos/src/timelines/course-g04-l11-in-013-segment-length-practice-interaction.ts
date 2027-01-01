@@ -136,6 +136,7 @@ export function reduceCourseG04L11In013Practice(
   invariant(Object.isFrozen(state), "IN013 state must be frozen");
   switch (event.type) {
     case "synchronize-frame": {
+      if (state.glossaryOpen || state.popupOpen) return state;
       const requested = exactFrame(event.frame);
       if (state.completed) {
         const frame = Math.max(50, requested);

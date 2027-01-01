@@ -14,9 +14,9 @@ import type {AnimationRendererProps} from "../contract";
 import {createSourceStaticCanvasCandidate} from "../source-static-canvas-candidate";
 import {
   COURSE_G04_L03_IN_006_CURRENT_JS_TIMING,
-  COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY,
   COURSE_G04_L03_IN_006_INVALID_DROP_FEEDBACK,
   COURSE_G04_L03_IN_006_JUMP_MAGNITUDES,
+  COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY,
   createCourseG04L03In006NumberLineJumpState,
   reduceCourseG04L03In006NumberLineJumpInteraction,
 } from "../timelines/course-g04-l03-in-006-number-line-jump-interaction";
@@ -40,7 +40,9 @@ const RESPONSIVE_CONTROLS_MEDIA =
   "(max-width: 640px), (any-pointer: coarse)";
 const NUMBER_LINE_MIN = -15;
 const NUMBER_LINE_MAX = 15;
-const {firstTickX, tickSpacing, baselineY} = COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY;
+const NUMBER_LINE_FIRST_TICK_X = COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY.firstTickX;
+const NUMBER_LINE_TICK_SPACING = COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY.tickSpacing;
+const NUMBER_LINE_Y = COURSE_G04_L03_IN_006_NUMBER_LINE_GEOMETRY.baselineY;
 
 type CanvasStatus = "idle" | "loading" | "ready" | "error" | "blocked";
 type InteractionState = ReturnType<
@@ -108,7 +110,8 @@ function focusRenderedControl(
 }
 
 function numberLineX(value: number) {
-  return firstTickX + (value - NUMBER_LINE_MIN) * tickSpacing;
+  return NUMBER_LINE_FIRST_TICK_X
+    + (value - NUMBER_LINE_MIN) * NUMBER_LINE_TICK_SPACING;
 }
 
 function formatSigned(value: number) {
@@ -145,14 +148,14 @@ function JumpArcs({jumps, compact = false}: {
         return (
           <g data-jump-id={jump.id} key={jump.id}>
             <path
-              d={`M ${x1} ${baselineY} Q ${midpoint} ${baselineY - lift} ${x2} ${baselineY}`}
+              d={`M ${x1} ${NUMBER_LINE_Y} Q ${midpoint} ${NUMBER_LINE_Y - lift} ${x2} ${NUMBER_LINE_Y}`}
               fill="none"
               markerEnd={`url(#${markerId})`}
               stroke="#b90000"
               strokeLinecap="round"
               strokeWidth="2.4"
             />
-            <circle cx={x1} cy={baselineY} fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
+            <circle cx={x1} cy={NUMBER_LINE_Y} fill="#fff" r="5.5" stroke="#b90000" strokeWidth="2" />
           </g>
         );
       })}
@@ -173,15 +176,15 @@ function TouchNumberLine({interaction}: {readonly interaction: InteractionState}
     <svg
       aria-hidden="true"
       data-in006-touch-line="true"
-      viewBox={`${left} ${baselineY - 46} ${right - left} 104`}
+      viewBox={`${left} ${NUMBER_LINE_Y - 46} ${right - left} 104`}
     >
       <path
-        d={`M ${firstTickX} ${baselineY} H ${numberLineX(NUMBER_LINE_MAX)}`}
+        d={`M ${NUMBER_LINE_FIRST_TICK_X} ${NUMBER_LINE_Y} H ${numberLineX(NUMBER_LINE_MAX)}`}
         stroke="#25476e"
         strokeWidth="3"
       />
       {numberLineTicks.map(value => (
-        <g key={value} transform={`translate(${numberLineX(value)} ${baselineY})`}>
+        <g key={value} transform={`translate(${numberLineX(value)} ${NUMBER_LINE_Y})`}>
           <path
             d={value % 5 === 0 ? "M 0 -9 V 11" : "M 0 -4 V 6"}
             stroke="#25476e"
@@ -384,12 +387,6 @@ function MobileSurface({
             <p id="course-g04-l03-in-006-mobile-wrong-copy">
               {wrongFeedback.message}
             </p>
-            {!es ? (
-              <small>
-                This text is a modern accessible companion; the source used audio
-                for an invalid drop.
-              </small>
-            ) : null}
             <button
               aria-label={wrongFeedback.closeLabel}
               data-in006-focus-control="close-wrong"
@@ -415,7 +412,7 @@ function MobileSurface({
             <strong>
               {es
                 ? "El punto está fuera de la recta. Invierte el último salto antes de dar otro."
-                : "The current position is outside the source number line. Reverse the last jump before placing another."}
+                : "The current position is outside the number line. Reverse the last jump before placing another."}
             </strong>
           ) : es
             ? "Llega a la meta con el menor número de saltos. Invierte un salto para ir a la izquierda."
@@ -425,8 +422,8 @@ function MobileSurface({
           <p aria-live="polite" className="course-g04-l03-in-006-mobile-loading">
             {es ? spanishDrawingStatus(canvasStatus)
               : canvasStatus === "error" || canvasStatus === "blocked"
-                ? "The source visual is unavailable, so answer controls remain disabled."
-                : "Loading the source visual…"}
+                ? "The number line could not load. Please replay the page to try again."
+                : "Loading the number line…"}
           </p>
         ) : null}
         {interaction.outcome === "correct-feedback" ? (
@@ -465,6 +462,7 @@ interface StageSurfaceProps {
   readonly onReverse: () => void;
   readonly onSelectMagnitude: (magnitude: JumpMagnitude) => void;
   readonly selectedMagnitude: JumpMagnitude | null;
+  readonly visualOnly: boolean;
 }
 
 function StageSurface({
@@ -483,6 +481,7 @@ function StageSurface({
   onReverse,
   onSelectMagnitude,
   selectedMagnitude,
+  visualOnly,
 }: StageSurfaceProps) {
   const controlsLocked = !controlsReady || interaction.locked;
   const dialogOpen = interaction.outcome === "wrong";
@@ -515,311 +514,11 @@ function StageSurface({
     onPlace(magnitude);
   };
 
-  // The drawing and its HTML controls use the same native coordinates.
-  // A single viewBox also scales the focus and drag targets on narrow screens.
-  const drawing = (
-    <>
-      <svg
-        aria-hidden="true"
-        height="100%"
-        style={{
-          inset: 0,
-          overflow: "hidden",
-          pointerEvents: "none",
-          position: "absolute",
-          width: "100%",
-        }}
-        viewBox="0 0 800 600"
-        width="100%"
-      >
-        <JumpArcs jumps={interaction.jumps} />
-      </svg>
-
-      {es || interaction.questionRevision > 0 ? (
-        <div
-          aria-hidden="true"
-          data-dynamic-question-overlay="true"
-          style={{
-            alignItems: "center",
-            background: SOURCE_PANEL_BACKGROUND,
-            color: "#111",
-            display: "flex",
-            fontFamily: SOURCE_FONT,
-            fontSize: 20,
-            height: 52.05,
-            justifyContent: "center",
-            left: 75.35,
-            lineHeight: 1,
-            pointerEvents: "none",
-            position: "absolute",
-            top: 198,
-            width: 194,
-          }}
-        >
-          {interaction.start} {es ? "a" : "to"} {interaction.target}
-        </div>
-      ) : null}
-      {interaction.equation ? (
-        <div
-          aria-hidden="true"
-          data-dynamic-equation-overlay="true"
-          style={{
-            alignItems: "center",
-            background: SOURCE_PANEL_BACKGROUND,
-            color: "#111",
-            display: "flex",
-            fontFamily: SOURCE_FONT,
-            fontSize: 18,
-            height: 52.05,
-            justifyContent: "center",
-            left: 535.35,
-            lineHeight: 1,
-            pointerEvents: "none",
-            position: "absolute",
-            top: 198,
-            width: 194,
-          }}
-        >
-          {interaction.equation}
-        </div>
-      ) : null}
-    </>
-  );
-
-  const controls = (
-    <div
-      lang={es ? "es" : "en"}
-      aria-label={es ? "Saltos en la recta numérica" : "Jump along the number line"}
-      className="course-g04-l03-in-006-desktop-controls"
-      role="group"
-    >
-      {COURSE_G04_L03_IN_006_JUMP_MAGNITUDES.map((magnitude) => {
-        const region = JUMP_SOURCE_HIT_REGIONS[magnitude];
-        const disabled = controlsLocked || dialogOpen;
-        return (
-          <button
-            aria-label={es ? `Salta ${magnitude} hacia la derecha. Arrastra el salto a la recta o elígelo y pulsa en la recta.` : `Jump ${magnitude} to the right. Drag it to the number line or select it, then choose the number line.`}
-            aria-pressed={selectedMagnitude === magnitude}
-            data-in006-focus-control={`jump-${magnitude}`}
-            disabled={disabled}
-            draggable={!disabled}
-            key={magnitude}
-            onClick={() => onSelectMagnitude(magnitude)}
-            onDragEnd={finishDrag}
-            onDragStart={(event) => startDrag(event, magnitude)}
-            style={{
-              ...sourceHitRegionStyle,
-              borderColor:
-                selectedMagnitude === magnitude ? "#ffdd29" : "transparent",
-              height: region.height,
-              left: region.left,
-              outlineOffset: 2,
-              top: region.top,
-              width: region.width,
-            }}
-            type="button"
-          >
-            {es ? "Salto" : "Jump"} {magnitude}
-          </button>
-        );
-      })}
-
-      <button
-        aria-label={
-          selectedMagnitude === null
-            ? es ? "Recta numérica. Primero elige un salto." : "Number line drop target. Select a jump first."
-            : es ? `Aplica el salto de ${selectedMagnitude} en la recta` : `Place selected jump ${selectedMagnitude} on the number line`
-        }
-        data-in006-focus-control="place"
-        disabled={
-          controlsLocked || dialogOpen || selectedMagnitude === null
-        }
-        onClick={() => onPlace()}
-        onDragOver={(event) => {
-          if (!controlsLocked && !dialogOpen) event.preventDefault();
-        }}
-        onDrop={acceptDrop}
-        style={{
-          ...sourceHitRegionStyle,
-          height: 91,
-          left: 51.625,
-          outlineOffset: -4,
-          top: 245,
-          width: 708.25,
-        }}
-        type="button"
-      >
-        {es ? "Pon el salto en la recta numérica" : "Place selected jump on the number line"}
-      </button>
-      <button
-        aria-label={es ? "Invierte el último salto" : "Reverse the most recently placed jump"}
-        data-in006-focus-control="reverse"
-        disabled={
-          controlsLocked || dialogOpen || interaction.lastJumpId === null
-        }
-        onClick={onReverse}
-        style={{
-          ...sourceHitRegionStyle,
-          height: 52,
-          left: 363,
-          outlineOffset: 2,
-          top: 425,
-          width: 77,
-        }}
-        type="button"
-      >
-        {es ? "Invertir salto" : "Reverse last jump"}
-      </button>
-      <button
-        aria-label={es ? "Otro número" : "New Number"}
-        data-in006-focus-control="new-number"
-        disabled={
-          !controlsReady
-          || dialogOpen
-          || !interaction.newNumberEnabled
-        }
-        onClick={onNewNumber}
-        ref={newNumberRef}
-        style={{
-          ...sourceHitRegionStyle,
-          height: 48,
-          left: 165.225,
-          outlineOffset: 2,
-          top: 433,
-          width: 147.35,
-        }}
-        type="button"
-      >
-        {es ? "Otro número" : "New Number"}
-      </button>
-      <button
-        aria-label={es ? "Borrar" : "Clear"}
-        data-in006-focus-control="clear"
-        disabled={!controlsReady || dialogOpen}
-        onClick={onClear}
-        style={{
-          ...sourceHitRegionStyle,
-          height: 48,
-          left: 488,
-          outlineOffset: 2,
-          top: 433,
-          width: 81,
-        }}
-        type="button"
-      >
-        {es ? "Borrar" : "Clear"}
-      </button>
-
-      <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
-        {es ? "Recorrido" : "Question"} {interaction.start} {es ? "a" : "to"} {interaction.target}. {es ? "Posición actual" : "Current position"}{" "}
-        {interaction.currentValue}. {interaction.equation}
-        {interaction.outcome === "complete"
-          ? es ? " ¡Correcto! Elige Otro número para continuar." : " Correct. Choose New Number to continue."
-          : ""}
-      </span>
-
-      {interaction.outcome === "correct-feedback" ? (
-        <div
-          aria-live="assertive"
-          data-source-correct-copy={es ? "false" : "true"}
-          role="status"
-          style={{
-            alignItems: "center",
-            background: "#ffffc8",
-            border: "4px solid #7d178e",
-            borderRadius: 14,
-            boxShadow: "0 7px 20px rgb(0 0 0 / 20%)",
-            boxSizing: "border-box",
-            color: "#111",
-            display: "flex",
-            fontFamily: SOURCE_FONT,
-            fontSize: 36,
-            height: 130.5,
-            justifyContent: "center",
-            left: 244.725,
-            pointerEvents: "none",
-            position: "absolute",
-            top: 258.1,
-            width: 360.65,
-            zIndex: 5,
-          }}
-        >
-          {es ? "¡Correcto!" : "Correct!!!"}
-        </div>
-      ) : null}
-
-      {wrongFeedback ? (
-        <div
-          aria-describedby="course-g04-l03-in-006-stage-wrong-copy"
-          aria-label={es ? "Pista para corregir el salto" : "Invalid jump placement feedback"}
-          role="alertdialog"
-          style={{
-            alignContent: "center",
-            background: "#ffffcc",
-            border: "4px solid #224b8e",
-            borderRadius: 12,
-            boxShadow: "0 8px 24px rgb(0 0 0 / 28%)",
-            boxSizing: "border-box",
-            display: "grid",
-            gap: 9,
-            left: 244.725,
-            minHeight: 130.5,
-            padding: 16,
-            pointerEvents: "auto",
-            position: "absolute",
-            textAlign: "center",
-            top: 258.1,
-            width: 360.65,
-            zIndex: 6,
-          }}
-        >
-          <p
-            id="course-g04-l03-in-006-stage-wrong-copy"
-            style={{
-              font: `700 18px/1.25 system-ui, sans-serif`,
-              margin: 0,
-            }}
-          >
-            {wrongFeedback.message}
-          </p>
-          {!es ? (
-            <small style={{font: "13px/1.25 system-ui, sans-serif"}}>
-              Modern accessible text companion; the source used audio.
-            </small>
-          ) : null}
-          <button
-            aria-label={wrongFeedback.closeLabel}
-            data-in006-focus-control="close-wrong"
-            onClick={onCloseWrong}
-            ref={closeWrongRef}
-            style={{
-              background: "#fff",
-              border: "2px solid #224b8e",
-              borderRadius: 8,
-              color: "#111",
-              font: `800 16px ${SOURCE_FONT}`,
-              minHeight: 44,
-            }}
-            type="button"
-          >
-            {es ? "Cerrar" : "Close"}
-          </button>
-        </div>
-      ) : null}
-
-      {!controlsReady ? (
-        <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
-          {es ? spanishDrawingStatus(canvasStatus)
-            : canvasStatus === "error" || canvasStatus === "blocked"
-              ? "The source visual is unavailable. Answer controls are disabled."
-              : "Loading the source visual. Answer controls are disabled."}
-        </span>
-      ) : null}
-    </div>
-  );
-
   return (
     <svg
+      aria-hidden={visualOnly ? true : undefined}
+      lang={es ? "es" : "en"}
+      aria-label={es ? "Saltos en la recta numérica" : "Jump along the number line"}
       className="course-g04-l03-in-006-stage-surface"
       data-audio-feedback="inventoried-unimplemented-unaccepted"
       data-behavior-parity-established="false"
@@ -828,7 +527,7 @@ function StageSurface({
       data-interaction-outcome={interaction.outcome}
       data-legacy-actionscript-executed="false"
       data-source-script-bound="true"
-      role="presentation"
+      role="group"
       style={{
         height: "auto",
         inset: 0,
@@ -841,8 +540,290 @@ function StageSurface({
     >
       <foreignObject height="600" width="800" x="0" y="0">
         <div style={{height: 600, pointerEvents: "none", position: "relative", width: 800}}>
-          {drawing}
-          {controls}
+          <svg
+            aria-hidden="true"
+            height="100%"
+            style={{
+              inset: 0,
+              overflow: "hidden",
+              pointerEvents: "none",
+              position: "absolute",
+              width: "100%",
+            }}
+            viewBox="0 0 800 600"
+            width="100%"
+          >
+            <JumpArcs jumps={interaction.jumps} />
+          </svg>
+
+          {es || interaction.questionRevision > 0 ? (
+            <div
+              aria-hidden="true"
+              data-dynamic-question-overlay="true"
+              style={{
+                alignItems: "center",
+                background: SOURCE_PANEL_BACKGROUND,
+                color: "#111",
+                display: "flex",
+                fontFamily: SOURCE_FONT,
+                fontSize: 20,
+                height: 52.05,
+                justifyContent: "center",
+                left: 75.35,
+                lineHeight: 1,
+                pointerEvents: "none",
+                position: "absolute",
+                top: 198,
+                width: 194,
+              }}
+            >
+              {interaction.start} {es ? "a" : "to"} {interaction.target}
+            </div>
+          ) : null}
+          {interaction.equation ? (
+            <div
+              aria-hidden="true"
+              data-dynamic-equation-overlay="true"
+              style={{
+                alignItems: "center",
+                background: SOURCE_PANEL_BACKGROUND,
+                color: "#111",
+                display: "flex",
+                fontFamily: SOURCE_FONT,
+                fontSize: 18,
+                height: 52.05,
+                justifyContent: "center",
+                left: 535.35,
+                lineHeight: 1,
+                pointerEvents: "none",
+                position: "absolute",
+                top: 198,
+                width: 194,
+              }}
+            >
+              {interaction.equation}
+            </div>
+          ) : null}
+
+          <div className="course-g04-l03-in-006-desktop-controls" inert={visualOnly ? true : undefined}>
+            {COURSE_G04_L03_IN_006_JUMP_MAGNITUDES.map((magnitude) => {
+              const region = JUMP_SOURCE_HIT_REGIONS[magnitude];
+              const disabled = controlsLocked || dialogOpen;
+              return (
+                <button
+                  aria-label={es ? `Salta ${magnitude} hacia la derecha. Arrastra el salto a la recta o elígelo y pulsa en la recta.` : `Jump ${magnitude} to the right. Drag it to the number line or select it, then choose the number line.`}
+                  aria-pressed={selectedMagnitude === magnitude}
+                  data-in006-focus-control={`jump-${magnitude}`}
+                  disabled={disabled}
+                  draggable={!disabled}
+                  key={magnitude}
+                  onClick={() => onSelectMagnitude(magnitude)}
+                  onDragEnd={finishDrag}
+                  onDragStart={(event) => startDrag(event, magnitude)}
+                  style={{
+                    ...sourceHitRegionStyle,
+                    borderColor:
+                      selectedMagnitude === magnitude ? "#ffdd29" : "transparent",
+                    height: region.height,
+                    left: region.left,
+                    outlineOffset: 2,
+                    top: region.top,
+                    width: region.width,
+                  }}
+                  type="button"
+                >
+                  {es ? "Salto" : "Jump"} {magnitude}
+                </button>
+              );
+            })}
+
+            <button
+              aria-label={
+                selectedMagnitude === null
+                  ? es ? "Recta numérica. Primero elige un salto." : "Number line drop target. Select a jump first."
+                  : es ? `Aplica el salto de ${selectedMagnitude} en la recta` : `Place selected jump ${selectedMagnitude} on the number line`
+              }
+              data-in006-focus-control="place"
+              disabled={
+                controlsLocked || dialogOpen || selectedMagnitude === null
+              }
+              onClick={() => onPlace()}
+              onDragOver={(event) => {
+                if (!controlsLocked && !dialogOpen) event.preventDefault();
+              }}
+              onDrop={acceptDrop}
+              style={{
+                ...sourceHitRegionStyle,
+                height: 91,
+                left: 51.625,
+                outlineOffset: -4,
+                top: 245,
+                width: 708.25,
+              }}
+              type="button"
+            >
+              {es ? "Pon el salto en la recta numérica" : "Place selected jump on the number line"}
+            </button>
+            <button
+              aria-label={es ? "Invierte el último salto" : "Reverse the most recently placed jump"}
+              data-in006-focus-control="reverse"
+              disabled={
+                controlsLocked || dialogOpen || interaction.lastJumpId === null
+              }
+              onClick={onReverse}
+              style={{
+                ...sourceHitRegionStyle,
+                height: 52,
+                left: 363,
+                outlineOffset: 2,
+                top: 425,
+                width: 77,
+              }}
+              type="button"
+            >
+              {es ? "Invertir salto" : "Reverse last jump"}
+            </button>
+            <button
+              aria-label={es ? "Otro número" : "New Number"}
+              data-in006-focus-control="new-number"
+              disabled={
+                !controlsReady
+                || dialogOpen
+                || !interaction.newNumberEnabled
+              }
+              onClick={onNewNumber}
+              ref={newNumberRef}
+              style={{
+                ...sourceHitRegionStyle,
+                height: 48,
+                left: 165.225,
+                outlineOffset: 2,
+                top: 433,
+                width: 147.35,
+              }}
+              type="button"
+            >
+              {es ? "Otro número" : "New Number"}
+            </button>
+            <button
+              aria-label={es ? "Borrar" : "Clear"}
+              data-in006-focus-control="clear"
+              disabled={!controlsReady || dialogOpen}
+              onClick={onClear}
+              style={{
+                ...sourceHitRegionStyle,
+                height: 48,
+                left: 488,
+                outlineOffset: 2,
+                top: 433,
+                width: 81,
+              }}
+              type="button"
+            >
+              {es ? "Borrar" : "Clear"}
+            </button>
+
+            <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
+              {es ? "Recorrido" : "Question"} {interaction.start} {es ? "a" : "to"} {interaction.target}. {es ? "Posición actual" : "Current position"}{" "}
+              {interaction.currentValue}. {interaction.equation}
+              {interaction.outcome === "complete"
+                ? es ? " ¡Correcto! Elige Otro número para continuar." : " Correct. Choose New Number to continue."
+                : ""}
+            </span>
+
+            {interaction.outcome === "correct-feedback" ? (
+              <div
+                aria-live="assertive"
+                data-source-correct-copy={es ? "false" : "true"}
+                role="status"
+                style={{
+                  alignItems: "center",
+                  background: "#ffffc8",
+                  border: "2px solid #7d178e",
+                  borderRadius: 14,
+                  boxShadow: "0 7px 20px rgb(0 0 0 / 20%)",
+                  boxSizing: "border-box",
+                  color: "#111",
+                  display: "flex",
+                  fontFamily: SOURCE_FONT,
+                  fontSize: 24,
+                  height: 44,
+                  justifyContent: "center",
+                  left: 300,
+                  pointerEvents: "none",
+                  position: "absolute",
+                  top: 202,
+                  width: 200,
+                  zIndex: 5,
+                }}
+              >
+                {es ? "¡Correcto!" : "Correct!!!"}
+              </div>
+            ) : null}
+
+            {wrongFeedback ? (
+              <div
+                aria-describedby="course-g04-l03-in-006-stage-wrong-copy"
+                aria-label={es ? "Pista para corregir el salto" : "Invalid jump placement feedback"}
+                role="alertdialog"
+                style={{
+                  alignContent: "center",
+                  background: "#ffffcc",
+                  border: "4px solid #224b8e",
+                  borderRadius: 12,
+                  boxShadow: "0 8px 24px rgb(0 0 0 / 28%)",
+                  boxSizing: "border-box",
+                  display: "grid",
+                  gap: 9,
+                  left: 244.725,
+                  minHeight: 130.5,
+                  padding: 16,
+                  pointerEvents: "auto",
+                  position: "absolute",
+                  textAlign: "center",
+                  top: 258.1,
+                  width: 360.65,
+                  zIndex: 6,
+                }}
+              >
+                <p
+                  id="course-g04-l03-in-006-stage-wrong-copy"
+                  style={{
+                    font: `700 18px/1.25 system-ui, sans-serif`,
+                    margin: 0,
+                  }}
+                >
+                  {wrongFeedback.message}
+                </p>
+                <button
+                  aria-label={wrongFeedback.closeLabel}
+                  data-in006-focus-control="close-wrong"
+                  onClick={onCloseWrong}
+                  ref={closeWrongRef}
+                  style={{
+                    background: "#fff",
+                    border: "2px solid #224b8e",
+                    borderRadius: 8,
+                    color: "#111",
+                    font: `800 16px ${SOURCE_FONT}`,
+                    minHeight: 44,
+                  }}
+                  type="button"
+                >
+                  {es ? "Cerrar" : "Close"}
+                </button>
+              </div>
+            ) : null}
+
+            {!controlsReady ? (
+              <span aria-live="polite" role="status" style={visuallyHiddenStyle}>
+                {es ? spanishDrawingStatus(canvasStatus)
+                  : canvasStatus === "error" || canvasStatus === "blocked"
+                    ? "The number line could not load. Answer controls are disabled."
+                    : "Loading the number line. Answer controls are disabled."}
+              </span>
+            ) : null}
+          </div>
         </div>
       </foreignObject>
     </svg>
@@ -860,6 +841,7 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
     useState<HTMLElement | null>(null);
   const [selectedMagnitude, setSelectedMagnitude] =
     useState<JumpMagnitude | null>(null);
+  const [mobileControls, setMobileControls] = useState(false);
   const rendererRef = useRef<HTMLDivElement>(null);
   const visualHostRef = useRef<HTMLDivElement>(null);
   const dragAcceptedRef = useRef(false);
@@ -883,6 +865,9 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
     && !deterministicEvidenceCapture;
   const controlsReady =
     interactionEnabled && canvasStatus === "ready";
+  useEffect(() => {
+    if (interactionEnabled && interaction.outcome === "complete") props.onActivityComplete?.();
+  }, [interactionEnabled, interaction.outcome, props.onActivityComplete]);
   const sourceCanvasRenderKey = [
     props.replay ?? 0,
     props.seed,
@@ -1047,7 +1032,9 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
 
   useEffect(() => {
     const media = window.matchMedia(RESPONSIVE_CONTROLS_MEDIA);
+    setMobileControls(media.matches);
     const moveFocusToVisibleSurface = () => {
+      setMobileControls(media.matches);
       const root = rendererRef.current;
       if (!root) return;
       const active = document.activeElement;
@@ -1169,6 +1156,10 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
           box-shadow: 0 0 0 4px #ffdd29;
           outline: 2px solid #fff;
           outline-offset: 2px;
+        }
+
+        .course-g04-l03-in-006-desktop-controls {
+          display: contents;
         }
 
         @media ${RESPONSIVE_CONTROLS_MEDIA} {
@@ -1546,6 +1537,7 @@ export function CourseG04L03In006Renderer(props: AnimationRendererProps) {
             onReverse={reverse}
             onSelectMagnitude={selectMagnitude}
             selectedMagnitude={selectedMagnitude}
+            visualOnly={mobileControls}
           />
           {companionTarget
             ? createPortal(mobileSurface, companionTarget)
@@ -1616,6 +1608,7 @@ export const buildCourseG04L03In006CaptureAttributes =
 
 export default Object.freeze({
   ...candidate.module,
+  completionMode: "activity" as const,
   reducedMotionFrame: SOURCE_QUIZ_FRAME,
   Renderer: CourseG04L03In006Renderer,
 });

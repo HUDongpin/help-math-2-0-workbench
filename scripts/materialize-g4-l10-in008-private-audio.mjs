@@ -2,12 +2,12 @@
 
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {constants as fsConstants} from 'node:fs';
-import {access, mkdir, open, readFile} from 'node:fs/promises';
+import {access, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {extractMp3SoundStreams} from './extract-ti-soundstreams.mjs';
+import {writeAtomicFile} from './lib/atomic-file-publication.mjs';
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..');
@@ -381,18 +381,11 @@ async function publishMissingExact(root, relativePath, expected) {
     );
     return 'verified-existing';
   }
-  await mkdir(path.dirname(absolute), {recursive: true});
-  const handle = await open(
-    absolute,
-    fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
-    0o644,
-  );
-  try {
-    await handle.writeFile(expected);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
+  // Complete/sync/close the owned stage before create-only publication.
+  // Hard-exit stages remain uncommitted history; retries never sweep them.
+  await writeAtomicFile(absolute, expected, {
+    mode: 0o644 & ~process.umask(), overwrite: false, syncFile: true,
+  });
   return 'published-no-replace';
 }
 
@@ -496,3 +489,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   );
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
+
+export {publishMissingExact as publishIn008PrivateAudioFile};

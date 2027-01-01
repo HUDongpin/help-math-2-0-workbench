@@ -14,7 +14,7 @@ export default function RufflePage() {
           <p className="kicker">Original SWF · Ruffle 0.4.1</p>
           <h1>Conversion_1_4</h1>
         </div>
-        <Link className="text-link" href="/">
+        <Link className="text-link" href="/conversion-1-4">
           JavaScript rebuild
         </Link>
       </header>

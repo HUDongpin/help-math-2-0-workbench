@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -84,11 +84,39 @@ function CardFace({card, lang}: {card: CourseG04L11Gs003Card; lang: "en" | "es"}
   return <strong>{card.distanceUnits} {es ? "unidades" : "units"}</strong>;
 }
 
-function MatchGame({state, dispatch, lang, replayLocally}: {
+function DirectionsDialog({dispatch, es, paused, returnFocusRef}: {
+  dispatch: React.Dispatch<CourseG04L11Gs003Event>; es: boolean; paused: boolean;
+  returnFocusRef: React.RefObject<HTMLButtonElement | null>;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => {dialog?.close(); returnFocusRef.current?.focus();};
+  }, [returnFocusRef]);
+  return <dialog aria-label={es ? "Instrucciones" : "Directions"} aria-modal="true"
+    className="gs003-modal" ref={dialogRef} onKeyDown={(event) => {
+        if (event.key === "Tab") {
+          event.preventDefault();
+          event.currentTarget.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+        }
+      }} onCancel={(event) => {
+      event.preventDefault();
+      if (!paused) dispatch({type: "close-directions"});
+    }}><strong>{es ? "Instrucciones" : "Directions"}</strong>
+    <p>{es ? "Selecciona una tarjeta y después su pareja. Cada pareja correcta suma 10; una pareja incorrecta resta 2." :
+      "Choose one card and then its match. Each correct pair adds 10; an incorrect pair subtracts 2."}</p>
+    <button autoFocus data-source-control="BtnClose" disabled={paused}
+      onClick={() => dispatch({type: "close-directions"})} type="button">
+      {es ? "Cerrar" : "Close"}</button></dialog>;
+}
+
+function MatchGame({state, dispatch, lang, replayLocally, paused}: {
   state: CourseG04L11Gs003State;
   dispatch: React.Dispatch<CourseG04L11Gs003Event>;
-  lang: "en" | "es"; replayLocally: () => void;
+  lang: "en" | "es"; replayLocally: () => void; paused: boolean;
 }) {
+  const repeatButtonRef = useRef<HTMLButtonElement>(null);
   const es = lang === "es"; const cards = getCourseG04L11Gs003Cards(state.selectedLevelId);
   const modal = state.directionsOpen;
   return <section aria-label={es ? "Juego de parejas de cuadrícula de coordenadas" :
@@ -107,7 +135,7 @@ function MatchGame({state, dispatch, lang, replayLocally}: {
         <strong>{state.score}</strong></div>
       <div className="gs003-progress"><span>{es ? "Parejas" : "Pairs"}</span>
         <strong>{state.completedPairCount}/6</strong></div>
-      <button data-source-control="BtnRepeat" disabled={modal}
+      <button data-source-control="BtnRepeat" ref={repeatButtonRef} disabled={modal || paused}
         onClick={() => dispatch({type: "repeat-directions"})} type="button">
         {es ? "Repetir instrucciones" : "Repeat Directions"}</button>
     </div>
@@ -117,7 +145,7 @@ function MatchGame({state, dispatch, lang, replayLocally}: {
         <li>{es ? "Selecciona dos tarjetas que coinciden." : "Choose two cards that match."}</li>
         <li>{es ? "Completa las seis parejas para revelar la imagen." :
           "Complete all six pairs to reveal the picture."}</li></ol>
-      <button className="primary" onClick={() => dispatch({type: "continue-to-levels"})}
+      <button className="primary" disabled={paused} onClick={() => dispatch({type: "continue-to-levels"})}
         type="button">{es ? "Elegir nivel" : "Choose a level"}</button>
     </div> : null}
     {state.phase === "select-level" ? <div className="gs003-levels">
@@ -125,10 +153,10 @@ function MatchGame({state, dispatch, lang, replayLocally}: {
       <div role="group" aria-label={es ? "Niveles" : "Levels"}>
         {(["level-1", "level-2"] as const).map((levelId, index) => <button
           aria-pressed={state.selectedLevelId === levelId}
-          data-source-control={index === 0 ? "mcL1" : "mcL2"} key={levelId}
+          data-source-control={index === 0 ? "mcL1" : "mcL2"} disabled={paused || modal} key={levelId}
           onClick={() => dispatch({type: "select-level", levelId})} type="button">
           {es ? `Nivel ${index + 1}` : `Level ${index + 1}`}</button>)}</div>
-      <button className="primary" data-source-control="BtnStart"
+      <button className="primary" data-source-control="BtnStart" disabled={paused || modal}
         onClick={() => dispatch({type: "start"})} type="button">
         {es ? "Comenzar" : "Start"}</button>
     </div> : null}
@@ -136,7 +164,7 @@ function MatchGame({state, dispatch, lang, replayLocally}: {
       <div className="gs003-level-heading"><strong>{state.selectedLevelId === "level-1" ?
         (es ? "Nivel 1 · Punto y coordenada" : "Level 1 · Point and coordinate") :
         (es ? "Nivel 2 · Segmento y distancia" : "Level 2 · Segment and distance")}</strong>
-        <button onClick={() => dispatch({type: "back-to-levels"})} type="button">
+        <button disabled={paused || modal} onClick={() => dispatch({type: "back-to-levels"})} type="button">
           {es ? "Cambiar nivel" : "Change level"}</button></div>
       <div aria-label={es ? "Tarjetas para emparejar" : "Matching cards"}
         className="gs003-card-grid" role="group">
@@ -150,7 +178,7 @@ function MatchGame({state, dispatch, lang, replayLocally}: {
           return <button aria-label={label} aria-pressed={selected}
             className="gs003-card" data-matched={matched} data-pair-id={card.pairId}
             data-source-instance={card.sourceInstanceName}
-            data-source-object-id={card.sourceObjectId} disabled={matched || state.phase === "complete"}
+            data-source-object-id={card.sourceObjectId} disabled={paused || modal || matched || state.phase === "complete"}
             key={card.id} onClick={() => dispatch({type: "select-card", cardId: card.id})}
             type="button"><CardFace card={card} lang={lang} />
             {matched ? <span className="gs003-check">✓</span> : null}</button>;
@@ -172,12 +200,8 @@ function MatchGame({state, dispatch, lang, replayLocally}: {
         `You finished with ${state.score} points.`}</p>
       <button className="primary" onClick={replayLocally} type="button">
         {es ? "Repetir la actividad" : "Replay activity"}</button></div> : null}
-    {modal && state.phase !== "directions" ? <div aria-modal="true"
-      className="gs003-modal" role="dialog"><strong>{es ? "Instrucciones" : "Directions"}</strong>
-      <p>{es ? "Selecciona una tarjeta y después su pareja. Cada pareja correcta suma 10; una pareja incorrecta resta 2." :
-        "Choose one card and then its match. Each correct pair adds 10; an incorrect pair subtracts 2."}</p>
-      <button data-source-control="BtnClose" onClick={() => dispatch({type: "close-directions"})}
-        type="button">{es ? "Cerrar" : "Close"}</button></div> : null}
+    {modal && state.phase !== "directions" ? <DirectionsDialog dispatch={dispatch}
+      es={es} paused={paused} returnFocusRef={repeatButtonRef} /> : null}
     {state.phase !== "complete" ? <div className="gs003-replay"><button onClick={replayLocally}
       type="button">{es ? "Reiniciar" : "Replay"}</button></div> : null}
     <p className="gs003-audio-boundary">{es ?
@@ -196,6 +220,13 @@ export function createCourseG04L11Gs003GameCandidate<SourceContract extends obje
       createCourseG04L11Gs003State);
     useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
       [props.replay]);
+    const paused = props.paused ?? false;
+    useEffect(() => {
+      if (interactionVisible && state.phase === "complete") props.onActivityComplete?.();
+    }, [interactionVisible, state.phase, props.onActivityComplete]);
+    const dispatchInteraction = (event: CourseG04L11Gs003Event) => {
+      if (!paused) dispatch(event);
+    };
     const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
     return <div className="course-g04-l11-gs003-candidate"
       data-authoritative-original-runtime-evidence="false"
@@ -210,7 +241,7 @@ export function createCourseG04L11Gs003GameCandidate<SourceContract extends obje
         <SourceRenderer {...props} state={undefined} /></div> : null}
       {interactionVisible ? <PageCompanionPortal
         targetId={props.pageInteractionCompanionTargetId}>
-        <MatchGame state={state} dispatch={dispatch} lang={props.uiLanguage ?? props.lang}
+        <MatchGame state={state} dispatch={dispatchInteraction} paused={paused} lang={props.uiLanguage ?? props.lang}
           replayLocally={replayLocally} />
       </PageCompanionPortal> : null}
       <style>{`
@@ -220,7 +251,7 @@ export function createCourseG04L11Gs003GameCandidate<SourceContract extends obje
         .course-g04-l11-gs003-activity button{background:linear-gradient(#fff8ad,#ffc72f);border:2px solid #a95000;border-radius:11px;color:#102b70;cursor:pointer;font:800 15px ${UI_FONT};min-height:48px;padding:9px 11px}.course-g04-l11-gs003-activity button.primary{background:linear-gradient(#7bd6ff,#3094db);border-color:#07508a;color:#082d58}.course-g04-l11-gs003-activity button:focus-visible{outline:4px solid #0758ba;outline-offset:3px}.course-g04-l11-gs003-activity button:disabled{cursor:default;opacity:.72}
         .gs003-directions,.gs003-levels,.gs003-complete{background:#fff;border:2px solid #81acd2;border-radius:15px;display:grid;gap:11px;padding:15px}.gs003-directions>strong,.gs003-levels>strong,.gs003-complete>strong{font-size:23px}.gs003-levels>[role=group]{display:grid;gap:10px;grid-template-columns:1fr 1fr}.gs003-levels button[aria-pressed=true]{background:#0a61bc;color:#fff}
         .gs003-level-heading{align-items:center;display:flex;gap:12px;justify-content:space-between}.gs003-level-heading strong{font-size:20px}.gs003-card-grid{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}.course-g04-l11-gs003-activity .gs003-card{align-items:center;background:#fff;border-color:#5b8db8;display:flex;flex-direction:column;justify-content:center;min-height:125px;overflow:hidden;position:relative}.course-g04-l11-gs003-activity .gs003-card[aria-pressed=true]{background:#fff3b8;border-color:#d15b00;box-shadow:0 0 0 3px #ffcc43}.course-g04-l11-gs003-activity .gs003-card[data-matched=true]{background:#dcf7e6;border-color:#248650;opacity:1}.gs003-card strong{font-size:24px}.gs003-card span{font-size:12px}.gs003-check{background:#248650;border-radius:999px;color:#fff;font-size:18px!important;height:28px;line-height:28px;position:absolute;right:6px;top:6px;width:28px}.gs003-mini-grid{height:82px;max-width:110px;width:100%}
-        .gs003-feedback{background:#fff;border-radius:10px;font-weight:800;margin:0;padding:10px;text-align:center}.gs003-feedback[data-feedback=correct]{color:#16733f}.gs003-feedback[data-feedback=incorrect]{color:#a33420}.gs003-reveal{display:grid;gap:7px;grid-template-columns:repeat(6,1fr)}.gs003-reveal span{align-items:center;aspect-ratio:1.4;background:#d9e7f1;border:2px solid #85a8c3;border-radius:12px;display:flex;font-size:clamp(25px,6vw,48px);justify-content:center}.gs003-reveal span[data-revealed=true]{background:linear-gradient(145deg,#fff4aa,#a8ebff);border-color:#d66c00}.gs003-modal{background:#fff;border:3px solid #1c75bc;border-radius:15px;box-shadow:0 12px 40px #17395f55;display:grid;gap:10px;inset:18% 8% auto;max-width:620px;padding:18px;position:fixed;z-index:20}.gs003-modal strong{font-size:25px}.gs003-replay{display:flex;justify-content:flex-end}.gs003-audio-boundary{color:#526b82;font-size:12px;margin:0;text-align:center}
+        .gs003-feedback{background:#fff;border-radius:10px;font-weight:800;margin:0;padding:10px;text-align:center}.gs003-feedback[data-feedback=correct]{color:#16733f}.gs003-feedback[data-feedback=incorrect]{color:#a33420}.gs003-reveal{display:grid;gap:7px;grid-template-columns:repeat(6,1fr)}.gs003-reveal span{align-items:center;aspect-ratio:1.4;background:#d9e7f1;border:2px solid #85a8c3;border-radius:12px;display:flex;font-size:clamp(25px,6vw,48px);justify-content:center}.gs003-reveal span[data-revealed=true]{background:linear-gradient(145deg,#fff4aa,#a8ebff);border-color:#d66c00}.gs003-modal{background:#fff;border:3px solid #1c75bc;border-radius:15px;box-shadow:0 12px 40px #17395f55;display:grid;gap:10px;inset:18% 8% auto;max-width:620px;padding:18px;position:fixed;z-index:20}.gs003-modal:not([open]){display:none}.gs003-modal::backdrop{background:#17395f66}.gs003-modal{max-height:75vh;overflow:auto}.gs003-modal strong{font-size:25px}.gs003-replay{display:flex;justify-content:flex-end}.gs003-audio-boundary{color:#526b82;font-size:12px;margin:0;text-align:center}
         @media(max-width:680px){.gs003-toolbar{grid-template-columns:1fr 1fr}.gs003-toolbar button{grid-column:1/-1}.gs003-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gs003-reveal{grid-template-columns:repeat(3,1fr)}.gs003-level-heading{align-items:stretch;flex-direction:column}.gs003-replay button{width:100%}}
       `}</style>
     </div>;
@@ -238,6 +269,7 @@ export function createCourseG04L11Gs003GameCandidate<SourceContract extends obje
     legacyCourseShellNavigationAndPlayerChromeExcluded: true,
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, completionMode: "activity" as const,
+    reducedMotionFrame: 3, Renderer}),
     sourceContract});
 }

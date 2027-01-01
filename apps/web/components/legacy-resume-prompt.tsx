@@ -20,8 +20,6 @@ export function LegacyResumePrompt({
   onContinue,
   onStartAtBeginning,
   resumePage,
-  resumePageLabel,
-  resumePageLabelLanguage,
 }: {
   evidence: WholeLessonResumePromptVisualEvidence;
   lessonControlsRemainAvailable?: boolean;
@@ -29,8 +27,6 @@ export function LegacyResumePrompt({
   onContinue: () => void;
   onStartAtBeginning: () => void;
   resumePage: number;
-  resumePageLabel: string;
-  resumePageLabelLanguage: 'en' | 'es';
 }) {
   const spanish = locale === 'es';
   const promptRef = useRef<HTMLDivElement>(null);
@@ -39,9 +35,6 @@ export function LegacyResumePrompt({
   const [decisionCommitted, setDecisionCommitted] = useState(false);
   const promptId = useId();
   const titleId = `${promptId}-title`;
-  const descriptionId = `${promptId}-description`;
-  const locationId = `${promptId}-location`;
-  const noteId = `${promptId}-note`;
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() =>
@@ -114,7 +107,6 @@ export function LegacyResumePrompt({
   };
 
   return <div
-    aria-describedby={`${descriptionId} ${locationId} ${noteId}`}
     aria-labelledby={titleId}
     aria-modal={lessonControlsRemainAvailable ? undefined : 'true'}
     className="lesson-shell2__resume-prompt lesson-shell2__resume-prompt--modern"
@@ -151,33 +143,10 @@ export function LegacyResumePrompt({
         <span aria-hidden="true" className="lesson-shell2__resume-modern-icon">
           <BookOpen />
         </span>
-        <div>
-          <span className="lesson-shell2__resume-modern-eyebrow">
-            {spanish ? 'Progreso guardado en este dispositivo' : 'Saved on this device'}
-          </span>
-          <h2 id={titleId}>
-            {spanish ? '¿Continuamos tu lección?' : 'Continue your lesson?'}
-          </h2>
-        </div>
+        <h2 id={titleId}>
+          {spanish ? '¿Continuamos tu lección?' : 'Continue your lesson?'}
+        </h2>
       </header>
-
-      <p className="lesson-shell2__resume-modern-lead" id={descriptionId}>
-        {spanish
-          ? 'Puedes retomar exactamente donde te quedaste o volver a la primera página.'
-          : 'Pick up exactly where you stopped, or return to the first page.'}
-      </p>
-
-      <div className="lesson-shell2__resume-modern-location" id={locationId}>
-        <span>{spanish ? 'Continuar desde' : 'Continue from'}</span>
-        <strong>{spanish ? `Página ${resumePage}` : `Page ${resumePage}`}</strong>
-        <small lang={resumePageLabelLanguage}>{resumePageLabel}</small>
-      </div>
-
-      <p className="lesson-shell2__resume-modern-note" id={noteId}>
-        {spanish
-          ? 'Empezar en la página 1 solo cambia tu ubicación. Las páginas completadas y el historial de repeticiones siguen guardados en este dispositivo.'
-          : 'Starting at Page 1 changes only your place. Completed pages and replay history stay saved on this device.'}
-      </p>
 
       <div className="lesson-shell2__resume-modern-actions">
         <button
@@ -201,7 +170,7 @@ export function LegacyResumePrompt({
           type="button"
         >
           <RotateCcw aria-hidden="true" />
-          <span>{spanish ? 'Empezar en la página 1' : 'Start at Page 1'}</span>
+          <span>{spanish ? 'Empezar en la página 1' : 'Start at page 1'}</span>
         </button>
       </div>
     </div>

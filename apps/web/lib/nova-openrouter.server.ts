@@ -1,3 +1,4 @@
+import {lessonDisplay} from './lesson-display';
 import {z} from 'zod';
 import {
   NovaBoundedBodyReadError,
@@ -171,7 +172,7 @@ function canonicalContext(request: ResolvedNovaTutorRequest) {
     ? 'not supplied by the lesson source'
     : JSON.stringify(value);
   return [
-    `Course: Grade ${context.grade}, Lesson ${context.lesson}, ${context.courseTitleEnglish}.`,
+    `Course: Grade ${context.grade}, Lesson ${lessonDisplay(context.grade, context.lesson).number}, ${context.courseTitleEnglish}.`,
     `Learner-visible course title: ${context.courseTitle}.`,
     `Trusted course-title sources: English ${JSON.stringify(context.courseTitleEnglish)}; Spanish ${spanishTitle(context.courseTitleSpanish)}; current title uses English fallback: ${context.courseTitleUsesEnglishFallback ? 'yes' : 'no'}.`,
     `Current section: ${context.sectionCode} (${context.sectionTitle}).`,

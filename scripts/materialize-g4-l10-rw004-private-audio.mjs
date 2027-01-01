@@ -2,12 +2,12 @@
 
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {constants as fsConstants} from 'node:fs';
-import {access, mkdir, open, readFile} from 'node:fs/promises';
+import {access, mkdir, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath, pathToFileURL} from 'node:url';
 
 import {extractMp3SoundStreams} from './extract-ti-soundstreams.mjs';
+import {writeAtomicFile} from './lib/atomic-file-publication.mjs';
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..');
@@ -285,19 +285,13 @@ async function publishMissingExact(root, relativePath, expected) {
     return 'verified-existing';
   }
   await mkdir(path.dirname(absolute), {recursive: true});
-  const handle = await open(
-    absolute,
-    fsConstants.O_WRONLY | fsConstants.O_CREAT | fsConstants.O_EXCL,
-    0o644,
-  );
-  try {
-    await handle.writeFile(expected);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
+  await writeAtomicFile(absolute, expected, {
+    mode: 0o644 & ~process.umask(), overwrite: false, syncFile: true,
+  });
   return 'published-no-replace';
 }
+
+export {publishMissingExact as publishRw004PrivateAudioFile};
 
 export async function materializeG4L10Rw004PrivateAudio(options = {}) {
   const root = path.resolve(options.root ?? ROOT);

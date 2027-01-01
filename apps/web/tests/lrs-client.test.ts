@@ -91,7 +91,7 @@ test('409 performs a GET and accepts only a canonical match', async () => {
   });
 });
 
-test('network, 429, and 5xx failures are retryable while 4xx rejection is permanent', async () => {
+test('network, 429, and 5xx failures retry while event-level 400 rejection is permanent', async () => {
   const networkFetch: LrsFetch = async () => { throw new Error('secret upstream detail'); };
   assert.deepEqual(await deliverXapiStatement(config, statement, networkFetch), {
     ok: false,
@@ -127,4 +127,119 @@ test('network, 429, and 5xx failures are retryable while 4xx rejection is perman
     code: 'lrs-rejected',
     statementId: statement.id,
   });
+});
+
+test('a conflict readback interrupted in transit remains retryable', async () => {
+  let calls = 0;
+  const result = await deliverXapiStatement(config, statement, async () => {
+    calls += 1;
+    if (calls === 1) return new Response(null, {status: 409});
+    return new Response(new ReadableStream<Uint8Array>({
+      start(controller) { controller.error(new Error('interrupted transport')); },
+    }));
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    kind: 'retryable',
+    code: 'conflict-readback-failed',
+    statementId: statement.id,
+  });
+});
+
+test('oversized conflict readbacks are cancelled before the remainder is consumed', async () => {
+  let calls = 0;
+  let chunksRead = 0;
+  let cancelled = false;
+  const result = await deliverXapiStatement(config, statement, async () => {
+    calls += 1;
+    if (calls === 1) return new Response(null, {status: 409});
+    return new Response(new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksRead += 1;
+        controller.enqueue(new Uint8Array(64 * 1024));
+        if (chunksRead === 10) controller.close();
+      },
+      cancel() { cancelled = true; },
+    }, {highWaterMark: 0}));
+  });
+  assert.deepEqual(result, {
+    ok: false,
+    kind: 'permanent',
+    code: 'statement-conflict',
+    statementId: statement.id,
+  });
+  assert.equal(cancelled, true);
+  assert.equal(chunksRead, 2);
+});
+
+test('HTTP timeouts and early-data rejection retain the idempotent statement for retry', async () => {
+  for (const status of [408, 425]) {
+    assert.deepEqual(await deliverXapiStatement(config, statement, async () =>
+      new Response(null, {status, headers: {'retry-after': '3'}})), {
+      ok: false,
+      kind: 'retryable',
+      code: 'lrs-unavailable',
+      statementId: statement.id,
+      retryAfterMs: 3_000,
+    });
+    let calls = 0;
+    assert.deepEqual(await deliverXapiStatement(config, statement, async () => {
+      calls += 1;
+      return new Response(null, {status: calls === 1 ? 409 : status});
+    }), {
+      ok: false,
+      kind: 'retryable',
+      code: 'conflict-readback-failed',
+      statementId: statement.id,
+    });
+    assert.equal(calls, 2);
+  }
+});
+
+test('unused PUT response bodies are cancelled without buffering error content', async () => {
+  for (const status of [200, 400, 408, 425, 429, 503]) {
+    let cancelled = false;
+    let chunksRead = 0;
+    await deliverXapiStatement(config, statement, async () => new Response(
+      new ReadableStream<Uint8Array>({
+        pull(controller) {chunksRead += 1; controller.enqueue(new Uint8Array(64 * 1024));},
+        cancel() {cancelled = true;},
+      }, {highWaterMark: 0}),
+      {status},
+    ));
+    assert.equal(cancelled, true, `Unreleased PUT ${status} response`);
+    assert.equal(chunksRead, 0);
+  }
+});
+
+test('conflict bodies are released before readback and failed GET bodies are cancelled', async () => {
+  for (const status of [400, 408, 425, 429, 503]) {
+    let calls = 0;
+    const cancelled: number[] = [];
+    await deliverXapiStatement(config, statement, async () => {
+      calls += 1;
+      if (calls === 2) assert.deepEqual(cancelled, [1], 'PUT must release its body before GET');
+      const call = calls;
+      return new Response(new ReadableStream<Uint8Array>({
+        cancel() {cancelled.push(call);},
+      }, {highWaterMark: 0}), {status: calls === 1 ? 409 : status});
+    });
+    assert.deepEqual(cancelled, [1, 2]);
+  }
+});
+
+test('LRS authentication failures are retryable for writes and conflict readbacks', async () => {
+  for (const status of [401, 403]) {
+    for (const conflict of [false, true]) {
+      const result = await deliverXapiStatement(config, statement, async (_url, init) =>
+        new Response(null, {
+          status: conflict && init?.method === 'PUT' ? 409 : status,
+          headers: {'retry-after': '30'},
+        }));
+      assert.deepEqual(result, {
+        ok: false, kind: 'retryable', code: 'lrs-authentication-failed',
+        statementId: statement.id, retryAfterMs: 30_000,
+      });
+    }
+  }
 });

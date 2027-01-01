@@ -232,7 +232,7 @@ function parseLessonIdentity(xmlPath, suppliedModuleCode = null) {
   const lessonNumber = Number(match[2]);
   assert(MODULE_BY_CODE.has(moduleCode), `unsupported shared module: ${moduleCode}`);
   assert(Number.isSafeInteger(lessonNumber) && lessonNumber > 0, `invalid lesson number: ${lessonNumber}`);
-  assert(normalized.toUpperCase().includes(`/${moduleCode}/`), `module/XML path mismatch: ${xmlPath}`);
+  assert(match[1].toUpperCase() === moduleCode, `module/XML path mismatch: ${xmlPath}`);
   return {moduleCode, lessonNumber};
 }
 

@@ -38,6 +38,29 @@ test("pending mapping remains blocked and never creates grade routes", async () 
   assert.equal(report.acceptanceEffects.published, false);
 });
 
+test("the curriculum proposal checks the confirmed grade against every competing score", async () => {
+  const [profileIdentity, mappingIdentity, curriculum] = await Promise.all([
+    identity("catalog/g678-shared-source-profile.v2.json"),
+    identity("catalog/g678-grade-mapping.v2.json"),
+    identity("catalog/g678-curriculum-grade-mapping.v1.json"),
+  ]);
+  const report = await buildGradeMappingReadiness({profileIdentity, mappingIdentity});
+  assert.equal(report.summary.gradeRouteGenerationAllowed, false);
+  assert.equal(report.summary.approvedAndReadyCount, 0);
+  assert.equal(report.source.mappingSha256, profileIdentity.parsed.mappingManifestSha256);
+  assert.equal(mappingIdentity.parsed.sourceBindings.curriculumMappingSha256, curriculum.sha256);
+  for (const row of report.records) {
+    assert.equal(row.proposedPrimaryGrade, curriculum.parsed.lessons[row.stableLessonKey].primaryGrade);
+    assert.equal(row.primaryGrade, null);
+    assert.equal(row.reviewerIdentityCount, 0);
+    assert.ok(row.blockers.includes("two-independent-reviewer-identities-required"));
+  }
+  const rows = new Map(report.records.map((row) => [row.stableLessonKey, row]));
+  assert.ok(rows.get("shared-alg001-l05").blockers.includes("primary-score-margin-not-met"));
+  assert.ok(rows.get("shared-geo001-l03").blockers.includes("primary-score-below-threshold"));
+  assert.equal(rows.get("shared-nms002-l03").status, "needs-adjudication");
+});
+
 test("one evidence-bound approved record does not unlock the remaining scope", async () => {
   const [profileIdentity, mappingIdentity] = await Promise.all([
     identity("catalog/g678-shared-source-profile.v1.json"),

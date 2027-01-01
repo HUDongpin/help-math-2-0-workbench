@@ -104,3 +104,15 @@ test("deterministic evidence capture suppresses the modern interaction UI", () =
   assert.doesNotMatch(html, /data-source-point-count/u);
   assert.doesNotMatch(html, /Done — check answer/u);
 });
+
+
+test("reduced motion opens the declared point-entry question stop", () => {
+  assert.equal(candidate.module.reducedMotionFrame, candidate.sourceContract.currentJavascriptFunctionalEntry.frame);
+});
+
+test("Pause disables selecting points and opening help without removing controls", () => {
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} paused />);
+  assert.equal((html.match(/disabled=""[^>]*aria-label="Select point|aria-label="Select point[^>]*disabled=""/gu) ?? []).length, 5);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Need More Help<\/button>/u);
+  assert.match(html, /Replay activity/u);
+});

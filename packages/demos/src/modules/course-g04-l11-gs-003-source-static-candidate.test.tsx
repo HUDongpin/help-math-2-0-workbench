@@ -75,3 +75,15 @@ test("deterministic evidence capture suppresses modern UI and exposes source fra
   assert.doesNotMatch(html, /Find all six matching pairs/u);
   assert.doesNotMatch(html, /data-animation-internal-pedagogical-controls-preserved/u);
 });
+
+
+test("host completion waits for the six-pair activity rather than the six-frame preview", () => {
+  assert.equal(candidate.module.completionMode, "activity");
+  assert.equal(candidate.module.reducedMotionFrame, 3);
+});
+
+test("paused initial game directions disable advancing the activity while retaining Replay", () => {
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} paused />);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Choose a level<\/button>/u);
+  assert.match(html, /<button[^>]*>Replay<\/button>/u);
+});

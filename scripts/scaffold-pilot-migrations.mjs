@@ -14,6 +14,7 @@ function original(relative) {
   return `${originalRoot}/${relative}`;
 }
 
+// Historical audit metadata; current scaffold defaults exclude legacy lesson shells.
 export const PILOT_MIGRATIONS = Object.freeze([
   { id: "formula-elementary-conversion-01-01", swf: original("HELP_FORMULAS/ELEMENTARY/SWF/Conversion_1_1.swf"), fla: original("HELP_FORMULAS/ELEMENTARY/SWF/Conversion_1_1.fla") },
   { id: "formula-elementary-conversion-01-02", swf: original("HELP_FORMULAS/ELEMENTARY/SWF/Conversion_1_2.swf"), fla: original("HELP_FORMULAS/ELEMENTARY/SWF/Conversion_1_2.fla") },
@@ -33,11 +34,34 @@ export const PILOT_MIGRATIONS = Object.freeze([
   { id: "shell-course-g04-l01-index-local", swf: original("HELP_COURSES/ELMGR4/L1/index_local.swf") },
 ]);
 
+function isExcludedLegacyLessonShell(pilot) {
+  const source = typeof pilot?.swf === "string"
+    ? path.normalize(pilot.swf).split(path.sep).join("/") : "";
+  return /^shell-course-g0[345]-l[0-9]+-/u.test(pilot?.id ?? "") ||
+    /(?:^|\/)HELP_COURSES\/ELMGR[345]\/L[0-9]+\/index[^/]*\.swf$/iu.test(source);
+}
+
+export function assertPilotScaffoldingScope(pilots) {
+  if (!Array.isArray(pilots)) throw new Error("Pilots must be an array");
+  const ids = new Set();
+  for (const pilot of pilots) {
+    if (typeof pilot?.id !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(pilot.id)) {
+      throw new Error("Animation ID may contain only letters, numbers, dots, underscores, and hyphens");
+    }
+    if (ids.has(pilot.id)) throw new Error(`Pilot IDs must be non-empty and unique: ${pilot.id}`);
+    ids.add(pilot.id);
+    if (isExcludedLegacyLessonShell(pilot)) {
+      throw new Error(`${pilot.id}: legacy lesson shell is excluded from the Owner page-only scaffolding scope`);
+    }
+  }
+}
+
 function usage() {
   return `Usage:
   node scripts/scaffold-pilot-migrations.mjs [--dry-run] [--output <directory>]
 
-Creates or verifies the approved 16 pilot migration workspaces. Existing workspaces
+Creates or verifies 15 eligible pilot migration workspaces. The historical audit
+list is preserved; legacy lesson shells are excluded from scaffolding. Existing workspaces
 with matching IDs, source paths, hashes, and asset IDs are skipped; conflicts fail.`;
 }
 
@@ -112,16 +136,12 @@ async function inspectPilot(pilot, outputRoot) {
 }
 
 export async function scaffoldPilotMigrations({
-  pilots = PILOT_MIGRATIONS,
+  pilots = PILOT_MIGRATIONS.filter((pilot) => !isExcludedLegacyLessonShell(pilot)),
   output = path.join(projectRoot, "migrations"),
   dryRun = false,
 } = {}) {
   const outputRoot = path.resolve(output);
-  const ids = new Set();
-  for (const pilot of pilots) {
-    if (!pilot.id || ids.has(pilot.id)) throw new Error(`Pilot IDs must be non-empty and unique: ${pilot.id || "empty"}`);
-    ids.add(pilot.id);
-  }
+  assertPilotScaffoldingScope(pilots);
   const planned = [];
   for (const pilot of pilots) planned.push(await inspectPilot(pilot, outputRoot));
   if (!dryRun) {
@@ -149,7 +169,7 @@ async function main() {
     for (const result of results) console.log(`${options.dryRun ? "DRY-RUN " : ""}${result.action.toUpperCase()}: ${result.id}`);
     const creates = results.filter(({ action }) => action === "create").length;
     const skips = results.length - creates;
-    console.log(`${options.dryRun ? "Would create" : "Created"} ${creates}; ${skips} already correct; ${results.length} approved pilot(s) checked.`);
+    console.log(`${options.dryRun ? "Would create" : "Created"} ${creates}; ${skips} already correct; ${results.length} eligible pilot(s) checked.`);
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

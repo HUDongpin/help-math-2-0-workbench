@@ -135,7 +135,7 @@ export function CourseG04L11Ts002Renderer(props: AnimationRendererProps) {
   </section>;
 }
 
-const module: AnimationModule<CourseG04L11Ts002FrameState> = Object.freeze({
+const animationModule: AnimationModule<CourseG04L11Ts002FrameState> = Object.freeze({
   key: ANIMATION_ID, movie: COURSE_G04_L11_TS_002_MOVIE,
   runtime: COURSE_G04_L11_TS_002_RUNTIME, playbackMode: "once",
   playbackEndFrameByDomain: Object.freeze({root: 1, "sprite-27": 354}),
@@ -162,4 +162,4 @@ export const COURSE_G04_L11_TS_002_SOURCE_CONTRACT = Object.freeze({
   modernGlossaryDefinitionsAreProductCopyNotSourceRuntimeEvidence: true,
   registeredCurrentJavascript: false, strictAcceptanceEffect: "none",
 });
-export default module;
+export default animationModule;

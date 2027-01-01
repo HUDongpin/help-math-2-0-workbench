@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useId } from "react";
 
 import {
   QUART_GALLON_FLASH_MOVIE,
@@ -49,12 +49,14 @@ export function QuartGallonConversionAnimation({
   captureVisualAttributes,
   onReplay,
 }) {
+  const labelId = useId();
   const normalizedCaptureFrame = Number.isInteger(captureFrame)
     ? Math.min(QUART_GALLON_FLASH_MOVIE.frameCount, Math.max(1, captureFrame))
     : null;
   const [runId, setRunId] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(normalizedCaptureFrame === null);
+  // Capture holds rendering without changing the natural playback intent.
+  const [isPlaying, setIsPlaying] = useState(true);
   const rafRef = useRef(0);
   const languageOptions = useMemo(() => ({ spanishFormulaFlag }), [spanishFormulaFlag]);
   const frameState = normalizedCaptureFrame === null
@@ -114,12 +116,12 @@ export function QuartGallonConversionAnimation({
           className="faithful-stage"
           viewBox="0 0 780 379"
           role="group"
-          aria-labelledby="quart-gallon-title quart-gallon-desc"
+          aria-labelledby={`${labelId}-title ${labelId}-desc`}
         >
-          <title id="quart-gallon-title">
+          <title id={`${labelId}-title`}>
             {language === "es" ? "Un galón equivale a cuatro cuartos" : "One gallon equals four quarts"}
           </title>
-          <desc id="quart-gallon-desc">
+          <desc id={`${labelId}-desc`}>
             {language === "es"
               ? "Cuatro botellas de un cuarto llenan una jarra de un galón."
               : "Four one-quart bottles fill a gallon jug to the four-quart mark."}

@@ -22,7 +22,7 @@ export function Brand({
           className="brand__logo"
           height={64}
           preload
-          src="/brand/help-math-2-logo.png"
+          src="/brand/help-math-logo-a1.png"
           width={64}
         />
       ) : (

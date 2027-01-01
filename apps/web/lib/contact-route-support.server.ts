@@ -35,7 +35,11 @@ export async function verifyTurnstile(
       cache: 'no-store',
       signal: AbortSignal.timeout(8_000),
     });
-    if (!response.ok) return 'failed';
+    if (!response.ok) {
+      // Status-only rejection should release its transport immediately.
+      void response.body?.cancel().catch(() => undefined);
+      return 'failed';
+    }
     const result = (await response.json()) as TurnstileResult;
     return result.success === true && result.action === 'contact'
       ? 'verified'

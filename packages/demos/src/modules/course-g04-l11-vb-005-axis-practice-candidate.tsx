@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer} from "react";
+import React, {useEffect, useReducer, useRef} from "react";
 
 import type {
   AnimationModule,
@@ -173,18 +173,22 @@ function GridArtwork({state}: {state: CourseG04L11Vb005AxisPracticeState}) {
 function AxisTarget({
   axis,
   dispatch,
+  paused,
+  takeDraggedAxis,
   label,
   selectedAxis,
   target,
 }: {
   axis: CourseG04L11Vb005AxisId;
+  paused: boolean;
+  takeDraggedAxis: (transfer: DataTransfer) => CourseG04L11Vb005AxisId | null;
   dispatch: React.Dispatch<CourseG04L11Vb005AxisPracticeEvent>;
   label: string;
   selectedAxis: CourseG04L11Vb005AxisId | null;
   target: CourseG04L11Vb005TargetId;
 }) {
   const place = (candidate: CourseG04L11Vb005AxisId | null) => {
-    if (candidate) dispatch({type: "place-axis", axis: candidate, target});
+    if (!paused && candidate) dispatch({type: "place-axis", axis: candidate, target});
   };
   return (
     <button
@@ -192,12 +196,12 @@ function AxisTarget({
       className={`course-g04-l11-vb005-target ${target}`}
       data-axis-target={target}
       data-expected-axis={axis}
+      disabled={paused}
       onClick={() => place(selectedAxis)}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
-        const candidate = event.dataTransfer.getData("text/axis");
-        place(candidate === "x-axis" || candidate === "y-axis" ? candidate : null);
+        place(takeDraggedAxis(event.dataTransfer));
       }}
       type="button"
     >
@@ -210,10 +214,12 @@ function AxisTarget({
 function TermHelp({
   dispatch,
   lang,
+  paused,
   term,
 }: {
   dispatch: React.Dispatch<CourseG04L11Vb005AxisPracticeEvent>;
   lang: "en" | "es";
+  paused: boolean;
   term: CourseG04L11Vb005TermId;
 }) {
   const source = COURSE_G04_L11_VB_005_KEY_TERMS.find((item) => item.id === term);
@@ -223,7 +229,7 @@ function TermHelp({
       <strong>{source.sourceKey}</strong>
       <p>{TERM_HELP[term][lang]}</p>
       <small>{COPY[lang].modernHint}</small>
-      <button onClick={() => dispatch({type: "close-term"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
         {COPY[lang].close}
       </button>
     </div>
@@ -239,7 +245,21 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
     undefined,
     createCourseG04L11Vb005AxisPracticeState,
   );
+  const paused = props.paused ?? false;
+  const draggedAxisRef = useRef<{axis: CourseG04L11Vb005AxisId; token: string} | null>(null);
+  useEffect(() => { if (paused) draggedAxisRef.current = null; }, [paused]);
+  const dispatchInteraction = (event: CourseG04L11Vb005AxisPracticeEvent) => {
+    if (!paused) dispatch(event);
+  };
+  const takeDraggedAxis = (transfer: DataTransfer) => {
+    const drag = draggedAxisRef.current;
+    if (paused || !drag || drag.axis !== transfer.getData("text/axis") ||
+      drag.token !== transfer.getData("application/x-helpmath-axis-drag")) return null;
+    draggedAxisRef.current = null;
+    return drag.axis;
+  };
   useEffect(() => {
+    draggedAxisRef.current = null;
     if ((props.replay ?? 0) > 0) dispatch({type: "replay"});
   }, [props.replay]);
   const lang = props.uiLanguage ?? props.lang;
@@ -250,6 +270,7 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
     ? copy.correct
     : state.feedback?.axis === "x-axis" ? copy.wrongX : copy.wrongY;
   const replay = () => {
+    draggedAxisRef.current = null;
     dispatch({type: "replay"});
     props.onReplay?.();
   };
@@ -279,11 +300,11 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
         <div className="course-g04-l11-vb005-stage">
           <GridArtwork state={state} />
           {!state.placed["x-axis"] ? (
-            <AxisTarget axis="x-axis" dispatch={dispatch} label={copy.xTarget}
+            <AxisTarget axis="x-axis" dispatch={dispatchInteraction} paused={paused} takeDraggedAxis={takeDraggedAxis} label={copy.xTarget}
               selectedAxis={state.selectedAxis} target="horizontal-axis" />
           ) : null}
           {!state.placed["y-axis"] ? (
-            <AxisTarget axis="y-axis" dispatch={dispatch} label={copy.yTarget}
+            <AxisTarget axis="y-axis" dispatch={dispatchInteraction} paused={paused} takeDraggedAxis={takeDraggedAxis} label={copy.yTarget}
               selectedAxis={state.selectedAxis} target="vertical-axis" />
           ) : null}
           <div aria-label={copy.choose} className="course-g04-l11-vb005-token-tray" role="group">
@@ -293,13 +314,19 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
                 <button
                   aria-pressed={state.selectedAxis === axis.id}
                   data-source-instance={axis.sourceInstanceName}
-                  draggable
+                  disabled={paused}
+                  draggable={!paused}
                   key={axis.id}
-                  onClick={() => dispatch({type: "select-axis", axis: axis.id})}
+                  onClick={() => dispatchInteraction({type: "select-axis", axis: axis.id})}
+                  onDragEnd={() => {draggedAxisRef.current = null;}}
                   onDragStart={(event) => {
+                    if (paused) {event.preventDefault(); return;}
+                    const token = crypto.randomUUID();
+                    draggedAxisRef.current = {axis: axis.id, token};
+                    event.dataTransfer.setData("application/x-helpmath-axis-drag", token);
                     event.dataTransfer.setData("text/axis", axis.id);
                     event.dataTransfer.effectAllowed = "move";
-                    dispatch({type: "select-axis", axis: axis.id});
+                    dispatchInteraction({type: "select-axis", axis: axis.id});
                   }}
                   type="button"
                 >
@@ -313,7 +340,7 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
           {state.feedback ? (
             <div aria-live="assertive" className={`course-g04-l11-vb005-feedback ${state.feedback.kind}`} role="status">
               <strong>{feedbackText}</strong>
-              <button onClick={() => dispatch({type: "dismiss-feedback"})} type="button">
+              <button disabled={paused} onClick={() => dispatchInteraction({type: "dismiss-feedback"})} type="button">
                 {copy.close}
               </button>
             </div>
@@ -329,8 +356,9 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
           {COURSE_G04_L11_VB_005_KEY_TERMS.map((term) => (
             <button
               data-source-button-object-id={term.sourceButtonObjectId}
+              disabled={paused}
               key={term.id}
-              onClick={() => dispatch({type: "open-term", term: term.id})}
+              onClick={() => dispatchInteraction({type: "open-term", term: term.id})}
               type="button"
             >
               {term.sourceKey}
@@ -341,7 +369,7 @@ export function CourseG04L11Vb005AxisPracticeRenderer(
           {copy.replay}
         </button>
       </div>
-      {state.openTerm ? <TermHelp dispatch={dispatch} lang={lang} term={state.openTerm} /> : null}
+      {state.openTerm ? <TermHelp dispatch={dispatchInteraction} lang={lang} paused={paused} term={state.openTerm} /> : null}
       <style>{`
         .course-g04-l11-vb005-axis-practice {
           background: linear-gradient(145deg, #eef8ff, #d8edff);

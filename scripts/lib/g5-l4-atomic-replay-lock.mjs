@@ -54,10 +54,14 @@ function runNativeHelper(executable, args, bytes) {
     const child = spawn(executable, args, {stdio: ["pipe", "pipe", "pipe"]});
     const stdout = [];
     const stderr = [];
+    let stdinError = null;
     child.stdout.on("data", (chunk) => stdout.push(chunk));
     child.stderr.on("data", (chunk) => stderr.push(chunk));
+    // A native preflight rejection can close stdin before the receipt drains.
+    // Keep its diagnostic/code, and wait for all streams before settling.
+    child.stdin.once("error", (error) => { stdinError = error; });
     child.once("error", reject);
-    child.once("exit", (code, signal) => {
+    child.once("close", (code, signal) => {
       const output = Buffer.concat(stdout).toString("utf8");
       const errorOutput = Buffer.concat(stderr).toString("utf8").trim();
       if (code !== 0) {
@@ -66,7 +70,8 @@ function runNativeHelper(executable, args, bytes) {
         );
         error.code = errorOutput.includes("File exists") ? "EEXIST" : "EREPLAYROOT";
         reject(error);
-      } else resolve(output);
+      } else if (stdinError) reject(stdinError);
+      else resolve(output);
     });
     child.stdin.end(bytes);
   });

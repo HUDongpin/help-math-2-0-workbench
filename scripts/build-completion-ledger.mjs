@@ -2,7 +2,8 @@
 
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -214,14 +215,7 @@ export async function writeCompletionLedger({
   const outputPath = path.resolve(output);
   const ledger = await generateCompletionLedger({ migrationsRoot });
   const serialized = stableJson(ledger);
-  await mkdir(path.dirname(outputPath), { recursive: true });
-  const temporaryPath = path.join(path.dirname(outputPath), `.${path.basename(outputPath)}.${process.pid}.tmp`);
-  try {
-    await writeFile(temporaryPath, serialized, { flag: "wx" });
-    await rename(temporaryPath, outputPath);
-  } finally {
-    await rm(temporaryPath, { force: true });
-  }
+  await writeAtomicFile(outputPath, serialized);
   return { ledger, outputPath, serialized };
 }
 

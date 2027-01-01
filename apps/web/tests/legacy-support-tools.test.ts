@@ -994,7 +994,7 @@ test('Focus modern-wide omits the separate Read it destination', async () => {
   assert.doesNotMatch(styles, /M4%205h7v14H4zm9%200h7v14h-7z/);
 });
 
-test('Focus toolbar keeps Replay, Volume, and the Nova brand in DOM order', async () => {
+test('Focus toolbar keeps Replay, Volume, and the MAIS-derived Nova brand in DOM order', async () => {
   const [shell, tutor, styles] = await Promise.all([
     readFile(
       new URL('../components/legacy-responsive-lesson-shell.tsx', import.meta.url),
@@ -1095,7 +1095,7 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
       frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
       nova: {
         askNova: async () => null, busy: false, conversation: [], error: '',
-        lastContext: null, lastModel: null,
+        lastContext: null, lastModel: null, retryQuestion: null,
       },
     }));
     assert.match(panel, /data-tutor-provider="not-yet-confirmed"/);

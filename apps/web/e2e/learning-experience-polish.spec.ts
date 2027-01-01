@@ -1,9 +1,10 @@
 import {expect, test, type Locator, type Page} from '@playwright/test';
 
 import {G4_L3_WHOLE_LESSON_STORAGE_KEY} from '../lib/g4-l3-whole-lesson';
+import {isModernWideShellEnabled} from '../lib/whole-lesson-host-presentation';
 
-const modernWideShellEnabled =
-  process.env.MODERN_WIDE_SHELL_ENABLED === 'true';
+const modernWideShellEnabled = isModernWideShellEnabled();
+const novaClientMock = process.env.NOVA_CLIENT_RENDER_MOCK_ENABLED === 'true';
 
 test.beforeEach(async ({page}) => {
   await page.route('**/api/learning-events', async (route) => {
@@ -134,6 +135,11 @@ test('Learning Home keeps lesson and teacher information readable across EN/ES v
     expect(lessonOverflow.scroll).toBeLessThanOrEqual(lessonOverflow.client + 1);
 
     await page.getByRole('button', {name: scenario.teacher, exact: true}).click();
+    await expect(page.locator('[data-workspace-screen="studio"]')).toBeVisible();
+    await workspaceRail.getByRole('button', {
+      name: scenario.path.startsWith('/es') ? 'Dominio por habilidad' : 'Skill mastery',
+      exact: true,
+    }).click();
     await expect(page.locator('[data-workspace-screen="class"]')).toBeVisible();
     await expectMinimumFontSize(
       page.locator('[data-teacher-stats] article span').first(),
@@ -189,15 +195,11 @@ test('Introduction resume decision is a clear modern progress card', async ({pag
     'data-visual-origin',
     'modern-functional-equivalent-source-evidence-retained',
   );
-  await expect(card.getByText('Saved on this device', {exact: true})).toBeVisible();
-  await expect(card.getByText('Page 3', {exact: true})).toBeVisible();
-  await expect(card.getByText('Page 2', {exact: true})).toBeVisible();
   await expect(dialog.locator('img')).toHaveCount(0);
 
   const continueButton = dialog.getByRole('button', {name: 'Continue from page 3'});
   const startButton = dialog.getByRole('button', {name: 'Start at Page 1'});
-  await expect(card.locator('.lesson-shell2__resume-modern-location small'))
-    .toHaveAttribute('lang', 'en');
+  await expect(card.locator('p, small')).toHaveCount(0);
   await expect(continueButton).toBeFocused();
   expect(await card.evaluate((element) => element.scrollTop)).toBe(0);
   const cardBox = await card.boundingBox();
@@ -240,7 +242,7 @@ test('saved-position prompt leaves the lesson toolbar available', async ({page})
   const play = toolbar.locator('[data-responsive-focus-key="pause"]');
   const next = toolbar.locator('[data-lesson-nav="action-next"]');
   const replay = toolbar.locator('[data-responsive-focus-key="replay"]');
-  const nova = toolbar.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
+  const nova = toolbar.locator('.lesson-shell2__nova-entry');
   for (const control of [previous, play, next, replay, nova]) {
     await expect(control).toBeVisible();
     await expect(control).toBeEnabled();
@@ -256,11 +258,13 @@ test('Nova can be opened directly from an unresolved saved-position prompt', asy
   test.skip(!modernWideShellEnabled, 'Requires the modern-wide lesson shell.');
   await openSeededLesson(page, 'course-g04-l03-rw-003', {width: 1440, height: 900});
 
-  await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
+  await page.locator('.lesson-shell2__nova-entry').click();
   await expect(page.getByRole('dialog', {name: 'Continue your lesson?'}))
     .toHaveCount(0);
   await expect(page.locator('[data-resume-decision="resolved"]')).toBeVisible();
-  await expect(page.locator('.lesson-shell2')).toHaveAttribute('data-tutor-open', 'true');
+  await expect(page.locator('.lesson-shell2')).toHaveAttribute(
+    novaClientMock ? 'data-tutor-open' : 'data-nova-help-open', 'true',
+  );
   await expect(page.locator('.lesson-shell2__nova-panel')).toBeVisible();
   await expect(page.locator('[data-current-page="3"]')).toBeVisible();
 });
@@ -285,7 +289,7 @@ test('Starting at Page 1 keeps completed and replay history and restores lesson 
   expect(stored.replayCounts['course-g04-l03-rw-003']).toBe(2);
 });
 
-test('VB005 keeps its three Source Terms inside the animation bottom edge', async ({page}) => {
+test('VB005 keeps three usable Source Terms at the stage bottom or in the narrow companion', async ({page}) => {
   test.skip(!modernWideShellEnabled, 'Requires the modern-wide lesson shell.');
   test.setTimeout(60_000);
   await page.emulateMedia({reducedMotion: 'no-preference'});
@@ -296,11 +300,7 @@ test('VB005 keeps its three Source Terms inside the animation bottom edge', asyn
   );
   await continueLesson(page);
 
-  const learning = page.locator('.lesson-shell2__learning-column');
-  const stage = page.locator('.lesson-shell2__legacy-stage');
-  const sourceTerms = stage.locator(
-    '[data-source-glossary-placement="visible-stage-content-bottom"]',
-  );
+  const sourceTerms = page.getByRole('region', {name: 'Key Terms linked from this page'});
   const sourceTermBar = sourceTerms.locator('> div[role="group"]');
   const canvas = page.locator(
     'canvas[data-course-canvas="course-g04-l03-vb-005"]',
@@ -320,13 +320,52 @@ test('VB005 keeps its three Source Terms inside the animation bottom edge', asyn
     '.lesson-shell2__page-interaction-companion [data-page-interaction-companion-surface="source-glossary"]',
   )).toHaveCount(0);
 
-  const expectSourceTermsInsideBottomEdge = async () => {
-    const [learningBox, stageBox, canvasBox, sourceTermBarBox] = await Promise.all([
-      learning.boundingBox(),
-      stage.boundingBox(),
-      canvas.boundingBox(),
-      sourceTermBar.boundingBox(),
-    ]);
+  const expectSourceTermsPlacement = async () => {
+    const narrow = page.viewportSize()!.width <= 520;
+    // The media-query portal commits after resize. Wait for its intended host
+    // before measuring, rather than capturing the detached previous group.
+    await expect(page.locator(
+      `[data-page-interaction-${narrow ? 'companion' : 'stage'}-host="true"] `
+      + '[data-page-interaction-companion-surface="source-glossary"]',
+    )).toBeVisible();
+    await expect(sourceTermBar).toBeVisible();
+    const readPlacement = () => page.evaluate(() => {
+      const selectors = [
+        '.lesson-shell2__learning-column',
+        '.lesson-shell2__legacy-stage',
+        'canvas[data-course-canvas="course-g04-l03-vb-005"]',
+        '[data-page-interaction-companion-surface="source-glossary"] > div[role="group"]',
+      ];
+      const boxes = selectors.map((selector) => {
+        const rect = document.querySelector(selector)?.getBoundingClientRect();
+        return rect && rect.width > 0 && rect.height > 0
+          ? {x: rect.x, y: rect.y, width: rect.width, height: rect.height}
+          : null;
+      });
+      return boxes.every((box) => box !== null) ? boxes : null;
+    });
+    let placement: Awaited<ReturnType<typeof readPlacement>> = null;
+    // Each resize can commit several fits. Poll all original bounds together,
+    // then retain that exact snapshot instead of mixing separate frame reads.
+    await expect.poll(async () => {
+      placement = await readPlacement();
+      if (!placement) return false;
+      const [column, frame, drawing, terms] = placement;
+      if (Math.abs(column.x + column.width / 2 - drawing.x - drawing.width / 2) > 2) {
+        return false;
+      }
+      if (narrow) {
+        return terms.x >= column.x - 1
+          && terms.x + terms.width <= column.x + column.width + 1
+          && terms.y >= frame.y + frame.height - 1;
+      }
+      const gap = frame.y + frame.height - terms.y - terms.height;
+      return terms.x >= frame.x - 1
+        && terms.x + terms.width <= frame.x + frame.width + 1
+        && terms.y + terms.height >= frame.y + frame.height * .9
+        && gap >= -1 && gap <= Math.max(16, frame.height * .04);
+    }).toBe(true);
+    const [learningBox, stageBox, canvasBox, sourceTermBarBox] = placement!;
     expect(learningBox).not.toBeNull();
     expect(stageBox).not.toBeNull();
     expect(canvasBox).not.toBeNull();
@@ -334,32 +373,37 @@ test('VB005 keeps its three Source Terms inside the animation bottom edge', asyn
     const learningCenter = learningBox!.x + learningBox!.width / 2;
     const canvasCenter = canvasBox!.x + canvasBox!.width / 2;
     expect(Math.abs(learningCenter - canvasCenter)).toBeLessThanOrEqual(2);
-    expect(sourceTermBarBox!.x).toBeGreaterThanOrEqual(stageBox!.x - 1);
-    expect(sourceTermBarBox!.x + sourceTermBarBox!.width).toBeLessThanOrEqual(
-      stageBox!.x + stageBox!.width + 1,
-    );
-    // At 320px the required 44px touch targets occupy more than 30% of the
-    // visible stage height. The bottom-edge contract below is stable across
-    // all three viewports; a centre-line percentage would incorrectly move
-    // upward as the fixed-size touch targets consume more of the short stage.
-    expect(sourceTermBarBox!.y + sourceTermBarBox!.height)
-      .toBeGreaterThanOrEqual(
-        stageBox!.y + stageBox!.height * .9,
+    if (narrow) {
+      // Fixed-size touch targets move below the small stage so the term
+      // buttons cannot cover the number-line example.
+      await expect(page.locator(
+        '[data-page-interaction-companion-host="true"] '
+        + '[data-page-interaction-companion-surface="source-glossary"]',
+      )).toBeVisible();
+      expect(sourceTermBarBox!.x).toBeGreaterThanOrEqual(learningBox!.x - 1);
+      expect(sourceTermBarBox!.x + sourceTermBarBox!.width)
+        .toBeLessThanOrEqual(learningBox!.x + learningBox!.width + 1);
+      expect(sourceTermBarBox!.y).toBeGreaterThanOrEqual(stageBox!.y + stageBox!.height - 1);
+    } else {
+      expect(sourceTermBarBox!.x).toBeGreaterThanOrEqual(stageBox!.x - 1);
+      expect(sourceTermBarBox!.x + sourceTermBarBox!.width).toBeLessThanOrEqual(
+        stageBox!.x + stageBox!.width + 1,
       );
-    expect(sourceTermBarBox!.y + sourceTermBarBox!.height).toBeLessThanOrEqual(
-      stageBox!.y + stageBox!.height + 1,
-    );
-    expect(
-      stageBox!.y + stageBox!.height
-        - (sourceTermBarBox!.y + sourceTermBarBox!.height),
-    ).toBeLessThanOrEqual(Math.max(16, stageBox!.height * .04));
+      expect(sourceTermBarBox!.y + sourceTermBarBox!.height)
+        .toBeGreaterThanOrEqual(stageBox!.y + stageBox!.height * .9);
+      expect(sourceTermBarBox!.y + sourceTermBarBox!.height).toBeLessThanOrEqual(
+        stageBox!.y + stageBox!.height + 1,
+      );
+      expect(stageBox!.y + stageBox!.height - (sourceTermBarBox!.y + sourceTermBarBox!.height))
+        .toBeLessThanOrEqual(Math.max(16, stageBox!.height * .04));
+    }
     await expect.poll(() => page.evaluate(() =>
       document.documentElement.scrollWidth <=
         document.documentElement.clientWidth
     )).toBe(true);
   };
 
-  await expectSourceTermsInsideBottomEdge();
+  await expectSourceTermsPlacement();
 
   const lessThanTerm = sourceTerms.getByRole('button', {
     name: 'Less than',
@@ -394,7 +438,7 @@ test('VB005 keeps its three Source Terms inside the animation bottom edge', asyn
   ]) {
     await page.setViewportSize(viewport);
     await expect(sourceTerms).toBeVisible();
-    await expectSourceTermsInsideBottomEdge();
+    await expectSourceTermsPlacement();
     const compactButtons = sourceTerms.getByRole('button');
     await expect(compactButtons).toHaveCount(3);
     const compactGeometry = await sourceTerms.evaluate((surface) => {
@@ -595,6 +639,7 @@ test('GS002 presents one crisp actor layer and a responsive modern game loop', a
 
 test('Nova replies render Markdown, a text diagram, and LaTeX without literal syntax', async ({page}) => {
   test.skip(!modernWideShellEnabled, 'Requires the modern-wide lesson shell.');
+  test.skip(!novaClientMock, 'Requires the local Nova client fixture.');
   await page.route('**/api/nova', async (route) => {
     await route.fulfill({
       body: JSON.stringify({

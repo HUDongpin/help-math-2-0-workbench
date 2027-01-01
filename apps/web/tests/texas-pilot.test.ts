@@ -21,6 +21,30 @@ const topics=pilot.topics;
 const steps=topics.flatMap(t=>t.steps);
 const questions=steps.flatMap(s=>s.questions);
 
+test('each teaching step has a bilingual lesson title separate from its objective and revision',()=>{
+  const titles:Record<string,unknown>=fromFile('lesson-titles.json');
+  const keys=steps.map(s=>s.codes.join('+'));
+  assert.deepEqual(Object.keys(titles).sort(),keys.sort());
+  assert.equal(keys.length,270);
+  assert(keys.includes('7.6F+7.12B'));
+  for(const topic of topics){
+    const seen=[new Set<string>(),new Set<string>()];
+    for(const step of topic.steps){
+      const key=step.codes.join('+');
+      assert(!Object.hasOwn(step,'lessonTitle'),key);
+      const pair=titles[key];
+      assert(Array.isArray(pair) && pair.length===2,key);
+      assert.notEqual(pair[0],pair[1],key);
+      for(const [i,text] of pair.entries()){
+        assert(typeof text==='string' && text===text.trim() && /\p{L}/u.test(text),key);
+        assert(!/TEKS|\d+\.\d+[A-Z]|[\r\n]/u.test(text),key);
+        assert(!seen[i].has(text),key);
+        seen[i].add(text);
+      }
+    }
+  }
+});
+
 test('Texas is opt-in and local, separate from live identity, trial and LRS',()=>{
   const env={HELP_MATH_TEXAS_PILOT:'1'};
   assert.equal(texasEnabled({},'localhost'),false);

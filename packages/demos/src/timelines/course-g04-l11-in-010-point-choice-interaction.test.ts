@@ -94,3 +94,13 @@ test("invalid or premature events fail closed", () => {
   assert.throws(() => reduceCourseG04L11In010Practice(quiz(),
     {type: "continue-after-correct"}), /not open/u);
 });
+
+test("glossary holds the instruction frame until Close", () => {
+ let state=reduceCourseG04L11In010Practice(createCourseG04L11In010PracticeState(20),
+  {type:"select-term",termId:"point"});
+ state=reduceCourseG04L11In010Practice(state,{type:"synchronize-frame",frame:40});
+ assert.equal(state.frame,20);
+ state=reduceCourseG04L11In010Practice(state,{type:"close-term"});
+ state=reduceCourseG04L11In010Practice(state,{type:"synchronize-frame",frame:40});
+ assert.equal(state.frame,40);
+});

@@ -1061,13 +1061,24 @@ async function analyzeRollback(journal) {
   const coverage = await analyzeCoverageRollback(journal);
   if (coverage.issue) issues.push(coverage.issue);
   const coverageSwap = lastEvent(journal, "coverage-swap-intent");
-  if (coverageSwap) {
-    const swapTemporary = path.join(state.root, ...coverageSwap.data.temporary.split("/"));
-    const swapInfo = await lstatMaybe(swapTemporary);
-    if (swapInfo) {
+  const coverageTempIntent = lastEvent(journal, "coverage-temp-create-intent");
+  const coverageTempCreated = lastEvent(journal, "coverage-temp-created");
+  if (coverageTempIntent) {
+    // A real exit can occur after staging creation but before its inode record
+    // or the CAS intent. Reclaim only the exact plan-bound staged replacement;
+    // canonical coverage remains unchanged until the atomic rename.
+    const swapTemporary = deterministicTemp(state, state.paths.coverage, "coverage", "swap");
+    if (coverageTempIntent.data.temporary !== relative(state.root, swapTemporary)
+      || coverageTempIntent.data.sha256 !== state.descriptor.coverage.replacementSha256
+      || coverageTempIntent.data.mode !== state.descriptor.coverage.mode) {
+      issues.push("coverage staging intent differs from the immutable plan");
+    } else if (await lstatMaybe(swapTemporary)) {
       try {
-        const snapshot = await snapshotFile(swapTemporary, "coverage swap temporary");
-        if (!sameNode(snapshot.node, coverageSwap.data.replacementNode) || snapshot.sha256 !== coverageSwap.data.replacementSha256) issues.push("coverage swap temporary drifted");
+        const snapshot = await snapshotFile(swapTemporary, "coverage swap temporary", {singleLink: true});
+        const expectedNode = coverageSwap?.data.replacementNode || coverageTempCreated?.data.node;
+        if (snapshot.sha256 !== coverageTempIntent.data.sha256
+          || snapshot.mode !== coverageTempIntent.data.mode
+          || (expectedNode && !sameNode(snapshot.node, expectedNode))) issues.push("coverage swap temporary drifted");
         else owned.push({candidate: swapTemporary, snapshot, role: "coverage-swap-temporary", category: "transaction-temp"});
       } catch (error) { issues.push(error.message); }
     }

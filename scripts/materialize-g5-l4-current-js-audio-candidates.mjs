@@ -13,6 +13,9 @@ import {createHash} from "node:crypto";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
 
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
+import {assertDerivedTargetHasNoAcl} from "./lib/derived-target-acl.mjs";
+
 import {parseEmbeddedAudioPayloads} from "./build-g4-l3-embedded-audio-archive.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
@@ -331,24 +334,51 @@ async function emitDerived(root, relativePath, bytes, check) {
     await realpath(path.dirname(absolute)) === path.dirname(absolute),
     `${relativePath}: output parent is not canonical`,
   );
-  const handle = await open(
-    absolute,
-    fsConstants.O_WRONLY | fsConstants.O_CREAT | NOFOLLOW,
-    0o600,
+  const targetState = () => lstat(absolute, {bigint: true}).catch((error) =>
+    error.code === "ENOENT" ? null : Promise.reject(error),
   );
-  try {
-    const information = await handle.stat();
-    invariant(
-      information.isFile() && information.nlink === 1,
-      `${relativePath}: generated output target is unsafe`,
-    );
-    await handle.truncate(0);
-    await handle.writeFile(bytes);
-    await handle.sync();
-    await handle.chmod(0o644);
-  } finally {
-    await handle.close();
-  }
+  const before = await targetState();
+  invariant(
+    !before || (before.isFile() && !before.isSymbolicLink() && before.nlink === 1n),
+    `${relativePath}: generated output target is unsafe`,
+  );
+  const assertWritableTarget = async () => {
+    if (!before) return;
+    const handle = await open(absolute, fsConstants.O_WRONLY | NOFOLLOW);
+    try {
+      const current = await handle.stat({bigint: true});
+      invariant(current.isFile() && current.nlink === 1n &&
+        current.dev === before.dev && current.ino === before.ino &&
+        current.size === before.size && current.mtimeNs === before.mtimeNs &&
+        current.ctimeNs === before.ctimeNs && current.mode === before.mode,
+        `${relativePath}: generated output target changed before authorization`);
+    } finally {
+      await handle.close();
+    }
+  };
+  await assertWritableTarget();
+  if (before) await assertDerivedTargetHasNoAcl(absolute);
+  await writeAtomicFile(absolute, bytes, {
+    mode: 0o644,
+    syncFile: true,
+    beforeCommit: async () => {
+      await assertNoSymlinkAncestors(root, relativePath);
+      invariant(
+        await realpath(path.dirname(absolute)) === path.dirname(absolute),
+        `${relativePath}: output parent is not canonical`,
+      );
+      const current = await targetState();
+      invariant(
+        before ? current?.isFile() && !current.isSymbolicLink() && current.nlink === 1n &&
+          current.dev === before.dev && current.ino === before.ino &&
+          current.size === before.size && current.mtimeNs === before.mtimeNs &&
+          current.ctimeNs === before.ctimeNs && current.mode === before.mode : !current,
+        `${relativePath}: generated output target changed before publication`,
+      );
+      await assertWritableTarget();
+      if (before) await assertDerivedTargetHasNoAcl(absolute);
+    },
+  });
   const [written, information] = await Promise.all([
     readFile(absolute),
     lstat(absolute),
@@ -989,3 +1019,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === SCRIPT_PATH) {
       process.exitCode = 1;
     });
 }
+
+export {emitDerived as emitG5L4DerivedAudioOutput};

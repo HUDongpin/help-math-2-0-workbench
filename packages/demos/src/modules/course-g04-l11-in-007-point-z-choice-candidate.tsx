@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -38,14 +38,19 @@ const SPANISH_PROMPTS: Readonly<Record<CourseG04L11In007TermId, string>> =
 function CompanionPortal({children, targetId}: {children: React.ReactNode;
   targetId?: string}) {
   const [target, setTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => { setTarget(targetId ? document.getElementById(targetId) : null); },
-    [targetId]);
+  const [resolvedId, setResolvedId] = useState<string | null>(null);
+  useEffect(() => {
+    setTarget(targetId ? document.getElementById(targetId) : null);
+    setResolvedId(targetId ?? null);
+  }, [targetId]);
   if (!targetId) return children;
+  if (resolvedId !== targetId) return null;
   return target ? createPortal(children, target) : children;
 }
 function position(value: number) { return 58 + value * 39; }
 
-function TermPanel({dispatch, lang, state}: {dispatch:
+function TermPanel({paused, dispatch, lang, state}: {
+  paused?: boolean;dispatch:
   React.Dispatch<CourseG04L11In007ChoiceEvent>; lang: "en" | "es";
   state: CourseG04L11In007ChoiceState}) {
   const selected = state.selectedTermId ? COURSE_G04_L11_IN_007_TERMS.find(
@@ -54,12 +59,13 @@ function TermPanel({dispatch, lang, state}: {dispatch:
   return <div aria-live="polite" className="course-g04-l11-in007-term" role="status">
     <div><strong>{lang === "es" ? SPANISH_TERMS[selected.id] : selected.label}</strong>
       <p>{lang === "es" ? SPANISH_PROMPTS[selected.id] : selected.prompt}</p></div>
-    <button onClick={() => dispatch({type: "close-term"})} type="button">
+    <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
       {lang === "es" ? "Cerrar" : "Close"}</button>
   </div>;
 }
 
-function Feedback({dispatch, lang, state}: {dispatch:
+function Feedback({paused, dispatch, lang, state}: {
+  paused?: boolean;dispatch:
   React.Dispatch<CourseG04L11In007ChoiceEvent>; lang: "en" | "es";
   state: CourseG04L11In007ChoiceState}) {
   if (state.feedback === "none") return null;
@@ -67,7 +73,7 @@ function Feedback({dispatch, lang, state}: {dispatch:
     className="course-g04-l11-in007-feedback correct" data-feedback-state="correct"
     role="alert"><strong>{lang === "es" ? "¡Correcto! Z está en (7,5)." :
       "Correct! Point Z is at (7,5)."}</strong>
-    <button onClick={() => dispatch({type: "dismiss-feedback"})} type="button">
+    <button disabled={paused} onClick={() => dispatch({type: "dismiss-feedback"})} type="button">
       {lang === "es" ? "Continuar" : "Continue"}</button></div>;
   const feedbackTerms = COURSE_G04_L11_IN_007_TERMS.filter((term) =>
     ["ordered-pair", "number", "unit", "zero", "x-axis"].includes(term.id));
@@ -80,15 +86,16 @@ function Feedback({dispatch, lang, state}: {dispatch:
     <div className="course-g04-l11-in007-feedback-terms" role="group"
       aria-label={lang === "es" ? "Palabras matemáticas de la explicación" :
         "Math words in the explanation"}>
-      {feedbackTerms.map((term) => <button data-feedback-term={term.id} key={term.id}
+      {feedbackTerms.map((term) => <button disabled={paused} data-feedback-term={term.id} key={term.id}
         onClick={() => dispatch({type: "select-term", termId: term.id})} type="button">
         {lang === "es" ? SPANISH_TERMS[term.id] : term.label}</button>)}</div>
-    <button className="retry" onClick={() => dispatch({type: "dismiss-feedback"})}
+    <button disabled={paused} className="retry" onClick={() => dispatch({type: "dismiss-feedback"})}
       type="button">{lang === "es" ? "Volver a intentar" : "Try again"}</button>
   </div>;
 }
 
-function PointQuestion({dispatch, lang, state}: {dispatch:
+function PointQuestion({paused, dispatch, lang, state}: {
+  paused?: boolean;dispatch:
   React.Dispatch<CourseG04L11In007ChoiceEvent>; lang: "en" | "es";
   state: CourseG04L11In007ChoiceState}) {
   return <section aria-label={lang === "es" ? "Pregunta del punto Z" : "Point Z question"}
@@ -124,18 +131,19 @@ function PointQuestion({dispatch, lang, state}: {dispatch:
       aria-label={lang === "es" ? "Opciones de pares ordenados" : "Ordered-pair choices"}>
       {COURSE_G04_L11_IN_007_CHOICES.map((choice) => <button
         aria-pressed={state.selectedChoice === choice.id} data-choice-id={choice.id}
-        data-choice-value={choice.label} disabled={!state.controlsEnabled || state.completed}
+        data-choice-value={choice.label} disabled={paused || !state.controlsEnabled || state.completed}
         key={choice.id} onClick={() => dispatch({type: "choose", choiceId: choice.id})}
         type="button">{choice.label}</button>)}</div>
     {state.completed && state.feedback === "none" ? <p aria-live="polite"
       className="course-g04-l11-in007-complete" role="status">
       {lang === "es" ? "Completado. Usa Repetir la lección para intentarlo de nuevo." :
         "Complete. Use Replay lesson to try again."}</p> : null}
-    <Feedback dispatch={dispatch} lang={lang} state={state} />
+    <Feedback paused={paused} dispatch={dispatch} lang={lang} state={state} />
   </section>;
 }
 
-function Controls({dispatch, lang, replay, state}: {dispatch:
+function Controls({paused, dispatch, lang, replay, state}: {
+  paused?: boolean;dispatch:
   React.Dispatch<CourseG04L11In007ChoiceEvent>; lang: "en" | "es";
   replay: () => void; state: CourseG04L11In007ChoiceState}) {
   const principal = COURSE_G04_L11_IN_007_TERMS.filter((term) => term.principal);
@@ -150,11 +158,11 @@ function Controls({dispatch, lang, replay, state}: {dispatch:
       <p>{lang === "es" ? "Usa las palabras matemáticas cuando necesites ayuda." :
         "Use the math words whenever you need a reminder."}</p></header>
     <div className="course-g04-l11-in007-terms" role="group">
-      {principal.map((term) => <button aria-pressed={state.selectedTermId === term.id}
+      {principal.map((term) => <button disabled={paused} aria-pressed={state.selectedTermId === term.id}
         data-source-button-object-id={term.sourceButtonObjectId ?? undefined} key={term.id}
         onClick={() => dispatch({type: "select-term", termId: term.id})} type="button">
         {lang === "es" ? SPANISH_TERMS[term.id] : term.label}</button>)}</div>
-    <TermPanel dispatch={dispatch} lang={lang} state={state} />
+    <TermPanel paused={paused} dispatch={dispatch} lang={lang} state={state} />
     <button className="course-g04-l11-in007-replay" onClick={replay} type="button">
       {lang === "es" ? "Repetir la lección" : "Replay lesson"}</button>
   </section>;
@@ -166,11 +174,27 @@ export function createCourseG04L11In007PointZChoiceCandidate<SourceContract exte
   function Renderer(props: AnimationRendererProps) {
     const interactionVisible = (props.frameDomain ?? SOURCE_DOMAIN) === SOURCE_DOMAIN &&
       props.scenario === SOURCE_SCENARIO && !props.entryStateSha256;
-    const [state, dispatch] = useReducer(reduceCourseG04L11In007Choice, props.frame,
+    const [state, rawDispatch] = useReducer(reduceCourseG04L11In007Choice, props.frame,
       createCourseG04L11In007ChoiceState);
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); }, [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); }, [props.replay]);
-    const replay = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplay = useRef(props.replay ?? 0);
+    useEffect(() => {
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay"});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay]);
+    const dispatch: React.Dispatch<CourseG04L11In007ChoiceEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
+    const replay = () => {
+      rawDispatch({type: "replay"});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
+    useEffect(() => {
+      if (interactionVisible && state.completed && state.feedback === "none") props.onActivityComplete?.();
+    }, [interactionVisible, state.completed, state.feedback, props.onActivityComplete]);
     const question = interactionVisible && state.phase === "point-z-question";
     const lang = props.uiLanguage ?? props.lang;
     return <div className="course-g04-l11-in007-candidate"
@@ -180,11 +204,11 @@ export function createCourseG04L11In007PointZChoiceCandidate<SourceContract exte
       data-registered-current-javascript="false" data-source-audio-enabled="false"
       data-strict-migration-complete="false" data-owner-accepted="false"
       style={{margin: "0 auto", maxWidth: candidate.movie.stage.width, width: "100%"}}>
-      {question ? <PointQuestion dispatch={dispatch} lang={lang} state={state} /> :
-        <SourceRenderer {...props} frame={interactionVisible ? state.frame : props.frame}
-          state={undefined} />}
+      {!question ? <SourceRenderer {...props} frame={interactionVisible ? state.frame : props.frame}
+          state={undefined} /> : null}
       {interactionVisible ? <CompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-        <Controls dispatch={dispatch} lang={lang} replay={replay} state={state} />
+        {question ? <PointQuestion paused={props.paused} dispatch={dispatch} lang={lang} state={state} /> : null}
+        <Controls paused={props.paused} dispatch={dispatch} lang={lang} replay={replay} state={state} />
       </CompanionPortal> : null}
       <style>{`
         .course-g04-l11-in007-question{background:linear-gradient(145deg,#dff2ff,#c3e7ff);border:2px solid #2168a7;border-radius:20px;box-sizing:border-box;color:#17395f;font-family:${UI_FONT};padding:20px;position:relative}.course-g04-l11-in007-question header{text-align:center}.course-g04-l11-in007-question header>span,.course-g04-l11-in007-controls header>span{color:#0758ba;display:block;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.course-g04-l11-in007-question header>strong,.course-g04-l11-in007-controls header>strong{display:block;font-size:clamp(24px,5vw,36px);margin-top:4px}.course-g04-l11-in007-question p,.course-g04-l11-in007-controls p{font-family:system-ui,sans-serif;line-height:1.45;margin:5px 0}.course-g04-l11-in007-question svg{display:block;height:auto;margin:8px auto;max-width:530px;width:100%}.course-g04-l11-in007-question .minor{stroke:#d6c97a;stroke-width:1.4}.course-g04-l11-in007-question .axis{stroke:#17395f;stroke-width:4}.course-g04-l11-in007-question .arrow{fill:#17395f}.course-g04-l11-in007-question .tick{fill:#17395f;font:700 14px system-ui,sans-serif}.course-g04-l11-in007-question .axis-label{fill:#17395f;font:900 23px ${UI_FONT}}.course-g04-l11-in007-question .point{fill:#2949df;stroke:#ffdc4c;stroke-width:6}.course-g04-l11-in007-question .point-label{fill:#17395f;font:900 22px ${UI_FONT}}
@@ -207,7 +231,7 @@ export function createCourseG04L11In007PointZChoiceCandidate<SourceContract exte
     legacyCourseShellNavigationAndPlayerChromeExcluded: true,
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, reducedMotionFrame: 66, completionMode: "activity" as const, Renderer}),
     movie: candidate.movie, sourceContract,
     interactionAuthority: COURSE_G04_L11_IN_007_INTERACTION_AUTHORITY});
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -43,8 +43,8 @@ function CompanionPortal({children, targetId}: {children: React.ReactNode;
 }
 function position(value: number) { return 60 + value * 39; }
 
-function Feedback({dispatch, lang, state}: {dispatch:
-  React.Dispatch<CourseG04L11In006PracticeEvent>; lang: "en" | "es";
+function Feedback({dispatch, lang, paused, state}: {dispatch:
+  React.Dispatch<CourseG04L11In006PracticeEvent>; lang: "en" | "es"; paused: boolean;
   state: CourseG04L11In006PracticeState}) {
   if (state.feedback === "none") return null;
   const text = state.feedback === "correct" ? (lang === "es" ? "¡Correcto!" : "Correct!!!") :
@@ -55,15 +55,16 @@ function Feedback({dispatch, lang, state}: {dispatch:
   return <div aria-live="assertive" className={`course-g04-l11-in006-feedback ${state.feedback}`}
     data-feedback-state={state.feedback} role="alert">
     <strong>{text}</strong>
-    <button onClick={() => dispatch({type: "dismiss-feedback"})} type="button">
+    <button disabled={paused} onClick={() => dispatch({type: "dismiss-feedback"})} type="button">
       {lang === "es" ? "Cerrar" : "Close"}</button>
   </div>;
 }
 
-function PointPractice({dispatch, lang, state}: {dispatch:
-  React.Dispatch<CourseG04L11In006PracticeEvent>; lang: "en" | "es";
+function PointPractice({dispatch, lang, paused, state}: {dispatch:
+  React.Dispatch<CourseG04L11In006PracticeEvent>; lang: "en" | "es"; paused: boolean;
   state: CourseG04L11In006PracticeState}) {
   const selected = state.selectedPoint;
+  const controlsEnabled = !paused && state.controlsEnabled;
   return <section aria-label={lang === "es" ? "Práctica para nombrar puntos" :
     "Name points practice"} className="course-g04-l11-in006-practice"
     data-source-coordinate-field-count="8" data-source-practice-point-count="4"
@@ -98,10 +99,11 @@ function PointPractice({dispatch, lang, state}: {dispatch:
           aria-pressed={selected === point.label}
           className={selected === point.label ? "point selected" : "point"}
           data-coordinate={`${point.x},${point.y}`} data-point-label={point.label}
-          onClick={() => dispatch({type: "select-point", label: point.label})}
+          onClick={() => { if (controlsEnabled) dispatch({type: "select-point", label: point.label}); }}
           onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault(); dispatch({type: "select-point", label: point.label});
-          } }} role="button" tabIndex={state.controlsEnabled ? 0 : -1}>
+            event.preventDefault();
+            if (controlsEnabled) dispatch({type: "select-point", label: point.label});
+          } }} role="button" aria-disabled={!controlsEnabled} tabIndex={controlsEnabled ? 0 : -1}>
           <circle cx={position(point.x)} cy={position(10 - point.y)} r="17" />
           <text x={position(point.x) + 18} y={position(10 - point.y) - 12}>{point.label}</text>
         </g>)}
@@ -113,30 +115,30 @@ function PointPractice({dispatch, lang, state}: {dispatch:
           <tbody>{COURSE_G04_L11_IN_006_POINTS.map((point) =>
             <tr data-selected={selected === point.label ? "true" : "false"} key={point.label}>
               <th><button aria-pressed={selected === point.label}
-                data-table-point={point.label} disabled={!state.controlsEnabled}
+                data-table-point={point.label} disabled={!controlsEnabled}
                 onClick={() => dispatch({type: "select-point", label: point.label})}
                 type="button">{point.label}</button></th>
               <td><span aria-hidden="true">(</span><input aria-label={lang === "es" ?
                 `Coordenada x del punto ${point.label}` : `Point ${point.label} x-coordinate`}
                 data-coordinate-axis="x" data-coordinate-field={`${point.label.toLowerCase()}1`}
-                disabled={!state.controlsEnabled} inputMode="numeric" maxLength={8}
+                disabled={!controlsEnabled} inputMode="numeric" maxLength={8}
                 onChange={(event) => dispatch({type: "update-field", label: point.label,
                   axis: "x", value: event.currentTarget.value})}
                 value={state.fields[point.label].x} /><span aria-hidden="true">,</span>
                 <input aria-label={lang === "es" ? `Coordenada y del punto ${point.label}` :
                   `Point ${point.label} y-coordinate`} data-coordinate-axis="y"
                 data-coordinate-field={`${point.label.toLowerCase()}2`}
-                disabled={!state.controlsEnabled} inputMode="numeric" maxLength={8}
+                disabled={!controlsEnabled} inputMode="numeric" maxLength={8}
                 onChange={(event) => dispatch({type: "update-field", label: point.label,
                   axis: "y", value: event.currentTarget.value})}
                 value={state.fields[point.label].y} /><span aria-hidden="true">)</span></td>
             </tr>)}</tbody>
         </table>
         <div className="course-g04-l11-in006-actions">
-          <button className="done" disabled={!selected || !state.controlsEnabled}
+          <button className="done" disabled={!selected || !controlsEnabled}
             onClick={() => dispatch({type: "submit"})} type="button">
             {lang === "es" ? "Listo" : "Done"}</button>
-          <button className="clear" disabled={!state.controlsEnabled}
+          <button className="clear" disabled={!controlsEnabled}
             onClick={() => dispatch({type: "clear"})} type="button">
             {lang === "es" ? "Borrar" : "Clear button"}</button>
         </div>
@@ -147,12 +149,12 @@ function PointPractice({dispatch, lang, state}: {dispatch:
         `Point ${selected} selected. Enter its x-coordinate first and y-coordinate second.`) :
         (lang === "es" ? "Selecciona un punto para comenzar." : "Select a point to begin.")}
     </p>
-    <Feedback dispatch={dispatch} lang={lang} state={state} />
+    <Feedback dispatch={dispatch} lang={lang} paused={paused} state={state} />
   </section>;
 }
 
-function Controls({dispatch, lang, replay, state}: {dispatch:
-  React.Dispatch<CourseG04L11In006PracticeEvent>; lang: "en" | "es";
+function Controls({dispatch, lang, paused, replay, state}: {dispatch:
+  React.Dispatch<CourseG04L11In006PracticeEvent>; lang: "en" | "es"; paused: boolean;
   replay: () => void; state: CourseG04L11In006PracticeState}) {
   const selected = state.selectedTermId ? COURSE_G04_L11_IN_006_TERMS.find(
     (term) => term.id === state.selectedTermId) : null;
@@ -168,13 +170,13 @@ function Controls({dispatch, lang, replay, state}: {dispatch:
     <div className="course-g04-l11-in006-terms" role="group">
       {COURSE_G04_L11_IN_006_TERMS.map((term) => <button
         aria-pressed={state.selectedTermId === term.id}
-        data-source-button-object-id={term.sourceButtonObjectId} key={term.id}
+        data-source-button-object-id={term.sourceButtonObjectId} disabled={paused} key={term.id}
         onClick={() => dispatch({type: "select-term", termId: term.id})} type="button">
         {lang === "es" ? SPANISH_TERMS[term.id] : term.label}</button>)}</div>
     {selected ? <div aria-live="polite" className="course-g04-l11-in006-term" role="status">
       <div><strong>{lang === "es" ? SPANISH_TERMS[selected.id] : selected.label}</strong>
         <p>{lang === "es" ? SPANISH_PROMPTS[selected.id] : selected.prompt}</p></div>
-      <button onClick={() => dispatch({type: "close-term"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
         {lang === "es" ? "Cerrar" : "Close"}</button></div> : null}
     <button className="course-g04-l11-in006-replay" onClick={replay} type="button">
       {lang === "es" ? "Repetir la lección" : "Replay lesson"}</button>
@@ -189,9 +191,23 @@ export function createCourseG04L11In006NamePointsPracticeCandidate<SourceContrac
       props.scenario === SOURCE_SCENARIO && !props.entryStateSha256;
     const [state, dispatch] = useReducer(reduceCourseG04L11In006Practice, props.frame,
       createCourseG04L11In006PracticeState);
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); }, [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); }, [props.replay]);
-    const replay = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplayRef = useRef(props.replay);
+    useEffect(() => {
+      if (lastReplayRef.current !== props.replay) {
+        lastReplayRef.current = props.replay;
+        dispatch({type: "replay"});
+      }
+      dispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.replay]);
+    const paused = props.paused ?? false;
+    const dispatchInteraction = (event: CourseG04L11In006PracticeEvent) => {
+      if (!paused) dispatch(event);
+    };
+    const replay = () => {
+      dispatch({type: "replay"});
+      dispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     const practice = interactionVisible && state.phase === "name-points-practice";
     const lang = props.uiLanguage ?? props.lang;
     return <div className="course-g04-l11-in006-candidate"
@@ -201,11 +217,11 @@ export function createCourseG04L11In006NamePointsPracticeCandidate<SourceContrac
       data-registered-current-javascript="false" data-source-audio-enabled="false"
       data-strict-migration-complete="false" data-owner-accepted="false"
       style={{margin: "0 auto", maxWidth: candidate.movie.stage.width, width: "100%"}}>
-      {practice ? <PointPractice dispatch={dispatch} lang={lang} state={state} /> :
-        <SourceRenderer {...props} frame={interactionVisible ? state.frame : props.frame}
-          state={undefined} />}
+      {!practice ? <SourceRenderer {...props} frame={interactionVisible ? state.frame : props.frame}
+          state={undefined} /> : null}
       {interactionVisible ? <CompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-        <Controls dispatch={dispatch} lang={lang} replay={replay} state={state} />
+        {practice ? <PointPractice dispatch={dispatchInteraction} lang={lang} paused={paused} state={state} /> : null}
+        <Controls dispatch={dispatchInteraction} lang={lang} paused={paused} replay={replay} state={state} />
       </CompanionPortal> : null}
       <style>{`
         .course-g04-l11-in006-practice{background:linear-gradient(145deg,#dff2ff,#c1e5ff);border:2px solid #2168a7;border-radius:20px;box-sizing:border-box;color:#17395f;font-family:${UI_FONT};padding:20px;position:relative}
@@ -230,7 +246,7 @@ export function createCourseG04L11In006NamePointsPracticeCandidate<SourceContrac
     legacyCourseShellNavigationAndPlayerChromeExcluded: true,
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, reducedMotionFrame: 275, Renderer}),
     movie: candidate.movie, sourceContract,
     interactionAuthority: COURSE_G04_L11_IN_006_INTERACTION_AUTHORITY});
 }

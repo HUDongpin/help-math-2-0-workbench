@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from
@@ -50,7 +50,8 @@ function CompanionPortal({children, targetId}: {children: React.ReactNode;
   return target ? createPortal(children, target) : children;
 }
 
-function PlotLineCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
+function PlotLineCompanion({paused, dispatch, hostFrame, lang, replayLocally, state}: {
+  paused?: boolean;
   dispatch: React.Dispatch<CourseG04L11In008PlaybackEvent>;
   hostFrame: number; lang: "en" | "es"; replayLocally: () => void;
   state: CourseG04L11In008PlaybackState;
@@ -90,8 +91,8 @@ function PlotLineCompanion({dispatch, hostFrame, lang, replayLocally, state}: {
     <div className="course-g04-l11-in008-controls" role="group"
       aria-label={lang === "es" ? "Controles modernos de la lección" :
         "Modern Lesson playback controls"}>
-      {state.playing ? <button onClick={() => dispatch({type: "pause"})} type="button">
-        {lang === "es" ? "Pausar" : "Pause"}</button> : <button
+      {state.playing ? <button disabled={paused} onClick={() => dispatch({type: "pause"})} type="button">
+        {lang === "es" ? "Pausar" : "Pause"}</button> : <button disabled={paused}
         onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
         {lang === "es" ? "Continuar" : "Resume"}</button>}
       <button onClick={replayLocally} type="button">{lang === "es" ? "Repetir" : "Replay"}</button>
@@ -108,13 +109,24 @@ export function createCourseG04L11In008PlotLineCandidate<SourceContract extends 
     const deterministicCapture = Boolean(props.entryStateSha256);
     const companionVisible = domain === SOURCE_DOMAIN &&
       props.scenario === SOURCE_SCENARIO && !deterministicCapture;
-    const [state, dispatch] = useReducer(reduceCourseG04L11In008Playback,
+    const [state, rawDispatch] = useReducer(reduceCourseG04L11In008Playback,
       props.frame, createCourseG04L11In008PlaybackState);
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
-      [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplay = useRef(props.replay ?? 0);
+    useEffect(() => {
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay"});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay]);
+    const dispatch: React.Dispatch<CourseG04L11In008PlaybackEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
+    const replayLocally = () => {
+      rawDispatch({type: "replay"});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     return <div className="course-g04-l11-in008-candidate"
       data-authoritative-original-runtime-evidence="false"
       data-current-js-functional-candidate="true"
@@ -128,7 +140,7 @@ export function createCourseG04L11In008PlotLineCandidate<SourceContract extends 
       <SourceRenderer {...props} frame={companionVisible ? state.frame : props.frame}
         state={undefined} />
       {companionVisible ? <CompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-        <PlotLineCompanion dispatch={dispatch} hostFrame={props.frame}
+        <PlotLineCompanion paused={props.paused} dispatch={dispatch} hostFrame={props.frame}
           lang={props.uiLanguage ?? props.lang} replayLocally={replayLocally}
           state={state} /></CompanionPortal> : null}
       <style>{`

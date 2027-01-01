@@ -89,12 +89,15 @@ function coordinatePosition(value: number) {
 function ModernCoordinateGrid({
   dispatch,
   lang,
+  paused,
   state,
 }: {
   dispatch: React.Dispatch<CourseG04L11In004QuizEvent>;
   lang: "en" | "es";
+  paused: boolean;
   state: CourseG04L11In004QuizState;
 }) {
+  const gridEnabled = state.gridEnabled && !paused;
   const coordinates = [...Array(11).keys()];
   const selected = state.selectedCoordinate;
   const [selectX, setSelectX] = useState(0);
@@ -104,7 +107,7 @@ function ModernCoordinateGrid({
     setSelectY(0);
   }, [state.cycle, state.target.index]);
   const clickCoordinate = (x: number, y: number) => {
-    if (state.gridEnabled) dispatch({type: "select-coordinate", x, y});
+    if (gridEnabled) dispatch({type: "select-coordinate", x, y});
   };
   return (
     <section
@@ -152,7 +155,7 @@ function ModernCoordinateGrid({
           {coordinates.flatMap((x) => coordinates.map((y) => (
             <circle
               aria-label={lang === "es" ? `Punto ${x}, ${y}` : `Point ${x}, ${y}`}
-              aria-disabled={!state.gridEnabled}
+              aria-disabled={!gridEnabled}
               className="hit-target"
               cx={coordinatePosition(x)}
               cy={coordinatePosition(10 - y)}
@@ -167,7 +170,7 @@ function ModernCoordinateGrid({
               }}
               r="17"
               role="button"
-              tabIndex={state.gridEnabled ? 0 : -1}
+              tabIndex={gridEnabled ? 0 : -1}
             />
           )))}
           {selected ? (
@@ -186,7 +189,7 @@ function ModernCoordinateGrid({
             x
             <select
               aria-label={lang === "es" ? "Coordenada x" : "x-coordinate"}
-              disabled={!state.gridEnabled}
+              disabled={!gridEnabled}
               id="course-g04-l11-in004-x"
               onChange={(event) => setSelectX(Number(event.target.value))}
               value={selectX}
@@ -198,7 +201,7 @@ function ModernCoordinateGrid({
             y
             <select
               aria-label={lang === "es" ? "Coordenada y" : "y-coordinate"}
-              disabled={!state.gridEnabled}
+              disabled={!gridEnabled}
               id="course-g04-l11-in004-y"
               onChange={(event) => setSelectY(Number(event.target.value))}
               value={selectY}
@@ -207,7 +210,7 @@ function ModernCoordinateGrid({
             </select>
           </label>
           <button
-            disabled={!state.gridEnabled}
+            disabled={!gridEnabled}
             onClick={() => {
               dispatch({type: "select-coordinate", x: selectX, y: selectY});
             }}
@@ -233,12 +236,14 @@ function QuizCompanion({
   hostFrame,
   lang,
   replayLocally,
+  paused,
   state,
 }: {
   dispatch: React.Dispatch<CourseG04L11In004QuizEvent>;
   hostFrame: number;
   lang: "en" | "es";
   replayLocally: () => void;
+  paused: boolean;
   state: CourseG04L11In004QuizState;
 }) {
   const selectedTerm = getCourseG04L11In004SelectedTerm(state);
@@ -276,6 +281,7 @@ function QuizCompanion({
         className="course-g04-l11-in004-terms" role="group">
         {instructionTerms.map((term) => (
           <button
+            disabled={paused}
             aria-pressed={state.selectedTermId === term.id}
             data-source-button-object-id={term.sourceButtonObjectId}
             key={term.id}
@@ -299,10 +305,10 @@ function QuizCompanion({
             <p>{lang === "es" ? SPANISH_PROMPTS[selectedTerm.id] :
               selectedTerm.modernPedagogicalPrompt}</p></div>
           <div>
-            <button onClick={() => dispatch({type: "close-term"})} type="button">
+            <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
               {lang === "es" ? "Cerrar" : "Close"}
             </button>
-            <button onClick={() => dispatch({type: "resume", frame: hostFrame})}
+            <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})}
               type="button">{lang === "es" ? "Continuar" : "Resume"}</button>
           </div>
         </div>
@@ -318,7 +324,7 @@ function QuizCompanion({
           <div aria-label={lang === "es" ? "Términos de ayuda" : "Feedback terms"}
             className="course-g04-l11-in004-terms" role="group">
             {feedbackTerms.map((term) => (
-              <button data-source-button-object-id={term.sourceButtonObjectId}
+              <button disabled={paused} data-source-button-object-id={term.sourceButtonObjectId}
                 key={term.id}
                 onClick={() => dispatch({type: "select-term", termId: term.id,
                   frame: state.frame})} type="button">
@@ -326,13 +332,13 @@ function QuizCompanion({
               </button>
             ))}
           </div>
-          <button onClick={() => dispatch({type: "close-wrong-feedback"})}
+          <button disabled={paused} onClick={() => dispatch({type: "close-wrong-feedback"})}
             type="button">{lang === "es" ? "Cerrar y volver a intentar" : "Close and try again"}</button>
         </div>
       ) : null}
       <div className="course-g04-l11-in004-actions">
         <button data-source-control="next-ordered-pair"
-          disabled={!state.nextEnabled}
+          disabled={paused || !state.nextEnabled}
           onClick={() => dispatch({type: "next-target"})} type="button">
           {lang === "es" ? "Siguiente par ordenado" : "Next ordered pair"}
         </button>
@@ -368,6 +374,9 @@ export function createCourseG04L11In004CoordinateQuizCandidate<
       dispatch({type: "replay", seed: props.seed});
       props.onReplay?.();
     };
+    const dispatchInteraction = (event: CourseG04L11In004QuizEvent) => {
+      if (!props.paused) dispatch(event);
+    };
     const quizVisible = interactionVisible && state.phase === "quiz";
     const sourceFrame = interactionVisible ? state.frame : props.frame;
     return (
@@ -386,7 +395,7 @@ export function createCourseG04L11In004CoordinateQuizCandidate<
         style={{margin: "0 auto", maxWidth: candidate.movie.stage.width,
           position: "relative", width: "100%"}}
       >
-        {quizVisible ? <ModernCoordinateGrid dispatch={dispatch}
+        {quizVisible ? <ModernCoordinateGrid dispatch={dispatchInteraction} paused={Boolean(props.paused)}
           lang={props.uiLanguage ?? props.lang} state={state} /> :
           <div className="course-g04-l11-in004-source-stage">
             <SourceRenderer {...props} frame={sourceFrame} state={undefined} />
@@ -398,7 +407,7 @@ export function createCourseG04L11In004CoordinateQuizCandidate<
           </div>}
         {interactionVisible ? (
           <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-            <QuizCompanion dispatch={dispatch} hostFrame={props.frame}
+            <QuizCompanion dispatch={dispatchInteraction} paused={Boolean(props.paused)} hostFrame={props.frame}
               lang={props.uiLanguage ?? props.lang} replayLocally={replayLocally}
               state={state} />
           </PageCompanionPortal>

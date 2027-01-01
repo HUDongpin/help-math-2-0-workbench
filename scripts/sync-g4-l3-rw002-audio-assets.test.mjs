@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {fork} from "node:child_process";
 import {createHash} from "node:crypto";
 import {chmod, lstat, mkdir, mkdtemp, readFile, rm, writeFile} from "node:fs/promises";
 import os from "node:os";
@@ -162,3 +163,51 @@ test("RW002 audio staging rejects a changed source or existing output", async ()
     await rm(root, {recursive: true, force: true});
   }
 });
+
+for (const mode of ['audio-mode', 'manifest-mode', 'audio-write', 'manifest-write', 'stage-replacement', 'existing-audio-mode', 'existing-manifest-mode', 'final-collision', 'generator-drift']) {
+  test(`RW002 ${mode} enforces immutable publication and stage ownership`, async t => {
+    const root = await mkdtemp(path.join(os.tmpdir(), 'helpmath-rw002-audio-'));
+    t.after(() => rm(root, {recursive:true, force:true}));
+    const child = fork(new URL("./fixtures/rw002-audio-interruption.mjs", import.meta.url), [JSON.stringify({root, mode})],
+      {execArgv:['--experimental-test-module-mocks'], stdio:['ignore', 'ignore', 'pipe', 'ipc']});
+    let row, stderr = '';
+    child.on('message', value => {row = value;}); child.stderr.on('data', value => {stderr += value;});
+    const code = await new Promise((resolve, reject) => {child.once('error', reject); child.once('exit', (value, signal) => signal ? reject(new Error(signal)) : resolve(value));});
+    assert.equal(code, 0, stderr); assert.ok(row, stderr);
+    assert.deepEqual(row.actualSources, row.sources);
+    if (mode === 'final-collision') {
+      assert.equal(row.error?.code, 'EEXIST');
+      assert.equal(row.afterTarget.bytes, 'foreign concurrent output\n');
+      assert.equal(row.afterTarget.nlink, 1);
+      assert.match(row.recoveryError.message, /differs from its source bytes/u);
+      return;
+    }
+    if (mode === 'generator-drift') {
+      assert.match(row.error.message, /different immutable bytes/u);
+      assert.match(row.checkError.message, /manifest is stale/u);
+      assert.equal(row.manifest.sha256, row.priorManifest.sha256);
+      assert.equal(row.manifest.mode, 0o444);
+      return;
+    }
+    if (mode.startsWith('existing-')) {
+      assert.match(row.error?.message ?? '', /mode/u);
+      assert.match(row.checkError?.message ?? '', /mode/u);
+      assert.equal(row.afterTarget.mode, 0o600); return;
+    }
+    assert.equal(row.afterTarget, null, 'Failed publication must leave no canonical file');
+    if (mode === 'stage-replacement') {
+      assert.equal(row.error?.code, 'ATOMIC_STAGE_CHANGED');
+      assert.notEqual(row.foreignStage.ownedIno, row.foreignStage.foreignIno);
+      assert.equal(row.foreignStageAfter?.ino, row.foreignStage.foreignIno);
+      assert.equal(row.foreignStageAfter?.sha256, row.foreignStage.sha256);
+    } else {
+      assert.equal(row.error?.code, 'EIO'); assert.deepEqual(row.afterStages, []);
+    }
+    assert.equal(row.recoveryError, undefined); assert.equal(row.checkError, undefined);
+    for (const entry of row.entries) {
+      assert.equal(row.outputs[entry.output].sha256, entry.sha256);
+      assert.equal(row.outputs[entry.output].mode, 0o444); assert.equal(row.outputs[entry.output].nlink, 1);
+    }
+    assert.equal(row.manifest.mode, 0o444);
+  });
+}

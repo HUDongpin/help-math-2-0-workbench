@@ -51,7 +51,7 @@ function matchesPath(path: PilotTopic, query: string) {
   const code = term.replace(/^(?:teks|unit|unidad)\s*/, '');
   return path.title.some(text => text.toLowerCase().includes(term)) || path.steps.some(s =>
     s.unit.startsWith(code) || s.codes.some(c => c.toLowerCase().startsWith(code)) ||
-    [...s.unitTitle, ...s.title].some(text => text.toLowerCase().includes(term)));
+    [...s.unitTitle, ...s.lessonTitle, ...s.title].some(text => text.toLowerCase().includes(term)));
 }
 
 export function TexasEntry({topic,locale,progress,role}: Props & {role:'student'|'teacher'}) {
@@ -70,7 +70,7 @@ export function TexasEntry({topic,locale,progress,role}: Props & {role:'student'
         : (es?'Galaxia del conocimiento':'Knowledge Galaxy')}</strong>
       <p>{assigned ? <>
         {name} · {n}/{topic.steps.length} {es?'pasos terminados':'steps complete'}
-        {next ? ' · '+next.codes.join(' / ') : !due && ' · '+(es?'¡Lección terminada!':'Lesson complete!')}
+        {next ? ' · '+next.lessonTitle[es?1:0]+' · TEKS '+next.codes.join(' / ') : !due && ' · '+(es?'¡Lección terminada!':'Lesson complete!')}
         {due>0 && <> · {es?'Comprobaciones pendientes':'Checks due'} {due}</>}
       </> : (es?'Explora el valor de posición, las operaciones, las fracciones, la geometría, las mediciones, los datos y las finanzas.':'Explore place value, arithmetic, fractions, geometry, measurement, data and financial math.')}</p>
     </div>
@@ -149,7 +149,7 @@ function StepRow({step,locale,progress,number,onJudge}: StepProps & {number:numb
   return <details className={css.step} data-teacher-step={step.codes[0]} data-complete={done}>
     <summary>
       <span className={css.stepNum}>{done?<Check aria-label={es?'Completo':'Complete'} size={17}/>:number}</span>
-      <div><b>{step.codes.join(' / ')}</b><h3>{step.title[i]}</h3></div>
+      <div><h3>{step.lessonTitle[i]}</h3><b>TEKS {step.codes.join(' / ')}</b></div>
       <span className={css.score}>{work?`${score.solved}/${score.total}`:(es?'Sin empezar':'Not started')}
         {work?.retest && <small>{work.judgment ? judgments[work.judgment][i] : (es?'Por revisar':'Needs review')}</small>}
         {step.retest && !work?.retest && score.solved === score.total &&
@@ -160,6 +160,7 @@ function StepRow({step,locale,progress,number,onJudge}: StepProps & {number:numb
     <div className={css.detail}>
       <div>
         <h4>{es?'Plan de enseñanza':'Teaching plan'}</h4>
+        <p>{step.title[i]}</p>
         {step.prerequisites.length>0 && <p>{es?'Conocimientos previos':'Builds on'} · {step.prerequisites.join(', ')}</p>}
         {optionalReviews(step) && <p>{es?'Repaso opcional':'Optional review'} · {optionalReviews(step)?.join(', ')}</p>}
         {work?.support?.length ? <p data-reviewed-priors={work.support.join(',')}>
@@ -257,7 +258,7 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJu
     <div className={css.filters}>
       <label className={css.filter}>
         <Search size={19} aria-hidden="true"/>
-        <span>{es?'Filtrar por TEKS, unidad o grado':'Filter by TEKS, unit or grade'}</span>
+        <span>{es?'Filtrar por lección, TEKS, unidad o grado':'Filter by lesson, TEKS, unit or grade'}</span>
         <input type="search" value={query} data-teacher-filter placeholder="4.2A · 4-01 · G4"
           onChange={event => setQuery(event.target.value)}/>
       </label>

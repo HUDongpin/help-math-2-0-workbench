@@ -2,6 +2,10 @@
 
 Use this reference after structural audits are stable and before asking anyone to sign evidence.
 
+For Current-JS/My Lesson browser audio collection, use the
+[short-probe preflight](current-js-throughput.md#short-probes-before-long-recordings-or-full-matrices)
+before long recordings or a full test matrix.
+
 ## Audio Is An Independent Gate
 
 - Record every source cue in `audio-inventory.csv` with its hash, language, duration, start semantics, frame domain, host dependency, stop/complete behavior, and Replay behavior.

@@ -223,6 +223,161 @@ export function parseG3L2DescriptorSections(pages: readonly ParsedPage[]) {
 }
 
 /**
+ * The Your World pages draw a photo scene in the middle of the 800 x 600
+ * stage and leave the rest as plain stage colour. Every frame of each page's
+ * main timeline was rendered with its registered renderer on 2027-01-01 and
+ * compared with the stage colour: the four pages together draw only inside
+ * x 75..742 and y 87..477. The focus area is that rectangle plus 4 px.
+ * A page added here must be measured the same way first.
+ */
+const YOUR_WORLD_FOCUS_AREA = Object.freeze({
+  left: 71,
+  top: 83,
+  width: 676,
+  height: 399,
+});
+const YOUR_WORLD_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set([
+  'course-g03-l02-rw-002',
+  'course-g03-l02-rw-003',
+  'course-g03-l02-rw-004',
+  'course-g03-l02-rw-005',
+]);
+
+/**
+ * The 13 Important Words pages were measured the same way on 2027-01-01.
+ * They use different parts of the stage, from x 74..507 on the narrowest to
+ * x 98..792 on the widest. One shared rectangle is used for the section, the
+ * union of all 13 (x 71..792, y 26..482) plus 4 px, so that text keeps one
+ * size from page to page and no page is enlarged far past its 800 x 600
+ * backing store.
+ */
+const IMPORTANT_WORDS_FOCUS_AREA = Object.freeze({
+  left: 67,
+  top: 22,
+  width: 730,
+  height: 465,
+});
+const IMPORTANT_WORDS_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set([
+  'course-g03-l02-vb-002',
+  'course-g03-l02-vb-003',
+  'course-g03-l02-vb-004',
+  'course-g03-l02-vb-005',
+  'course-g03-l02-vb-006',
+  'course-g03-l02-vb-007',
+  'course-g03-l02-vb-008',
+  'course-g03-l02-vb-009',
+  'course-g03-l02-vb-010',
+  'course-g03-l02-vb-011',
+  'course-g03-l02-vb-012',
+  'course-g03-l02-vb-013',
+  'course-g03-l02-vb-014',
+]);
+
+/**
+ * The 31 Learn It pages were measured the same way on 2027-01-01. Some
+ * artwork reaches the left stage edge, so the full width is kept; together
+ * the pages draw only inside y 82..494 (x 0..780). The shared rectangle
+ * trims the empty bands above and below, plus 4 px.
+ */
+const LEARN_IT_FOCUS_AREA = Object.freeze({
+  left: 0,
+  top: 78,
+  width: 800,
+  height: 421,
+});
+const LEARN_IT_FIRST_PAGE = 2;
+const LEARN_IT_LAST_PAGE = 32;
+const LEARN_IT_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set(
+  Array.from(
+    {length: LEARN_IT_LAST_PAGE - LEARN_IT_FIRST_PAGE + 1},
+    (_, index) =>
+      `course-g03-l02-in-${String(index + LEARN_IT_FIRST_PAGE).padStart(3, '0')}`,
+  ),
+);
+
+/**
+ * The 9 Try It pages were measured the same way on 2027-01-01. Together they
+ * draw only inside x 21..784 and y 84..499. The shared rectangle is that
+ * union plus 4 px.
+ */
+const TRY_IT_FOCUS_AREA = Object.freeze({
+  left: 17,
+  top: 80,
+  width: 772,
+  height: 424,
+});
+const TRY_IT_FIRST_PAGE = 2;
+const TRY_IT_LAST_PAGE = 10;
+const TRY_IT_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set(
+  Array.from(
+    {length: TRY_IT_LAST_PAGE - TRY_IT_FIRST_PAGE + 1},
+    (_, index) =>
+      `course-g03-l02-ti-${String(index + TRY_IT_FIRST_PAGE).padStart(3, '0')}`,
+  ),
+);
+
+/**
+ * The 2 Play It pages were measured the same way on 2027-01-01. Together
+ * they draw only inside x 61..758 and y 87..487. The shared rectangle is
+ * that union plus 4 px.
+ */
+const PLAY_IT_FOCUS_AREA = Object.freeze({
+  left: 57,
+  top: 83,
+  width: 706,
+  height: 409,
+});
+const PLAY_IT_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set([
+  'course-g03-l02-gs-002',
+  'course-g03-l02-gs-003',
+]);
+
+/**
+ * The 7 Practice Test pages were measured the same way on 2027-01-01.
+ * Together they draw only inside x 38..756 and y 79..489. The shared
+ * rectangle is that union plus 4 px.
+ */
+const PRACTICE_TEST_FOCUS_AREA = Object.freeze({
+  left: 34,
+  top: 75,
+  width: 727,
+  height: 419,
+});
+const PRACTICE_TEST_FIRST_PAGE = 2;
+const PRACTICE_TEST_LAST_PAGE = 8;
+const PRACTICE_TEST_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set(
+  Array.from(
+    {length: PRACTICE_TEST_LAST_PAGE - PRACTICE_TEST_FIRST_PAGE + 1},
+    (_, index) =>
+      `course-g03-l02-ts-${
+        String(index + PRACTICE_TEST_FIRST_PAGE).padStart(3, '0')
+      }`,
+  ),
+);
+
+function g3L2PageFocusArea(animationId: string) {
+  if (YOUR_WORLD_FOCUS_AREA_PAGES.has(animationId)) {
+    return YOUR_WORLD_FOCUS_AREA;
+  }
+  if (IMPORTANT_WORDS_FOCUS_AREA_PAGES.has(animationId)) {
+    return IMPORTANT_WORDS_FOCUS_AREA;
+  }
+  if (LEARN_IT_FOCUS_AREA_PAGES.has(animationId)) {
+    return LEARN_IT_FOCUS_AREA;
+  }
+  if (TRY_IT_FOCUS_AREA_PAGES.has(animationId)) {
+    return TRY_IT_FOCUS_AREA;
+  }
+  if (PLAY_IT_FOCUS_AREA_PAGES.has(animationId)) {
+    return PLAY_IT_FOCUS_AREA;
+  }
+  if (PRACTICE_TEST_FOCUS_AREA_PAGES.has(animationId)) {
+    return PRACTICE_TEST_FOCUS_AREA;
+  }
+  return undefined;
+}
+
+/**
  * Builds a page-only, development-audit My Lesson descriptor. The preserved
  * shell identity is provenance only: it is neither implemented nor counted.
  */
@@ -260,6 +415,7 @@ export function buildG3L2WholeLessonPlayerDescriptor():
           pageInteractionCompanionTargetIdSuffix: 'rw002-number-keyterm',
         })
       : undefined,
+    focusArea: g3L2PageFocusArea(page.animationId),
     source: Object.freeze({
       assetId: page.assetId,
       sourceOccurrence: page.globalPageOrdinal,

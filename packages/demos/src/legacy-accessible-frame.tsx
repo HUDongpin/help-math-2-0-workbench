@@ -23,9 +23,10 @@ export function AccessibleLegacyFrame({children, lang, kind, onReplay}: {
       : (spanish ? 'Una jarra llena una probeta graduada hasta un litro.' : 'A pitcher fills a graduated cylinder to one liter.');
     replay?.setAttribute('aria-label', spanish ? 'Repetir animación' : 'Replay animation');
     frameAnnouncement?.removeAttribute('aria-live');
-    const click = () => onReplay?.();
+    const replayEnabled = () => replay?.getAttribute('tabindex') === '0';
+    const click = () => {if (replayEnabled()) onReplay?.();};
     const keydown = (event: Event) => {
-      if (event instanceof KeyboardEvent && (event.key === 'Enter' || event.key === ' ')) onReplay?.();
+      if (replayEnabled() && event instanceof KeyboardEvent && !event.repeat && (event.key === 'Enter' || event.key === ' ')) onReplay?.();
     };
     replay?.addEventListener('click', click);
     replay?.addEventListener('keydown', keydown);

@@ -7,13 +7,14 @@ import {
   lstat,
   mkdir,
   open,
-  readFile,
   realpath,
   stat,
-  writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
+import {assertDerivedTargetHasNoAcl} from "./lib/derived-target-acl.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SCRIPT_PATH), "..");
@@ -451,7 +452,8 @@ function reportMarkdown(report) {
     `The remaining ${report.summary.excludedMemberCount} members are not auto-wired because they have no embedded stream, no unique non-empty stream in the declared default domain, no exact associated Spanish candidate, or the Lesson Shell's complex audio graph. Language, companion-domain cue mapping, authorized original-runtime reachability and synchronization, listening acceptance, human review, owner acceptance, strict completion, and publication remain pending.\n`;
 }
 
-async function writeAssetNoReplace(root, candidate, check) {
+export async function publishG4L3MainTimelineAudioAsset(root, candidate, check) {
+  await assertOutputAncestors(root, candidate.outputPath);
   const source = await readBinding(root, candidate.sourcePath, candidate);
   const absolute = resolveInside(root, candidate.outputPath, candidate.outputPath);
   try {
@@ -470,22 +472,11 @@ async function writeAssetNoReplace(root, candidate, check) {
     await realpath(path.dirname(absolute)) === path.dirname(absolute),
     `${candidate.outputPath} output parent is not canonical`,
   );
-  const handle = await open(
-    absolute,
-    fsConstants.O_WRONLY |
-      fsConstants.O_CREAT |
-      fsConstants.O_EXCL |
-      NOFOLLOW,
-    0o600,
-  );
-  try {
-    await handle.writeFile(source.contents);
-    await handle.sync();
-    await handle.chmod(0o444);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
+  // Finish/sync/close immutable staging before create-only publication.
+  // The existing post-publication directory sync remains a separate boundary.
+  await writeAtomicFile(absolute, source.contents, {
+    mode: 0o444, overwrite: false, syncFile: true,
+  });
   const directory = await open(path.dirname(absolute), fsConstants.O_RDONLY);
   try {
     await directory.sync();
@@ -501,17 +492,79 @@ async function writeAssetNoReplace(root, candidate, check) {
   return {...written, result: "published-no-replace"};
 }
 
-async function emitDerived(root, relativePath, bytes, check) {
-  const absolute = resolveInside(root, relativePath, relativePath);
-  if (check) {
-    invariant(
-      (await readFile(absolute)).equals(bytes),
-      `${relativePath} is stale`,
+async function assertOutputAncestors(root, relativePath) {
+  let directory = root;
+  for (const segment of relativePath.split("/").slice(0, -1)) {
+    directory = path.join(directory, segment);
+    const information = await lstat(directory).catch((error) =>
+      error.code === "ENOENT" ? null : Promise.reject(error),
     );
+    invariant(
+      !information || (information.isDirectory() && !information.isSymbolicLink()),
+      `${relativePath}: generated output ancestor is unsafe`,
+    );
+  }
+}
+
+export async function emitG4L3MainTimelineDerivedAudioOutput(root, relativePath, bytes, check) {
+  const absolute = resolveInside(root, relativePath, relativePath);
+  await assertOutputAncestors(root, relativePath);
+  if (check) {
+    const existing = await readBinding(root, relativePath);
+    const information = await lstat(absolute);
+    invariant(information.nlink === 1 && existing.contents.equals(bytes),
+      `${relativePath} is stale or unsafe`);
     return;
   }
   await mkdir(path.dirname(absolute), {recursive: true});
-  await writeFile(absolute, bytes);
+  invariant(await realpath(path.dirname(absolute)) === path.dirname(absolute),
+    `${relativePath}: output parent is not canonical`);
+  const targetState = () => lstat(absolute, {bigint: true}).catch((error) =>
+    error.code === "ENOENT" ? null : Promise.reject(error),
+  );
+  const before = await targetState();
+  invariant(!before || (before.isFile() && !before.isSymbolicLink() && before.nlink === 1n),
+    `${relativePath}: generated output target is unsafe`);
+  // Atomic replacement must retain writeFile's existing permission contract;
+  // in particular, rename cannot silently bypass a read-only target.
+  invariant(!before || (before.mode & 0o222n) !== 0n,
+    `${relativePath}: generated output target is not writable`);
+  const assertWritableTarget = async () => {
+    if (!before) return;
+    const handle = await open(absolute, fsConstants.O_WRONLY | NOFOLLOW);
+    try {
+      const current = await handle.stat({bigint: true});
+      invariant(current.isFile() && current.nlink === 1n &&
+        current.dev === before.dev && current.ino === before.ino &&
+        current.size === before.size && current.mtimeNs === before.mtimeNs &&
+        current.ctimeNs === before.ctimeNs && current.mode === before.mode,
+        `${relativePath}: generated output target changed before authorization`);
+    } finally {
+      await handle.close();
+    }
+  };
+  await assertWritableTarget();
+  if (before) await assertDerivedTargetHasNoAcl(absolute);
+  await writeAtomicFile(absolute, bytes, {
+    mode: before ? Number(before.mode & 0o777n) : undefined,
+    syncFile: true,
+    beforeCommit: async () => {
+      await assertOutputAncestors(root, relativePath);
+      invariant(await realpath(path.dirname(absolute)) === path.dirname(absolute),
+        `${relativePath}: output parent is not canonical`);
+      const current = await targetState();
+      invariant(before ? current?.isFile() && !current.isSymbolicLink() && current.nlink === 1n &&
+        current.dev === before.dev && current.ino === before.ino &&
+        current.size === before.size && current.mtimeNs === before.mtimeNs &&
+        current.ctimeNs === before.ctimeNs && current.mode === before.mode : !current,
+        `${relativePath}: generated output target changed before publication`);
+      await assertWritableTarget();
+      if (before) await assertDerivedTargetHasNoAcl(absolute);
+    },
+  });
+  const written = await readBinding(root, relativePath);
+  invariant(written.contents.equals(bytes) && (await lstat(absolute)).nlink === 1,
+    `${relativePath}: generated output publication failed closed`);
 }
 
 export async function materializeG4L3MainTimelineAudioCandidates({
@@ -558,10 +611,10 @@ export async function materializeG4L3MainTimelineAudioCandidates({
   const stagedAssets = [];
   for (const candidate of candidates) {
     stagedAssets.push(
-      await writeAssetNoReplace(canonicalRoot, candidate.embedded, check),
+      await publishG4L3MainTimelineAudioAsset(canonicalRoot, candidate.embedded, check),
     );
     stagedAssets.push(
-      await writeAssetNoReplace(canonicalRoot, candidate.spanish, check),
+      await publishG4L3MainTimelineAudioAsset(canonicalRoot, candidate.spanish, check),
     );
   }
   const report = {
@@ -632,9 +685,9 @@ export async function materializeG4L3MainTimelineAudioCandidates({
   const json = Buffer.from(stableJson(report));
   const markdown = Buffer.from(reportMarkdown(report));
   const generated = Buffer.from(generatedTypeScript(candidates));
-  await emitDerived(canonicalRoot, REPORT_JSON, json, check);
-  await emitDerived(canonicalRoot, REPORT_MARKDOWN, markdown, check);
-  await emitDerived(canonicalRoot, GENERATED_TS, generated, check);
+  await emitG4L3MainTimelineDerivedAudioOutput(canonicalRoot, REPORT_JSON, json, check);
+  await emitG4L3MainTimelineDerivedAudioOutput(canonicalRoot, REPORT_MARKDOWN, markdown, check);
+  await emitG4L3MainTimelineDerivedAudioOutput(canonicalRoot, GENERATED_TS, generated, check);
   return {
     action: check ? "verified" : "materialized",
     eligibleMemberCount: candidates.length,

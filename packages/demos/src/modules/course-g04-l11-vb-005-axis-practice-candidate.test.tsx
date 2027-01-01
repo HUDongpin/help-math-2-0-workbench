@@ -86,3 +86,11 @@ test("keeps every acceptance and release claim false", () => {
   assert.equal(COURSE_G04_L11_VB_005_SOURCE_CONTRACT.strictAcceptanceEffect,
     "none");
 });
+
+test("Pause holds axis targets, tokens and help while Replay remains available", () => {
+ const html=renderToStaticMarkup(<CourseG04L11Vb005AxisPracticeRenderer {...props} paused />);
+ const buttons=html.match(/<button[^>]*>[\s\S]*?<\/button>/gu) ?? [];
+ assert.equal(buttons.length,10);
+ for (const button of buttons) if (!button.includes("Replay")) assert.match(button,/disabled=""/u);
+ assert.doesNotMatch(html,/draggable="true"/u);
+});

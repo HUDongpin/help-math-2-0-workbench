@@ -77,3 +77,17 @@ test("remains unregistered and acceptance neutral", () => {
   assert.equal(COURSE_G04_L11_VB_007_SOURCE_CONTRACT.interactionAuthority
     .strictMigrationComplete, false);
 });
+
+
+test("VB007 completes through its supported final feedback action", () => {
+  assert.equal(candidate.completionMode, "activity");
+  assert.equal(candidate.reducedMotionFrame, 69);
+});
+
+test("VB007 Pause freezes answers and glossary while keeping Replay available", () => {
+  const html = renderToStaticMarkup(<CourseG04L11Vb007Renderer frame={69} frameDomain="sprite-254"
+    lang="en" scenario="source-static-frame" seed={0} paused />);
+  const controls = [...html.matchAll(/<button\b[^>]*>/gu)].map(m => m[0]);
+  for (const control of controls.slice(0, -1)) assert.match(control, /disabled=""/u);
+  assert.doesNotMatch(controls.at(-1)!, /disabled=""/u);
+});

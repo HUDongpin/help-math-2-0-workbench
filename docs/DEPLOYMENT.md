@@ -75,7 +75,7 @@ The learning-platform release also requires:
 | Variable | Required value / boundary |
 | --- | --- |
 | `CURRENT_JS_SHOWCASE_G4_L3_ENABLED` | Exact `true`; opens only Grade 4 Lesson 3 and does not change strict ledgers |
-| `MODERN_WIDE_SHELL_ENABLED` | Exact `true` for the Session-derived learning surface |
+| `MODERN_WIDE_SHELL_ENABLED` | Supported My Lesson pages use widescreen when unset. Set `false` for the legacy presentation on dual-mode lessons. Nova still requires explicit `true` and its independent gates. |
 | `NOVA_TUTOR_ENABLED` | Exact `true`; missing/false fails closed before provider delivery |
 | `OPENROUTER_API_KEY` | Sensitive server-only OpenRouter key; never share it with a browser bundle |
 | `OPENROUTER_BASE_URL` | Exact `https://openrouter.ai/api/v1`; the server also permits the reviewed enterprise EU gateway |
@@ -91,6 +91,7 @@ The learning-platform release also requires:
 | `LRS_XAPI_VERSION` | Exact `1.0.3` |
 | `LRS_ACTOR_HMAC_SECRET` | Independent Sensitive secret, at least 32 bytes |
 | `LRS_REQUEST_TIMEOUT_MS` | `7000` |
+| `LRS_IDENTITY_PREVIOUS_KEYS` | Optional Sensitive JSON array of retired verification keys; see the rotation procedure below |
 
 Keep `HELP_MATH_LOCAL_REFERENCE_DIAGNOSTIC`, `MIGRATION_STATUS_ENABLED`, and
 `REVIEWER_INSTRUMENTATION_ENABLED` unset in public production. No OpenRouter or LRS
@@ -230,3 +231,47 @@ Before cutover, identify the last known-good production deployment and retain th
 - Contact delivery failure: disable or replace the public contact call-to-action with the documented support fallback in a reviewed deployment; never expose an unverified sender or silently discard requests.
 
 Vercel Pro can roll back to eligible deployments that previously served a production domain; details and caveats are in [Instant Rollback](https://vercel.com/docs/instant-rollback). Record incident time, release SHA, deployment IDs, DNS changes, decision owner, and verification evidence.
+
+
+### LRS identity-key rotation and revocation
+
+The browser identity lasts 180 days; pending event UUIDs keep their original
+signed actor binding for the existing seven-day outbox retention window.
+Changing an event UUID's actor after a lost acknowledgement is unsafe.
+
+For a planned rotation of `LRS_ACTOR_HMAC_SECRET`, configure
+`LRS_IDENTITY_PREVIOUS_KEYS` as a server-only JSON array of at most three objects,
+each with `secret` (the exact retired secret) and `retiredAt` (an ISO UTC timestamp,
+including milliseconds, at which that key stopped issuing bindings). This is
+configuration support only: repository changes do not authorize reading,
+retaining, rotating, or deploying real secrets. Use the approved secret manager.
+
+Deploy verification support before rotating, then coordinate the new current
+key and previous-key list across serving instances. The retirement timestamp
+must cover the last issuance by the retiring instances, cannot be more than five
+minutes ahead of a server's clock, and must not be moved forward to extend trust.
+A previous key verifies only tokens whose original 180-day lifetime began no
+later than its retirement timestamp. Verification ends no later than retirement
+plus 180 days and the seven-day retry grace. Keep the non-compromised previous
+key available through that window, then remove it. Expired entries cannot
+extend a token's lifetime. Malformed key-list configuration fails closed.
+New cookies and bindings use only the current key; existing valid bindings keep
+their original actor and expiration. No token format migration is required.
+
+For a compromised-key revocation, remove its verification entry rather than
+keeping an overlap. An `IDENTITY_INVALID` response causes the browser to perform
+a write-free bootstrap and atomically replace only the rejected browser default.
+Concurrent recovery cannot overwrite a newer selected default. New events can
+then use that default. Previously pinned UUIDs—including an event first attempted
+when revocation was discovered—retain their original token: earlier delivery
+may have succeeded without an acknowledgement. They retry with a five-minute
+backoff while other ready event groups continue. A replacement actor is never
+silently used to replay them. Restoring a legitimately retired verification key
+within the allowed window can recover these events; do not restore a compromised
+key. Otherwise, safe reconciliation needs a separately authorized process and
+those events remain subject to the existing seven-day retention limit. There is
+no automatic LRS readback-based authorization of an unverified actor.
+
+LRS `401`/`403` responses are operational failures for both writes and conflict
+readbacks. They retain the outbox event and honor bounded retry backoff. Repair
+the server credentials or permissions; no browser data reset is needed.

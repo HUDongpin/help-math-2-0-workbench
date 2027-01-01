@@ -314,6 +314,7 @@ function StageCardVisual({
 interface SurfaceProps {
   readonly canvasStatus: SourceCanvasStatus;
   readonly controlsReady: boolean;
+  readonly controlsEnabled: boolean;
   readonly dispatch: Dispatch<CourseG05L04Vb004InteractionAction>;
   readonly interaction: CourseG05L04Vb004InteractionState;
   readonly uiLanguage: AnimationLanguage;
@@ -322,6 +323,7 @@ interface SurfaceProps {
 function StageSurface({
   canvasStatus,
   controlsReady,
+  controlsEnabled,
   dispatch,
   interaction,
   uiLanguage,
@@ -358,7 +360,7 @@ function StageSurface({
     card: CourseG05L04Vb004Card,
   ) => {
     if (
-      !controlsReady ||
+      !controlsEnabled ||
       !event.isPrimary ||
       (event.pointerType === "mouse" && event.button !== 0) ||
       activeDragRef.current
@@ -380,7 +382,7 @@ function StageSurface({
 
   const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const current = activeDragRef.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!controlsEnabled || !current || current.pointerId !== event.pointerId) return;
     const pointerNow = pointerStagePoint(event);
     if (!pointerNow) return;
     const cardCenter = translateCourseG05L04Vb004CardCenter(
@@ -401,7 +403,7 @@ function StageSurface({
 
   const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const current = activeDragRef.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!controlsEnabled || !current || current.pointerId !== event.pointerId) return;
     const pointerNow = pointerStagePoint(event);
     const cardCenter = pointerNow
       ? translateCourseG05L04Vb004CardCenter(
@@ -450,10 +452,26 @@ function StageSurface({
   const spanish = uiLanguage === "es";
 
   useEffect(() => {
+    if (controlsEnabled) return;
+    const current = activeDragRef.current;
+    if (!current) return;
+    activeDragRef.current = null;
+    setActiveDrag(null);
+    const card = cardRefs.current[current.cardId];
+    if (card?.hasPointerCapture(current.pointerId)) {
+      card.releasePointerCapture(current.pointerId);
+    }
+  }, [controlsEnabled]);
+
+  useEffect(() => {
+    if (!controlsEnabled) return;
     const feedback = interaction.feedback;
     const surface = svgRef.current;
     if (!feedback || !surface || surface.getClientRects().length === 0) return;
+    const focusOwner = document.activeElement;
     const animationFrame = window.requestAnimationFrame(() => {
+      if (!surface.isConnected || surface.getClientRects().length === 0 ||
+          (document.activeElement !== focusOwner && document.activeElement !== document.body)) return;
       if (feedback.kind === "wrong") {
         cardRefs.current[feedback.cardId]?.focus();
         return;
@@ -468,7 +486,7 @@ function StageSurface({
       if (nextCard) cardRefs.current[nextCard.id]?.focus();
     });
     return () => window.cancelAnimationFrame(animationFrame);
-  }, [interaction]);
+  }, [controlsEnabled, interaction]);
 
   return (
     <svg
@@ -483,7 +501,7 @@ function StageSurface({
       focusable="false"
       lang={uiLanguage}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (controlsEnabled && event.key === "Escape") {
           updateActiveDrag(null);
           dispatch({type: "cancel-selection"});
         }
@@ -539,7 +557,7 @@ function StageSurface({
 
           {COURSE_G05_L04_VB_004_TARGETS.map((target) => {
             const selectedCardId = interaction.selectedCardId;
-            const disabled = !controlsReady || !selectedCardId;
+            const disabled = !controlsEnabled || !selectedCardId;
             const targetWidth = target.bounds.right - target.bounds.left;
             const targetHeight = target.bounds.bottom - target.bounds.top;
             const targetLabel =
@@ -553,7 +571,7 @@ function StageSurface({
                 disabled={disabled}
                 key={target.id}
                 onClick={() => {
-                  if (!selectedCardId) return;
+                  if (!controlsEnabled || !selectedCardId) return;
                   dispatch({
                     type: "drop-card",
                     cardId: selectedCardId,
@@ -613,16 +631,21 @@ function StageSurface({
                 }}
                 center={center}
                 dragActive={dragging}
-                enabled={controlsReady}
+                enabled={controlsEnabled}
                 interactive={placement === null}
                 key={card.id}
                 onClick={(event) => {
-                  if (event.detail === 0) {
+                  if (controlsEnabled && event.detail === 0) {
                     dispatch({type: "select-card", cardId: card.id});
                     if (interaction.selectedCardId !== card.id) {
-                      window.requestAnimationFrame(() =>
-                        targetRefs.current.Mc_Tar_1?.focus(),
-                      );
+                      const focusOwner = event.currentTarget;
+                      window.requestAnimationFrame(() => {
+                        const target = targetRefs.current.Mc_Tar_1;
+                        if (focusOwner.isConnected && target && !target.disabled &&
+                            (document.activeElement === focusOwner || document.activeElement === document.body)) {
+                          target.focus();
+                        }
+                      });
                     }
                   }
                 }}
@@ -687,6 +710,7 @@ function StageSurface({
 function MobileSurface({
   canvasStatus,
   controlsReady,
+  controlsEnabled,
   dispatch,
   interaction,
   uiLanguage,
@@ -711,7 +735,7 @@ function MobileSurface({
     cardId: CourseG05L04Vb004CardId,
   ) => {
     if (
-      !controlsReady ||
+      !controlsEnabled ||
       !event.isPrimary ||
       (event.pointerType === "mouse" && event.button !== 0) ||
       activeDragRef.current
@@ -735,7 +759,7 @@ function MobileSurface({
   };
   const moveDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const current = activeDragRef.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!controlsEnabled || !current || current.pointerId !== event.pointerId) return;
     const pointerNow = {x: event.clientX, y: event.clientY};
     const distance = Math.hypot(
       pointerNow.x - current.pointerStart.x,
@@ -767,7 +791,7 @@ function MobileSurface({
   };
   const finishDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const current = activeDragRef.current;
-    if (!current || current.pointerId !== event.pointerId) return;
+    if (!controlsEnabled || !current || current.pointerId !== event.pointerId) return;
     const pointerNow = {x: event.clientX, y: event.clientY};
     const distance = Math.hypot(
       pointerNow.x - current.pointerStart.x,
@@ -800,10 +824,26 @@ function MobileSurface({
   };
 
   useEffect(() => {
+    if (controlsEnabled) return;
+    const current = activeDragRef.current;
+    if (!current) return;
+    activeDragRef.current = null;
+    setActiveDrag(null);
+    const card = cardRefs.current[current.cardId];
+    if (card?.hasPointerCapture(current.pointerId)) {
+      card.releasePointerCapture(current.pointerId);
+    }
+  }, [controlsEnabled]);
+
+  useEffect(() => {
+    if (!controlsEnabled) return;
     const feedback = interaction.feedback;
     const surface = sectionRef.current;
     if (!feedback || !surface || surface.getClientRects().length === 0) return;
+    const focusOwner = document.activeElement;
     const animationFrame = window.requestAnimationFrame(() => {
+      if (!surface.isConnected || surface.getClientRects().length === 0 ||
+          (document.activeElement !== focusOwner && document.activeElement !== document.body)) return;
       if (feedback.kind === "wrong") {
         cardRefs.current[feedback.cardId]?.focus();
         return;
@@ -818,7 +858,7 @@ function MobileSurface({
       if (nextCard) cardRefs.current[nextCard.id]?.focus();
     });
     return () => window.cancelAnimationFrame(animationFrame);
-  }, [interaction]);
+  }, [controlsEnabled, interaction]);
 
   const feedbackMessage = getCourseG05L04Vb004FeedbackMessage(
     interaction,
@@ -836,7 +876,7 @@ function MobileSurface({
       data-surface="responsive-touch"
       lang={uiLanguage}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        if (controlsEnabled && event.key === "Escape") {
           updateActiveDrag(null);
           dispatch({type: "cancel-selection"});
         }
@@ -875,15 +915,20 @@ function MobileSurface({
                   : `Select ${cardLabel}`}
               aria-pressed={interaction.selectedCardId === card.id}
               data-mobile-source-card={card.id}
-              disabled={!controlsReady || placed}
+              disabled={!controlsEnabled || placed}
               key={card.id}
               onClick={(event) => {
-                if (event.detail !== 0) return;
+                if (!controlsEnabled || event.detail !== 0) return;
                 dispatch({type: "select-card", cardId: card.id});
                 if (interaction.selectedCardId !== card.id) {
-                  window.requestAnimationFrame(() =>
-                    targetRefs.current.Mc_Tar_1?.focus(),
-                  );
+                  const focusOwner = event.currentTarget;
+                  window.requestAnimationFrame(() => {
+                    const target = targetRefs.current.Mc_Tar_1;
+                    if (focusOwner.isConnected && target && !target.disabled &&
+                        (document.activeElement === focusOwner || document.activeElement === document.body)) {
+                      target.focus();
+                    }
+                  });
                 }
               }}
               onLostPointerCapture={cancelDrag}
@@ -922,10 +967,10 @@ function MobileSurface({
               ? `Colocar en ${targetLabel}`
               : `Place in ${targetLabel}`}
             data-mobile-source-target={target.id}
-            disabled={!controlsReady || !interaction.selectedCardId}
+            disabled={!controlsEnabled || !interaction.selectedCardId}
             key={target.id}
             onClick={() => {
-              if (!interaction.selectedCardId) return;
+              if (!controlsEnabled || !interaction.selectedCardId) return;
               dispatch({
                 type: "drop-card",
                 cardId: interaction.selectedCardId,
@@ -980,6 +1025,7 @@ export function CourseG05L04Vb004Renderer(props: AnimationRendererProps) {
     props.lang === "en" &&
     !deterministicEvidenceCapture;
   const controlsReady = interactionEligible && canvasStatus === "ready";
+  const controlsEnabled = controlsReady && !props.paused;
   const sourceCanvasRenderKey =
     `source-vb004-${props.replay ?? 0}-${props.seed}-${props.frame}`;
 
@@ -1025,7 +1071,7 @@ export function CourseG05L04Vb004Renderer(props: AnimationRendererProps) {
     <div
       data-authoritative-original-runtime-evidence="false"
       data-behavior-parity-established="false"
-      data-current-js-controls-enabled={controlsReady ? "true" : "false"}
+      data-current-js-controls-enabled={controlsEnabled ? "true" : "false"}
       data-current-js-functional-candidate={
         interactionEligible ? "true" : "false"
       }
@@ -1156,6 +1202,7 @@ export function CourseG05L04Vb004Renderer(props: AnimationRendererProps) {
           <StageSurface
             canvasStatus={canvasStatus}
             controlsReady={controlsReady}
+            controlsEnabled={controlsEnabled}
             dispatch={dispatch}
             interaction={interaction}
             key={`stage-${props.replay ?? 0}-${props.seed}`}
@@ -1164,6 +1211,7 @@ export function CourseG05L04Vb004Renderer(props: AnimationRendererProps) {
           <MobileSurface
             canvasStatus={canvasStatus}
             controlsReady={controlsReady}
+            controlsEnabled={controlsEnabled}
             dispatch={dispatch}
             interaction={interaction}
             uiLanguage={uiLanguage}

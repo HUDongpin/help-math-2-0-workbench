@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {existsSync, readFileSync, statSync} from 'node:fs';
+import {existsSync, readFileSync, realpathSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {applyCompletionLedger, normalizeClassificationEvidence, normalizeMissingReference, normalizeXmlReferences, strictCompletionSummaryMatchesEntries, type CompletionDiagnostic, type CompletionEntry, type MigrationStatus} from './catalog-overlays';
 import {catalogInputIdentity} from './catalog-cache-identity';
@@ -317,10 +317,12 @@ function readPublication(root: string, animations: readonly CatalogAnimation[], 
   let definitions: LessonReleaseDefinition[] = [];
   let ledgerEntries: LessonReleaseLedgerEntry[] = [];
   let bindingsCurrent = false;
+  let releaseManifestValid = false;
 
   try {
     manifestDocument = readBoundJson(root, RELEASE_MANIFEST_PATH);
     definitions = normalizeReleaseDefinitions(manifestDocument.value, animations);
+    releaseManifestValid = true;
   } catch (error) {
     diagnostics.push(`lesson release manifest unavailable: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -369,6 +371,7 @@ function readPublication(root: string, animations: readonly CatalogAnimation[], 
     promotions: [],
   });
   return {
+    releaseManifestValid,
     definitions: Object.freeze(definitions),
     releases: Object.freeze(releases),
     diagnostics: Object.freeze(diagnostics),
@@ -385,7 +388,8 @@ const catalogCache = catalogCacheGlobal.__helpMathCatalogCache ??= {};
 export function getCatalog(): AnimationCatalog {
   const root = rootDirectory();
   const inputIdentity = catalogInputIdentity(root);
-  if (catalogCache.value && catalogCache.inputIdentity === inputIdentity) return catalogCache.value;
+  if (catalogCache.value && typeof catalogCache.value.publication.releaseManifestValid === 'boolean' &&
+    catalogCache.inputIdentity === inputIdentity) return catalogCache.value;
   const raw = rec(JSON.parse(readFileSync(path.join(root, CATALOG_PATH), 'utf8')) as unknown);
   if (raw.schemaVersion !== 1 || !Array.isArray(raw.animations)) throw new Error('Malformed animation catalog');
   const normalized = raw.animations.map(normalizeAnimation), ids = new Set<string>();
@@ -417,4 +421,16 @@ export const isAnimationPublished = (catalog: AnimationCatalog, animation: Catal
 export const publishedAnimations = (catalog = getCatalog()) => catalog.animations.filter((animation) => isAnimationPublished(catalog, animation));
 export const isLessonReleasePublished = (catalog: AnimationCatalog, releaseId: string) => isReleasePublished(catalog.publication, releaseId);
 export function catalogSummary(catalog = getCatalog()) {const statusCounts: Record<string, number> = {}; for (const item of catalog.animations) statusCounts[item.migration.status] = (statusCounts[item.migration.status] ?? 0) + 1; return {paths: catalog.animations.length, canonical: catalog.animations.filter((x) => x.isCanonical).length, aliases: catalog.animations.filter((x) => !x.isCanonical).length, complete: statusCounts.complete ?? 0, published: publishedAnimations(catalog).length, blocked: statusCounts.blocked ?? 0, missing: catalog.missingReferences.length, statusCounts};}
-export function resolveCatalogSource(animation: CatalogAnimation) {const sourceRoot = path.resolve(rootDirectory(), 'source-assets/flash/HELP MATH_ORIGINAL FILES'), candidate = path.resolve(sourceRoot, animation.source.path); return candidate.startsWith(`${sourceRoot}${path.sep}`) && existsSync(candidate) && statSync(candidate).isFile() ? candidate : undefined;}
+export function resolveCatalogSource(animation: CatalogAnimation) {
+  const sourceRoot = path.resolve(rootDirectory(), 'source-assets/flash/HELP MATH_ORIGINAL FILES');
+  const candidate = path.resolve(sourceRoot, animation.source.path);
+  if (!candidate.startsWith(`${sourceRoot}${path.sep}`)) return undefined;
+  try {
+    const realRoot = realpathSync(sourceRoot);
+    const realCandidate = realpathSync(candidate);
+    return realCandidate.startsWith(`${realRoot}${path.sep}`) && statSync(realCandidate).isFile()
+      ? realCandidate : undefined;
+  } catch {
+    return undefined;
+  }
+}

@@ -77,3 +77,19 @@ test("source contract records controls without registration or acceptance expans
   assert.equal(candidate.sourceContract.registeredCurrentJavascript, false);
   assert.equal(candidate.sourceContract.strictAcceptanceEffect, "none");
 });
+
+
+test("IN006 reduced motion enters four-point practice without changing AS2 answer policy", () => {
+  assert.equal(candidate.module.reducedMotionFrame, 275);
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} frame={candidate.module.reducedMotionFrame} />);
+  assert.match(html, /data-source-practice-point-count="4"/u);
+  assert.match(html, /maxLength="8"/u);
+});
+
+test("IN006 Pause disables table, SVG, feedback and glossary interaction", () => {
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} paused />);
+  assert.equal((html.match(/aria-disabled="true"/gu) ?? []).length, 4);
+  assert.equal((html.match(/tabindex="-1"/gu) ?? []).length, 4);
+  const controls = [...html.matchAll(/<(button|input)\b[^>]*>/gu)].map(m => m[0]);
+  for (const control of controls.slice(0, -1)) assert.match(control, /disabled=""/u);
+});

@@ -225,14 +225,19 @@ export async function scaffoldMigration(options) {
   await mkdir(outputRoot, { recursive: true });
 
   try {
-    await stat(destination);
-    throw new Error(`Migration already exists: ${destination}`);
+    // Claim the destination before copying; only this owner may clean it up.
+    await mkdir(destination);
   } catch (error) {
-    if (error.code !== "ENOENT") throw error;
+    if (error.code === "EEXIST") throw new Error(`Migration already exists: ${destination}`);
+    throw error;
   }
 
   try {
-    await cp(templateRoot, destination, { recursive: true, errorOnExist: true });
+    for (const entry of await readdir(templateRoot)) {
+      await cp(path.join(templateRoot, entry), path.join(destination, entry), {
+        recursive: true, errorOnExist: true, force: false,
+      });
+    }
     for (const relative of [
       "audit",
       "baseline/keyframes",

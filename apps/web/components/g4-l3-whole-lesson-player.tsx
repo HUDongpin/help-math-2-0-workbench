@@ -277,7 +277,8 @@ export function G4L3WholeLessonPlayer({
       releaseId: G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.releaseId,
       releaseMemberIds: G4_L3_RELEASE_MEMBER_IDS,
       currentAnimationId: animationId,
-      enabledCapabilities: ['course-g04-l03-fq-002', 'course-g04-l03-fq-003'].includes(animationId)
+      enabledCapabilities: ['course-g04-l03-in-004', 'course-g04-l03-fq-002',
+        'course-g04-l03-fq-003'].includes(animationId)
         ? ['keyterm', 'audio'] : ['keyterm'],
       initialLanguage: language,
       mode: 'audit',
@@ -952,15 +953,11 @@ export function G4L3WholeLessonPlayer({
   const resumePage = resumeCandidate
     ? findG4L3Page(resumeCandidate.currentAnimationId)
     : null;
-  const resumePageDisplayLabel = resumePage
-    ? getG4L3PageLabel(resumePage, progress.language)
-    : null;
   const resumePromptEvidence =
     G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.visualSkin.resumePrompt;
   const stageOverlay = resumeDecision === 'prompt' &&
       resumeCandidate &&
       resumePage &&
-      resumePageDisplayLabel &&
       resumePromptEvidence
       ? <LegacyResumePrompt
         evidence={resumePromptEvidence}
@@ -969,8 +966,6 @@ export function G4L3WholeLessonPlayer({
         onContinue={continueFromSavedPosition}
         onStartAtBeginning={startFromBeginning}
         resumePage={resumePage.globalPageOrdinal}
-        resumePageLabel={resumePageDisplayLabel.text}
-        resumePageLabelLanguage={resumePageDisplayLabel.sourceLanguage}
       />
     : undefined;
 

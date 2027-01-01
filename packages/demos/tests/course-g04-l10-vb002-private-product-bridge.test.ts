@@ -11,7 +11,7 @@ import module, {
 } from "../src/modules/course-g04-l10-vb-002";
 
 const assetRoot = new URL(
-  "../../../public/flash-assets/courses/course-g04-l10-vb-002/audio/",
+  "../../../apps/web/public/flash-assets/courses/course-g04-l10-vb-002/audio/",
   import.meta.url,
 );
 const receiptUrl = new URL(

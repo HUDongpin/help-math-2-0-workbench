@@ -11,6 +11,7 @@ import {
   readFile,
   readdir,
   realpath,
+  rename,
   rm,
   symlink,
   unlink,
@@ -251,6 +252,8 @@ function harnessController(fault, state) {
     if (fault === "exit-after-journal-record-link" && checkpoint === "after-journal-record-linked-before-staging-unlink" && details.event === "coverage-swapped") process.exit(89);
     if (fault === "exit-before-coverage-atomic-rename" && checkpoint === "after-coverage-swap-intent-before-atomic-rename") process.exit(90);
     if ((fault === "exit-after-coverage-unlink" || fault === "exit-after-coverage-atomic-rename") && checkpoint === "after-coverage-atomic-rename-before-record") process.exit(91);
+    if (fault === "exit-after-coverage-temp-create-before-record" && checkpoint === "after-coverage-temp-created-before-record") process.exit(103);
+    if (fault === "exit-after-coverage-temp-created-record" && checkpoint === "after-journal-record-linked-before-staging-unlink" && details.event === "coverage-temp-created") process.exit(104);
     if (fault === "exit-after-temp-create-before-record" && checkpoint === "after-file-temp-created-before-record" && details.role === "baseline") process.exit(87);
     if (fault === "exit-during-rollback" && checkpoint === "after-coverage-swapped") throw new Error("begin rollback before simulated exit");
     if (fault === "exit-during-rollback" && checkpoint === "after-rollback-file-removed") {
@@ -437,7 +440,7 @@ function launch(fixture, command, {fault = "", env = {}} = {}) {
     let json = null;
     const lines = stdout.trim().split("\n").filter(Boolean);
     if (lines.length) {
-      try { json = JSON.parse(lines.at(-1)); } catch {}
+      try { json = JSON.parse(lines.at(-1)); } catch { /* Preserve raw stdout for malformed child-output diagnostics. */ }
     }
     resolve({code, signal, stdout, stderr, json});
   }));
@@ -796,6 +799,84 @@ test("temp creation intent survives a real exit before the created record", asyn
   assert.equal(await exists(fixture.paths.baseline), false);
   assert.equal(await exists(fixture.paths.archive), false);
   assert.deepEqual(await listTemporaryFiles(fixture.root), []);
+});
+
+test("coverage staging exits before CAS recover repeatedly without orphaned temporaries", async (t) => {
+  for (const [fault, exitCode] of [
+    ["exit-after-coverage-temp-create-before-record", 103],
+    ["exit-after-coverage-temp-created-record", 104],
+  ]) {
+    await t.test(fault, async (child) => {
+      const fixture = await createFixture();
+      child.after(() => rm(fixture.root, {recursive: true, force: true}));
+      const crashed = await run(fixture, "__test-execute", {fault});
+      assert.equal(crashed.code, exitCode, crashed.stderr || crashed.stdout);
+      assert.deepEqual(await readFile(fixture.paths.coverage), fixture.originalCoverage);
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const recovered = await run(fixture, "__test-recover");
+        assert.equal(recovered.code, 0, recovered.stderr || recovered.stdout);
+        assert.equal(recovered.json.result.status, "rolled-back");
+        assert.deepEqual(await readFile(fixture.paths.coverage), fixture.originalCoverage);
+        assert.equal(await exists(fixture.paths.baseline), false);
+        assert.equal(await exists(fixture.paths.archive), false);
+        assert.equal(await exists(fixture.paths.lock), false);
+        const remaining = (await readdir(path.dirname(fixture.paths.coverage)))
+          .filter((name) => name.endsWith(".tmp"));
+        assert.deepEqual(remaining, []);
+      }
+    });
+  }
+});
+
+test("pre-CAS staging recovery preserves foreign bytes, modes, links and bound-inode replacements", async (t) => {
+  for (const mutation of ["bytes", "mode", "symlink", "bound-inode"]) {
+    await t.test(mutation, async (child) => {
+      const fixture = await createFixture();
+      child.after(() => rm(fixture.root, {recursive: true, force: true}));
+      const fault = mutation === "bound-inode"
+        ? "exit-after-coverage-temp-created-record"
+        : "exit-after-coverage-temp-create-before-record";
+      const crashed = await run(fixture, "__test-execute", {fault});
+      assert.equal(crashed.code, mutation === "bound-inode" ? 104 : 103);
+      const directory = path.dirname(fixture.paths.coverage);
+      const stagedNames = (await readdir(directory)).filter(name => name.endsWith(".tmp"));
+      assert.equal(stagedNames.length, 1);
+      const temporary = path.join(directory, stagedNames[0]);
+      const original = await readFile(temporary);
+      const originalMode = permissionMode(await lstat(temporary, {bigint: true}));
+      if (mutation === "bytes") {
+        await chmod(temporary, 0o644);
+        await writeFile(temporary, "foreign staging bytes\n");
+        await chmod(temporary, originalMode);
+      }
+      if (mutation === "mode") await chmod(temporary, 0o600);
+      if (mutation === "symlink") {
+        await unlink(temporary);
+        await symlink(fixture.paths.coverage, temporary);
+      }
+      if (mutation === "bound-inode") {
+        const retained = path.join(fixture.root, "retained-stage.bin");
+        await rename(temporary, retained);
+        await writeFile(temporary, original, {mode: originalMode});
+        assert.notEqual((await lstat(temporary, {bigint: true})).ino, (await lstat(retained, {bigint: true})).ino);
+      }
+      const before = await lstat(temporary, {bigint: true});
+      const bytes = await readFile(temporary);
+      const recovered = await run(fixture, "__test-recover");
+      assert.equal(recovered.code, 1);
+      assert.equal(recovered.json.error.code, transactionModule.ORIGINAL_RUNTIME_PROMOTION_MANUAL_INTERVENTION_CODE);
+      assert.deepEqual(await readFile(temporary), bytes);
+      const after = await lstat(temporary, {bigint: true});
+      assert.equal(after.ino, before.ino);
+      assert.equal(after.mode, before.mode);
+      assert.equal(after.isSymbolicLink(), before.isSymbolicLink());
+      assert.deepEqual(await readFile(fixture.paths.coverage), fixture.originalCoverage);
+      const recordNames = (await readdir(fixture.paths.records)).filter(name => name.endsWith(".jsonl")).sort();
+      const records = await Promise.all(recordNames.map(async name => JSON.parse(await readFile(path.join(fixture.paths.records, name), "utf8"))));
+      assert.equal(records.at(-1).event, "manual-intervention-required");
+      assert.equal(await exists(fixture.paths.lock), false);
+    });
+  }
 });
 
 test("canonical hard-link publication exits recover before record and before temp unlink", async (t) => {

@@ -8,10 +8,10 @@ import module, {
   COURSE_G04_L10_TS_006_PRIVATE_AUDIO_CUES,
   COURSE_G04_L10_TS_006_PRIVATE_AUDIO_TRACKS,
 } from "../src/modules/course-g04-l10-ts-006";
-import {COURSE_G04_L10_TS_006_CONFIG} from "../src/timelines/course-g04-l10-ts-006";
+import {COURSE_G04_L10_TS_006_CONFIG, COURSE_G04_L10_TS_006_SOURCE} from "../src/timelines/course-g04-l10-ts-006";
 
 const assetRoot = new URL(
-  "../../../public/flash-assets/courses/course-g04-l10-ts-006/audio/",
+  "../../../apps/web/public/flash-assets/courses/course-g04-l10-ts-006/audio/",
   import.meta.url,
 );
 const receiptUrl = new URL(
@@ -24,14 +24,12 @@ test("TS006 exposes one source-domain EN engineering cue and one ES user track",
   assert.equal(module.maturity, "private-current-js");
   assert.deepEqual(module.audioCues, COURSE_G04_L10_TS_006_PRIVATE_AUDIO_CUES);
   assert.deepEqual(module.audioTracks, COURSE_G04_L10_TS_006_PRIVATE_AUDIO_TRACKS);
-  assert.match(
-    COURSE_G04_L10_TS_006_CONFIG.sourceControlBehaviorLabel ?? "",
-    /source-bound engineering audio mappings, not accepted audio parity/,
-  );
-  assert.doesNotMatch(
-    COURSE_G04_L10_TS_006_CONFIG.sourceControlBehaviorLabel ?? "",
-    /audio.*disabled/,
-  );
+  // The static-source label remains historical; the private wrapper owns these cues.
+  assert.equal(COURSE_G04_L10_TS_006_CONFIG.sourceControlBehaviorLabel,
+    "ActionScript, controls, audio, Spanish visuals, natural runtime, terminal state, Replay, and fidelity are unresolved and disabled");
+  assert.deepEqual(COURSE_G04_L10_TS_006_SOURCE.audioCues, []);
+  assert.equal(COURSE_G04_L10_TS_006_SOURCE.actionScriptExecuted, false);
+  assert.equal(COURSE_G04_L10_TS_006_SOURCE.strictAcceptanceEffect, "none");
   assert.deepEqual(
     COURSE_G04_L10_TS_006_PRIVATE_AUDIO_CUES.map((cue) => ({
       id: cue.id,

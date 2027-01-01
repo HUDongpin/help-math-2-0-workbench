@@ -88,6 +88,7 @@ export const buildCourseG04L11Fq003CaptureAttributes =
   candidate.buildCaptureAttributes;
 export default Object.freeze({
   ...candidate.module,
+  completionMode: "activity" as const,
   reducedMotionFrame: FUNCTIONAL_ENTRY_FRAME,
   Renderer: CourseG04L11Fq003Renderer,
 });

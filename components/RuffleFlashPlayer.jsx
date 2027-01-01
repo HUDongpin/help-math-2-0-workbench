@@ -6,7 +6,7 @@ const RUFFLE_SCRIPT_ID = "ruffle-selfhosted-script";
 let ruffleReadyPromise;
 
 function loadRuffle() {
-  if (window.RufflePlayer?.newest) {
+  if (typeof window.RufflePlayer?.newest === "function") {
     return Promise.resolve();
   }
 
@@ -20,11 +20,24 @@ function loadRuffle() {
     const existingScript = document.getElementById(RUFFLE_SCRIPT_ID);
     const script = existingScript || document.createElement("script");
 
-    const handleLoad = () => resolve();
-    const handleError = () => {
+    function clearListeners() {
+      script.removeEventListener("load", handleLoad);
+      script.removeEventListener("error", handleError);
+    }
+    function handleLoad() {
+      if (typeof window.RufflePlayer?.newest !== "function") {
+        handleError();
+        return;
+      }
+      clearListeners();
+      resolve();
+    }
+    function handleError() {
+      clearListeners();
+      script.remove();
       ruffleReadyPromise = undefined;
       reject(new Error("Ruffle could not be loaded."));
-    };
+    }
 
     script.addEventListener("load", handleLoad, { once: true });
     script.addEventListener("error", handleError, { once: true });
@@ -40,7 +53,14 @@ function loadRuffle() {
   return ruffleReadyPromise;
 }
 
-export function RuffleFlashPlayer({
+export function RuffleFlashPlayer(props) {
+  return <RuffleFlashPlayerInstance
+    key={JSON.stringify([props.swfUrl, props.title])}
+    {...props}
+  />;
+}
+
+function RuffleFlashPlayerInstance({
   swfUrl,
   title = "Flash animation",
   width = 780,

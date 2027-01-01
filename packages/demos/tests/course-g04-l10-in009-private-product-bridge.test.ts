@@ -16,7 +16,7 @@ import module, {
 } from "../src/modules/course-g04-l10-in-009";
 
 const assetRoot = new URL(
-  "../../../public/flash-assets/courses/course-g04-l10-in-009/audio/",
+  "../../../apps/web/public/flash-assets/courses/course-g04-l10-in-009/audio/",
   import.meta.url,
 );
 const receiptUrl = new URL(
@@ -191,5 +191,6 @@ test("modern My Lesson Replay remounts IN009 and resets timeline/audio requests"
     host,
     /const replayCurrentPage = \(\) => \{[\s\S]*?setRuntimeEpoch\(\(value\) => value \+ 1\);[\s\S]*?setPaused\(false\);[\s\S]*?setPlaybackState\(INITIAL_ANIMATION_RUNTIME_PLAYBACK_STATE\);[\s\S]*?setSeekRequest\(null\);[\s\S]*?setNarrationRequest\(null\);/,
   );
-  assert.match(host, /key=\{`\$\{currentPage\.animationId\}:\$\{runtimeEpoch\}`\}/);
+  assert.match(host, /const currentPageSessionId = pageSessionId\(currentPage\)/);
+  assert.match(host, /key=\{`\$\{currentPageSessionId\}:\$\{runtimeEpoch\}`\}/);
 });

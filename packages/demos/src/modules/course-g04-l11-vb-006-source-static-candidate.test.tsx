@@ -79,3 +79,11 @@ test("remains unregistered and acceptance neutral", () => {
   assert.equal(COURSE_G04_L11_VB_006_SOURCE_CONTRACT.interactionAuthority
     .strictMigrationComplete, false);
 });
+
+test("host Pause holds available vocabulary while Replay remains an escape", () => {
+ const html = renderToStaticMarkup(<CourseG04L11Vb006Renderer frame={430}
+ frameDomain="sprite-85" scenario="source-static-frame" seed={0} lang="en" paused />);
+ const buttons=html.match(/<button[^>]*>[\s\S]*?<\/button>/gu) ?? [];
+ assert.equal(buttons.length,8);
+ for (const button of buttons) if (!button.includes("Replay")) assert.match(button,/disabled=""/u);
+});

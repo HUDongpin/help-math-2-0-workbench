@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 
-import {createHash} from "node:crypto";
+import {createHash, randomUUID} from "node:crypto";
 import {constants as fsConstants} from "node:fs";
 import {
   lstat,
+  link,
   mkdir,
   open,
   readFile,
   realpath,
+  unlink,
 } from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
@@ -226,22 +228,59 @@ async function writeNoReplace(root, relativePath, bytes) {
     await realpath(path.dirname(absolute)) === path.dirname(absolute),
     `${relativePath} output parent is not canonical`,
   );
-  const handle = await open(
-    absolute,
+  const temporary = path.join(path.dirname(absolute), `.${path.basename(absolute)}.${randomUUID()}.pending`);
+  const temporaryRelative = portable(path.relative(root, temporary));
+  let handle = await open(
+    temporary,
     fsConstants.O_WRONLY |
       fsConstants.O_CREAT |
       fsConstants.O_EXCL |
       NOFOLLOW,
     0o600,
   );
+  let owned;
+  let complete = false;
+  let committed = false;
+  let primary;
   try {
+    owned = await handle.stat();
     await handle.writeFile(bytes);
+    complete = true;
     await handle.sync();
     await handle.chmod(0o444);
     await handle.sync();
-  } finally {
     await handle.close();
+    handle = null;
+    await readStableRegular(root, temporaryRelative, {
+      expected: {bytes: bytes.length, sha256: sha256(bytes)},
+      requireSingleLink: true,
+      requireMode: 0o444,
+    });
+    const staged = await lstat(temporary);
+    invariant(staged.dev === owned.dev && staged.ino === owned.ino,
+      `${relativePath} staging identity changed before commit`);
+    await link(temporary, absolute);
+    committed = true;
+  } catch (error) {
+    primary = error;
   }
+  const failures = primary ? [primary] : [];
+  if (handle) {
+    try {await handle.close();} catch (error) {failures.push(error);}
+  }
+  try {
+    const staged = await lstat(temporary);
+    if (owned && staged.isFile() && !staged.isSymbolicLink() &&
+        staged.dev === owned.dev && staged.ino === owned.ino &&
+        (staged.nlink === 1 || (committed && staged.nlink === 2)) &&
+        (!complete || (await readFile(temporary)).equals(bytes))) {
+      await unlink(temporary);
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") failures.push(error);
+  }
+  if (failures.length === 1) throw failures[0];
+  if (failures.length > 1) throw new AggregateError(failures, "RW003 publication and cleanup failed");
   const directory = await open(path.dirname(absolute), fsConstants.O_RDONLY);
   try {
     await directory.sync();

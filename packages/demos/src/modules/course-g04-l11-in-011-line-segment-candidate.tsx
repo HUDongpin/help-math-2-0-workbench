@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -47,8 +47,9 @@ function PageCompanionPortal({children, targetId}: {
   return target ? createPortal(children, target) : children;
 }
 
-function LineSegmentControls({dispatch, hostFrame, interaction, lang,
+function LineSegmentControls({paused, dispatch, hostFrame, interaction, lang,
   replayLocally}: {
+  paused?: boolean;
   dispatch: React.Dispatch<CourseG04L11In011LineSegmentEvent>;
   hostFrame: number; interaction: CourseG04L11In011LineSegmentState;
   lang: "en" | "es"; replayLocally: () => void;
@@ -94,7 +95,7 @@ function LineSegmentControls({dispatch, hostFrame, interaction, lang,
       <div aria-label={isSpanish ? "Términos matemáticos" : "Math terms"}
         className="course-g04-l11-in011-terms" role="group">
         {COURSE_G04_L11_IN_011_TERMS.map((term) => (
-          <button aria-pressed={interaction.selectedTermId === term.id}
+          <button disabled={paused} aria-pressed={interaction.selectedTermId === term.id}
             data-source-button-object-id={term.sourceButtonObjectId}
             data-source-key-attribute={term.sourceKeyAttribute}
             key={term.id} onClick={() => dispatch({type: "select-term",
@@ -107,16 +108,16 @@ function LineSegmentControls({dispatch, hostFrame, interaction, lang,
         role="status"><div><strong>{isSpanish ? ES_LABELS[selected.id] :
           selected.label}</strong><p>{isSpanish ? ES_PROMPTS[selected.id] :
           selected.modernPedagogicalPrompt}</p></div><div>
-          <button onClick={() => dispatch({type: "close-term"})} type="button">
+          <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
             {isSpanish ? "Cerrar" : "Close"}</button>
-          <button onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
+          <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
             {isSpanish ? "Continuar" : "Resume"}</button>
         </div></div> : null}
       <div className="course-g04-l11-in011-playback" role="group"
         aria-label={isSpanish ? "Controles de la lección" : "Lesson playback controls"}>
-        {interaction.playing ? <button onClick={() => dispatch({type: "pause",
+        {interaction.playing ? <button disabled={paused} onClick={() => dispatch({type: "pause",
           frame: interaction.frame})} type="button">{isSpanish ? "Pausa" : "Pause"}</button> :
-          <button onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
+          <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
             {isSpanish ? "Continuar animación" : "Resume animation"}</button>}
         <button onClick={replayLocally} type="button">
           {isSpanish ? "Repetir" : "Replay"}</button>
@@ -134,14 +135,25 @@ export function createCourseG04L11In011LineSegmentCandidate<
     const deterministicCapture = Boolean(props.entryStateSha256);
     const interactionVisible = frameDomain === SOURCE_DOMAIN &&
       props.scenario === SOURCE_SCENARIO && !deterministicCapture;
-    const [interaction, dispatch] = useReducer(
+    const [interaction, rawDispatch] = useReducer(
       reduceCourseG04L11In011LineSegment, props.frame,
       createCourseG04L11In011LineSegmentState);
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
-      [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplay = useRef(props.replay ?? 0);
+    useEffect(() => {
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay"});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay]);
+    const dispatch: React.Dispatch<CourseG04L11In011LineSegmentEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
+    const replayLocally = () => {
+      rawDispatch({type: "replay"});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
     const visualFrame = interactionVisible ? interaction.frame : props.frame;
     return <div className="course-g04-l11-in011-candidate"
       data-authoritative-original-runtime-evidence="false"
@@ -156,7 +168,7 @@ export function createCourseG04L11In011LineSegmentCandidate<
       <SourceRenderer {...props} frame={visualFrame} state={undefined} />
       {interactionVisible ? <PageCompanionPortal
         targetId={props.pageInteractionCompanionTargetId}>
-        <LineSegmentControls dispatch={dispatch} hostFrame={props.frame}
+        <LineSegmentControls paused={props.paused} dispatch={dispatch} hostFrame={props.frame}
           interaction={interaction} lang={props.uiLanguage ?? props.lang}
           replayLocally={replayLocally} />
       </PageCompanionPortal> : null}

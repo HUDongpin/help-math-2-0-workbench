@@ -3,6 +3,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 
 import type {AnimationModule, AnimationRendererProps, RuntimeContext} from '../contract';
+import {createLegacyCanvasAssetLoader} from '../legacy-canvas-asset-loader';
 import {
   COURSE_G03_L01_TS_008_MOVIE,
   COURSE_G03_L01_TS_008_RUNTIME,
@@ -44,36 +45,11 @@ function canvasAssetRegistry(): Record<string, CanvasAsset> | undefined {
   return (window as CanvasAssetRegistryWindow).HELP_MATH_CANVAS_ASSETS;
 }
 
-let assetLoadPromise: Promise<CanvasAsset> | null = null;
-
-function loadCanvasAsset(): Promise<CanvasAsset> {
-  const registered = canvasAssetRegistry()?.[ANIMATION_ID];
-  if (registered) return Promise.resolve(registered);
-  if (assetLoadPromise) return assetLoadPromise;
-  assetLoadPromise = new Promise<CanvasAsset>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[data-help-math-canvas-asset="${ANIMATION_ID}"]`
-    );
-    const script = existing ?? document.createElement('script');
-    const finish = () => {
-      const asset = canvasAssetRegistry()?.[ANIMATION_ID];
-      if (asset) resolve(asset);
-      else reject(new Error('Canvas asset loaded without registering the expected animation'));
-    };
-    script.onload = finish;
-    script.onerror = () => reject(new Error('The local Canvas asset could not be loaded'));
-    if (!existing) {
-      script.async = true;
-      script.dataset.helpMathCanvasAsset = ANIMATION_ID;
-      script.src = ASSET_SOURCE;
-      document.head.appendChild(script);
-    } else if (canvasAssetRegistry()?.[ANIMATION_ID]) finish();
-  }).catch((error) => {
-    assetLoadPromise = null;
-    throw error;
-  });
-  return assetLoadPromise;
-}
+const loadCanvasAsset = createLegacyCanvasAssetLoader<CanvasAsset>({
+  animationId: ANIMATION_ID,
+  source: ASSET_SOURCE,
+  registered: () => canvasAssetRegistry()?.[ANIMATION_ID],
+});
 
 function isFrameState(value: unknown): value is CourseG03L01Ts008FrameState {
   return Boolean(

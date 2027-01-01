@@ -440,14 +440,14 @@ function moduleSource(page) {
     `import {createSourceStaticCanvasCandidate} from "../source-static-canvas-candidate";\n` +
     `import {${name}_CONFIG, ${name}_SOURCE} from "../timelines/${page.animationId}";\n\n` +
     `const candidate = createSourceStaticCanvasCandidate(${name}_CONFIG);\n` +
-    `const module = Object.freeze({...candidate.module, maturity: "private-current-js" as const});\n\n` +
+    `const animationModule = Object.freeze({...candidate.module, maturity: "private-current-js" as const});\n\n` +
     `export {${name}_SOURCE};\n` +
     `export const ${name}_MOVIE = candidate.movie;\n` +
     `export const ${name}_RUNTIME = candidate.runtime;\n` +
     `export const ${name}_SOURCE_CONTRACT = candidate.sourceContract;\n` +
     `export const ${name}_SCENARIOS = candidate.scenarios;\n` +
     `export const ${name}_RENDERER = candidate.Renderer;\n` +
-    `export default module;\n`;
+    `export default animationModule;\n`;
 }
 
 function loaderSource(pages) {

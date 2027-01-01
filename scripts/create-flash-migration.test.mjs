@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {mkdtemp, mkdir, readFile, writeFile} from "node:fs/promises";
+import {lstat, mkdtemp, mkdir, readFile, rm, symlink, writeFile} from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -36,6 +36,35 @@ test("capture planning never emits an invalid 1..0 range", () => {
   assert.equal(manifest.implementation.frameDomains[0].frameCount, null);
   assert.equal(coverage.requirements[0].requiredRange, null);
   assert.match(coverage.requirements[0].entryStateSha256, /^[a-f0-9]{64}$/);
+});
+
+test("concurrent scaffold requests have one owner and cannot overwrite its migration", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "flash-scaffold-concurrent-"));
+  t.after(() => rm(root, {recursive: true, force: true}));
+  const sources = [path.join(root, "one.fla"), path.join(root, "two.fla")];
+  await Promise.all(sources.map((file, index) => writeFile(file, `synthetic-source-${index}`)));
+  const output = path.join(root, "migrations");
+  const results = await Promise.allSettled(sources.map((fla) => scaffoldMigration({id: "same-id", fla, output})));
+  const winners = results.flatMap((result, index) => result.status === "fulfilled" ? [index] : []);
+  assert.equal(winners.length, 1, JSON.stringify(results.map((result) => result.status === "rejected" ? result.reason.message : result.status)));
+  assert.match(results.find((result) => result.status === "rejected").reason.message, /already exists/u);
+  const destination = path.join(output, "same-id");
+  const manifest = JSON.parse(await readFile(path.join(destination, "migration.json"), "utf8"));
+  assert.equal(manifest.source.fla, sources[winners[0]]);
+  assert.equal(manifest.status, "preserved");
+});
+
+test("scaffold preserves an existing migration and refuses a dangling destination symlink", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "flash-scaffold-existing-"));
+  t.after(() => rm(root, {recursive: true, force: true}));
+  const destination = path.join(root, "existing");
+  await mkdir(destination);
+  await writeFile(path.join(destination, "user.txt"), "preserve user bytes");
+  await assert.rejects(scaffoldMigration({id: "existing", output: root}), /already exists/u);
+  assert.equal(await readFile(path.join(destination, "user.txt"), "utf8"), "preserve user bytes");
+  await symlink(path.join(root, "missing"), path.join(root, "linked"));
+  await assert.rejects(scaffoldMigration({id: "linked", output: root}));
+  assert.equal((await lstat(path.join(root, "linked"))).isSymbolicLink(), true);
 });
 
 test("SWF-backed scaffold binds the root domain and bilingual pending coverage to the real frame count", async () => {

@@ -11,6 +11,7 @@ import {
   G4_L3_SOURCE_STATIC_AUTOPLAY_BOUNDARIES,
   G4_L3_SOURCE_STATIC_AUTOPLAY_CONTRACT,
 } from "../src/g4-l3-source-static-autoplay-contract";
+import {getG4L3VisibleCompanionAudioCandidates} from "../src/g4-l3-visible-companion-audio.generated";
 import {
   G4_L3_MAIN_TIMELINE_AUDIO_CANDIDATES,
 } from "../src/g4-l3-main-timeline-audio.generated";
@@ -289,7 +290,12 @@ test("source stop boundaries limit autoplay without removing diagnostic direct s
     } else {
       assert.deepEqual(
         page.module.audioCues,
-        audioCandidate?.audioCues ?? [],
+        [
+          ...(audioCandidate?.audioCues ?? []).map((cue) =>
+            page.config.animationId === "course-g04-l03-in-004" && cue.frameDomain === "sprite-160"
+              ? {...cue, endFrame: 126} : cue),
+          ...getG4L3VisibleCompanionAudioCandidates(page.config.animationId),
+        ],
         page.config.animationId,
       );
       assert.deepEqual(

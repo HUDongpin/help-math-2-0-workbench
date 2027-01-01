@@ -78,19 +78,16 @@ function canvasRegistry() {
 function loadFq001Asset() {
   const asset = COURSE_G05_L04_FQ_001_ASSET;
   const key = `${COURSE_G05_L04_FQ_001_ANIMATION_ID}:${asset.sha256}`;
-  const existingPromise = assetPromises.get(key);
-  if (existingPromise) return existingPromise;
-
   const selector =
-    `script[data-help-math-canvas-asset="${COURSE_G05_L04_FQ_001_ANIMATION_ID}"]` +
-    `[data-help-math-canvas-sha256="${asset.sha256}"]`;
+    `script[data-help-math-canvas-asset="${COURSE_G05_L04_FQ_001_ANIMATION_ID}"]`;
   const existing = document.querySelector<HTMLScriptElement>(selector);
   const source = `${asset.source}?sha256=${asset.sha256}`;
   const expectedAbsoluteSource = new URL(source, document.baseURI).href;
   const integrity = sha256Integrity(asset.sha256);
   if (
     existing &&
-    (existing.src !== expectedAbsoluteSource ||
+    (existing.dataset.helpMathCanvasSha256 !== asset.sha256 ||
+      existing.src !== expectedAbsoluteSource ||
       existing.integrity !== integrity ||
       existing.crossOrigin !== "anonymous")
   ) {
@@ -98,20 +95,32 @@ function loadFq001Asset() {
       new Error("FQ001 Canvas asset has a mismatched integrity binding"),
     );
   }
+  // Recheck current bindings before reusing a cached authenticated request.
+  const existingPromise = assetPromises.get(key);
+  if (existingPromise) return existingPromise;
+
   const registered = canvasRegistry()?.[COURSE_G05_L04_FQ_001_ANIMATION_ID];
   if (registered && existing) return Promise.resolve(registered);
 
+  const script = existing ?? document.createElement("script");
   const promise = new Promise<Fq001CanvasAsset>((resolve, reject) => {
-    const script = existing ?? document.createElement("script");
+    const cleanup = () => {
+      script.removeEventListener("load", finish);
+      script.removeEventListener("error", fail);
+    };
     const finish = () => {
       const loaded =
         canvasRegistry()?.[COURSE_G05_L04_FQ_001_ANIMATION_ID];
+      cleanup();
       if (loaded) resolve(loaded);
       else reject(new Error("FQ001 Canvas asset did not register"));
     };
-    script.onload = finish;
-    script.onerror = () =>
+    const fail = () => {
+      cleanup();
       reject(new Error("FQ001 local Canvas asset could not load"));
+    };
+    script.addEventListener("load", finish);
+    script.addEventListener("error", fail);
     if (!existing) {
       script.async = true;
       script.dataset.helpMathCanvasAsset =
@@ -125,7 +134,9 @@ function loadFq001Asset() {
       finish();
     }
   }).catch((error) => {
-    assetPromises.delete(key);
+    // A foreign script and its owner callbacks remain owned by its creator.
+    if (!existing) script.remove();
+    if (assetPromises.get(key) === promise) assetPromises.delete(key);
     throw error;
   });
   assetPromises.set(key, promise);
@@ -418,7 +429,7 @@ export function CourseG05L04Fq001Renderer({
   );
 }
 
-const module: AnimationModule<CourseG05L04Fq001FrameState> = Object.freeze({
+const animationModule: AnimationModule<CourseG05L04Fq001FrameState> = Object.freeze({
   key: COURSE_G05_L04_FQ_001_ANIMATION_ID,
   movie: COURSE_G05_L04_FQ_001_MOVIE,
   runtime: COURSE_G05_L04_FQ_001_RUNTIME,
@@ -453,4 +464,4 @@ export {
   getCourseG05L04Fq001FrameState,
 };
 
-export default module;
+export default animationModule;

@@ -1,3 +1,4 @@
+import {lessonDisplay} from './lesson-display';
 import {getCatalog, isLessonReleasePublished} from './catalog';
 import {
   currentJsShowcasePublication,
@@ -157,6 +158,7 @@ export function availableLearningLessons(
         return [];
       }
 
+      const display = lessonDisplay(descriptor.course.grade, descriptor.course.lesson);
       return [Object.freeze({
         activePageCount: descriptor.course.activePageCount,
         grade: descriptor.course.grade,
@@ -179,10 +181,10 @@ export function availableLearningLessons(
         evidenceBoundarySpanish:
           'Vista previa de ingeniería Current-JS; el comportamiento Flash original, la fidelidad, el audio, la revisión humana, la aceptación del propietario, la finalización estricta y la publicación siguen pendientes.',
         stableLessonKey: descriptor.course.courseKey,
-        titleEnglish: descriptor.course.labels.en.text,
-        titleSpanish: descriptor.course.labels.es.usesEnglishFallback
+        titleEnglish: display.en ?? descriptor.course.labels.en.text,
+        titleSpanish: display.es ?? (descriptor.course.labels.es.usesEnglishFallback
           ? null
-          : descriptor.course.labels.es.text,
+          : descriptor.course.labels.es.text),
       })];
     },
   ).sort((left, right) =>
@@ -310,6 +312,7 @@ function legacyLessonCard(
   lesson: (typeof LESSON_CATALOG_SAMPLE)[number],
   availableLessons: readonly AvailableLearningLesson[],
 ): LearningLessonCard {
+  const display = lessonDisplay(lesson.grade, lesson.lesson);
   const available = availableLessons.find((candidate) =>
     candidate.grade === lesson.grade &&
     candidate.lesson === lesson.lesson &&
@@ -337,8 +340,8 @@ function legacyLessonCard(
     stableLessonKey: available?.stableLessonKey ??
       `legacy-g${lesson.grade}-l${String(lesson.lesson).padStart(2, '0')}`,
     status: available?.availability ?? 'unavailable',
-    titleEnglish: lesson.title,
-    titleSpanish: available?.titleSpanish ?? null,
+    titleEnglish: display.en ?? lesson.title,
+    titleSpanish: display.es ?? available?.titleSpanish ?? null,
     availabilityReason: available
       ? 'whole-lesson-registered-and-descriptor-bound'
       : 'current-js-registration-pending',

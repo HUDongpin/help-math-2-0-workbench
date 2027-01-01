@@ -45,6 +45,8 @@ export type PilotStep = {
   revision: string;
   // Exact prior digest for a step that originally ended after guided work.
   guidedRevision?: string;
+  // Added by localPilot after verifying the versioned learning content.
+  lessonTitle: Localized;
   short?: Localized;
   retest?: Retest;
   board?: Investigation;

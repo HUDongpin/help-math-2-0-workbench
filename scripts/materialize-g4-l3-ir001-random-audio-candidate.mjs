@@ -3,17 +3,16 @@
 import {createHash} from "node:crypto";
 import {constants as fsConstants} from "node:fs";
 import {
-  chmod,
   lstat,
   mkdir,
   open,
-  readFile,
   realpath,
   stat,
-  writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
+import {assertDerivedTargetHasNoAcl} from "./lib/derived-target-acl.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SCRIPT_PATH), "..");
@@ -250,7 +249,7 @@ function deriveCandidate({
   };
 }
 
-async function writeAssetNoReplace(root, branch, check) {
+export async function publishIr001AudioAsset(root, branch, check) {
   const source = await readBinding(root, branch.sourcePath, branch);
   const absolute = resolveInside(root, branch.outputPath, branch.outputPath);
   try {
@@ -269,21 +268,11 @@ async function writeAssetNoReplace(root, branch, check) {
     await realpath(path.dirname(absolute)) === path.dirname(absolute),
     `${branch.outputPath} output parent is not canonical`,
   );
-  const handle = await open(
-    absolute,
-    fsConstants.O_WRONLY |
-      fsConstants.O_CREAT |
-      fsConstants.O_EXCL |
-      NOFOLLOW,
-    0o600,
-  );
-  try {
-    await handle.writeFile(source.contents);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  await chmod(absolute, 0o444);
+  // Complete, sync and set immutable mode before exclusive publication so a
+  // failed write cannot leave a poisoned canonical path that prevents retries.
+  await writeAtomicFile(absolute, source.contents, {
+    mode: 0o444, overwrite: false, syncFile: true,
+  });
   const written = await readBinding(root, branch.outputPath, branch);
   const metadata = await stat(absolute);
   invariant(
@@ -315,17 +304,77 @@ function renderMarkdown(report) {
     `or publication.\n`;
 }
 
-async function emitDerived(root, relativePath, bytes, check) {
-  const absolute = resolveInside(root, relativePath, relativePath);
-  if (check) {
-    invariant(
-      (await readFile(absolute)).equals(bytes),
-      `${relativePath} is stale`,
+async function assertOutputAncestors(root, relativePath) {
+  let directory = root;
+  for (const segment of relativePath.split("/").slice(0, -1)) {
+    directory = path.join(directory, segment);
+    const information = await lstat(directory).catch((error) =>
+      error.code === "ENOENT" ? null : Promise.reject(error),
     );
+    invariant(
+      !information || (information.isDirectory() && !information.isSymbolicLink()),
+      `${relativePath}: generated output ancestor is unsafe`,
+    );
+  }
+}
+
+export async function emitIr001DerivedAudioOutput(root, relativePath, bytes, check) {
+  const absolute = resolveInside(root, relativePath, relativePath);
+  await assertOutputAncestors(root, relativePath);
+  if (check) {
+    const existing = await readBinding(root, relativePath);
+    const information = await lstat(absolute);
+    invariant(information.nlink === 1 && existing.contents.equals(bytes),
+      `${relativePath} is stale or unsafe`);
     return;
   }
   await mkdir(path.dirname(absolute), {recursive: true});
-  await writeFile(absolute, bytes);
+  invariant(await realpath(path.dirname(absolute)) === path.dirname(absolute),
+    `${relativePath}: output parent is not canonical`);
+  const targetState = () => lstat(absolute, {bigint: true}).catch((error) =>
+    error.code === "ENOENT" ? null : Promise.reject(error),
+  );
+  const before = await targetState();
+  invariant(!before || (before.isFile() && !before.isSymbolicLink() && before.nlink === 1n),
+    `${relativePath}: generated output target is unsafe`);
+  // Check actual write authorization without creating/truncating the target.
+  // A directory rename must not bypass existing mode or ACL restrictions.
+  const assertWritableTarget = async () => {
+    if (!before) return;
+    const handle = await open(absolute, fsConstants.O_WRONLY | NOFOLLOW);
+    try {
+      const current = await handle.stat({bigint: true});
+      invariant(current.isFile() && current.nlink === 1n &&
+        current.dev === before.dev && current.ino === before.ino &&
+        current.size === before.size && current.mtimeNs === before.mtimeNs &&
+        current.ctimeNs === before.ctimeNs && current.mode === before.mode,
+        `${relativePath}: generated output target changed before authorization`);
+    } finally {
+      await handle.close();
+    }
+  };
+  await assertWritableTarget();
+  if (before) await assertDerivedTargetHasNoAcl(absolute);
+  await writeAtomicFile(absolute, bytes, {
+    mode: before ? Number(before.mode & 0o777n) : undefined,
+    syncFile: true,
+    beforeCommit: async () => {
+      await assertOutputAncestors(root, relativePath);
+      invariant(await realpath(path.dirname(absolute)) === path.dirname(absolute),
+        `${relativePath}: output parent is not canonical`);
+      const current = await targetState();
+      invariant(before ? current?.isFile() && !current.isSymbolicLink() && current.nlink === 1n &&
+        current.dev === before.dev && current.ino === before.ino &&
+        current.size === before.size && current.mtimeNs === before.mtimeNs &&
+        current.ctimeNs === before.ctimeNs && current.mode === before.mode : !current,
+        `${relativePath}: generated output target changed before publication`);
+      await assertWritableTarget();
+      if (before) await assertDerivedTargetHasNoAcl(absolute);
+    },
+  });
+  const written = await readBinding(root, relativePath);
+  invariant(written.contents.equals(bytes) && (await lstat(absolute)).nlink === 1,
+    `${relativePath}: generated output publication failed closed`);
 }
 
 export async function materializeG4L3Ir001RandomAudioCandidate({
@@ -354,7 +403,7 @@ export async function materializeG4L3Ir001RandomAudioCandidate({
   });
   const assets = [];
   for (const branch of candidate.branches) {
-    assets.push(await writeAssetNoReplace(canonicalRoot, branch, check));
+    assets.push(await publishIr001AudioAsset(canonicalRoot, branch, check));
   }
   const report = {
     schemaVersion: 1,
@@ -408,13 +457,13 @@ export async function materializeG4L3Ir001RandomAudioCandidate({
     },
     strictAcceptanceEffect: "none",
   };
-  await emitDerived(
+  await emitIr001DerivedAudioOutput(
     canonicalRoot,
     REPORT_JSON,
     Buffer.from(stableJson(report)),
     check,
   );
-  await emitDerived(
+  await emitIr001DerivedAudioOutput(
     canonicalRoot,
     REPORT_MARKDOWN,
     Buffer.from(renderMarkdown(report)),

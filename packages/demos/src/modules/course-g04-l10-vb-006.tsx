@@ -10,6 +10,7 @@ import type {
   InteractiveAudioAsset,
 } from "../contract";
 import {createSourceStaticCanvasCandidate} from "../source-static-canvas-candidate";
+import {usePausableTimeouts} from "../use-pausable-timeouts";
 import {
   COURSE_G04_L10_VB_006_CONFIG,
   COURSE_G04_L10_VB_006_SOURCE,
@@ -167,28 +168,20 @@ function StagePortal({children, targetId}: {children: React.ReactNode; targetId?
 
 function CourseG04L10Vb006PrivateRenderer(props: AnimationRendererProps) {
   const visualHostRef = useRef<HTMLDivElement>(null);
-  const timerIds = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const {clearTimers, schedule} = usePausableTimeouts(props.paused);
   const onLessonHostRequestRef = useRef(props.onLessonHostRequest);
+  const embeddedAudioRouted = props.audioEnabled === true && props.uiLanguage !== "es";
+  const embeddedAudioRoutedRef = useRef(embeddedAudioRouted);
   const [canvasReady, setCanvasReady] = useState(false);
   const [continuationFrame, setContinuationFrame] = useState(1);
   const [requestStatus, setRequestStatus] = useState<"idle" | "accepted" | "blocked">("idle");
   const [practice, setPractice] = useState<PracticeState>(INITIAL_PRACTICE_STATE);
 
-  const clearTimers = useCallback(() => {
-    for (const timerId of timerIds.current) clearTimeout(timerId);
-    timerIds.current = [];
-  }, []);
-  const schedule = useCallback((callback: () => void, delayMs: number) => {
-    const timerId = setTimeout(() => {
-      timerIds.current = timerIds.current.filter((value) => value !== timerId);
-      callback();
-    }, delayMs);
-    timerIds.current.push(timerId);
-  }, []);
-
-  useEffect(() => {
+  // Pending feedback survives handler changes, but its host/audio owner stays current.
+  useClientLayoutEffect(() => {
     onLessonHostRequestRef.current = props.onLessonHostRequest;
-  }, [props.onLessonHostRequest]);
+    embeddedAudioRoutedRef.current = embeddedAudioRouted;
+  }, [embeddedAudioRouted, props.onLessonHostRequest]);
 
   useEffect(() => {
     const host = visualHostRef.current;
@@ -216,18 +209,22 @@ function CourseG04L10Vb006PrivateRenderer(props: AnimationRendererProps) {
   const interactionVisible = (props.frameDomain ?? COURSE_G04_L10_VB_006_CONFIG.mainFrameDomain) === COURSE_G04_L10_VB_006_CONFIG.mainFrameDomain && props.scenario === "source-static-frame" && !props.entryStateSha256;
   const controlsReady = interactionVisible && canvasReady && Boolean(props.onLessonHostRequest);
   const quizReady = controlsReady && !props.paused && props.frame >= QUIZ_STOP_FRAME && practice.phase === "idle";
-  const embeddedAudioRouted = props.audioEnabled === true && props.uiLanguage !== "es";
+  useEffect(() => {
+    if (interactionVisible && practice.phase === "complete") props.onActivityComplete?.();
+  }, [interactionVisible, practice.phase, props.onActivityComplete]);
 
   const requestAudio = useCallback((cueId: string) => {
-    if (!embeddedAudioRouted || !props.onLessonHostRequest) return;
-    props.onLessonHostRequest({type: "stop-audio"});
-    props.onLessonHostRequest({type: "play-audio", cueId});
-  }, [embeddedAudioRouted, props.onLessonHostRequest]);
+    const request = onLessonHostRequestRef.current;
+    if (!embeddedAudioRoutedRef.current || !request) return;
+    request({type: "stop-audio"});
+    request({type: "play-audio", cueId});
+  }, []);
 
   const stopAudio = useCallback((cueId: string) => {
-    if (!embeddedAudioRouted || !props.onLessonHostRequest) return;
-    props.onLessonHostRequest({type: "stop-audio", cueId});
-  }, [embeddedAudioRouted, props.onLessonHostRequest]);
+    const request = onLessonHostRequestRef.current;
+    if (!embeddedAudioRoutedRef.current || !request) return;
+    request({type: "stop-audio", cueId});
+  }, []);
 
   useEffect(() => {
     if (practice.phase !== "right-continuing" || props.paused) return;
@@ -243,10 +240,10 @@ function CourseG04L10Vb006PrivateRenderer(props: AnimationRendererProps) {
   }, [continuationFrame, practice.phase, props.paused, stopAudio]);
 
   const openGlossary = useCallback((entryId: string, trigger: HTMLButtonElement) => {
-    if (!controlsReady || !props.onLessonHostRequest) return;
+    if (!controlsReady || props.paused || !props.onLessonHostRequest) return;
     const decision = props.onLessonHostRequest({type: "open-glossary", entryId}, {trigger});
     setRequestStatus(decision?.status === "allowed" ? "accepted" : "blocked");
-  }, [controlsReady, props.onLessonHostRequest]);
+  }, [controlsReady, props.paused, props.onLessonHostRequest]);
 
   const chooseAnswer = useCallback((outcome: "correct" | "incorrect") => {
     if (!quizReady || !props.onLessonHostRequest) return;
@@ -273,17 +270,17 @@ function CourseG04L10Vb006PrivateRenderer(props: AnimationRendererProps) {
   }, [props.onLessonHostRequest, props.seed, quizReady, requestAudio, schedule, stopAudio]);
 
   const closeWrongFeedback = useCallback(() => {
-    if (practice.phase !== "wrong-awaiting-close" || !practice.branch || !props.onLessonHostRequest) return;
+    if (props.paused || practice.phase !== "wrong-awaiting-close" || !practice.branch || !props.onLessonHostRequest) return;
     const branch = practice.branch;
     setPractice({...practice, phase: "wrong-closing"});
     requestAudio("vb006-feedback-close");
     schedule(() => {
       stopAudio("vb006-feedback-close");
-      const decision = props.onLessonHostRequest?.({type: "reset-practice-feedback", interactionId: INTERACTION_ID});
+      const decision = onLessonHostRequestRef.current?.({type: "reset-practice-feedback", interactionId: INTERACTION_ID});
       setRequestStatus(decision?.status === "allowed" ? "accepted" : "blocked");
       if (decision?.status === "allowed") setPractice(INITIAL_PRACTICE_STATE);
     }, Math.max(((branch.frameCount - 23) / SOURCE_FPS) * 1000, FEEDBACK_CLOSE_DURATION_MS));
-  }, [practice, props.onLessonHostRequest, requestAudio, schedule, stopAudio]);
+  }, [practice, props.paused, props.onLessonHostRequest, requestAudio, schedule, stopAudio]);
 
   const visibleGlossaryTerms = practice.phase === "idle" ? COURSE_G04_L10_VB_006_GLOSSARY_TERMS.filter(({productFirstVisibleFrame}) => props.frame >= productFirstVisibleFrame) : [];
   const renderFrame = practice.phase === "complete" ? CORRECT_TERMINAL_FRAME : practice.phase === "right-continuing" ? (props.reducedMotion ? CORRECT_TERMINAL_FRAME : continuationFrame) : Math.min(props.frame, QUIZ_STOP_FRAME);
@@ -305,7 +302,7 @@ function CourseG04L10Vb006PrivateRenderer(props: AnimationRendererProps) {
       {props.frame < QUIZ_STOP_FRAME ? <p aria-live="polite" style={{margin: 0}}>{props.uiLanguage === "es" ? "La explicación continúa hasta la pregunta." : "The explanation continues to the question."}</p> : null}
       {answerButtons}
       {practice.phase === "wrong-playing" ? <p aria-live="polite" style={{margin: 0}}>{props.uiLanguage === "es" ? "Preparando comentarios…" : "Preparing feedback…"}</p> : null}
-      {practice.phase === "wrong-awaiting-close" || practice.phase === "wrong-closing" ? <div aria-live="assertive" data-source-popup="Mc_Feed_Popup" role="alert" style={{background: "#fff7df", border: "2px solid #9b6b13", borderRadius: 12, padding: 12}}><p style={{lineHeight: 1.7, margin: "0 0 10px"}}>The {glossaryButton("length", "length")} is usually the longer {glossaryButton("measurement", "measurement")}. Try again.</p><button data-source-button-character-id="37" data-source-instance="BtnClose" disabled={practice.phase === "wrong-closing"} onClick={closeWrongFeedback} style={{background: "#194f3a", border: 0, borderRadius: 999, color: "white", minHeight: 44, padding: "8px 18px"}} type="button">{practice.phase === "wrong-closing" ? (props.uiLanguage === "es" ? "Restableciendo…" : "Resetting…") : (props.uiLanguage === "es" ? "Intentar de nuevo" : "Try again")}</button></div> : null}
+      {practice.phase === "wrong-awaiting-close" || practice.phase === "wrong-closing" ? <div aria-live="assertive" data-source-popup="Mc_Feed_Popup" role="alert" style={{background: "#fff7df", border: "2px solid #9b6b13", borderRadius: 12, padding: 12}}><p style={{lineHeight: 1.7, margin: "0 0 10px"}}>The {glossaryButton("length", "length")} is usually the longer {glossaryButton("measurement", "measurement")}. Try again.</p><button data-source-button-character-id="37" data-source-instance="BtnClose" disabled={Boolean(props.paused) || practice.phase === "wrong-closing"} onClick={closeWrongFeedback} style={{background: "#194f3a", border: 0, borderRadius: 999, color: "white", minHeight: 44, padding: "8px 18px"}} type="button">{practice.phase === "wrong-closing" ? (props.uiLanguage === "es" ? "Restableciendo…" : "Resetting…") : (props.uiLanguage === "es" ? "Intentar de nuevo" : "Try again")}</button></div> : null}
       {practice.phase === "right-playing" ? <p aria-live="polite" role="status" style={{margin: 0}}>{props.uiLanguage === "es" ? "Correcto. Reproduciendo comentarios…" : "Correct. Playing feedback…"}</p> : null}
       {practice.phase === "right-continuing" ? <p aria-live="polite" role="status" style={{margin: 0}}>{props.uiLanguage === "es" ? `Correcto. Continuando la explicación: fotograma ${renderFrame} de ${CORRECT_TERMINAL_FRAME}.` : `Correct. Continuing the explanation: frame ${renderFrame} of ${CORRECT_TERMINAL_FRAME}.`}</p> : null}
       {practice.phase === "complete" ? <p aria-live="polite" role="status" style={{fontWeight: 700, margin: 0}}>{props.uiLanguage === "es" ? "Correcto. La flecha horizontal mide la longitud. Usa Repetir para practicar otra vez." : "Correct. The horizontal arrow measures the length. Use Replay to practice again."}</p> : null}
@@ -331,6 +328,8 @@ function CourseG04L10Vb006PrivateRenderer(props: AnimationRendererProps) {
 
 const privateModule = Object.freeze({
   ...candidate.module,
+  completionMode: "activity" as const,
+  reducedMotionFrame: QUIZ_STOP_FRAME,
   playbackEndFrame: QUIZ_STOP_FRAME,
   lessonHost: Object.freeze({capabilities: Object.freeze(["audio", "glossary", "practice-feedback"] as const), legacyOperations: "blocked" as const, auditStorage: "memory-only" as const, storesPersonalData: false as const}),
   audioCues: COURSE_G04_L10_VB_006_PRIVATE_AUDIO_CUES,

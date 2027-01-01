@@ -104,3 +104,17 @@ test("deterministic evidence capture suppresses modern interaction UI", () => {
   assert.doesNotMatch(html, /Choose a key term/u);
   assert.doesNotMatch(html, /Math words/u);
 });
+
+
+test("matching host completion waits for Finish and reduced motion opens the question stop", () => {
+  assert.equal(candidate.module.completionMode, "activity");
+  assert.equal(candidate.module.reducedMotionFrame, candidate.sourceContract.currentJavascriptFunctionalEntry.frame);
+});
+
+test("term selection is disabled during instruction and Pause while preserving Replay", () => {
+  for (const view of [<candidate.Renderer key="paused" {...props} paused />, <candidate.Renderer key="instruction" {...props} frame={1} />]) {
+    const html = renderToStaticMarkup(view);
+    assert.equal((html.match(/data-source-instance-name="[^" ]+"[^>]*disabled=""/gu) ?? []).length, 5);
+    assert.match(html, /Replay activity/u);
+  }
+});

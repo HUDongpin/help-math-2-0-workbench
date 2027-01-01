@@ -90,3 +90,25 @@ test("deterministic evidence capture suppresses modern controls", () => {
   assert.doesNotMatch(html, /data-source-row-count/u);
   assert.doesNotMatch(html, /Plot Point/u);
 });
+
+
+test("TI005 reduced motion enters the supported question", () => {
+  assert.equal(candidate.module.reducedMotionFrame, 419);
+  assert.equal(candidate.module.completionMode, "activity");
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} frame={candidate.module.reducedMotionFrame} />);
+  assert.doesNotMatch(html, /disabled=""[^>]*data-source-answer-control=/u);
+});
+
+test("TI005 host Pause disables answer and continuation controls", () => {
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} paused />);
+  const controls = [...html.matchAll(/<(button|input)\b[^>]*>/gu)].map(m => m[0]);
+  // The final button is the local Replay escape; all other pedagogical controls stay frozen.
+  assert.ok(controls.length > 1);
+  for (const control of controls.slice(0, -1)) assert.match(control, /disabled=""/u);
+});
+
+test("TI005 instruction never exposes premature math or help actions", () => {
+  const html = renderToStaticMarkup(<candidate.Renderer {...props} frame={1} />);
+  const controls = [...html.matchAll(/<(button|input)\b[^>]*>/gu)].map(m => m[0]);
+  for (const control of controls.slice(0, -1)) assert.match(control, /disabled=""/u);
+});

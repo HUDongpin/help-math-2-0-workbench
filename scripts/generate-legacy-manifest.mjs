@@ -2,8 +2,9 @@
 
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { lstat, mkdir, opendir, realpath, stat, writeFile } from "node:fs/promises";
+import { lstat, opendir, realpath, stat } from "node:fs/promises";
 import path from "node:path";
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
 import { pathToFileURL } from "node:url";
 
 const DEFAULT_SOURCE = "HELP MATH_ORIGINAL FILES";
@@ -158,9 +159,17 @@ function renderJson(manifest) {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
-async function writeOutput(outputPath, contents) {
-  await mkdir(path.dirname(outputPath), { recursive: true });
-  await writeFile(outputPath, contents, { encoding: "utf8", flag: "w" });
+async function writeOutput(outputPath, contents, validatedDestination) {
+  const destination = await resolvePotentialPath(outputPath);
+  if (destination !== validatedDestination) {
+    throw new Error(`Manifest output destination changed after validation: ${outputPath}`);
+  }
+  const info = await lstat(destination).catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  const mode = info?.isFile() ? info.mode & 0o777 : undefined;
+  await writeAtomicFile(destination, contents, {mode});
 }
 
 export async function generateLegacyManifest({
@@ -197,6 +206,8 @@ export async function generateLegacyManifest({
   if (new Set(outputPaths).size !== outputPaths.length) {
     throw new Error("CSV, JSON, and SHA256 outputs must use different paths");
   }
+  const canonicalOutputPaths = [];
+  const validatedDestinations = new Map();
   for (const outputPath of outputPaths) {
     const resolvedOutputPath = await resolvePotentialPath(outputPath);
     if (
@@ -206,6 +217,18 @@ export async function generateLegacyManifest({
     ) {
       throw new Error(`Refusing to write a manifest inside the legacy source directory: ${outputPath}`);
     }
+    const outputInfo = await lstat(resolvedOutputPath).catch((error) => {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    });
+    if (outputInfo?.isFile() && outputInfo.nlink > 1) {
+      throw new Error(`Refusing to write a manifest through a hard-linked output: ${outputPath}`);
+    }
+    canonicalOutputPaths.push(resolvedOutputPath);
+    validatedDestinations.set(outputPath, resolvedOutputPath);
+  }
+  if (new Set(canonicalOutputPaths).size !== canonicalOutputPaths.length) {
+    throw new Error("CSV, JSON, and SHA256 outputs must use different paths after resolving aliases");
   }
 
   const discovered = await collectFiles(sourceRoot);
@@ -247,7 +270,7 @@ export async function generateLegacyManifest({
     sha256: resolvedOutputs.sha256 ? renderSha256(files) : undefined,
   };
   await Promise.all(
-    Object.entries(resolvedOutputs).map(([format, outputPath]) => writeOutput(outputPath, rendered[format])),
+    Object.entries(resolvedOutputs).map(([format, outputPath]) => writeOutput(outputPath, rendered[format], validatedDestinations.get(outputPath))),
   );
 
   return {

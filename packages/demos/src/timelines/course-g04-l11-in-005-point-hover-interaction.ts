@@ -77,7 +77,7 @@ export function reduceCourseG04L11In005Hover(state: CourseG04L11In005HoverState,
   }
   if (event.type === "close-term") {
     if (!state.selectedTermId) return state;
-    return freeze({...state, selectedTermId: null,
+    return freeze({...state, selectedTermId: null, playing: state.phase === "instruction",
       interactionRevision: state.interactionRevision + 1});
   }
   if (event.type === "replay") return createCourseG04L11In005HoverState(1);

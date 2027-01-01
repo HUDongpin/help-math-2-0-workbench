@@ -125,6 +125,8 @@ export interface LessonReleaseState {
 }
 
 export interface PublicationCatalog {
+  /** False when the reader cannot establish the controlled release scopes. */
+  releaseManifestValid?: boolean;
   definitions: readonly LessonReleaseDefinition[];
   releases: readonly LessonReleaseState[];
   diagnostics: readonly string[];
@@ -469,7 +471,7 @@ function scopeControls(target: PublicationTarget, scope: LessonReleaseScope): bo
  * controlled scope retain the existing individual-publication behavior.
  */
 export function isTargetPublished(target: PublicationTarget, publication: PublicationCatalog): boolean {
-  if (target.migration.status !== 'complete') return false;
+  if (target.migration.status !== 'complete' || publication.releaseManifestValid === false) return false;
   const memberDefinitions = publication.definitions.filter((definition) =>
     definition.members.some((member) => member.animationId === target.animationId),
   );

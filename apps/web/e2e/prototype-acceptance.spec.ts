@@ -137,8 +137,8 @@ async function mockNovaApi(
   return requests;
 }
 
-async function installMockSpeechRecognition(page: Page, transcript: string) {
-  await page.addInitScript((mockTranscript) => {
+async function installMockSpeechRecognition(page: Page, transcript: string, interim = false) {
+  await page.addInitScript(({mockTranscript, interim}) => {
     class MockSpeechRecognition {
       continuous = false;
       interimResults = false;
@@ -163,10 +163,10 @@ async function installMockSpeechRecognition(page: Page, transcript: string) {
           if (this.ended) return;
           const result = Object.assign(
             [{transcript: mockTranscript}],
-            {isFinal: true},
+            {isFinal: !interim},
           );
           this.onresult?.({resultIndex: 0, results: [result]});
-          this.finish();
+          if (!interim) this.finish();
         }, 0);
       }
 
@@ -187,7 +187,7 @@ async function installMockSpeechRecognition(page: Page, transcript: string) {
       configurable: true,
       value: MockSpeechRecognition,
     });
-  }, transcript);
+  }, {mockTranscript: transcript, interim});
 }
 
 async function waitForNovaRequest(
@@ -246,7 +246,10 @@ async function openLesson(
   route = '/courses/4/3',
   initialProgress: unknown = null,
 ) {
-  await page.addInitScript(({progress, storageKey}) => {
+  // Seed once on this origin. An init script also clears saved progress on
+  // reload, preventing the resume tests from exercising real persistence.
+  await page.goto('/robots.txt', {waitUntil: 'domcontentloaded'});
+  await page.evaluate(({progress, storageKey}) => {
     window.localStorage.clear();
     window.sessionStorage.clear();
     if (progress !== null) {
@@ -273,7 +276,7 @@ async function expectLearningHomeLayout(
     '[data-learning-home-nav="directory"] [data-lesson-nav="learning-home"]',
   );
   const learningHomeText = learningHome.locator(
-    ':scope > span:not(.lesson-shell2__learning-home-emoji)',
+    ':scope > span:not(.lesson-shell2__learning-home-icon)',
   );
   const spine = page.locator(SPINE);
   const spineHeader = spine.locator('.lesson-shell2__spine-header');
@@ -374,7 +377,7 @@ async function expectLessonPlatformHeader(
   const logo = home.locator('img');
   const logoSource = await logo.getAttribute('src');
   expect(logoSource).not.toBeNull();
-  expect(decodeURIComponent(logoSource!)).toContain('/brand/help-math-2-logo.png');
+  expect(decodeURIComponent(logoSource!)).toContain('/brand/help-math-logo-a1.png');
   expect(await logo.evaluate((image) => {
     const element = image as HTMLImageElement;
     return element.complete && element.naturalWidth === element.naturalHeight &&
@@ -578,17 +581,71 @@ async function expectModernFinalQuizPresentation(
   ]);
   expect(maskBox).not.toBeNull();
   expect(sourceBox).not.toBeNull();
-  expect(Math.abs(maskBox!.x - sourceBox!.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(maskBox!.y - sourceBox!.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(maskBox!.width - sourceBox!.width)).toBeLessThanOrEqual(1);
-  expect(Math.abs(maskBox!.height - sourceBox!.height)).toBeLessThanOrEqual(1);
+  // The semantic quiz fills the host, while its preserved donor canvas stays
+  // at native resolution. The opaque cover must contain that smaller donor.
+  expect(maskBox!.x).toBeLessThanOrEqual(sourceBox!.x + 1);
+  expect(maskBox!.y).toBeLessThanOrEqual(sourceBox!.y + 1);
+  expect(maskBox!.x + maskBox!.width)
+    .toBeGreaterThanOrEqual(sourceBox!.x + sourceBox!.width - 1);
+  expect(maskBox!.y + maskBox!.height)
+    .toBeGreaterThanOrEqual(sourceBox!.y + sourceBox!.height - 1);
+
+  const visibleStage = await page.locator('.lesson-shell2__legacy-stage').boundingBox();
+  const panel = quiz.locator('.course-g04-l03-fq-002-stage-panel:visible');
+  const panelBox = await panel.boundingBox();
+  expect(visibleStage).not.toBeNull();
+  expect(panelBox).not.toBeNull();
+  for (const box of [panelBox!, ...await panel.getByRole('button').evaluateAll(
+    (buttons) => buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
+    }),
+  )]) {
+    expect(box.x).toBeGreaterThanOrEqual(visibleStage!.x - 1);
+    expect(box.y).toBeGreaterThanOrEqual(visibleStage!.y - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(visibleStage!.x + visibleStage!.width + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(visibleStage!.y + visibleStage!.height + 1);
+  }
 
   await expect(quiz.locator(
     '.course-g04-l03-fq-002-stage-panel:visible',
   )).toHaveCount(1);
   await expect(quiz.locator(
     '.course-g04-l03-fq-002-eyebrow span:visible',
-  ).filter({hasText: 'Modern reconstruction'})).toHaveCount(1);
+  ).filter({hasText: 'Modern reconstruction'})).toHaveCount(0);
+  await expect(quiz).toHaveAttribute('data-fq-reading-enabled', 'true');
+  await expect(quiz.getByRole('combobox', {name: 'Reading language'}))
+    .toBeVisible();
+}
+
+async function readCurrentQuizQuestion(
+  page: Page,
+  quiz: Locator,
+  language: 'en' | 'es',
+) {
+  const questionId = Number(await quiz.getAttribute('data-fq-reading-question-id'));
+  expect(questionId).toBeGreaterThanOrEqual(1);
+  expect(questionId).toBeLessThanOrEqual(25);
+  const sequence = await quiz.getAttribute('data-current-js-sequence-number');
+  const languageControl = page.locator(
+    '[data-fq002-focus-control="reading-language"]:visible',
+  );
+  await expect(languageControl).toHaveCount(1);
+  await languageControl.selectOption(language);
+  const audioPath = '/flash-assets/courses/course-g04-l03-fq-audio/'
+    + `${language === 'es' ? 'SA' : 'EA'}/Q${questionId}.mp3`;
+  const response = page.waitForResponse((candidate) =>
+    new URL(candidate.url()).pathname === audioPath
+    && [200, 206].includes(candidate.status()),
+  );
+  await page.locator('[data-fq002-focus-control="read-question"]:visible')
+    .press('Enter');
+  await response;
+  await expect(page.locator('.runtime-shell')).toHaveAttribute(
+    'data-interactive-audio-playing',
+    `g4-l3-fq-${language}-q${questionId}-question`,
+  );
+  await expect(quiz).toHaveAttribute('data-current-js-sequence-number', sequence!);
 }
 
 test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
@@ -633,8 +690,6 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
         if (viewport.width <= 680) {
           const compactCopyFontSizes = await page.locator(
             '.lesson-shell2__page-heading p, '
-            + '.lesson-shell2__modern-toolbar > [data-responsive-focus-key="help"], '
-            + '.lesson-shell2__modern-toolbar > [data-responsive-focus-key="exit"], '
             + '.lesson-shell2__modern-toolbar > [data-responsive-focus-key="language-en"], '
             + '.lesson-shell2__modern-toolbar > [data-responsive-focus-key="language-es"], '
             + '.lesson-shell2__modern-toolbar > [data-responsive-focus-key="key-terms"]',
@@ -1581,29 +1636,52 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'aria-valuetext',
       'Learn It, page 1 of 11',
     );
-    const stage = page.locator('.lesson-shell2__legacy-stage');
     const sectionStrip = page.locator(
       '.lesson-shell2__modern-completion[data-progress-scope="section"]',
     );
-    const [stageBox, stripBox, trackColor] = await Promise.all([
-      stage.boundingBox(),
-      sectionStrip.boundingBox(),
-      page.evaluate(() => {
-        const section = document.querySelector<HTMLInputElement>(
-          'input[data-progress-model="interactive-section-position"]',
-        );
-        return section
-          ? getComputedStyle(section).getPropertyValue('--lesson-section-track')
-          : '';
-      }),
-    ]);
+    const readStripPlacement = () => page.evaluate(() => {
+      const selectors = [
+        '.lesson-shell2__legacy-stage',
+        '.lesson-shell2__modern-completion[data-progress-scope="section"]',
+        'input[data-progress-model="interactive-section-position"]',
+      ];
+      const boxes = selectors.map((selector) => {
+        const rect = document.querySelector(selector)?.getBoundingClientRect();
+        return rect && rect.width > 0 && rect.height > 0
+          ? {x: rect.x, y: rect.y, width: rect.width, height: rect.height}
+          : null;
+      });
+      const slider = document.querySelector(selectors[2]);
+      return boxes.every((box) => box !== null) && slider
+        ? {boxes, trackColor: getComputedStyle(slider).getPropertyValue('--lesson-section-track')}
+        : null;
+    });
+    const expectSettledStripPlacement = async (maximumGap: number) => {
+      let placement: Awaited<ReturnType<typeof readStripPlacement>> = null;
+      await expect.poll(async () => {
+        placement = await readStripPlacement();
+        if (!placement) return false;
+        const [frame, strip] = placement.boxes;
+        const gap = strip.y - frame.y - frame.height;
+        return gap >= -1 && gap < maximumGap;
+      }).toBe(true);
+      // Keep the exact successful DOM snapshot; further box reads can cross
+      // a viewport-fit commit even after a placement poll has just passed.
+      return placement!;
+    };
+    const initialPlacement = await expectSettledStripPlacement(72);
+    const [stageBox, stripBox] = initialPlacement.boxes;
+    const {trackColor} = initialPlacement;
     expect(stageBox).not.toBeNull();
     expect(stripBox).not.toBeNull();
     expect(stripBox!.y).toBeGreaterThanOrEqual(
       stageBox!.y + stageBox!.height - 1,
     );
     expect(stripBox!.y - (stageBox!.y + stageBox!.height)).toBeLessThan(72);
-    expect(trackColor).toContain('#405d76');
+    const accent = await page.locator(ROOT).evaluate(element =>
+      getComputedStyle(element).getPropertyValue('--lesson-platform-blue').trim());
+    expect(accent).toMatch(/^#[a-f0-9]{6}$/i);
+    expect(trackColor).toContain(accent);
     await expect(page.locator(
       'input[data-progress-model="interactive-page-position"]',
     )).toHaveCount(0);
@@ -1663,9 +1741,8 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       await page.setViewportSize(viewport);
       await expect(scrubber).toBeVisible();
       await expect(scrubber).toHaveAttribute('max', '11');
-      const compactBox = await scrubber.boundingBox();
-      const compactStageBox = await stage.boundingBox();
-      const compactStripBox = await sectionStrip.boundingBox();
+      const compactPlacement = await expectSettledStripPlacement(80);
+      const [compactStageBox, compactStripBox, compactBox] = compactPlacement.boxes;
       expect(compactBox).not.toBeNull();
       expect(compactStageBox).not.toBeNull();
       expect(compactStripBox).not.toBeNull();
@@ -1742,7 +1819,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(page.locator('[data-responsive-focus-key="header-back"]')).toBeHidden();
   });
 
-  test('Ask Nova opens a non-occluding Focus column without taking over playback', async ({page}) => {
+  test('Ask Nova Tutor opens a non-occluding Focus column without taking over playback', async ({page}) => {
     const requests = await mockNovaApi(page, {
       nonJsonBusyMessage: 'Please simulate a firewall busy response.',
       timeoutMessage: 'Please timeout.',
@@ -1809,13 +1886,11 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'false',
     );
     await expect(panel.getByRole('status')).toContainText(
-      'Hi, I am Professor Nova ✦, your AI Tutor. I can help with this page. Share what you understand so far, and I’ll use the Socratic method to guide you step by step instead of simply giving away the answer.',
+      'What have you tried? I’ll help you find the next step.',
     );
     await expect(panel.getByText('A connection is not claimed until a real response is received.'))
       .toHaveCount(0);
-    await expect(panel.getByRole('status')).toContainText(
-      'Nova is instructed to offer hints and guiding questions instead of revealing or confirming the answer.',
-    );
+    await expect(panel.getByText(/GPT|In this assessment/u)).toHaveCount(0);
     await expect(panel.locator('.lesson-shell2__nova-message')).toHaveCount(0);
     await expect(panel.getByRole('heading', {name: 'Professor Nova'})).toHaveCount(0);
     await expect(panel.getByRole('button', {name: 'Close Nova Tutor'})).toBeVisible();
@@ -1914,19 +1989,63 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(panel).toHaveAttribute('data-tutor-conversation-state', 'error');
     await expect(panel.locator('.lesson-shell2__nova-notice'))
       .toHaveText('Nova Tutor took too long. Please try again.');
+    await expect(question).toHaveValue(failed.message);
+    await expect(panel.getByRole('alert')).toHaveText('Nova Tutor took too long. Please try again.');
+    await expect(panel.locator('.lesson-shell2__nova-status')).toBeHidden();
+
+    // "Try again" sends the same words, and goes away once the draft changes.
+    const retry = panel.locator('.lesson-shell2__nova-thread')
+      .getByRole('button', {name: 'Try again', exact: true});
+    await retry.click();
+    const retried = await waitForNovaRequest(requests, 5);
+    expect(retried.message).toBe(failed.message);
+    expect(retried.history).toEqual(failed.history);
+    await expect(question).toHaveValue(failed.message);
+    await expect(retry).toBeVisible();
+    await question.fill('A different question');
+    await expect(retry).toHaveCount(0);
 
     await question.fill('Please simulate a firewall busy response.');
     await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
-    const busy = await waitForNovaRequest(requests, 5);
+    const busy = await waitForNovaRequest(requests, 6);
     expect(busy.message).toBe('Please simulate a firewall busy response.');
+    expect(busy.history).toEqual(failed.history);
     await expect(panel).toHaveAttribute('data-tutor-conversation-state', 'error');
     await expect(panel.locator('.lesson-shell2__nova-notice'))
       .toHaveText('Nova Tutor is busy. Wait a moment and try again.');
+    await expect(question).toHaveValue(busy.message);
 
     await launcher.click();
     await expect(page.locator(ROOT)).toHaveAttribute('data-tutor-open', 'false');
     await expect(panel).toHaveCount(0);
     await expect(launcher).toBeFocused();
+  });
+
+  test('Nova waits for a reviewed draft and keeps keyboard focus when sending', async ({page}) => {
+    const requests = await mockNovaApi(page);
+    await installMockSpeechRecognition(page, 'Which city is colder?', true);
+    await openLesson(page, {width: 375, height: 812});
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
+    const dialog = page.getByRole('dialog', {name: 'Nova Tutor support'});
+    const question = dialog.getByRole('textbox');
+    const send = dialog.getByRole('button', {name: 'Send question to Nova Tutor'});
+    await dialog.getByRole('button', {name: 'Dictate a draft for Nova Tutor'}).click();
+    await expect(question).toHaveValue('Which city is colder?');
+    await expect(send).toBeDisabled();
+    await question.press('Control+Enter');
+    await dialog.getByRole('button', {name: 'Stop listening and review transcript'}).click();
+    await expect(question).toBeEditable();
+    await expect(send).toBeEnabled();
+    expect(requests).toHaveLength(0);
+    await question.fill('Which of these two cities is colder?');
+    await send.press('Enter');
+    await expect(question).toBeFocused();
+    await expect(dialog).toHaveAttribute('data-tutor-conversation-state', 'active');
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      message: 'Which of these two cities is colder?', inputMethod: 'speech-to-draft',
+    });
+    await expect(question).toHaveValue('');
   });
 
   test('CLIENT_RENDER_MOCK busy state suppresses duplicate sends', async ({page}) => {
@@ -1942,7 +2061,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       button.click();
     });
     await expect(send).toBeDisabled();
-    await expect(send).toHaveText('Sending…');
+    // One waiting message, in the conversation.
+    await expect(panel.locator('[data-nova-message-role="loading"]')).toBeVisible();
+    await expect(panel.locator('.lesson-shell2__nova-status')).toBeHidden();
     await expect(panel.getByText(
       'Mock Nova reply: Explain one number-line step.',
       {exact: true},
@@ -2129,6 +2250,43 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(history(2)).not.toContain('assessment');
   });
 
+  test('Nova offers Try again only where sending the same question can help', async ({page}) => {
+    const requests = await mockNovaApi(page, {timeoutMessage: 'Please timeout.'});
+    await openLesson(page, {width: 1920, height: 1080});
+    const open = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
+    const panel = page.locator('.lesson-shell2__nova-panel');
+    const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
+    const retry = panel.getByRole('button', {name: 'Try again', exact: true});
+    const send = panel.getByRole('button', {name: 'Send question to Nova Tutor'});
+    await open.click();
+    await question.fill('Please timeout.');
+    await send.click();
+    await expect(retry).toBeVisible();
+
+    // The message and its button outlive the closed panel, unlike the draft.
+    await panel.getByRole('button', {name: 'Close Nova Tutor'}).click();
+    await open.click();
+    await expect(question).toHaveValue('');
+    await retry.click();
+    expect((await waitForNovaRequest(requests, 2)).message).toBe('Please timeout.');
+    await expect(retry).toBeVisible();
+
+    // Another page could follow other rules, such as hints only on a quiz.
+    await page.getByRole('button', {name: 'Next page', exact: true}).click();
+    await expect(panel.getByRole('alert')).toBeVisible();
+    await expect(retry).toHaveCount(0);
+
+    await page.route('**/api/nova', (route) => route.fulfill({
+      json: {ok: false, error: {code: 'NOVA_COURSE_NOT_AVAILABLE'}},
+      status: 403,
+    }));
+    await question.fill('What is zero?');
+    await send.click();
+    await expect(panel.getByRole('alert'))
+      .toContainText('Nova Tutor is not available for this lesson.');
+    await expect(retry).toHaveCount(0);
+  });
+
   test('Nova keeps generous inline space and a compact attachment row on mobile', async ({page}) => {
     await openLesson(page, {width: 390, height: 844});
     await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
@@ -2193,6 +2351,10 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     })).toHaveCount(0);
 
     await page.setViewportSize({width: 320, height: 720});
+    // The modal sheet must leave the horizontal directory behind it intact.
+    await expect.poll(async () => page.locator(SPINE).evaluate((spine) =>
+      spine.getBoundingClientRect().width / document.documentElement.clientWidth,
+    )).toBeGreaterThan(.9);
     const compact = await panel.evaluate((element) => {
       const attach = element.querySelector<HTMLElement>('.lesson-shell2__nova-attach')!
         .getBoundingClientRect();
@@ -2222,6 +2384,16 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(compact.micInside).toBe(true);
     expect(compact.draftInside).toBe(true);
     expect(compact.documentWidth).toBeLessThanOrEqual(compact.viewportWidth + 1);
+    await page.locator('html').evaluate(element => { element.style.fontSize = '200%'; });
+    const close = panel.getByRole('button', {name: 'Close Nova Tutor'});
+    const send = panel.getByRole('button', {name: 'Send question to Nova Tutor'});
+    await expect(close).toBeInViewport({ratio: 1});
+    await expect.poll(() => panel.evaluate(element => element.scrollWidth - element.clientWidth))
+      .toBeLessThanOrEqual(1);
+    await panel.getByRole('textbox').fill('How do I start?');
+    await expect(send).toBeEnabled();
+    await send.scrollIntoViewIfNeeded();
+    await expect(send).toBeInViewport({ratio: 1});
   });
 
   test('Important Words feedback is a modern card outside the number line', async ({page}) => {
@@ -2312,10 +2484,10 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(pause).toBeEnabled();
     await expect(pause).toHaveAccessibleName('Pause animation');
     await expect(pause).toHaveAttribute('data-playback-action', 'pause');
-    const pauseMask = await pause.evaluate((element) =>
-      getComputedStyle(element, '::before').maskImage ||
-        getComputedStyle(element, '::before').webkitMaskImage);
-    expect(pauseMask).not.toBe('none');
+    const pauseIcon = pause.locator('svg.lucide-pause');
+    const playIcon = pause.locator('svg.lucide-play');
+    await expect(pauseIcon).toBeVisible();
+    await expect(playIcon).toHaveCount(0);
     await expect(page.locator(
       '[data-progress-model="current-page-animation-playhead"]',
     )).toHaveCount(0);
@@ -2346,11 +2518,8 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(pause).toHaveAttribute('aria-pressed', 'true');
     await expect(pause).toHaveAccessibleName('Play animation');
     await expect(pause).toHaveAttribute('data-playback-action', 'play');
-    const playMask = await pause.evaluate((element) =>
-      getComputedStyle(element, '::before').maskImage ||
-        getComputedStyle(element, '::before').webkitMaskImage);
-    expect(playMask).not.toBe('none');
-    expect(playMask).not.toBe(pauseMask);
+    await expect(playIcon).toBeVisible();
+    await expect(pauseIcon).toHaveCount(0);
     await expect(runtime).toHaveAttribute('data-runtime-paused', 'true');
     const manuallyPausedFrame = await readFlashFrame(stage);
     await page.waitForTimeout(750);
@@ -2360,6 +2529,8 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(pause).toHaveAttribute('aria-pressed', 'false');
     await expect(pause).toHaveAccessibleName('Pause animation');
     await expect(pause).toHaveAttribute('data-playback-action', 'pause');
+    await expect(pauseIcon).toBeVisible();
+    await expect(playIcon).toHaveCount(0);
     await expect(runtime).toHaveAttribute('data-runtime-paused', 'false');
     const resumedFrame = await readFlashFrame(stage);
     await expect.poll(() => readFlashFrame(stage), {timeout: 4_000})
@@ -2502,6 +2673,12 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('button', {name: 'Close Nova Tutor'})).toBeFocused();
 
+    await attach.press('Enter');
+    await expect(question).toBeFocused();
+    const remove = dialog.getByRole('button', {name: 'Remove the lesson frame from the next question'});
+    await remove.press('Enter');
+    await expect(question).toBeFocused();
+
     const noHorizontalOverflow = await page.evaluate(() =>
       document.documentElement.scrollWidth <=
         document.documentElement.clientWidth + 1);
@@ -2621,8 +2798,11 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       + '.course-g04-l03-fq-002-choices button',
     ).first();
     await expect(fq2Choice).toBeEnabled();
+    await readCurrentQuizQuestion(page, fq2, 'en');
     await fq2Choice.click();
     await expect(fq2).toHaveAttribute('data-current-js-sequence-number', '2');
+    await expect(page.locator('.runtime-shell'))
+      .not.toHaveAttribute('data-interactive-audio-playing');
     await expect(fq2).toHaveAttribute('data-current-js-controls-ready', 'true', {
       timeout: 10_000,
     });
@@ -2712,7 +2892,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     )).toHaveCount(0);
   });
 
-  test('Spanish Final Quiz remains source-only and does not expose the English modern controls', async ({page}) => {
+  test('Spanish Final Quiz presents the source questions with Spanish reading on pages 38 and 39', async ({page}) => {
     await openLesson(
       page,
       {width: 1920, height: 1080},
@@ -2737,26 +2917,37 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       const quiz = page.locator(
         `[data-final-quiz-animation-id="${animationId}"]`,
       );
-      await expect(quiz).toHaveAttribute(
-        'data-current-js-controls-enabled',
-        'false',
-      );
-      await expect(quiz).toHaveAttribute('data-current-js-overlay-count', '0');
-      await expect(quiz.locator('[data-current-js-functional-overlay]'))
-        .toHaveCount(0);
-      const sourceHost = quiz.locator(
-        ':scope > [data-source-canvas-accessibility-isolated="false"]',
-      );
-      await expect(sourceHost).toHaveCount(1);
-      await expect(sourceHost).toHaveAttribute(
-        'data-source-canvas-visual-exposure',
-        'source-only',
-      );
-      await expect(sourceHost).not.toHaveAttribute('aria-hidden', 'true');
-      await expect(sourceHost).not.toHaveAttribute('inert', '');
-      await expect(page.getByText('Modern reconstruction', {exact: true}))
-        .toHaveCount(0);
+      await expectModernFinalQuizPresentation(page, animationId);
+      // The host locale selects Spanish source audio. The retained source
+      // question text and functional source entry are still English.
+      await expect(quiz).toHaveAttribute('data-current-js-functional-entry', /:en$/u);
+      await expect(quiz).toHaveAttribute('data-fq-reading-language', 'es');
+      await readCurrentQuizQuestion(page, quiz, 'es');
+      await page.getByRole('combobox', {name: 'Reading language'})
+        .selectOption('en');
+      await expect(page.locator('.runtime-shell'))
+        .not.toHaveAttribute('data-interactive-audio-playing');
+      await readCurrentQuizQuestion(page, quiz, 'en');
+      await quiz.locator('[data-fq002-focus-control="choice-A"]:visible').click();
+      await expect(quiz).toHaveAttribute('data-current-js-sequence-number', '2');
+      await expect(page.locator('.runtime-shell'))
+        .not.toHaveAttribute('data-interactive-audio-playing');
     }
+
+    await page.setViewportSize({width: 390, height: 844});
+    await page.reload({waitUntil: 'domcontentloaded'});
+    const continueButton = page.locator('[data-resume-choice="continue"]:visible');
+    await expect(continueButton).toBeVisible();
+    await continueButton.press('Enter');
+    const quiz = page.locator('[data-final-quiz-animation-id="course-g04-l03-fq-003"]');
+    await expect(quiz).toHaveAttribute('data-current-js-controls-ready', 'true');
+    await expect(page.locator('[data-fq002-focus-control="reading-language"]:visible'))
+      .toHaveValue('es');
+    await readCurrentQuizQuestion(page, quiz, 'es');
+    await page.getByRole('button', {name: 'Repetir', exact: true}).click();
+    await expect(quiz).toHaveAttribute('data-current-js-sequence-number', '1');
+    await expect(page.locator('.runtime-shell'))
+      .not.toHaveAttribute('data-interactive-audio-playing');
   });
 
   test('the Page 34 Canvas asset loads without a locale-prefixed 404', async ({page}) => {

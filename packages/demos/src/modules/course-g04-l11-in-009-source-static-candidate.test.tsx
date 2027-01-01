@@ -86,3 +86,18 @@ test("deterministic evidence capture suppresses all modern interaction UI", () =
   assert.doesNotMatch(html, /data-animation-internal-pedagogical-control-count/u);
   assert.doesNotMatch(html, /Complete the y-values/u);
 });
+
+// The registry imports the module export, rather than the separately named wrapper.
+test("module playback uses the five-row practice and waits for drawing the line", () => {
+ assert.equal(candidate.module.Renderer, candidate.Renderer);
+ assert.equal(candidate.module.reducedMotionFrame, 407);
+ assert.equal(candidate.module.completionMode, "activity");
+});
+test("IN009 native input is bounded and Pause holds every practice control", () => {
+ const html = renderToStaticMarkup(<candidate.Renderer {...props} paused />);
+ const inputs = html.match(/<input[^>]*>/gu) ?? [];
+ assert.equal(inputs.length, 5);
+ for (const input of inputs) {assert.match(input, /maxLength="64"/u); assert.match(input, /disabled=""/u);}
+ const buttons = html.match(/<button[^>]*>[\s\S]*?<\/button>/gu) ?? [];
+ for (const button of buttons) if (!button.includes("Replay practice")) assert.match(button, /disabled=""/u);
+});

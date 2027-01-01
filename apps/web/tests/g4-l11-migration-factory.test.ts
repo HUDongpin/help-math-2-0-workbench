@@ -44,6 +44,36 @@ test('G4 L11 descriptor registers all 43 Current-JS pages in exact source order'
   assert.deepEqual(registered.map((page) => page.animationId),
     [...G4_L11_MIGRATION_FACTORY_SELECTED_ANIMATION_IDS]);
   assert.equal(registered.length, 43);
+  for (const [id, suffix] of [
+    ['course-g04-l11-fq-003', 'fq003-final-quiz'],
+    ['course-g04-l11-vb-004', 'vb004-vocabulary'],
+    ['course-g04-l11-vb-008', 'vb008-plot'],
+    ['course-g04-l11-vb-009', 'vb009-point'],
+    ['course-g04-l11-vb-010', 'vb010-line-segment'],
+    ['course-g04-l11-in-002', 'in002-coordinate-grid'],
+    ['course-g04-l11-in-003', 'in003-ordered-pair'],
+    ['course-g04-l11-in-005', 'in005-point-hover'],
+    ['course-g04-l11-in-007', 'in007-point-z-choice'],
+    ['course-g04-l11-in-008', 'in008-plot-line'],
+    ['course-g04-l11-in-011', 'in011-line-segment'],
+    ['course-g04-l11-in-012', 'in012-line-segment'],
+    ['course-g04-l11-in-013', 'in013-segment-length'],
+    ['course-g04-l11-gs-003', 'gs003-match-game'],
+    ['course-g04-l11-ti-002', 'ti002-term-matching'],
+    ['course-g04-l11-ti-004', 'ti004-point-entry'],
+    ['course-g04-l11-ti-003', 'ti003-coordinate-plot'],
+    ['course-g04-l11-ti-005', 'ti005-equation-plot'],
+    ['course-g04-l11-ti-006', 'ti006-segment-length'],
+    ['course-g04-l11-ti-007', 'ti007-segment-length'],
+    ['course-g04-l11-in-006', 'in006-name-points'],
+    ['course-g04-l11-vb-007', 'vb007-ordered-pair'],
+    ['course-g04-l11-vb-006', 'vb006-ordered-pair'],
+    ['course-g04-l11-in-009', 'in009-line-practice'],
+  ]) {
+    assert.deepEqual(registered.find(page => page.animationId === id)?.presentation,
+      {pageInteractionCompanionTargetIdSuffix: suffix});
+  }
+
   const in010 = registered.find((page) =>
     page.animationId === 'course-g04-l11-in-010');
   assert.equal(in010?.globalPageOrdinal, 22);

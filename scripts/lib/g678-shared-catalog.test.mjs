@@ -40,6 +40,18 @@ const FIXTURE_XML = `\ufeff<Lesson>
   </Section>
 </Lesson>`;
 
+test("module-relative XML identities bind to their terminal module directory", () => {
+  const parsed = parseSharedLessonXml({bytes: FIXTURE_XML, xmlPath: "NMS002/L1/index.xml"});
+  assert.equal(parsed.moduleCode, "NMS002");
+  assert.equal(parsed.pages[0].expectedPath, "HELP_COURSES/NMS002/L1/IR/L1IR01.swf");
+});
+
+test("a parent directory cannot satisfy a conflicting supplied module identity", () => {
+  assert.throws(() => parseSharedLessonXml({bytes: FIXTURE_XML,
+    xmlPath: "/fixture/NMS002/archive/GEO001/L1/index.xml", moduleCode: "NMS002"}),
+  /module\/XML path mismatch/u);
+});
+
 test("parser strips comments, preserves BOM diagnostics and active XML order", () => {
   const parsed = parseSharedLessonXml({
     bytes: Buffer.from(FIXTURE_XML),

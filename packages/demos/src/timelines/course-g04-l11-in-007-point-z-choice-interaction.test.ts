@@ -68,3 +68,14 @@ test("invalid frames, early choices, and unknown choices or terms fail closed", 
     createCourseG04L11In007ChoiceState(66),
     {type: "select-term", termId: "bad" as "point"}), /unknown IN007 term/u);
 });
+
+test("early glossary Close resumes instruction but preserves the practice stop", () => {
+ for(const initialFrame of [20,66]){
+  let state=createCourseG04L11In007ChoiceState(initialFrame);
+  state=reduceCourseG04L11In007Choice(state,{type:"select-term",termId:"point"});
+  state=reduceCourseG04L11In007Choice(state,{type:"close-term"});
+  assert.equal(state.playing,initialFrame===20);
+  state=reduceCourseG04L11In007Choice(state,{type:"synchronize-frame",frame:40});
+  assert.equal(state.frame,initialFrame===20?40:66);
+ }
+});

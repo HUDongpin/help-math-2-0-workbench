@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState, useId } from "react";
 
 import {
   CUP_FLASH_MOVIE,
@@ -49,12 +49,14 @@ export function CupConversionAnimation({
   captureVisualAttributes,
   onReplay,
 }) {
+  const labelId = useId();
   const normalizedCaptureFrame = Number.isInteger(captureFrame)
     ? Math.min(CUP_FLASH_MOVIE.frameCount, Math.max(1, captureFrame))
     : null;
   const [runId, setRunId] = useState(0);
   const [elapsedMs, setElapsedMs] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(normalizedCaptureFrame === null);
+  // Capture holds rendering without changing the natural playback intent.
+  const [isPlaying, setIsPlaying] = useState(true);
   const rafRef = useRef(0);
   const languageOptions = useMemo(() => ({ spanishFormulaFlag }), [spanishFormulaFlag]);
   const frameState = normalizedCaptureFrame === null
@@ -114,12 +116,12 @@ export function CupConversionAnimation({
           className="faithful-stage"
           viewBox="0 0 780 379"
           role="group"
-          aria-labelledby="cup-conversion-title cup-conversion-desc"
+          aria-labelledby={`${labelId}-title ${labelId}-desc`}
         >
-          <title id="cup-conversion-title">
+          <title id={`${labelId}-title`}>
             {language === "es" ? "Una taza equivale a ocho onzas líquidas" : "One cup equals eight fluid ounces"}
           </title>
-          <desc id="cup-conversion-desc">
+          <desc id={`${labelId}-desc`}>
             {language === "es"
               ? "Un cartón vierte leche en una taza medidora hasta la marca de ocho onzas."
               : "A carton pours milk into a measuring cup to the eight-ounce mark."}

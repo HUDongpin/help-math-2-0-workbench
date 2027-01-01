@@ -1,18 +1,15 @@
 #!/usr/bin/env node
 
-import {createHash, randomUUID} from "node:crypto";
+import {createHash} from "node:crypto";
 import {
-  chmod,
-  link,
   lstat,
   mkdir,
   readFile,
   stat,
-  unlink,
-  writeFile,
 } from "node:fs/promises";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {writeAtomicFile} from "./lib/atomic-file-publication.mjs";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const ROOT = path.resolve(path.dirname(SCRIPT_PATH), "..");
@@ -188,6 +185,7 @@ async function verifyPublishedFile(root, entry) {
     (await stat(absolute)).nlink === 1,
     `${entry.id}: public output must have exactly one hard link`,
   );
+  invariant((file.mode & 0o777) === 0o444, `${entry.id}: public output mode must be read-only 0444`);
   const bytes = await readFile(absolute);
   invariant(
     bytes.length === entry.bytes && sha256(bytes) === entry.sha256,
@@ -205,47 +203,33 @@ async function publishNoReplace(root, entry, bytes) {
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const temporary = `${output}.pending-${randomUUID()}`;
-  await writeFile(temporary, bytes, {flag: "wx", mode: 0o600});
-  try {
-    invariant(
-      (await readFile(temporary)).equals(bytes),
-      `${entry.id}: staged output verification failed`,
-    );
-    await link(temporary, output);
-  } finally {
-    await unlink(temporary).catch(() => undefined);
-  }
-  await chmod(output, 0o444);
+  await writeAtomicFile(output, bytes, {mode: 0o444, overwrite: false});
   await verifyPublishedFile(root, entry);
   return "published-no-replace";
 }
 
+async function verifyPublishedManifest(root, relative, bytes, message) {
+  const output = resolveInside(root, relative, "audio manifest output");
+  const file = await lstat(output);
+  invariant(
+    file.isFile() && !file.isSymbolicLink() && (await stat(output)).nlink === 1,
+    "audio manifest output must be a regular single-link file",
+  );
+  invariant((file.mode & 0o777) === 0o444, "audio manifest output mode must be read-only 0444");
+  invariant((await readFile(output)).equals(bytes), message);
+}
+
 async function publishManifestNoReplace(root, relative, bytes) {
   const output = resolveInside(root, relative, "audio manifest output");
-  await mkdir(path.dirname(output), {recursive: true});
+  const message = "audio manifest exists with different immutable bytes";
   try {
-    const file = await lstat(output);
-    invariant(
-      file.isFile() && !file.isSymbolicLink() && (await stat(output)).nlink === 1,
-      "audio manifest output must be a regular single-link file",
-    );
-    invariant(
-      (await readFile(output)).equals(bytes),
-      "audio manifest exists with different immutable bytes",
-    );
+    await verifyPublishedManifest(root, relative, bytes, message);
     return "already-present-and-verified";
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const temporary = `${output}.pending-${randomUUID()}`;
-  await writeFile(temporary, bytes, {flag: "wx", mode: 0o600});
-  try {
-    await link(temporary, output);
-  } finally {
-    await unlink(temporary).catch(() => undefined);
-  }
-  await chmod(output, 0o444);
+  await writeAtomicFile(output, bytes, {mode: 0o444, overwrite: false});
+  await verifyPublishedManifest(root, relative, bytes, message);
   return "published-no-replace";
 }
 
@@ -313,12 +297,8 @@ export async function syncRw002AudioAssets({
     for (const {entry} of verifiedSources) {
       await verifyPublishedFile(root, entry);
     }
-    const actualManifest = await readFile(
-      resolveInside(root, manifestRelative, "audio manifest output"),
-    );
-    invariant(
-      actualManifest.equals(manifestBytes),
-      "RW002 audio asset manifest is stale",
+    await verifyPublishedManifest(
+      root, manifestRelative, manifestBytes, "RW002 audio asset manifest is stale",
     );
     return {
       check: true,

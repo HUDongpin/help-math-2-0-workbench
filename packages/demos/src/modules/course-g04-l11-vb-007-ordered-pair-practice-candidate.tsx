@@ -2,6 +2,9 @@
 
 import React, {useEffect, useReducer} from "react";
 
+import {createPortal} from "react-dom";
+import {usePageCompanionTarget} from "../use-page-companion-target";
+
 import type {
   AnimationModule,
   AnimationRendererProps,
@@ -56,13 +59,22 @@ Readonly<{en: string; es: string}>>> = Object.freeze({
     es: "Lee después el eje vertical y."}),
 });
 
+function PageCompanionPortal({children, targetId}: {children: React.ReactNode; targetId?: string}) {
+  const target = usePageCompanionTarget(targetId);
+  if (!targetId) return children;
+  if (target === undefined) return null;
+  return target ? createPortal(children, target) : children;
+}
+
 function Feedback({
   dispatch,
   lang,
+  paused,
   state,
 }: {
   dispatch: React.Dispatch<CourseG04L11Vb007InteractionEvent>;
   lang: "en" | "es";
+  paused: boolean;
   state: CourseG04L11Vb007InteractionState;
 }) {
   const selected = getCourseG04L11Vb007SelectedChoice(state);
@@ -74,7 +86,7 @@ function Feedback({
       <p>{lang === "es"
         ? "El punto B está a 2 unidades en x y 4 unidades en y, por eso es (2,4)."
         : "Point B is 2 units along x and 4 units along y, so its ordered pair is (2,4)."}</p>
-      <button onClick={() => dispatch({type: "continue-correct"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "continue-correct"})} type="button">
         {lang === "es" ? "Continuar" : "Continue"}
       </button>
     </div>;
@@ -86,7 +98,7 @@ function Feedback({
       <p>{lang === "es"
         ? `${selected?.label ?? ""} invierte x e y. Lee primero el eje x.`
         : `${selected?.label ?? ""} reverses x and y. Read the x-axis first.`}</p>
-      <button onClick={() => dispatch({type: "try-again"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "try-again"})} type="button">
         {lang === "es" ? "Volver a intentar" : "Try Again"}
       </button>
     </div>;
@@ -98,7 +110,7 @@ function Feedback({
       <p>{lang === "es"
         ? "Desde cero, avanza 2 unidades a la derecha y después 4 unidades hacia arriba. El punto B es (2,4)."
         : "From zero, move 2 units right, then 4 units up. Point B is (2,4)."}</p>
-      <button onClick={() => dispatch({type: "review-coordinate-order"})}
+      <button disabled={paused} onClick={() => dispatch({type: "review-coordinate-order"})}
         type="button">{lang === "es" ? "Revisar y responder" : "Review and answer"}</button>
     </div>;
   }
@@ -113,11 +125,13 @@ function Feedback({
 function Controls({
   dispatch,
   lang,
+  paused,
   replay,
   state,
 }: {
   dispatch: React.Dispatch<CourseG04L11Vb007InteractionEvent>;
   lang: "en" | "es";
+  paused: boolean;
   replay: () => void;
   state: CourseG04L11Vb007InteractionState;
 }) {
@@ -143,18 +157,18 @@ function Controls({
         aria-pressed={state.selectedChoiceId === choice.id}
         data-answer-outcome={choice.outcome}
         data-source-button-object-id={choice.sourceButtonObjectId}
-        disabled={!state.quizEnabled}
+        disabled={paused || !state.quizEnabled}
         key={choice.id}
         onClick={() => dispatch({type: "choose-answer", choiceId: choice.id})}
         type="button">{choice.label}</button>)}
     </div>
-    <Feedback dispatch={dispatch} lang={lang} state={state} />
+    <Feedback dispatch={dispatch} lang={lang} paused={paused} state={state} />
     <div aria-label={lang === "es" ? "Palabras importantes"
       : "Important words"} className="vb007-terms" role="group">
       {COURSE_G04_L11_VB_007_TERMS.map((term) => <button
         aria-pressed={state.selectedTermId === term.id}
         data-source-button-object-id={term.sourceButtonObjectIds.join(",")}
-        disabled={state.phase === "glossary"}
+        disabled={paused || state.phase === "glossary"}
         key={term.id}
         onClick={() => dispatch({type: "open-term", termId: term.id})}
         type="button">{term.label}</button>)}
@@ -166,7 +180,7 @@ function Controls({
       <small>{lang === "es"
         ? "Ayuda moderna; no afirma paridad con el glosario Flash ni con su audio."
         : "Modern help; this does not claim parity with the Flash glossary or its audio."}</small>
-      <button onClick={() => dispatch({type: "close-term"})} type="button">
+      <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
         {lang === "es" ? "Cerrar" : "Close"}
       </button>
     </div> : null}
@@ -192,6 +206,13 @@ export function createCourseG04L11Vb007OrderedPairPracticeCandidate<
     useEffect(() => {
       if ((props.replay ?? 0) > 0) dispatch({type: "replay"});
     }, [props.replay]);
+    const paused = props.paused ?? false;
+    useEffect(() => {
+      if (interactionVisible && state.phase === "completed") props.onActivityComplete?.();
+    }, [interactionVisible, state.phase, props.onActivityComplete]);
+    const dispatchInteraction = (event: CourseG04L11Vb007InteractionEvent) => {
+      if (!paused) dispatch(event);
+    };
     const replay = () => {
       dispatch({type: "replay"});
       props.onReplay?.();
@@ -206,8 +227,10 @@ export function createCourseG04L11Vb007OrderedPairPracticeCandidate<
       style={{margin: "0 auto", maxWidth: candidate.movie.stage.width,
         position: "relative", width: "100%"}}>
       <SourceRenderer {...props} frame={visualFrame} state={undefined} />
-      {interactionVisible ? <Controls dispatch={dispatch}
-        lang={props.uiLanguage ?? props.lang} replay={replay} state={state} /> : null}
+      {interactionVisible ? <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
+        <Controls dispatch={dispatchInteraction} paused={paused}
+          lang={props.uiLanguage ?? props.lang} replay={replay} state={state} />
+      </PageCompanionPortal> : null}
       <style>{`
         .course-g04-l11-vb007-candidate [data-source-replay-parity="unvalidated"] {display:none}
         .course-g04-l11-vb007-controls {background:linear-gradient(145deg,#f8fcff,#e4f2ff);border:2px solid #185b9d;border-radius:16px;color:#18385c;display:grid;font-family:${UI_FONT};gap:14px;margin-top:12px;padding:16px}
@@ -258,6 +281,6 @@ export function createCourseG04L11Vb007OrderedPairPracticeCandidate<
   return Object.freeze({
     Renderer,
     sourceContract,
-    module: Object.freeze({...candidate.module, Renderer}),
+    module: Object.freeze({...candidate.module, completionMode: "activity" as const, reducedMotionFrame: SOURCE_PROMPT_FRAME, Renderer}),
   });
 }

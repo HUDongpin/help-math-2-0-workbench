@@ -9,6 +9,7 @@ export const LEARNING_EVENT_SCHEMA_VERSION = 1 as const;
 export const LEARNING_EVENT_BATCH_SCHEMA_VERSION = 1 as const;
 export const MAX_LEARNING_EVENT_BATCH_SIZE = 20;
 export const MAX_LEARNING_EVENT_REQUEST_BYTES = 32 * 1024;
+export const MAX_LEARNING_EVENT_SEQUENCE = 1_000_000;
 
 export const HELP_MATH_LEARNING_EVENT_TYPES = [
   'lesson.initialized',
@@ -73,7 +74,7 @@ export const learningEventSchema = z.object({
   schemaVersion: z.literal(LEARNING_EVENT_SCHEMA_VERSION),
   eventId: z.string().uuid(),
   sessionId: z.string().uuid(),
-  sequence: z.number().int().min(0).max(1_000_000),
+  sequence: z.number().int().min(0).max(MAX_LEARNING_EVENT_SEQUENCE),
   occurredAt: z.string().datetime({offset: true}),
   type: z.enum(HELP_MATH_LEARNING_EVENT_TYPES),
   releaseId: z.literal(G4_L3_LESSON.releaseId),
@@ -196,23 +197,35 @@ export function findProhibitedLearningEventField(
   value: unknown,
   path: readonly (string | number)[] = [],
 ): readonly (string | number)[] | null {
-  if (Array.isArray(value)) {
-    for (const [index, item] of value.entries()) {
-      const found = findProhibitedLearningEventField(item, [...path, index]);
-      if (found) return found;
-    }
-    return null;
+  interface PendingField {
+    value: unknown;
+    key?: string | number;
+    parent?: PendingField;
   }
-
-  if (value === null || typeof value !== 'object') return null;
-
-  for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    const normalized = normalizedFieldName(key);
-    if (PROHIBITED_FIELD_FRAGMENTS.some((fragment) => normalized.includes(fragment))) {
-      return [...path, key];
+  const pending: PendingField[] = [{value}];
+  while (pending.length > 0) {
+    const field = pending.pop()!;
+    if (typeof field.key === 'string') {
+      const normalized = normalizedFieldName(field.key);
+      if (PROHIBITED_FIELD_FRAGMENTS.some((fragment) => normalized.includes(fragment))) {
+        const found: (string | number)[] = [];
+        for (let current: PendingField | undefined = field;
+          current?.key !== undefined; current = current.parent) {
+          found.push(current.key);
+        }
+        return [...path, ...found.reverse()];
+      }
     }
-    const found = findProhibitedLearningEventField(child, [...path, key]);
-    if (found) return found;
+
+    if (field.value === null || typeof field.value !== 'object') continue;
+    const entries = Array.isArray(field.value)
+      ? [...field.value.entries()]
+      : Object.entries(field.value as Record<string, unknown>);
+    // Reverse the stack push to retain the original depth-first field order.
+    for (let index = entries.length - 1; index >= 0; index -= 1) {
+      const [key, child] = entries[index]!;
+      pending.push({value: child, key, parent: field});
+    }
   }
 
   return null;

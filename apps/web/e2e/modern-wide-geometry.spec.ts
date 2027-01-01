@@ -1,7 +1,9 @@
 import {expect, test, type Page} from '@playwright/test';
 
+import {G4_L3_LESSON, getG4L3SectionLabel} from '../lib/g4-l3-lesson-navigation';
+
 /**
- * Phase 0 measurement spec for the widescreen presentation.
+ * Geometry checks for the default widescreen presentation.
  *
  * Records what the learner actually gets at each breakpoint and pins the
  * invariants the presentation depends on: the authored content band keeps its
@@ -42,14 +44,15 @@ test.beforeEach(async ({page}) => {
   });
 });
 
-async function openLesson(page: Page) {
+async function openLesson(page: Page, locale: 'en' | 'es' = 'en') {
   // Progress is stored per device, so a worker that finished the lesson in an
   // earlier test would otherwise reopen straight onto the finished screen.
   await page.addInitScript(() => {
     window.localStorage.clear();
     window.sessionStorage.clear();
   });
-  const response = await page.goto('/courses/4/3', {waitUntil: 'domcontentloaded'});
+  const route = locale === 'es' ? '/es/courses/4/3' : '/courses/4/3';
+  const response = await page.goto(route, {waitUntil: 'domcontentloaded'});
   expect(response?.status()).toBe(200);
   await expect(page.locator(PLAYER)).toBeVisible();
   await expect(page.locator(ROOT)).not.toHaveAttribute(
@@ -57,6 +60,92 @@ async function openLesson(page: Page) {
     'measuring',
   );
   await page.waitForLoadState('networkidle');
+}
+
+async function expectSnowlineLayout(page: Page, names: string[], mobile: boolean) {
+  const spine = page.locator('.lesson-shell2__spine');
+  const list = spine.locator('ol');
+  const buttons = list.locator('button[data-section-code]');
+  const toolbar = page.locator('.lesson-shell2__modern-toolbar');
+  const keys = ['previous', 'pause', 'next', 'section-scrubber'];
+  await expect(spine).toHaveAttribute('data-spine-state', 'expanded');
+  await expect(spine.locator('.lesson-shell2__spine-mark')).toBeVisible();
+  await expect(spine.locator('.lesson-shell2__spine-toggle')).toBeVisible({visible: !mobile});
+  await expect(buttons).toHaveCount(names.length);
+  await expect(buttons.locator('.lesson-shell2__spine-badge')).toHaveText([
+    '👋', '🌍', '💬', '💡', '✏️', '🎲', '📋', '🏆',
+  ]);
+  await expect(buttons.locator('.lesson-shell2__spine-name')).toHaveText(names);
+  await expect(toolbar.locator('[data-progress-scope="section"]').getByRole('slider')).toHaveCount(1);
+  for (const key of keys) {
+    await expect(toolbar.locator(`[data-responsive-focus-key="${key}"]`)).toBeVisible();
+  }
+
+  // A flex item can stay inside the button even when its glyphs spill out.
+  // Measure each line of text after the responsive layout has settled.
+  await expect.poll(() => page.locator(ROOT).evaluate((root, controlKeys) => {
+    const issues: string[] = [];
+    const within = (box: DOMRect, parent: DOMRect) =>
+      box.left >= parent.left - 1 && box.right <= parent.right + 1 &&
+      box.top >= parent.top - 1 && box.bottom <= parent.bottom + 1;
+    const overlap = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
+      Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+    const overflows = (node: Element) =>
+      node.scrollWidth > node.clientWidth + 1 || node.scrollHeight > node.clientHeight + 1;
+    const checkText = (label: Element, container: Element, neighbor: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const lines = [...range.getClientRects()].filter((r) => r.width && r.height);
+      const owner = container.getBoundingClientRect();
+      const adjacent = neighbor.getBoundingClientRect();
+      const name = label.textContent?.trim();
+      if (!lines.length || !label.checkVisibility({opacityProperty: true, visibilityProperty: true}) ||
+          overflows(label) || overflows(container) || lines.some((r) => !within(r, owner))) {
+        issues.push(`Clipped label: ${name}`);
+      }
+      if (lines.some((r) => overlap(r, adjacent))) issues.push(`Overlapping label: ${name}`);
+    };
+
+    const header = root.querySelector('.lesson-shell2__spine-header')!;
+    checkText(header.querySelector('.lesson-shell2__spine-mark')!, header,
+      header.querySelector('.lesson-shell2__spine-toggle')!);
+    for (const button of root.querySelectorAll('.lesson-shell2__spine ol button[data-section-code]')) {
+      const icon = button.querySelector('.lesson-shell2__spine-tick .lesson-shell2__spine-badge');
+      const box = icon?.getBoundingClientRect();
+      if (!icon?.checkVisibility({opacityProperty: true, visibilityProperty: true}) ||
+          !box?.width || !box.height || !within(box, button.getBoundingClientRect())) {
+        issues.push(`Missing or clipped section icon: ${button.textContent}`);
+        continue;
+      }
+      checkText(button.querySelector('.lesson-shell2__spine-name')!, button, icon);
+    }
+
+    const bar = root.querySelector('.lesson-shell2__modern-toolbar')!;
+    const boxes = new Map<string, DOMRect>();
+    for (const key of controlKeys) {
+      const box = bar.querySelector(`[data-responsive-focus-key="${key}"]`)!.getBoundingClientRect();
+      if (!within(box, bar.getBoundingClientRect())) issues.push(`${key} outside toolbar`);
+      for (const [other, rect] of boxes) {
+        if (overlap(box, rect)) issues.push(`${key} overlaps ${other}`);
+      }
+      boxes.set(key, box);
+    }
+    if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) {
+      issues.push('Document scrolls sideways');
+    }
+    return issues;
+  }, keys)).toEqual([]);
+
+  if (mobile) {
+    expect(await list.evaluate((ol) => ol.scrollWidth > ol.clientWidth &&
+      ['auto', 'scroll'].includes(getComputedStyle(ol).overflowX))).toBe(true);
+    for (const button of await buttons.all()) {
+      await button.evaluate((node) => node.scrollIntoView({block: 'nearest', inline: 'start'}));
+      await expect(button).toBeInViewport({ratio: 0.99});
+    }
+    expect(await list.evaluate((ol) => ol.scrollLeft)).toBeGreaterThan(0);
+  }
 }
 
 test.describe('widescreen presentation geometry', () => {
@@ -115,6 +204,7 @@ test.describe('widescreen presentation geometry', () => {
             const home = host.locator('.lesson-shell2__spine [data-lesson-nav="learning-home"]');
             await expect(home).toBeVisible();
             await expect(home).toHaveAttribute('href', locale === 'es' ? '/es' : '/');
+            await expect(toolbar.locator('[data-exit-trigger="modern-accessible-control"]')).toBeHidden();
           } else {
             await toolbar.locator('[data-exit-trigger="modern-accessible-control"]').click();
             const prompt = host.locator('.lesson-shell2__exit-prompt--modern');
@@ -126,6 +216,34 @@ test.describe('widescreen presentation geometry', () => {
         }
       });
     }
+  }
+
+  for (const locale of ['en', 'es'] as const) {
+    test(`Snowline shows full ${locale} section names and separate playback targets`, async ({page}) => {
+      await page.emulateMedia({colorScheme: 'light'});
+      await openLesson(page, locale);
+      await expect(page.locator(ROOT)).toHaveAttribute('data-theme', 'light');
+      const names = locale === 'es'
+        ? ['Introducción', 'Tu mundo', 'Palabras importantes', 'Apréndelo', '¡Inténtalo!', 'Juégalo', 'Plan de los cuatro pasos', 'Examen Final']
+        : G4_L3_LESSON.sections.map((section) => getG4L3SectionLabel(section, locale).text);
+      for (const viewport of [
+        {width: 1440, height: 900},
+        {width: 1280, height: 720},
+        {width: 844, height: 390},
+        {width: 375, height: 812},
+        {width: 320, height: 812},
+      ]) {
+        await test.step(`${viewport.width} × ${viewport.height}`, async () => {
+          await page.setViewportSize(viewport);
+          await expectSnowlineLayout(page, names, viewport.width <= 680);
+        });
+      }
+      await test.step('Desktop with 125% text', async () => {
+        await page.setViewportSize({width: 1440, height: 900});
+        await page.evaluate(() => { document.documentElement.style.fontSize = '125%'; });
+        await expectSnowlineLayout(page, names, false);
+      });
+    });
   }
 
   test('the lesson renders the widescreen presentation', async ({page}) => {

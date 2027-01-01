@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {
@@ -86,13 +86,14 @@ function PageCompanionPortal({
   return target ? createPortal(children, target) : children;
 }
 
-function CoordinateGridControls({
+function CoordinateGridControls({paused,
   dispatch,
   hostFrame,
   interaction,
   lang,
   replayLocally,
 }: {
+  paused?: boolean;
   dispatch: React.Dispatch<CourseG04L11In002CoordinateGridEvent>;
   hostFrame: number;
   interaction: CourseG04L11In002CoordinateGridState;
@@ -179,7 +180,7 @@ function CoordinateGridControls({
 
       <div aria-label={lang === "es" ? "Términos matemáticos" : "Math terms"} role="group">
         {COURSE_G04_L11_IN_002_TERMS.map((term) => (
-          <button
+          <button disabled={paused}
             aria-pressed={interaction.selectedTermId === term.id}
             data-source-button-object-id={term.sourceButtonObjectId}
             data-source-key-attribute={term.sourceKeyAttribute}
@@ -199,10 +200,10 @@ function CoordinateGridControls({
             <p>{lang === "es" ? SPANISH_PROMPTS[selected.id] : selected.modernPedagogicalPrompt}</p>
           </div>
           <div>
-            <button onClick={() => dispatch({type: "close-term"})} type="button">
+            <button disabled={paused} onClick={() => dispatch({type: "close-term"})} type="button">
               {lang === "es" ? "Cerrar" : "Close"}
             </button>
-            <button onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
+            <button disabled={paused} onClick={() => dispatch({type: "resume", frame: hostFrame})} type="button">
               {lang === "es" ? "Continuar" : "Resume"}
             </button>
           </div>
@@ -210,7 +211,7 @@ function CoordinateGridControls({
       ) : null}
 
       {!interaction.playing && !interaction.panelOpen ? (
-        <button
+        <button disabled={paused}
           className="course-g04-l11-in002-resume"
           onClick={() => dispatch({type: "resume", frame: hostFrame})}
           type="button"
@@ -241,19 +242,25 @@ export function createCourseG04L11In002CoordinateGridCandidate<
     const interactionVisible = frameDomain === SOURCE_DOMAIN
       && props.scenario === SOURCE_SCENARIO
       && !deterministicCapture;
-    const [interaction, dispatch] = useReducer(
+    const [interaction, rawDispatch] = useReducer(
       reduceCourseG04L11In002CoordinateGrid,
       props.frame,
       createCourseG04L11In002CoordinateGridState,
     );
+    const lastReplay = useRef(props.replay ?? 0);
     useEffect(() => {
-      dispatch({type: "synchronize-frame", frame: props.frame});
-    }, [props.frame]);
-    useEffect(() => {
-      if ((props.replay ?? 0) > 0) dispatch({type: "replay"});
-    }, [props.replay]);
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay"});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay]);
+    const dispatch: React.Dispatch<CourseG04L11In002CoordinateGridEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
     const replayLocally = () => {
-      dispatch({type: "replay"});
+      rawDispatch({type: "replay"});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
       props.onReplay?.();
     };
     const visualFrame = interactionVisible ? interaction.frame : props.frame;
@@ -275,7 +282,7 @@ export function createCourseG04L11In002CoordinateGridCandidate<
         <SourceRenderer {...props} frame={visualFrame} state={undefined} />
         {interactionVisible ? (
           <PageCompanionPortal targetId={props.pageInteractionCompanionTargetId}>
-            <CoordinateGridControls
+            <CoordinateGridControls paused={props.paused}
               dispatch={dispatch}
               hostFrame={props.frame}
               interaction={interaction}

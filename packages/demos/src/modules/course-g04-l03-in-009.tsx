@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
+import {createLegacyCanvasAssetLoader} from "../legacy-canvas-asset-loader";
 import type {
   AnimationModule,
   AnimationRendererProps,
   RuntimeContext,
 } from "../contract";
 import {getG4L3MainTimelineAudioCandidate} from "../g4-l3-main-timeline-audio.generated";
+import {createCourseG04L03SourceGlossaryCandidate} from "./course-g04-l03-source-glossary-candidate";
 import {
+  COURSE_G04_L03_IN_009_GLOSSARY_CONFIG,
   COURSE_G04_L03_IN_009_MOVIE,
   COURSE_G04_L03_IN_009_RUNTIME,
   COURSE_G04_L03_IN_009_SOURCE_CONTRACT,
@@ -36,42 +39,11 @@ declare global {
   }
 }
 
-let assetLoadPromise: Promise<CanvasAsset> | null = null;
-
-function loadCanvasAsset(): Promise<CanvasAsset> {
-  const registered = window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID];
-  if (registered) return Promise.resolve(registered);
-  if (assetLoadPromise) return assetLoadPromise;
-  assetLoadPromise = new Promise<CanvasAsset>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[data-help-math-canvas-asset="${ANIMATION_ID}"]`,
-    );
-    const script = existing ?? document.createElement("script");
-    const finish = () => {
-      const asset = window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID];
-      if (asset) resolve(asset);
-      else
-        reject(
-          new Error(
-            "Canvas asset loaded without registering the expected animation",
-          ),
-        );
-    };
-    script.onload = finish;
-    script.onerror = () =>
-      reject(new Error("The local Canvas asset could not be loaded"));
-    if (!existing) {
-      script.async = true;
-      script.dataset.helpMathCanvasAsset = ANIMATION_ID;
-      script.src = ASSET_SOURCE;
-      document.head.appendChild(script);
-    } else if (window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID]) finish();
-  }).catch((error) => {
-    assetLoadPromise = null;
-    throw error;
-  });
-  return assetLoadPromise;
-}
+const loadCanvasAsset = createLegacyCanvasAssetLoader<CanvasAsset>({
+  animationId: ANIMATION_ID,
+  source: ASSET_SOURCE,
+  registered: () => window.HELP_MATH_CANVAS_ASSETS?.[ANIMATION_ID],
+});
 
 function isFrameState(value: unknown): value is CourseG04L03In009FrameState {
   return Boolean(
@@ -81,6 +53,41 @@ function isFrameState(value: unknown): value is CourseG04L03In009FrameState {
     "status" in value &&
     "frameDomain" in value,
   );
+}
+
+function verifyRenderedIdentity(
+  canvas: HTMLCanvasElement,
+  rendered: unknown,
+  expected: CourseG04L03In009FrameState,
+) {
+  if (!rendered || typeof rendered !== "object") {
+    throw new Error("Canvas asset returned no deterministic identity");
+  }
+  const identity = rendered as Record<string, unknown>;
+  if (
+    identity.localFrame !== expected.frame ||
+    identity.frameDomain !== expected.frameDomain ||
+    identity.rootFrame !== expected.rootFrame ||
+    identity.scenario !== expected.scenario ||
+    identity.lang !== expected.language ||
+    identity.seed !== expected.seed ||
+    identity.audioRendered !== false
+  ) {
+    throw new Error("Canvas asset returned a mismatched deterministic identity");
+  }
+  const attributes = {
+    "data-flash-frame": String(expected.frame),
+    "data-flash-frame-domain": expected.frameDomain,
+    "data-flash-root-frame": String(expected.rootFrame),
+    "data-runtime-scenario": expected.scenario,
+    "data-runtime-language": expected.language,
+    "data-runtime-seed": String(expected.seed),
+  };
+  for (const [name, value] of Object.entries(attributes)) {
+    if (canvas.getAttribute(name) !== value) {
+      throw new Error(`Canvas asset did not stamp the expected ${name}`);
+    }
+  }
 }
 
 function blockerCopy(state: CourseG04L03In009FrameState): {
@@ -150,18 +157,20 @@ export function buildCourseG04L03In009CaptureAttributes({
   } as const;
 }
 
-export function CourseG04L03In009Renderer({
+function CourseG04L03In009VisualRenderer({
   entryStateSha256 = "",
   frame,
   frameDomain,
   lang,
   onReplay,
+  pageInteractionStageTargetId,
   requirementId = "",
   scenario,
   seed,
   state,
   traceId = "",
 }: AnimationRendererProps) {
+  const modernLesson = Boolean(pageInteractionStageTargetId) && !entryStateSha256;
   const deterministicState = isFrameState(state)
     ? state
     : getCourseG04L03In009FrameState(frame, {
@@ -170,12 +179,11 @@ export function CourseG04L03In009Renderer({
         scenario,
         seed,
       });
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const [canvasStatus, setCanvasStatus] = useState<CanvasStatus>("idle");
 
   useEffect(() => {
-    const canvas = document.querySelector<HTMLCanvasElement>(
-      `canvas[data-course-canvas="${ANIMATION_ID}"]`,
-    );
+    const canvas = canvasRef.current;
     if (!canvas || deterministicState.status !== "ready") {
       setCanvasStatus("idle");
       return;
@@ -193,7 +201,8 @@ export function CourseG04L03In009Renderer({
           lang: deterministicState.language,
           seed: deterministicState.seed,
         };
-        asset.render(canvas, renderRequest);
+        const rendered = asset.render(canvas, renderRequest);
+        verifyRenderedIdentity(canvas, rendered, deterministicState);
         setCanvasStatus("ready");
       })
       .catch(() => {
@@ -268,6 +277,7 @@ export function CourseG04L03In009Renderer({
         ) : (
           <>
             <canvas
+              ref={canvasRef}
               {...buildCourseG04L03In009CaptureAttributes({
                 canvasStatus,
                 entryStateSha256,
@@ -322,7 +332,7 @@ export function CourseG04L03In009Renderer({
           </>
         )}
       </div>
-      <div
+      {!modernLesson ? <div
         aria-label="Candidate controls and limitations"
         style={{
           alignItems: "center",
@@ -339,7 +349,7 @@ export function CourseG04L03In009Renderer({
           Modern candidate reset control only; source reload intent is known,
           but complete audio and overlay reset parity remains unresolved.
         </span>
-      </div>
+      </div> : null}
     </section>
   );
 }
@@ -349,9 +359,9 @@ const animationModule: AnimationModule<CourseG04L03In009FrameState> =
     key: ANIMATION_ID,
     movie: COURSE_G04_L03_IN_009_MOVIE,
     runtime: COURSE_G04_L03_IN_009_RUNTIME,
-    playbackMode: "loop",
+    playbackMode: "once",
     playbackEndFrameByDomain: Object.freeze({ root: 1, "sprite-200": 637 }),
-    reducedMotionFrame: 1,
+    reducedMotionFrame: 637,
     defaultScenarioByFrameDomain: Object.freeze({ root: "root-standalone", "sprite-200": "default" }),
     scenarios: Object.freeze([
       Object.freeze({
@@ -384,9 +394,21 @@ const animationModule: AnimationModule<CourseG04L03In009FrameState> =
       ? {audioTracks: AUDIO_CANDIDATE.audioTracks}
       : {}),
     maturity: "legacy-prototype",
-    Renderer: CourseG04L03In009Renderer,
+    Renderer: CourseG04L03In009VisualRenderer,
     getFrameState: (frame: number, context: RuntimeContext) =>
       getCourseG04L03In009FrameState(frame, context),
   });
 
-export default animationModule;
+const glossaryCandidate = createCourseG04L03SourceGlossaryCandidate(
+  {
+    Renderer: CourseG04L03In009VisualRenderer,
+    movie: COURSE_G04_L03_IN_009_MOVIE,
+    module: animationModule,
+    sourceContract: COURSE_G04_L03_IN_009_SOURCE_CONTRACT,
+  },
+  COURSE_G04_L03_IN_009_GLOSSARY_CONFIG,
+  Object.freeze({scenario: "default", canvasCandidateStatus: "engineering-not-strict", surfacePlacement: "companion"}),
+);
+export const CourseG04L03In009Renderer = glossaryCandidate.Renderer;
+export const COURSE_G04_L03_IN_009_PRODUCT_SOURCE_CONTRACT = glossaryCandidate.sourceContract;
+export default glossaryCandidate.module;

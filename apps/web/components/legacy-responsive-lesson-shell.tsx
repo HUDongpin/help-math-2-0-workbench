@@ -59,6 +59,7 @@ import {
 } from '@/lib/nova-capabilities';
 import {
   wholeLessonContentPlane,
+  type WholeLessonFocusArea,
   type WholeLessonHostPresentation,
 } from '@/lib/whole-lesson-host-presentation';
 import {
@@ -86,6 +87,7 @@ export type LessonShellTool = 'help' | 'key-terms' | 'calculator' | null;
  */
 export interface LessonShellSection {
   readonly code: string;
+  readonly subtitle?: string;
   readonly title: string;
   readonly state: 'complete' | 'current' | 'upcoming';
   readonly onSelect: () => void;
@@ -680,6 +682,7 @@ export function LegacyResponsiveLessonShell({
   onVolumeChange,
   pageComplete,
   pageInteractionCompanionTargetId,
+  pageFocusArea,
   pageInteractionStageTargetId,
   pageHeading,
   paused,
@@ -751,6 +754,8 @@ export function LegacyResponsiveLessonShell({
   onVolumeChange: (volume: number) => void;
   pageComplete: boolean;
   pageInteractionCompanionTargetId?: string;
+  /** The rectangle of the authored stage this page draws on, if declared. */
+  pageFocusArea?: WholeLessonFocusArea;
   pageInteractionStageTargetId?: string;
   pageHeading: ReactNode;
   paused: boolean;
@@ -957,8 +962,13 @@ export function LegacyResponsiveLessonShell({
       stage: visualSkin.authoredStage,
       headerHeight: visualSkin.chromeHeaderHeight,
       footerHeight: visualSkin.chromeFooterHeight,
+      // Only the modern presentation has a cropped plane to narrow. The
+      // composite draws chrome on the full stage and ignores the focus area.
+      focusArea: modernWide ? pageFocusArea : undefined,
     }),
     [
+      modernWide,
+      pageFocusArea,
       visualSkin.authoredStage,
       visualSkin.chromeFooterHeight,
       visualSkin.chromeHeaderHeight,
@@ -991,6 +1001,23 @@ export function LegacyResponsiveLessonShell({
         }%`,
       }
     : null;
+  // Page renderers stop growing at their authored width, so a focus area
+  // cannot be shown by making the stage layer wider than the window. The
+  // layer keeps its authored size and is scaled once, from the measured box
+  // width, so that the focus rectangle exactly fills the box. Until the box
+  // has been measured the page shows the whole content band as usual.
+  const focusScale = modernWide && pageFocusArea && renderedStageWidth
+    ? renderedStageWidth / contentPlane.width
+    : null;
+  const focusScaleStyle = focusScale === null
+    ? null
+    : {
+        '--lesson-focus-scale': String(focusScale),
+        '--lesson-focus-stage-height': `${visualSkin.authoredStage.height}px`,
+        '--lesson-focus-stage-width': `${visualSkin.authoredStage.width}px`,
+        '--lesson-focus-x': `${-contentPlane.left * focusScale}px`,
+        '--lesson-focus-y': `${-contentPlane.top * focusScale}px`,
+      };
   const stageStyle = {
     ...chromeTitleStyle,
     '--lesson-chrome-bottom-clip': `${
@@ -1020,6 +1047,7 @@ export function LegacyResponsiveLessonShell({
     }%`,
     '--lesson-plane-stage-height': `${contentPlane.stageHeightPercent}%`,
     '--lesson-plane-stage-top': `${contentPlane.stageTopPercent}%`,
+    ...focusScaleStyle,
   } as CSSProperties;
   const mapButtonRef = useRef<HTMLButtonElement>(null);
   const mapCloseRef = useRef<HTMLButtonElement>(null);
@@ -1057,14 +1085,16 @@ export function LegacyResponsiveLessonShell({
   useLayoutEffect(() => {
     const list = sectionListRef.current;
     if (!list || calculatorInSpine) return;
-    // Keep the selected mobile tab in view without moving the teaching plane
-    // vertically or taking keyboard focus away from the player controls.
+    // Scroll only the directory, along its own axis. Never move the page or focus.
     const reveal = () => {
       const active = list.querySelector<HTMLElement>('[aria-current="step"]');
-      if (!active || list.scrollWidth <= list.clientWidth) return;
+      if (!active) return;
       const bounds = list.getBoundingClientRect();
       const button = active.getBoundingClientRect();
-      if (button.left < bounds.left || button.right > bounds.right) {
+      if (getComputedStyle(list).flexDirection === 'column') {
+        if (list.scrollHeight <= list.clientHeight || (button.top >= bounds.top && button.bottom <= bounds.bottom)) return;
+        list.scrollTop += button.top - bounds.top - (bounds.height - button.height) / 2;
+      } else if (list.scrollWidth > list.clientWidth && (button.left < bounds.left || button.right > bounds.right)) {
         list.scrollLeft += button.left - bounds.left - (bounds.width - button.width) / 2;
       }
     };
@@ -1072,7 +1102,7 @@ export function LegacyResponsiveLessonShell({
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
     resize?.observe(list);
     return () => resize?.disconnect();
-  }, [sectionProgress.code, calculatorInSpine, sectionSpineAvailable]);
+  }, [sectionProgress.code, calculatorInSpine, sectionSpineAvailable, spineCollapsed]);
   const sidePanelToolOpen = activeTool !== null && !calculatorInSpine;
   const companionCanRemainVisible = activeTool === null || toolOverlay ||
     calculatorInSpine;
@@ -1190,7 +1220,7 @@ export function LegacyResponsiveLessonShell({
       tutorFramePlacement,
       modernWide
         ? {
-            left: 0,
+            left: contentPlane.left,
             top: contentPlane.top,
             width: contentPlane.width,
             height: contentPlane.height,
@@ -2111,7 +2141,10 @@ export function LegacyResponsiveLessonShell({
                   <span className="lesson-shell2__spine-badge">{symbol ?? section.code}</span>
                   {section.state === 'complete' && <Check className="lesson-shell2__spine-check" size={16} />}
                 </span>
-                <span className="lesson-shell2__spine-name">{title}</span>
+                <span className="lesson-shell2__spine-name">
+                  {title}
+                  {section.subtitle && <small>{section.subtitle}</small>}
+                </span>
               </button>
             </li>;
             })}
@@ -2512,7 +2545,7 @@ export function LegacyResponsiveLessonShell({
           className="lesson-shell2__platform-logo"
           height={44}
           priority
-          src="/brand/help-math-2-logo.png"
+          src="/brand/help-math-logo-a1.png"
           width={44}
         />
         <span>HELP <strong>Math</strong></span>
@@ -2725,6 +2758,7 @@ export function LegacyResponsiveLessonShell({
             backgroundCompanion ? 'visible' : 'hidden'
           }
           data-source-background-companion-status={backgroundCompanionStatus}
+          data-page-focus-area={focusScale === null ? undefined : 'true'}
           data-shell-layout={visualSkin.layoutId}
           data-viewport-fit-width={renderedStageWidth ?? undefined}
           ref={legacyStageRef}
@@ -3293,7 +3327,9 @@ export function LegacyResponsiveLessonShell({
               {spanish ? 'Ver pistas' : 'Lesson hints'}
             </span>
           </button>}
-          <button
+          {/* Nova Tutor is the one help entry in the modern bar. The legacy
+              composite keeps Help because its source header paints one. */}
+          {modernWide ? null : <button
             aria-controls={toolPanelId}
             aria-expanded={activeTool === 'help'}
             aria-pressed={activeTool === 'help'}
@@ -3302,7 +3338,7 @@ export function LegacyResponsiveLessonShell({
             type="button"
           >
             {spanish ? 'Ayuda' : 'Help'}
-          </button>
+          </button>}
           <button
             aria-controls={exitPromptId}
             aria-expanded={exitPromptOpen}
@@ -3311,8 +3347,10 @@ export function LegacyResponsiveLessonShell({
             data-responsive-focus-key="exit"
             disabled={Boolean(stageOverlay)}
             onClick={(event) => requestExit(event.currentTarget)}
+            title={spanish ? 'Salir' : 'Exit'}
             type="button"
           >
+            {modernWide && <X aria-hidden="true" className="lesson-shell2__control-icon" size={21} />}
             {spanish ? 'Salir' : 'Exit'}
           </button>
           <button

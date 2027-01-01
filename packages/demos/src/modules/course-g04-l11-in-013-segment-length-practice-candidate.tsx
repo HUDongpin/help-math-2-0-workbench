@@ -1,6 +1,6 @@
 "use client";
 
-import React, {useEffect, useReducer, useState} from "react";
+import React, {useEffect, useReducer, useRef, useState} from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationModule, AnimationRendererProps, MovieMetadata} from "../contract";
@@ -43,14 +43,15 @@ function PageCompanionPortal({children, targetId}: {
   return target ? createPortal(children, target) : children;
 }
 
-function PracticeControls({state, dispatch, lang, replayLocally}: {
+function PracticeControls({paused, state, dispatch, lang, replayLocally}: {
+  paused?: boolean;
   state: CourseG04L11In013PracticeState;
   dispatch: React.Dispatch<CourseG04L11In013PracticeEvent>;
   lang: "en" | "es"; replayLocally: () => void;
 }) {
   const isSpanish = lang === "es";
   const selectedTerm = getCourseG04L11In013SelectedTerm(state);
-  return <section className="course-g04-l11-in013-practice"
+  return <section className="course-g04-l11-in013-practice" data-local-visual-frame={state.frame}
     aria-label={isSpanish ? "Práctica de longitud de un segmento" :
       "Line-segment length practice"}
     data-animation-internal-pedagogical-control-count="5"
@@ -83,7 +84,7 @@ function PracticeControls({state, dispatch, lang, replayLocally}: {
         aria-pressed={state.selectedChoiceId === choice.id}
         data-source-answer-control={choice.sourceInstanceName}
         data-source-button-object-id={choice.sourceButtonObjectId}
-        disabled={state.popupOpen || state.completed}
+        disabled={paused || state.phase !== "quiz" || state.popupOpen || state.glossaryOpen || state.completed}
         key={choice.id} onClick={() => dispatch({type: "choose-answer",
           choiceId: choice.id})} type="button">{choice.label}</button>)}
     </div>
@@ -93,7 +94,7 @@ function PracticeControls({state, dispatch, lang, replayLocally}: {
         aria-pressed={state.selectedTermId === term.id}
         data-source-glossary-button-object-id={term.sourceButtonObjectId}
         data-source-key-attribute={term.sourceKeyAttribute}
-        disabled={state.popupOpen}
+        disabled={paused || state.popupOpen}
         key={term.id} onClick={() => dispatch({type: "select-term", termId: term.id})}
         type="button">{isSpanish ? ES_TERMS[term.id] : term.label}</button>)}
     </div>
@@ -107,9 +108,9 @@ function PracticeControls({state, dispatch, lang, replayLocally}: {
         ? "Resta las coordenadas x: 7 menos 3. Inténtalo de nuevo."
         : state.feedbackMessage}</p>
       {state.phase === "wrong-feedback"
-        ? <button onClick={() => dispatch({type: "close-wrong-feedback"})} type="button">
+        ? <button disabled={paused} onClick={() => dispatch({type: "close-wrong-feedback"})} type="button">
           {isSpanish ? "Cerrar y volver a intentar" : "Close and try again"}</button>
-        : <button onClick={() => dispatch({type: "continue-after-correct"})} type="button">
+        : <button disabled={paused} onClick={() => dispatch({type: "continue-after-correct"})} type="button">
           {isSpanish ? "Continuar" : "Continue"}</button>}
     </div> : null}
     {state.completed ? <div aria-live="polite" className="course-g04-l11-in013-complete">
@@ -119,7 +120,7 @@ function PracticeControls({state, dispatch, lang, replayLocally}: {
     {selectedTerm ? <div aria-live="polite" className="course-g04-l11-in013-term-panel"
       role="status"><div><strong>{isSpanish ? ES_TERMS[selectedTerm.id] :
         selectedTerm.label}</strong><p>{isSpanish ? ES_TERM_PROMPTS[selectedTerm.id] :
-        selectedTerm.prompt}</p></div><button onClick={() => dispatch({type: "close-term"})}
+        selectedTerm.prompt}</p></div><button disabled={paused} onClick={() => dispatch({type: "close-term"})}
           type="button">{isSpanish ? "Cerrar" : "Close"}</button></div> : null}
     <div className="course-g04-l11-in013-playback">
       <button onClick={replayLocally} type="button">
@@ -135,14 +136,28 @@ export function createCourseG04L11In013SegmentLengthPracticeCandidate<
   function Renderer(props: AnimationRendererProps) {
     const interactionVisible = (props.frameDomain ?? SOURCE_DOMAIN) === SOURCE_DOMAIN &&
       props.scenario === SOURCE_SCENARIO && !props.entryStateSha256;
-    const [state, dispatch] = useReducer(reduceCourseG04L11In013Practice,
+    const [state, rawDispatch] = useReducer(reduceCourseG04L11In013Practice,
       {frame: props.frame, seed: props.seed}, ({frame, seed}) =>
         createCourseG04L11In013PracticeState(frame, seed));
-    useEffect(() => { dispatch({type: "synchronize-frame", frame: props.frame}); },
-      [props.frame]);
-    useEffect(() => { if ((props.replay ?? 0) > 0) dispatch({type: "replay"}); },
-      [props.replay]);
-    const replayLocally = () => { dispatch({type: "replay"}); props.onReplay?.(); };
+    const lastReplay = useRef(props.replay ?? 0);
+    useEffect(() => {
+      if (lastReplay.current !== (props.replay ?? 0)) {
+        lastReplay.current = props.replay ?? 0;
+        rawDispatch({type: "replay", seed: props.seed});
+      }
+      if (!props.paused) rawDispatch({type: "synchronize-frame", frame: props.frame});
+    }, [props.frame, props.paused, props.replay, props.seed]);
+    const dispatch: React.Dispatch<CourseG04L11In013PracticeEvent> = event => {
+      if (!props.paused) rawDispatch(event);
+    };
+    const replayLocally = () => {
+      rawDispatch({type: "replay", seed: props.seed});
+      rawDispatch({type: "synchronize-frame", frame: props.frame});
+      props.onReplay?.();
+    };
+    useEffect(() => {
+      if (interactionVisible && state.completed) props.onActivityComplete?.();
+    }, [interactionVisible, state.completed, props.onActivityComplete]);
     return <div className="course-g04-l11-in013-candidate"
       data-authoritative-original-runtime-evidence="false"
       data-current-js-functional-candidate="true"
@@ -163,7 +178,7 @@ export function createCourseG04L11In013SegmentLengthPracticeCandidate<
       </div>
       {interactionVisible ? <PageCompanionPortal
         targetId={props.pageInteractionCompanionTargetId}>
-        <PracticeControls state={state} dispatch={dispatch}
+        <PracticeControls paused={props.paused} state={state} dispatch={dispatch}
           lang={props.uiLanguage ?? props.lang} replayLocally={replayLocally} />
       </PageCompanionPortal> : null}
       <style>{`
@@ -193,6 +208,6 @@ export function createCourseG04L11In013SegmentLengthPracticeCandidate<
     legacyCourseShellNavigationAndPlayerChromeExcluded: true,
     registeredCurrentJavascript: false, sourceAudioAccepted: false,
     behaviorParityEstablished: false, strictAcceptanceEffect: "none"});
-  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, Renderer}),
+  return Object.freeze({Renderer, module: Object.freeze({...candidate.module, reducedMotionFrame: 49, completionMode: "activity" as const, Renderer}),
     sourceContract});
 }

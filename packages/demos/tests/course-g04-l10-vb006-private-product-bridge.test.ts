@@ -3,6 +3,8 @@ import {createHash} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import test from "node:test";
 
+import {animationModuleRegistration} from "../src/animation-registry";
+
 import {audioCueMatchesContext, resolveAudioCueTransition} from "../src/runtime";
 import module, {
   COURSE_G04_L10_VB_006_GLOSSARY_TERMS,
@@ -17,7 +19,7 @@ import module, {
 } from "../src/modules/course-g04-l10-vb-006";
 
 const assetRoot = new URL(
-  "../../../public/flash-assets/courses/course-g04-l10-vb-006/audio/",
+  "../../../apps/web/public/flash-assets/courses/course-g04-l10-vb-006/audio/",
   import.meta.url,
 );
 const receiptUrl = new URL(
@@ -49,8 +51,14 @@ test("VB006 is one private interactive-understood page with a bounded real host 
     auditStorage: "memory-only",
     storesPersonalData: false,
   });
-  assert.equal(COURSE_G04_L10_VB_006_SOURCE.registered, true);
-  assert.equal(COURSE_G04_L10_VB_006_SOURCE.controlsEnabled, true);
+  assert.equal(COURSE_G04_L10_VB_006_SOURCE.registered, false);
+  assert.deepEqual(animationModuleRegistration(module.key), {
+    maturity: "private-current-js",
+    scope: "private-engineering",
+    calibrationId: "g4-l10-page-only-current-js-46-v1",
+  });
+  assert.equal(COURSE_G04_L10_VB_006_SOURCE.controlsEnabled, false);
+  assert.equal(COURSE_G04_L10_VB_006_SOURCE.actionScriptExecuted, false);
   assert.deepEqual(
     COURSE_G04_L10_VB_006_GLOSSARY_TERMS.map((term) => ({
       id: term.id,

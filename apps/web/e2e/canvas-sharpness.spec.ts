@@ -1,4 +1,5 @@
 import {expect, test, type Page} from '@playwright/test';
+import {isModernWideShellEnabled} from '../lib/whole-lesson-host-presentation';
 
 /**
  * A canvas-backed page must never be drawn larger than its backing store.
@@ -9,7 +10,7 @@ import {expect, test, type Page} from '@playwright/test';
  * canvas caps itself at the pixels it actually has.
  */
 
-const MODERN_WIDE = process.env.MODERN_WIDE_SHELL_ENABLED === 'true';
+const MODERN_WIDE = isModernWideShellEnabled();
 const CANVAS_PAGES = [
   'course-g04-l03-in-003',
   'course-g04-l03-rw-003',
@@ -25,7 +26,7 @@ async function open(page: Page, animationId: string) {
 }
 
 test.describe('canvas pages keep their resolution', () => {
-  test.skip(!MODERN_WIDE, 'MODERN_WIDE_SHELL_ENABLED is not true');
+  test.skip(!MODERN_WIDE, 'Widescreen presentation explicitly disabled');
 
   for (const animationId of CANVAS_PAGES) {
     test(`${animationId} is not upscaled past its backing store`, async ({page}) => {
