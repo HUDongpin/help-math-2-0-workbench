@@ -630,7 +630,7 @@ function useNovaSpeech({
 
 function useTutorPanelFocus(modal: boolean) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!modal) return;
     const panel = panelRef.current;
@@ -790,9 +790,9 @@ export function NovaLessonHelp({
       es ? 'Explica cada paso. Compara tu idea con el ejemplo de la lección.'
         : 'Explain each step. How does your idea compare with the lesson example?'],
   ];
-  return <aside className="lesson-shell2__nova-panel lesson-shell2__nova-info"
+  return <div className="lesson-shell2__nova-panel lesson-shell2__nova-info"
     data-tutor-placement="unavailable" data-tutor-provider="unavailable"
-    id={id} ref={panelRef} role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}
+    id={id} ref={panelRef} role={modal ? 'dialog' : 'complementary'} aria-modal={modal || undefined}
     aria-label={es ? 'Nova Tutor · Ayuda de la lección' : 'Nova Tutor · Lesson help'}
     aria-describedby={`${id}-title`}>
     <NovaPanelHeader closeRef={closeRef} locale={locale} mode="hints" onClose={onClose} />
@@ -819,7 +819,7 @@ export function NovaLessonHelp({
         </span>
       </p>
     </div>
-  </aside>;
+  </div>;
 }
 
 /**
@@ -1045,7 +1045,7 @@ export function LessonNovaTutor({
     onSend={(text) => void sendQuestion(text)}
   />;
   const framePreview = currentAttachedFrame ?? currentFrameSnapshot;
-  return <aside
+  return <div
     aria-modal={modal ? true : undefined}
     aria-label={spanish ? 'Apoyo de Nova Tutor' : 'Nova Tutor support'}
     aria-describedby={`${instanceId}-page`}
@@ -1073,7 +1073,7 @@ export function LessonNovaTutor({
     data-nova-sheet={modal ? (sheetTall ? 'tall' : 'half') : undefined}
     id={id}
     ref={panelRef}
-    role={modal ? 'dialog' : undefined}
+    role={modal ? 'dialog' : 'complementary'}
   >
     <NovaPanelHeader closeRef={closeRef} locale={locale} mode="chat" onClose={onClose}
       sheet={modal ? sheet : undefined} />
@@ -1263,7 +1263,7 @@ export function LessonNovaTutor({
       </form>
       {notice && <p aria-live="polite" className="lesson-shell2__nova-notice">{notice}</p>}
     </section>
-  </aside>;
+  </div>;
 }
 
 /** Projector-scale Classroom placement with text and optional speech-to-draft. */

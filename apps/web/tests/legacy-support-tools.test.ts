@@ -1047,7 +1047,7 @@ test('the local hints panel stays distinct from a live Nova session in both lang
   assert.match(fallback, /spanish \? 'Ver pistas' : 'Lesson hints'/);
   assert.doesNotMatch(fallback, /toggleTutor|ask-nova/);
   assert.match(shell, /if \(!tutorSurfaceVisible && !lessonHelpVisible\) return;[\s\S]*?event\.key !== 'Escape'[\s\S]*?setLessonHelpOpen\(false\);[\s\S]*?tutorTriggerRef\.current\?\.focus\(\)/);
-  const localHelp = tutor.match(/export function NovaLessonHelp\(([\s\S]*?)<\/aside>;/)?.[1];
+  const localHelp = tutor.match(/export function NovaLessonHelp\(([\s\S]*?)\n  <\/div>;/)?.[1];
   assert.ok(localHelp);
   assert.match(localHelp, /useTutorPanelFocus\(modal\)/);
   assert.doesNotMatch(localHelp, /useNovaConversation|useNovaSpeech|fetch\(|frameSnapshot|onProviderConfirmed/);
@@ -1064,7 +1064,8 @@ test('the local hints panel stays distinct from a live Nova session in both lang
         pageTitle: 'Situations with Negative Numbers: Temperature',
       }));
       assert.match(panel, /data-tutor-placement="unavailable" data-tutor-provider="unavailable"/);
-      assert.equal(panel.includes('role="dialog"'), modal);
+      // An aside may not be a dialog, so the panel is a div with either role.
+      assert.match(panel, modal ? /^<div [^>]*role="dialog"/ : /^<div [^>]*role="complementary"/);
       assert.equal(panel.includes('aria-modal="true"'), modal);
       assert.match(panel, locale === 'es' ? /Pistas integradas · Chat de IA inactivo/ : /Built-in hints · AI chat is off/);
       assert.match(panel, locale === 'es' ? /No se envía nada a la IA/ : /Nothing is sent to an AI service/);
@@ -1099,6 +1100,7 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
         lastContext: null, lastModel: null, retryQuestion: null,
       },
     }));
+    assert.match(panel, /^<div [^>]*role="complementary"/);
     assert.match(panel, /data-tutor-provider="not-yet-confirmed"/);
     assert.match(panel, /data-tutor-frame-sharing="disabled"/);
     assert.match(panel, locale === 'es' ? /Página 21/ : /Page 21/);
