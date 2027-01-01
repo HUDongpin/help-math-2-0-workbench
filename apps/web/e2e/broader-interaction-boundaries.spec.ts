@@ -101,7 +101,7 @@ for (const locale of ['en', 'es']) {
       await card.press('Space');
       await expect(card).toHaveAttribute('aria-pressed','false');
       await card.press('Enter');
-      await page.getByRole('button',{name:locale === 'es' ? /Todas las lecciones/ : /All lessons/}).first().press('Enter');
+      await page.getByRole('button',{name:locale === 'es' ? /^Lecciones/ : /^Lessons/}).first().press('Enter');
       await expect(main).toBeFocused();
       await page.getByRole('button',{name:locale === 'es' ? /Mis palabras/ : /My words/}).first().press('Enter');
       await expect(card).toHaveAttribute('aria-pressed','true');

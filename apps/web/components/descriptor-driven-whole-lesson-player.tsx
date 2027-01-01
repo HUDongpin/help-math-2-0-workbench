@@ -7,6 +7,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
+import {clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -415,10 +416,14 @@ export function DescriptorDrivenWholeLessonPlayer({
   // played through. A position without a registered renderer has nothing to
   // play and therefore can never be counted.
   const reviewCurrentPage = () => {
+    // The Final Quiz counts when its questions are answered, not when it appears.
+    if (quizNeedsAnswers(currentPage.animationId)) return;
     setProgress((value) =>
       reviewWholeLessonPage(value, descriptor, currentPageSessionId)
     );
   };
+
+  useQuizFinished(currentPage.animationId, reviewCurrentPage);
 
   // Next only moves. Stepping past a page never records it as reviewed.
   const advance = () => {
@@ -496,6 +501,7 @@ export function DescriptorDrivenWholeLessonPlayer({
       ? '¿Reiniciar el recorrido y borrar el progreso guardado en este navegador?'
       : 'Restart the tour and clear progress saved in this browser?');
     if (!confirmed) return;
+    clearQuizRecords(descriptor.pages.map(page => page.animationId));
     setProgress(createInitialWholeLessonSessionProgress(
       descriptor,
       progress.locale,

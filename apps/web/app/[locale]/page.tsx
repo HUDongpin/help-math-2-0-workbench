@@ -13,6 +13,7 @@ import {
   allLearningLessons,
   availableLearningLessons,
 } from '@/lib/learning-lesson-availability.server';
+import {lastLessonFor} from '@/lib/last-lesson';
 import {createPageMetadata} from '@/lib/metadata';
 import {practiceMode} from '@/lib/student-practice';
 import {
@@ -161,10 +162,12 @@ export default async function Home({
     novaCapabilities = capabilities;
     break;
   }
+  const starterCourse = legacyAvailableLessons.find((lesson) =>
+    lesson.grade === 4 && lesson.lesson === 3
+  ) ?? legacyAvailableLessons[0];
+  const starter = starterCourse &&
+    findWholeLessonCourseRegistration(starterCourse.grade, starterCourse.lesson);
   return <LearningPlatformWorkspace
-    activeLesson={legacyAvailableLessons.find((lesson) =>
-      lesson.grade === 4 && lesson.lesson === 3
-    ) ?? legacyAvailableLessons[0] ?? null}
     allLessons={allLessons}
     authStatus={authSession.status}
     availableLessons={availableLessons}
@@ -183,5 +186,6 @@ export default async function Home({
     teacherLessons={teacherAllowed ? teacherLessons(legacyAvailableLessons) : []}
     novaCapabilities={novaCapabilities}
     novaCourseHref={novaCourseHref}
+    starterLesson={starter ? lastLessonFor(starter) : null}
   />;
 }

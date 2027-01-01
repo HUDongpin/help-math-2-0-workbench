@@ -26,9 +26,12 @@ import {
   reduceG5L5Fq003,
   reduceG5L5Ts007,
   reduceG5L5Vb012,
+  type G5L5Fq003Action,
   type G5L5Fq003Option,
+  type G5L5Fq003State,
   type G5L5VerticalSlicePageKind,
 } from "./g5-l5-four-page-product-vertical-slice-state";
+import {useSavedQuiz, type SavedQuiz} from "./quiz-record";
 import {
   createSourceStaticCanvasCandidate,
   type SourceStaticCanvasCandidateConfig,
@@ -455,6 +458,18 @@ function MultiSectionRenderer({
   </SliceRoot>;
 }
 
+const FQ003_QUIZ: SavedQuiz<G5L5Fq003State, G5L5Fq003Action> = {
+  animationId: "course-g05-l05-fq-003",
+  answers: ["answer"],
+  create: () => G5_L5_FQ003_INITIAL_STATE,
+  reduce: reduceG5L5Fq003,
+  progress: (state) => ({
+    answered: state.responses.length,
+    correct: getG5L5Fq003CorrectCount(state),
+    total: G5_L5_FQ003_CORRECT_OPTIONS.length,
+  }),
+};
+
 function FinalQuizRenderer({
   candidate,
   metadata,
@@ -464,11 +479,11 @@ function FinalQuizRenderer({
   metadata: G5L5PrivateCandidateMetadata;
   props: AnimationRendererProps;
 }>) {
-  const [state, dispatch] = useReducer(
-    reduceG5L5Fq003,
-    G5_L5_FQ003_INITIAL_STATE,
-  );
-  useEffect(() => dispatch({type: "reset"}), [props.replay, props.seed]);
+  const [state, dispatch] = useSavedQuiz(FQ003_QUIZ, {
+    enabled: !hasCaptureIdentity(props),
+    replay: props.replay,
+    seed: props.seed,
+  });
   const locale = localeFor(props);
   const copy = UI_COPY[locale];
   const capture = hasCaptureIdentity(props);

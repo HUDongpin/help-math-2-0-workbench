@@ -19,12 +19,12 @@ for (const locale of ['en', 'es'] as const) {
     await cards.first().press('Enter');
     await expect(cards.first()).toHaveAttribute('aria-pressed', 'true');
 
-    await page.getByRole('button', {name: es ? /Todas las lecciones/ : /All lessons/}).first().press('Enter');
+    await page.getByRole('button', {name: es ? /^Lecciones/ : /^Lessons/}).first().press('Enter');
     await expect(page).toHaveURL(/screen=lessons/);
     await expect(main).toBeFocused();
 
     // Choosing the same screen again does not remount it.
-    await page.getByRole('button', {name: es ? /Todas las lecciones/ : /All lessons/}).first().press('Enter');
+    await page.getByRole('button', {name: es ? /^Lecciones/ : /^Lessons/}).first().press('Enter');
     await expect(main).toBeFocused();
 
     await page.getByRole('button', {name: es ? /Mis palabras/ : /My words/}).first().press('Enter');

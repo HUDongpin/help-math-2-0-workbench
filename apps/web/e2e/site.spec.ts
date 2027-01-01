@@ -141,10 +141,10 @@ test('English home exposes the learning platform and the Grade 4 Lesson 3 entry'
   await expect(page.getByText('LEARNING + SAMPLE STATE', {exact: true})).toHaveCount(0);
   await expect(page.getByText('SAMPLE TEACHER DATA', {exact: true})).toHaveCount(0);
   await expect(page.getByText(/Changes learner\/teacher previews and their links/)).toHaveCount(0);
-  await expect(navigation.getByRole('link', {name: 'My lesson', exact: true})).toHaveAttribute('href', '/courses/4/3?mode=focus');
+  await expect(navigation.getByRole('link', {name: 'Continue', exact: true})).toHaveAttribute('href', '/courses/4/3?mode=focus');
   await expect(navigation.getByRole('button', {name: 'Practice', exact: true})).toBeVisible();
   await expect(navigation.getByRole('button', {name: /My words/})).toBeVisible();
-  await expect(navigation.getByRole('button', {name: 'All lessons 73', exact: true})).toBeVisible();
+  await expect(navigation.getByRole('button', {name: 'Lessons 73', exact: true})).toBeVisible();
   await expect(navigation.getByRole('button', {name: 'Design notes', exact: true})).toHaveCount(0);
   await expect(navigation.getByRole('link', {name: 'Migration status', exact: true})).toHaveCount(0);
   await expect(page.getByRole('group', {name: 'Learning workspace role'})).toBeVisible();
@@ -173,7 +173,7 @@ test('English home exposes the learning platform and the Grade 4 Lesson 3 entry'
 test('All Lessons exposes the eight page-complete lessons and opens Grade 5 Lesson 4', async ({page}) => {
   await expectDocument(page, '/', 'en');
   await page.getByRole('navigation', {name: 'Learning workspace'})
-    .getByRole('button', {name: 'All lessons 73', exact: true})
+    .getByRole('button', {name: 'Lessons 73', exact: true})
     .click();
 
   for (const {href, pages} of [
@@ -278,8 +278,8 @@ for (const {height, locale, path, width} of [
     });
     await navigation.getByRole('button', {
       name: locale === 'es'
-        ? /^Todas las lecciones(?: 73)?$/u
-        : /^All lessons(?: 73)?$/u,
+        ? /^Lecciones(?: 73)?$/u
+        : /^Lessons(?: 73)?$/u,
     }).click();
     const href = locale === 'es'
       ? '/es/courses/5/4?mode=focus'
@@ -397,7 +397,7 @@ test('Spanish home localizes content and never duplicates the /es route prefix',
   await expect(page.getByText('Página 1 de 39', {exact: true})).toBeVisible();
   await expect(page.getByRole('link', {name: 'Comenzar mi lección'})).toHaveAttribute('href', '/es/courses/4/3?mode=focus');
   await expect(page.getByText('Estado de estudiante de muestra', {exact: true})).toHaveCount(0);
-  await expect(navigation.getByRole('link', {name: 'Mi lección', exact: true})).toHaveAttribute('href', '/es/courses/4/3?mode=focus');
+  await expect(navigation.getByRole('link', {name: 'Continuar', exact: true})).toHaveAttribute('href', '/es/courses/4/3?mode=focus');
   await expect(navigation.getByRole('link', {name: 'EN', exact: true})).toHaveAttribute('href', '/');
   await expect(navigation.getByRole('link', {name: 'ES', exact: true})).toHaveAttribute('href', '/es');
 
@@ -407,7 +407,7 @@ test('Spanish home localizes content and never duplicates the /es route prefix',
   await expect(page.getByRole('button', {name: 'Coordinate Grid. Sin español en la fuente', exact: true})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Docente', exact: true})).toBeVisible();
 
-  await navigation.getByRole('button', {name: 'Todas las lecciones 73', exact: true}).click();
+  await navigation.getByRole('button', {name: 'Lecciones 73', exact: true}).click();
   const g5Lesson = page.locator('a[href="/es/courses/5/4?mode=focus"]');
   await expect(g5Lesson).toHaveAttribute('href', '/es/courses/5/4?mode=focus');
   await expect(g5Lesson.getByText('Number Lines', {exact: true})).toHaveAttribute('lang', 'en');
@@ -478,7 +478,7 @@ test('mobile navigation opens at a phone viewport and reaches Grade 4 Lesson 3',
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
 
-  const lesson = navigation.getByRole('link', {name: 'My lesson', exact: true});
+  const lesson = navigation.getByRole('link', {name: 'Continue', exact: true});
   await expect(lesson).toBeVisible();
   await expect(lesson).toHaveAttribute('href', '/courses/4/3?mode=focus');
   await lesson.click();
@@ -531,7 +531,7 @@ test('workspace tools work without turning preview controls into real records', 
   await negativeNumbers.click();
   await expect(negativeNumbers).toHaveAttribute('aria-pressed', 'true');
 
-  await navigation.getByRole('button', {name: 'All lessons 73', exact: true}).click();
+  await navigation.getByRole('button', {name: 'Lessons 73', exact: true}).click();
   await expect(page.getByRole('heading', {level: 1, name: '73 math lessons · grades 3 to 8'})).toBeVisible();
   await expect(page.getByRole('button', {name: 'Grade 8', exact: true})).toBeVisible();
   await expect(page.getByRole('link', {name: /G4 · L3 Negative Numbers/})).toHaveAttribute('href', '/courses/4/3?mode=focus');
@@ -692,7 +692,7 @@ test('every learner screen and designer-only teacher screen stays axe-clean', as
   for (const screen of [
     {label: 'Practice', control: navigation.getByRole('button', {name: 'Practice', exact: true})},
     {label: 'My words', control: navigation.getByRole('button', {name: /My words/})},
-    {label: 'All lessons', control: navigation.getByRole('button', {name: /All lessons/})},
+    {label: 'Lessons', control: navigation.getByRole('button', {name: /^Lessons/})},
   ]) {
     await screen.control.click();
     await expectNoBlockingAxeViolations(page, screen.label);

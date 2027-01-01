@@ -69,6 +69,8 @@ export interface AvailableLearningLesson {
   readonly evidenceBoundary: string;
   readonly evidenceBoundarySpanish?: string;
   readonly stableLessonKey?: string;
+  /** Where this browser keeps the lesson's progress. */
+  readonly storageKey: string;
   readonly titleEnglish: string;
   readonly titleSpanish: string | null;
 }
@@ -181,6 +183,7 @@ export function availableLearningLessons(
         evidenceBoundarySpanish:
           'Vista previa de ingeniería Current-JS; el comportamiento Flash original, la fidelidad, el audio, la revisión humana, la aceptación del propietario, la finalización estricta y la publicación siguen pendientes.',
         stableLessonKey: descriptor.course.courseKey,
+        storageKey: descriptor.persistence.storageKey,
         titleEnglish: display.en ?? descriptor.course.labels.en.text,
         titleSpanish: display.es ?? (descriptor.course.labels.es.usesEnglishFallback
           ? null

@@ -5,7 +5,6 @@ import {
   PRACTICE_SCENES,
   STORY_PROBLEMS,
   dailyProblem,
-  followUpProblem,
   localPracticeDay,
   practiceMode,
   readDailyStreak,
@@ -73,18 +72,18 @@ test('English and Spanish descriptions, questions and feedback share the same si
   }
 });
 
-test('the local date selects one problem all day and rotates through the whole bank', () => {
+test('the local date selects one problem all day and rotates through the whole set', () => {
   const day = localPracticeDay(new Date(2024, 1, 29));
   assert.equal(localPracticeDay(new Date(2024, 1, 29, 23, 59, 59, 999)), day);
   assert.equal(localPracticeDay(new Date(2024, 2, 1)), day + 1);
-  assert.equal(dailyProblem(0), STORY_PROBLEMS[0]);
-  assert.equal(dailyProblem(-1), STORY_PROBLEMS.at(-1));
-  const cycle = STORY_PROBLEMS.map((_, i) => dailyProblem(day + i));
+  assert.equal(dailyProblem(0, STORY_PROBLEMS), STORY_PROBLEMS[0]);
+  assert.equal(dailyProblem(-1, STORY_PROBLEMS), STORY_PROBLEMS.at(-1));
+  const cycle = STORY_PROBLEMS.map((_, i) => dailyProblem(day + i, STORY_PROBLEMS));
   assert.deepEqual(new Set(cycle), new Set(STORY_PROBLEMS));
   for (const [i, problem] of cycle.entries()) {
-    assert.notEqual(problem.scene, dailyProblem(day + i + 1).scene);
+    assert.notEqual(problem.scene, dailyProblem(day + i + 1, STORY_PROBLEMS).scene);
   }
-  assert.equal(dailyProblem(day + cycle.length), dailyProblem(day));
+  assert.equal(dailyProblem(day + cycle.length, STORY_PROBLEMS), dailyProblem(day, STORY_PROBLEMS));
 });
 
 test('a 23-hour or 25-hour day counts as one local calendar day', () => {
@@ -136,18 +135,4 @@ test('solving twice, including after reload, counts once, and skipping a day res
   assert.deepEqual(solveDailyChallenge(second, day + 1), second);
   assert.equal(readDailyStreak(JSON.stringify(second), day + 3), null);
   assert.deepEqual(solveDailyChallenge(second, day + 3), {lastDay: day + 3, days: 1});
-});
-
-test('help repeats the skill in another scene and independent success advances a level, wrapping at three', () => {
-  for (const problem of STORY_PROBLEMS) {
-    const support = followUpProblem(problem, true);
-    const success = followUpProblem(problem, false);
-    assert.ok(STORY_PROBLEMS.includes(support));
-    assert.ok(STORY_PROBLEMS.includes(success));
-    assert.notEqual(support.scene, problem.scene);
-    assert.equal(support.skill, problem.skill);
-    assert.equal(support.level, problem.level);
-    assert.notEqual(success.scene, problem.scene);
-    assert.equal(success.level, problem.level === 3 ? 1 : problem.level + 1);
-  }
 });

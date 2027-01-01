@@ -89,10 +89,10 @@ async function expectVisibleMinimumFontSizes(
 test('Learning Home keeps lesson and teacher information readable across EN/ES viewports', async ({page}) => {
   test.setTimeout(120_000);
   const cases = [
-    {path: '/', viewport: {width: 1440, height: 900}, lessons: 'All lessons', teacher: 'Teacher'},
-    {path: '/', viewport: {width: 390, height: 844}, lessons: 'All lessons', teacher: 'Teacher'},
-    {path: '/es', viewport: {width: 1024, height: 768}, lessons: 'Todas las lecciones', teacher: 'Docente'},
-    {path: '/es', viewport: {width: 320, height: 568}, lessons: 'Todas las lecciones', teacher: 'Docente'},
+    {path: '/', viewport: {width: 1440, height: 900}, lessons: 'Lessons', teacher: 'Teacher'},
+    {path: '/', viewport: {width: 390, height: 844}, lessons: 'Lessons', teacher: 'Teacher'},
+    {path: '/es', viewport: {width: 1024, height: 768}, lessons: 'Lecciones', teacher: 'Docente'},
+    {path: '/es', viewport: {width: 320, height: 568}, lessons: 'Lecciones', teacher: 'Docente'},
   ] as const;
 
   for (const scenario of cases) {

@@ -19,6 +19,7 @@ test("public exports contain only modern demo integration entry points", async (
     "./styles.css",
     "./animation-registry",
     "./runtime",
+    "./quiz-record",
     "./prototype-manifest",
   ]);
   assert.equal(JSON.stringify(packageJson.exports).includes("ruffle"), false);
