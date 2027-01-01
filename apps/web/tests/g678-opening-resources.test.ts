@@ -160,6 +160,23 @@ test('renumbered lessons reuse only verified bytes and same-path collisions fail
   assert.throws(() => retentionPlan([b], [[b[0], b[1] + 1, b[2]]]), /same path/u);
 });
 
+test('retention follows the renumbered shared player among other lazy chunks', async () => {
+  const files = previousFiles(oldInventory).map(row => row[0]);
+  const player = 'static/chunks/83712.9a76950aeea6118f.js';
+  const other = 'static/chunks/95120.b7f65b986ca0a94d.js';
+  const remaining = files.slice(1).filter(name => name !== previousPlayer.filename);
+  const active = [player, other, ...remaining].sort();
+  const shared = ['static/chunks/17300-36f4751925b0e1e4.js', player];
+  const unexpected = (): never => { throw new Error('unexpected access'); };
+  // A renumbered player must pass selection and reach the byte checks.
+  await assert.rejects(retainPreviousFiles(oldInventory, active, shared, 'new.example', () => Buffer.alloc(0), unexpected),
+    /same path has different bytes/u);
+  for (const invalid of [[], [player, other]]) {
+    await assert.rejects(retainPreviousFiles(oldInventory, active, invalid, 'new.example', unexpected, unexpected),
+      /unexpected active player/u);
+  }
+});
+
 test('retention refuses a missing, ambiguous, occupied or unrelated player before reading bytes', async () => {
   const files = previousFiles(oldInventory).map(row => row[0]);
   const one = 'static/chunks/45410.0101010101010101.js';

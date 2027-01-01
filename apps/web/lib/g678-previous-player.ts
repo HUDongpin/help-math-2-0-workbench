@@ -16,11 +16,24 @@ type FileRecord = readonly [path: string, size: number, sha256: string];
 type ReadAsset = (name: string) => Buffer;
 const sha256 = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
 const publicFile = /^static\/(?:chunks\/(?:[0-9]+|cfdfcc00)[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
-const player = /^static\/chunks\/45410\.[0-9a-f]{16}\.js$/u;
+// The archived player has a fixed URL. Only the active player is renumbered.
+const player = new RegExp('^' + previousPlayer.filename.replaceAll('.', '\\.') + '$', 'u');
+const playerChunk = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
 const namesHash = (files: readonly string[]) => sha256(files.join('\n'));
 const recordsHash = (rows: readonly FileRecord[]) => sha256(JSON.stringify(rows));
 function check(ok: unknown, reason: string): asserts ok {
   if (!ok) throw new Error('Classroom retention ineligible: ' + reason);
+}
+
+// Both player imports share one lazy JS chunk. Webpack can renumber it
+// independently of the pinned URL that earlier tabs still request.
+function sharedPlayers(files: readonly string[], shared: readonly string[]) {
+  const players = shared.filter(name => playerChunk.test(name));
+  check(players.length === 1 && files.includes(players[0]) && !files.includes(previousPlayer.filename),
+    'unexpected active player');
+  const prefix = players[0].split('.')[0] + '.';
+  check(!files.some(name => name !== players[0] && name.startsWith(prefix)), 'ambiguous active player');
+  return players;
 }
 
 function entry(name: string, data: Buffer): FileRecord {
@@ -57,6 +70,8 @@ export function previousFiles(text: string): FileRecord[] {
   const names = rows.map(row => row[0]);
   check(namesHash(names) === previousPlayer.filenamesSha256 && names.every(name => publicFile.test(name)),
     'previous file list changed');
+  check(rows.some(([name, , hash]) => player.test(name) && hash === previousPlayer.sha256),
+    'previous player does not match its inventory');
   return rows;
 }
 
@@ -111,9 +126,7 @@ export async function retainPreviousFiles(
   const prior = previousFiles(priorText);
   check(files.length === prior.length && files.every((f, i) => publicFile.test(f) && (i === 0 || files[i - 1] < f)),
     'invalid active file list');
-  const players = files.filter(f => player.test(f));
-  check(players.length === 1 && shared.includes(players[0]) && !files.includes(previousPlayer.filename),
-    'unexpected active player');
+  const players = sharedPlayers(files, shared);
   const active = files.map(name => entry(name, read(name)));
   const {missing, byHash} = retentionPlan(prior, active);
   // An earlier tab must get the earlier program, even when Webpack renumbers
@@ -181,10 +194,11 @@ export function verifyClassroomOutput(
 
   const scripts: {common: string[]; courses: Record<string, string[]>} =
     JSON.parse(readFileSync(join(output, 'g678-core-scripts.json'), 'utf8'));
+  const [playerName] = sharedPlayers(files, scripts.common);
   const programs: Record<string, string[]> =
     JSON.parse(readFileSync(join(output, 'g678-opening-programs.json'), 'utf8'));
   check(Object.keys(programs).length === 44, 'incorrect opening program count');
-  const current = active.find(row => player.test(row[0]));
+  const current = active.find(row => row[0] === playerName);
   check(current && !live.has(previousPlayer.filename), 'invalid emitted player');
   const openings = Object.keys(scripts.courses).sort().map(id => {
     const links = [...scripts.common, ...scripts.courses[id]];
@@ -197,6 +211,7 @@ export function verifyClassroomOutput(
       /^static\/chunks\/app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-[a-f0-9]{16}\.js$/u.test(program[0]) &&
       links.includes(program[0]) &&
       JSON.stringify(program.slice(1)) === JSON.stringify(page.files) &&
+      branch.files.includes(playerName) &&
       [...branch.files, ...page.files].every(name => links.includes(name)), 'opening does not match its import');
     const indices = links.filter(name => live.has(name)).map(name => files.indexOf(name)).sort((a, b) => a - b);
     check(links.length === 14 && new Set(links).size === 14 && indices.length === 7 &&
