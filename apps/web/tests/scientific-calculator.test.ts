@@ -112,6 +112,15 @@ test('editing keeps the expression well formed', () => {
   });
 });
 
+test('± toggles a minus-key negative back to positive', () => {
+  check({
+    '-5 neg': '5', '-5 neg neg': '−5', '-5 neg =': '5',
+    'sin -5 neg': 'sin(5', 'sin -5 neg )=': '0.0871557427477',
+    '5*-3 neg': '5 × 3', '5*-3 neg =': '15',
+    '(-5 neg': '(5', '-5 sq neg': '5²',
+  });
+});
+
 test('an answer can be continued, and a new number starts again', () => {
   check({
     '1/3=*3=': '1', '2-5= sq =': '9', '2+3=7': '7', '2+3= sin': 'sin(',
