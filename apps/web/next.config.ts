@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {existsSync, readFileSync} from 'node:fs';
 
+import {emitOpeningBrotli, openingBrotliHeaders, openingBrotliRewrite} from './lib/g678-opening-brotli';
 import {retainPreviousFiles, verifyClassroomOutput} from './lib/g678-previous-player';
 import {isClerkLocalAuthConfigurationReady} from './lib/clerk-local-auth-config';
 import {
@@ -526,6 +527,7 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      ...(g678ReleaseBuild ? openingBrotliHeaders : []),
       {
         // Content-hashed lesson backgrounds, verified at build time by
         // scripts/emit-hashed-lesson-backgrounds.mjs. Listed last so it
@@ -539,9 +541,10 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     return {
-      beforeFiles: currentJsCandidateQaBuild
-        ? currentJsCandidateQaRewrites
-        : [],
+      beforeFiles: [
+        ...(currentJsCandidateQaBuild ? currentJsCandidateQaRewrites : []),
+        ...(g678ReleaseBuild ? [openingBrotliRewrite] : []),
+      ],
       afterFiles: [],
       fallback: [],
     };
@@ -614,6 +617,13 @@ const nextConfig: NextConfig = {
                 // entry both block hydration. The not-found entry does not.
                 const locale = [clientEntry('app/[locale]/layout'), clientEntry('app/[locale]/page')];
                 const common = [...new Set([...shared, ...runtime, ...locale])].filter(file => file.endsWith('.js'));
+                emitOpeningBrotli(common, retained?.prior.map(([name]) => name) ?? [],
+                  name => Buffer.from(compilation.getAsset(name).source.source()),
+                  (name, bytes) => {
+                    if (compilation.getAsset(name)) throw new Error('Opening compression output already exists');
+                    compilation.emitAsset(name, new webpack.sources.RawSource(bytes));
+                  },
+                );
                 const courses: Record<string, string[]> = {};
                 for (const [id, opening] of Object.entries(programs)) {
                   const [, moduleCode, lesson] = id.split('-');

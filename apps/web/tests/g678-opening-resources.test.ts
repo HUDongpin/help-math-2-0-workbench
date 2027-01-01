@@ -5,6 +5,9 @@ import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
 import {previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
+import {emitOpeningBrotli, openingBrotliHeaders, openingBrotliRewrite} from '../lib/g678-opening-brotli';
+import {brotliCompressSync, constants} from 'node:zlib';
+import {createRequire} from 'node:module';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
 const courses = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/REGISTERED-COURSES.json', import.meta.url), 'utf8'));
@@ -173,4 +176,53 @@ test('retention refuses a missing, ambiguous, occupied or unrelated player befor
   }
   await assert.rejects(retainPreviousFiles(oldInventory, active, [two], 'new.example', unexpected, unexpected),
     /unexpected active player/u);
+});
+
+test('opening compression keeps the original script paths and only encodes eligible public chunks', () => {
+  const file = (stem: string) => 'static/chunks/' + stem + '0123456789abcdef.js';
+  const common = ['65587-', '5861-', '46867-', '78357-', 'webpack-', '87c73c54-', '61968-', '45410.'].map(file);
+  const extras = ['flash-assets/g678-local/private.js', file('main-app-'), file('123-'), 'static/chunks/../a.js'];
+  const original = Buffer.from('const publicLesson = 5;\n'.repeat(200));
+  const outputs = new Map<string, Buffer>();
+  const emit = (name: string, bytes: Buffer) => outputs.set(name, bytes);
+  const old = [previousPlayer.filename, 'static/chunks/45410.6e194c884152aad2.js'];
+  emitOpeningBrotli([...common, ...extras], [...old, ...extras], () => original, emit);
+  assert.deepEqual([...outputs.keys()], [...common, ...old].map(name => name + '.br'));
+  for (const value of outputs.values()) {
+    assert.deepEqual(value, brotliCompressSync(original, {params: {
+      [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,
+      [constants.BROTLI_PARAM_QUALITY]: 11,
+    }}));
+  }
+  assert.throws(() => emitOpeningBrotli(common.slice(1), [], () => original, emit), /eight shared scripts/u);
+  assert.throws(() => emitOpeningBrotli(common, [], () => Buffer.alloc(0), emit), /Invalid opening script/u);
+});
+
+test('Brotli routing and response headers agree for browser encodings and fallbacks', () => {
+  const require = createRequire(import.meta.url);
+  const {pathToRegexp} = require('next/dist/compiled/path-to-regexp');
+  const {matchHas} = require('next/dist/shared/lib/router/utils/prepare-destination');
+  const {source, has, missing} = openingBrotliRewrite;
+  const route = pathToRegexp(source, [], {delimiter: '/', strict: true, sensitive: true});
+  assert(route.test('/_next/static/chunks/45410.0123456789abcdef.js'));
+  for (const path of [
+    '/flash-assets/g678-local/45410.0123456789abcdef.js',
+    '/_next/static/chunks/45410.0123456789abcdef.js.br',
+    '/_next/static/chunks/45410.0123456789abcdef.mp3',
+    '/_next/static/chunks/45410.0123456789abcdef.js.map',
+    '/_next/static/chunks/12345.0123456789abcdef.js',
+  ]) assert(!route.test(path));
+  assert.equal(openingBrotliHeaders[1].source, source);
+  assert.deepEqual(openingBrotliHeaders[1].has, has);
+  assert.deepEqual(openingBrotliHeaders[1].missing, missing);
+  assert(openingBrotliHeaders[0].headers.some(h => h.key === 'Vary' && h.value === 'Accept-Encoding'));
+  const matches = (encoding: string, range?: string) =>
+    Boolean(matchHas({headers: {'accept-encoding': encoding, range}}, {}, has, missing));
+  for (const encoding of ['br', 'gzip, deflate, br, zstd', 'gzip, br', 'BR']) {
+    assert(matches(encoding));
+    assert(!matches(encoding, 'bytes=0-63'));
+  }
+  for (const encoding of ['', 'identity', 'gzip', 'br;q=0', 'gzip,br;q=0.0', 'xbr', 'br, br;q=0']) {
+    assert(!matches(encoding));
+  }
 });

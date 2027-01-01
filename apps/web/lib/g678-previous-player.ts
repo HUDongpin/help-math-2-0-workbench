@@ -12,6 +12,15 @@ export const previousPlayer = {
   inventorySha256: '84870b33a9e2554a23e1f57078a46da63ab083c7dc4dff56f865c4b4f2d805f6',
 } as const;
 
+// The live #93 player is the only additional file beyond the #89 inventory.
+// Keep both generations available to tabs opened before the next deployment.
+const livePlayer = {
+  filename: 'static/chunks/45410.6e194c884152aad2.js',
+  hostname: 'helpmath-r3u2omc8u-peter-dongpin-hu-s-projects.vercel.app',
+  sha256: '8813d20e6b86a771a7eac70780e552f6f193ff10d66e9d7812d25ad019ae0aca',
+  inventorySha256: '87031309bf6c653e6bf5400ad1a761f8f4aa34f254712d02c307681701903a73',
+} as const;
+
 type FileRecord = readonly [path: string, size: number, sha256: string];
 type ReadAsset = (name: string) => Buffer;
 const sha256 = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
@@ -108,11 +117,15 @@ export async function retainPreviousFiles(
   read: ReadAsset,
   emit: (name: string, bytes: Buffer) => void,
 ) {
-  const prior = previousFiles(priorText);
-  check(files.length === prior.length && files.every((f, i) => publicFile.test(f) && (i === 0 || files[i - 1] < f)),
+  const original = previousFiles(priorText);
+  const prior: FileRecord[] = [...original, [livePlayer.filename, 866568, livePlayer.sha256]];
+  prior.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  check(recordsHash(prior) === livePlayer.inventorySha256, 'live inventory changed');
+  check(files.length === original.length && files.every((f, i) => publicFile.test(f) && (i === 0 || files[i - 1] < f)),
     'invalid active file list');
   const players = files.filter(f => player.test(f));
-  check(players.length === 1 && shared.includes(players[0]) && !files.includes(previousPlayer.filename),
+  check(players.length === 1 && shared.includes(players[0]) && !files.includes(previousPlayer.filename) &&
+    !files.includes(livePlayer.filename),
     'unexpected active player');
   const active = files.map(name => entry(name, read(name)));
   const {missing, byHash} = retentionPlan(prior, active);
@@ -127,10 +140,14 @@ export async function retainPreviousFiles(
     current.indexOf(token) === current.lastIndexOf(token) && !current.includes(previousPlayer.hostname),
     'active player hostname is not unique');
   const restored = restorePlayerBytes(current, host, previousPlayer);
+  const live = restorePlayerBytes(current, host, livePlayer);
+  check(live, 'could not restore the live player');
   let fetched = 0;
   for (const row of missing) {
     const source = byHash.get(row[2]);
-    let bytes = source ? read(source) : row[0] === previousPlayer.filename ? restored : null;
+    let bytes = source ? read(source) : null;
+    if (row[0] === previousPlayer.filename) bytes = restored;
+    if (row[0] === livePlayer.filename) bytes = live;
     if (!bytes) {
       bytes = await fetchOriginal(row);
       fetched++;
@@ -176,7 +193,7 @@ export function verifyClassroomOutput(
   });
   const retained = onDisk.filter(row => priorSet.has(row[0]));
   const active = onDisk.filter(row => live.has(row[0]));
-  check(recordsHash(retained) === previousPlayer.inventorySha256 &&
+  check(recordsHash(retained) === livePlayer.inventorySha256 &&
     recordsHash(active) === recordsHash(snapshot.active), 'emitted bytes do not match');
 
   const scripts: {common: string[]; courses: Record<string, string[]>} =
@@ -209,10 +226,11 @@ export function verifyClassroomOutput(
   // Report the real differences using public names and digests only. Refer
   // to existing bytes by their index in the verified previous inventory.
   const bytes = new Map(retained.map((row, i) => [row[2], i]));
-  const removed = old.map((name, i) => live.has(name) ? -1 : i).filter(i => i >= 0);
+  const removed = old.map((name, i) => live.has(name) || name === livePlayer.filename ? -1 : i).filter(i => i >= 0);
   const changes = active.filter(row => !priorSet.has(row[0])).map(([name, size, hash], i) =>
     bytes.has(hash) ? [removed[i], name, bytes.get(hash)] : [removed[i], name, size, hash]);
-  check(changes.length === removed.length, 'unbalanced changes');
+  check(changes.length === removed.length && !live.has(livePlayer.filename), 'unbalanced changes');
+  console.info('Classroom retained live player: ' + livePlayer.filename + ' SHA-256 ' + livePlayer.sha256);
   console.info('Classroom common URLs: ' + common.length + ' SHA-256 ' + namesHash(common));
   console.info('Classroom current player: ' + current[0] + ' SHA-256 ' + current[2]);
   console.info('Classroom previous player: ' + previousPlayer.filename + ' SHA-256 ' + previousPlayer.sha256);
