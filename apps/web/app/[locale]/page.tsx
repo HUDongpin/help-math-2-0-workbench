@@ -25,6 +25,8 @@ import {
   isModernWideShellEnabled,
   resolveWholeLessonHostPresentation,
 } from '@/lib/whole-lesson-host-presentation';
+import {teacherConsoleAccess} from '@/lib/teacher-console-access';
+import {teacherLessons} from '@/lib/teacher-lessons.server';
 import {findWholeLessonCourseRegistration} from '@/lib/whole-lesson-course-registry';
 
 type WorkspaceQuery = Record<string, string | string[] | undefined>;
@@ -138,6 +140,7 @@ export default async function Home({
   ) ?? availableLessons[0];
   const starter = starterCourse &&
     findWholeLessonCourseRegistration(starterCourse.grade, starterCourse.lesson);
+  const teacherAllowed = teacherConsoleAccess(authSession.status) === 'sample';
   const workspace = <LearningPlatformWorkspace
     texasStudy={texasReleaseEnabled()}
     authStatus={authSession.status}
@@ -149,6 +152,9 @@ export default async function Home({
     novaCapabilities={novaCapabilities}
     novaCourseHref={novaCourseHref}
     sharedLessons={sharedLessons}
+    teacherAllowed={teacherAllowed}
+    teacherLessons={teacherAllowed ? teacherLessons(availableLessons) : []}
+    teacherTexas={texas?.teacherTexas}
     starterLesson={starter ? lastLessonFor(starter) : null}
   />;
   return texas ? <>{texas.entry}{workspace}</> : workspace;

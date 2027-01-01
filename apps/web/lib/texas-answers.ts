@@ -19,10 +19,12 @@ const answerSchema = z.object({
   correct: z.boolean().nullable(),
   hint: z.boolean(),
   language: z.enum(['en', 'es']),
+  /** Spanish support was on, so both languages were within reach. */
+  spanishSupport: z.boolean(),
   at: z.number().int().nonnegative(),
 }).strict();
 export type TexasAnswer = z.infer<typeof answerSchema>;
-export type AnswerSetting = Pick<TexasAnswer, 'language' | 'at'>;
+export type AnswerSetting = Pick<TexasAnswer, 'language' | 'spanishSupport' | 'at'>;
 
 export const MAX_TEXAS_ANSWERS = 1_000;
 export const texasAnswersKey = (learner: string) => 'helpmath:texas-answers:v1:' + (learner || 'guest');

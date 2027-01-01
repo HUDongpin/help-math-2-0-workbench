@@ -46,4 +46,8 @@ test('both sides need the local demo role and make no network request', async ()
   assert.match(await read('../components/auth/trial-demo-provider.tsx'), /localOnly: !sampleOnly/u);
   assert.match(await read('../app/[locale]/layout.tsx'), /sampleOnly=\{publicDemo\}/u);
   assert.doesNotMatch(await read('../lib/teacher-help-demo.ts'), /fetch\(|sendBeacon/u);
+  // A file loaded on demand changes the count the production build checks.
+  for (const file of ['lesson-nova-tutor', 'teacher-class-board']) {
+    assert.doesNotMatch(await read(`../components/${file}.tsx`), /next\/dynamic/u);
+  }
 });

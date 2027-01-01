@@ -10,17 +10,21 @@ export interface WorkspaceView {
 
 const SCREENS: Readonly<Record<WorkspaceRole, readonly WorkspaceScreen[]>> = {
   student: ['today', 'practice', 'words', 'lessons'],
-  teacher: ['studio', 'class', 'prep'],
+  teacher: ['studio', 'class', 'prep', 'lessons'],
 };
 
 /** The address decides which workspace screen is open. */
 export function workspaceView(
   query: {get(name: string): string | null},
-  {designer, trialRole = null}: Readonly<{designer: boolean; trialRole?: WorkspaceRole | null}>,
+  {designer, teacherAllowed = true, trialRole = null}: Readonly<{
+    designer: boolean;
+    /** False when real sign-in is on and the account is not a teacher's. */
+    teacherAllowed?: boolean;
+    trialRole?: WorkspaceRole | null;
+  }>,
 ): WorkspaceView {
-  const role = trialRole ?? (query.get('role') === 'teacher' ? 'teacher' : 'student');
+  const role = trialRole ?? (teacherAllowed && query.get('role') === 'teacher' ? 'teacher' : 'student');
   const allowed: WorkspaceScreen[] = [...SCREENS[role]];
-  if (trialRole === 'teacher') allowed.push('lessons');
   if (designer) allowed.push('notes');
   return {
     activity: practiceMode(query.get('activity') ?? undefined),

@@ -62,7 +62,8 @@ export function AnswerRecords({learner, topic, locale}: {learner: string; topic:
             <td>{answer.attempt}</td>
             <td>{answer.correct === null ? t('Teacher decides', 'Decide el docente') : answer.correct ? t('Correct', 'Correcta') : t('Not correct', 'Incorrecta')}</td>
             <td>{answer.hint ? t('Yes', 'Sí') : t('No', 'No')}</td>
-            <td>{answer.language === 'es' ? t('Spanish', 'Español') : t('English', 'Inglés')}</td>
+            <td>{answer.language === 'es' ? t('Spanish', 'Español') : t('English', 'Inglés')}
+              {answer.language === 'en' && answer.spanishSupport && <small>{t('Spanish available', 'Español disponible')}</small>}</td>
           </tr>)}</tbody>
         </table>
       </div>

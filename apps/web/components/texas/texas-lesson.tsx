@@ -41,6 +41,7 @@ import {IndependentTask} from './independent-task';
 import {FreshTask} from './fresh-question';
 import {GeometryDataLab} from './geometry-data-lab';
 import {QuestionFigure} from './question-figure';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {useTexasProgress} from './use-texas-progress';
 import styles from './texas-lesson.module.css';
 
@@ -63,7 +64,7 @@ const skin: LegacyLessonShellVisualSkin = {
 };
 
 export function TexasLesson(props: Props) {
-  const learner=lessonLearner(useTrialDemo()?.role).id;
+  const learner=lessonLearner(useTrialDemo()).id;
   const {ready,...state}=useTexasProgress(props.pilot,props.locale,learner);
   if (!ready) return <main id="main-content" aria-busy="true" className={styles.loading}>
     {props.locale==='es'?'Preparando tu lección…':'Getting your lesson ready…'}
@@ -242,6 +243,7 @@ function Activity({
   const tries=review?.tries??recorded;
   const hint=review?.hint??work?.hints.includes(page-1)??false;
   const [activeTool,setTool]=useState<LessonShellTool>(null);
+  const spanishOn=useSpanishSupport();
   const [mapOpen,setMapOpen]=useState(false);
   const [replay,setReplay]=useState(0);
   const [beat,setBeat]=useState(0);
@@ -400,8 +402,8 @@ function Activity({
         }}>
         <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Términos clave')}
       </button>
-      <Link prefetch={false} data-texas-language locale={es?'en':'es'} href={currentHref}
-        aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>
+      {spanishOn&&<Link prefetch={false} data-texas-language locale={es?'en':'es'} href={currentHref}
+        aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>}
     </div>
     <div className={styles.row}>
       <div>
@@ -510,7 +512,7 @@ function Activity({
       </nav>}
   </div>;
 
-  const directory=<div className={styles.directory}>
+  const directory=<div className="lesson-shell2__map-content"><div className={styles.directory}>
     {study?study.siblings.map((c,n)=><button type="button" key={c.id} data-map-code={c.codes[0]}
       aria-current={n===directoryIndex?'step':undefined} onClick={()=>jump(n)}>
       {n+1}. {c.title[i]} <span>TEKS {c.codes.join(' / ')}</span>
@@ -518,7 +520,7 @@ function Activity({
       disabled={n>limit} aria-current={n===index?'step':undefined} onClick={()=>jump(n)}>
       {n+1}. {s.lessonTitle[i]} <span>TEKS {s.codes.join(' / ')}</span>
     </button>)}
-  </div>;
+  </div></div>;
   return <div className={styles.host} data-texas-lesson={topic.id} data-pilot-revision={pilot.revision}>
     <LegacyResponsiveLessonShell
       activeTool={activeTool} audioAvailable backgroundCompanionVisible={false}
@@ -533,9 +535,9 @@ function Activity({
       keyTermsPanel={<dl className={styles.terms} data-texas-words={code}>
         {step.terms.map(([term,definition])=><div key={term[0]}>
           <dt lang={locale}>{term[i]}</dt><dd lang={locale}>{definition[i]}</dd>
-          <dd lang={es?'en':'es'} className={styles.translation}>
+          {(es||spanishOn)&&<dd lang={es?'en':'es'} className={styles.translation}>
             <small>{es?'English':'Español'}</small><b>{term[1-i]}</b><span>{definition[1-i]}</span>
-          </dd>
+          </dd>}
         </div>)}
       </dl>}
       sections={study?study.siblings.map((c,n)=>({

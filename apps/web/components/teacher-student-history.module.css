@@ -1,0 +1,136 @@
+.history {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--hair);
+  color: var(--ink);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.history h3 + *,
+.history * + h3 {
+  margin-top: 12px;
+}
+
+.history .scroll ~ h3,
+.sample {
+  margin-top: 20px;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  overflow-wrap: normal;
+}
+
+.scroll th,
+.scroll td {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--hair);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.scroll thead th {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.scroll th:first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.scroll td:last-child {
+  font-weight: 700;
+}
+
+.history > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history > ul > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--hair);
+}
+
+.history li > strong {
+  flex: 1;
+  font-weight: 600;
+}
+
+.history li > span:first-child {
+  min-width: 52px;
+}
+
+.sample dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 32px;
+  margin: 10px 0 0;
+}
+
+.sample dt,
+.history time,
+.history li > span,
+.history small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.sample dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.notes p {
+  white-space: pre-wrap;
+}
+
+.notes button {
+  flex: none;
+  width: 44px;
+}
+
+.history form {
+  display: grid;
+  gap: 7px;
+}
+
+.history form label {
+  font-weight: 600;
+}
+
+.history form textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--ink-3);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.history form button {
+  justify-self: start;
+  padding: 7px 16px;
+  border: 1px solid var(--hair);
+}
+
+.history form button:disabled {
+  color: var(--ink-3);
+  cursor: not-allowed;
+}

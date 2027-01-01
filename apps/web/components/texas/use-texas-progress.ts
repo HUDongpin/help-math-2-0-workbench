@@ -5,6 +5,7 @@ import {
   emptyPilot, pilotStorageKey, pilotStoragePrefix, restorePilot,
   type PilotAction, type PilotData,
 } from '@/lib/texas-pilot';
+import {readSpanishSupport} from '@/lib/spanish-support';
 import {recordOnPath} from '@/lib/adaptive-path';
 import {MAX_TEXAS_ANSWERS, parseTexasAnswers, texasAnswer, texasAnswersKey} from '@/lib/texas-answers';
 import {TEACHER_PREVIEW, viewedLearner} from '@/lib/texas-learners';
@@ -77,7 +78,7 @@ export function useTexasProgress(pilot: PilotData | null | undefined, locale: 'e
     if (next === prior) return;
     save([[pilotStorageKey(pilot,learner),JSON.stringify(next)],[latestKey(learner),pilot.revision]]);
     const answer = learner === TEACHER_PREVIEW.id ? null : texasAnswer(pilot, next, action,
-      {language: locale, at: Date.now()});
+      {language: locale, spanishSupport: readSpanishSupport(), at: Date.now()});
     if (answer) {
       const log = texasAnswersKey(learner);
       save([[log,JSON.stringify([...parseTexasAnswers(load(log)),answer].slice(-MAX_TEXAS_ANSWERS))]]);

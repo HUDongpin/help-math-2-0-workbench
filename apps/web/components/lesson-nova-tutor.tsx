@@ -1,7 +1,6 @@
 'use client';
 
 import {track} from '@vercel/analytics';
-import dynamic from 'next/dynamic';
 import {
   useCallback,
   useEffect,
@@ -32,9 +31,7 @@ import {
   type TutorPageContext,
 } from '@/lib/tutor-integration';
 
-// Only the local demo needs this, so ordinary lessons never download it.
-const AskMyTeacher = dynamic(() =>
-  import('@/components/ask-my-teacher').then((module) => module.AskMyTeacher), {ssr: false});
+import {AskMyTeacher} from './ask-my-teacher';
 
 interface SpeechRecognitionAlternativeLike {
   readonly transcript: string;

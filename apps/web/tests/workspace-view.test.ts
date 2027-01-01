@@ -29,4 +29,5 @@ test('an unknown or other-role screen opens that role’s home', () => {
   assert.equal(view('role=teacher&screen=words').screen, 'studio');
   assert.equal(view('screen=words', {designer: false, trialRole: 'teacher'}).screen, 'studio');
   assert.equal(workspaceSearch(view(''), {designer: false}), '');
+  assert.equal(view('role=teacher&screen=class', {designer: false, teacherAllowed: false}).role, 'student');
 });

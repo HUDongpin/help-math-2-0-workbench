@@ -2,6 +2,7 @@
 
 import {createContext, useContext, useEffect, type ReactNode} from 'react';
 
+import type {SchoolUser} from '@/lib/school-sign-in-demo';
 import type {TrialClock} from '@/lib/trial-clock';
 
 export type DemoRole = 'student' | 'teacher';
@@ -10,6 +11,8 @@ export type TrialDemo = {
   role: DemoRole | null;
   /** False on the public site, which offers the same sample sign-in. */
   localOnly: boolean;
+  /** Set only after a practice Google, Clever or ClassLink sign-in. */
+  schoolUser: SchoolUser | null;
   dialogOpen: boolean;
   guard: (proceed: () => void) => boolean;
   controls: (initialRole?: DemoRole, onRoleChange?: (role: DemoRole) => void) => ReactNode;

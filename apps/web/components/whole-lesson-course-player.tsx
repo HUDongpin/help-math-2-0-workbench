@@ -22,6 +22,7 @@ export function WholeLessonCoursePlayer({
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
+  previewSection,
   privateAudioCalibrationAssets,
   privateVb036Behavior,
   registration,
@@ -37,6 +38,8 @@ export function WholeLessonCoursePlayer({
   locale: 'en' | 'es';
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
+  /** A teacher preview: start at this step and save nothing. */
+  previewSection?: string;
   privateAudioCalibrationAssets?: readonly G4L12PrivateAudioCalibrationAsset[];
   privateVb036Behavior?: G4L12Vb036PrivateBehavior;
   registration: WholeLessonCourseRegistration;
@@ -44,15 +47,16 @@ export function WholeLessonCoursePlayer({
   reviewerMode?: boolean;
   strictCompleteMemberCount: number;
 }) {
-  const remember = <RememberLesson lesson={lastLessonFor(registration)} />;
+  const remember = previewSection ? null : <RememberLesson lesson={lastLessonFor(registration)} />;
   if (registration.player.kind === 'preserved-custom') {
     return <>{remember}<G4L3WholeLessonPlayer
       authStatus={authStatus}
       candidateMode={candidateMode}
-      learningEventsEnabled={learningEventsEnabled}
+      learningEventsEnabled={learningEventsEnabled && !previewSection}
       locale={locale}
       novaCapabilities={novaCapabilities}
       novaTutorMode={novaTutorMode}
+      previewSection={previewSection}
       releasePublished={releasePublished}
       reviewerMode={reviewerMode}
       strictCompleteMemberCount={strictCompleteMemberCount}
@@ -68,6 +72,7 @@ export function WholeLessonCoursePlayer({
     locale={locale}
     novaCapabilities={novaCapabilities}
     novaTutorMode={novaTutorMode}
+    previewSection={previewSection}
     privateAudioCalibrationAssets={privateAudioCalibrationAssets}
     privateVb036Behavior={privateVb036Behavior}
     releasePublished={releasePublished}

@@ -4,8 +4,10 @@ import {notFound} from 'next/navigation';
 import type {ReactNode} from 'react';
 
 import {resolveTexasNovaCapabilities} from '@/lib/nova-capabilities.server';
+import type {TeacherTeksTools} from '@/lib/teacher-teks-tools';
 import {reviewStep} from '@/lib/texas-pilot';
 import {localPilot} from '@/lib/texas-pilot.server';
+import {LessonTeksPanel, PathProgress} from './class-teks';
 import {TexasLesson, TexasPilotBar, TexasPilotFrame} from './texas-pilot-client';
 
 type Query = Record<string, string | string[] | undefined>;
@@ -14,16 +16,17 @@ const first = (value: string | string[] | undefined) => Array.isArray(value) ? v
 /** The requested pilot screen, or the link shown above the ordinary home page. */
 export function texasPilotPage({locale, query, host}: {
   locale: 'en' | 'es'; query: Query; host: string | null;
-}): {screen: ReactNode; entry: ReactNode} | null {
+}): {screen: ReactNode; entry: ReactNode; teacherTexas: TeacherTeksTools} | null {
   const pilot = localPilot(host);
   if (!pilot) return null;
   const screen = first(query.screen);
   const selected = first(query.pilot);
+  const teacherTexas = {pilot, LessonPanel: LessonTeksPanel, PathProgress};
   const entry = <TexasPilotBar locale={locale} pilot={pilot} />;
   if (screen === 'texas' || screen === 'galaxy') {
-    return {entry, screen: <TexasPilotFrame locale={locale} pilot={pilot} requestedTopic={selected} screen={screen} />};
+    return {entry, teacherTexas, screen: <TexasPilotFrame locale={locale} pilot={pilot} requestedTopic={selected} screen={screen} />};
   }
-  if (screen !== 'texas-lesson') return {entry, screen: null};
+  if (screen !== 'texas-lesson') return {entry, teacherTexas, screen: null};
 
   const topic = pilot.topics.find(item => item.id === selected);
   const step = first(query.step);
@@ -33,7 +36,7 @@ export function texasPilotPage({locale, query, host}: {
   if (!topic || (step && !target)) notFound();
   if (part && (!step || !/^[1-9]\d?$/.test(part))) notFound();
   if (review && (!target || !reviewStep(pilot, target, review))) notFound();
-  return {entry, screen: <TexasLesson key={[locale, topic.id, step, part, review].join(':')}
+  return {entry, teacherTexas, screen: <TexasLesson key={[locale, topic.id, step, part, review].join(':')}
     locale={locale} pilot={pilot} topic={topic} requestedCode={step}
     novaCapabilities={resolveTexasNovaCapabilities(topic)}
     requestedPage={part ? Number(part) - 1 : undefined} review={review} />};

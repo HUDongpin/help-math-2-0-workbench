@@ -292,7 +292,7 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,learner,onLea
         <div>
           <h2>{unitLabel(topic)} · {topic.title[i]}</h2>
           <p role="status" data-assignment={progress.assigned??'none'}>
-            {chosen ? (es?'Asignada en Mi lección.':'Assigned to My lesson.')
+            {chosen ? (es?'Asignada. Los estudiantes la abren con Mi lección.':'Assigned. Students open it with My lesson.')
               : assigned ? (es?'Asignación actual':'Current assignment')+' · '+assigned.title[i]
               : (es?'Asigna esta ruta para verla en Mi lección.':'Assign this path to make it available in My lesson.')}
           </p>
@@ -302,7 +302,7 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,learner,onLea
             <button className={css.secondary} type="button" data-unassign onClick={()=>onAssign(null)}>
               {es?'Quitar asignación':'Unassign'}
             </button> : <button type="button" className={css.primary} data-assign={topic.id} onClick={()=>onAssign(topic.id)}>
-              <Send size={17} aria-hidden="true"/>{es?'Asignar a Mi lección':'Assign to My lesson'}
+              <Send size={17} aria-hidden="true"/>{es?'Asignar a los estudiantes':'Assign to students'}
             </button>}
           <Link className={chosen?css.primary:css.outline} data-student-path href={galaxyHref(topic.id)}>
             <Orbit size={19} aria-hidden="true"/>{es?'Abrir la galaxia del estudiante':'Open student Galaxy'}

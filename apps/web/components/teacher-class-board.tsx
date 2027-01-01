@@ -3,7 +3,7 @@
 import {
   ArrowDown,
   ArrowUpRight,
-  Thermometer,
+  Grid3x3,
   ArrowRight,
   ArrowUp,
   ArrowUpDown,
@@ -11,7 +11,7 @@ import {
   Check,
   ChevronRight,
   CircleCheck,
-  FileDown,
+  FileText,
   Flag,
   Info,
   Languages,
@@ -25,76 +25,46 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import dynamic from 'next/dynamic';
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 
 import {useTrialDemo} from '@/components/auth/trial-demo';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
+import {useTeacherClass} from '@/hooks/use-teacher-class';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
+import {NOVA_CONTROL_SAMPLE} from '@/lib/learning-platform-sample-data';
+import {saveSpanishSupport} from '@/lib/spanish-support';
+import type {CheckIn, ClassStudent, TeacherClass, TeachingAid} from '@/lib/teacher-class-sample';
+import {masteryLevel, percent, summarizeClass} from '@/lib/teacher-class-summary';
+import type {TeacherLesson} from '@/lib/teacher-lesson';
 import {
-  NOVA_CONTROL_SAMPLE,
-  TEACHER_ATTENTION_SAMPLE as checkIns,
-  TEACHER_ROSTER_SAMPLE as roster,
-  type TeacherRosterSampleItem,
-} from '@/lib/learning-platform-sample-data';
+  keepLastCheckIn,
+  NOVA_DEFAULT,
+  readLastCheckIn,
+  saveClassChoices,
+  toggled,
+} from '@/lib/teacher-workspace-state';
+import type {TeacherTeksTools} from '@/lib/teacher-teks-tools';
 
+import {StudentNotes, StudentWork} from './teacher-student-history';
+import {TeacherReport} from './teacher-report';
+import {SchoolClassImport} from './school-class-import';
 import {TeacherStudioHero} from './teacher-studio-hero';
 import studio from './teacher-studio.module.css';
+import {TeacherHelpRequests} from './teacher-help-requests';
 import styles from './teacher-class-board.module.css';
 
-// Only the local demo needs this, so the public home page never downloads it.
-const TeacherHelpRequests = dynamic(() =>
-  import('./teacher-help-requests').then((module) => module.TeacherHelpRequests), {ssr: false});
+const levels = {
+  starting: ['Starting', 'Inicial'],
+  developing: ['Developing', 'En progreso'],
+  strong: ['Strong', 'Sólido'],
+} as const;
 
-const skills = {
-  en: ['Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems'],
-  es: ['Recta numérica', 'Números negativos', 'Cero', 'Patrones', 'Problemas verbales'],
-};
-
-// These teaching prompts belong to the four fictional classroom examples only.
-const prompts = {
-  'Hugo S.': {
-    why: [
-      'Counted up on five negative-number problems.',
-      'Contó hacia arriba en cinco ejercicios de números negativos.',
-    ],
-    action: ['Use a thermometer', 'Usar un termómetro'],
-    question: [
-      'Start at zero. The temperature drops three degrees. Where should the red line stop?',
-      'Empieza en cero. La temperatura baja tres grados. ¿Dónde debe terminar la línea roja?',
-    ],
-  },
-  'Diego M.': {
-    why: [
-      'Asked Nova about “below” four times in Spanish.',
-      'Preguntó a Nova cuatro veces en español qué significa “below”.',
-    ],
-    action: ['Practice “below / bajo”', 'Practicar “below / bajo”'],
-    question: [
-      'Point to a number below zero. How would you say “below zero” in Spanish?',
-      'Señala un número bajo cero. ¿Cómo dirías “bajo cero” en inglés?',
-    ],
-  },
-  'Farah K.': {
-    why: ['Stopped twice on pages with a lot of text.', 'Se detuvo dos veces en páginas con mucho texto.'],
-    action: ['Try “Read it”', 'Probar “Léemelo”'],
-    question: [
-      'Listen to the question once. What changed about the temperature?',
-      'Escucha la pregunta una vez. ¿Qué cambió en la temperatura?',
-    ],
-  },
-  'Grace W.': {
-    why: ['No change in mastery after six attempts.', 'El dominio no ha cambiado tras seis intentos.'],
-    action: ['Revisit “Play It”', 'Volver a “Juégalo”'],
-    question: [
-      'Look at 3, 1, −1. What comes next? Show the jump on a number line.',
-      'Observa 3, 1, −1. ¿Qué número sigue? Muestra el salto en la recta numérica.',
-    ],
-  },
-} satisfies Record<(typeof checkIns)[number]['name'], Record<'why' | 'action' | 'question', [string, string]>>;
+type ClassResults = NonNullable<TeacherClass['results']>;
 
 function Avatar({name}: {name: string}) {
+  const {students} = useTeacherClass().current;
   return (
-    <span className={styles.avatar} aria-hidden="true" data-color={roster.findIndex((s) => s.name === name)}>
+    <span className={styles.avatar} aria-hidden="true" data-color={students.indexOf(name) % 8}>
       {name
         .split(' ')
         .map((part) => part[0])
@@ -104,7 +74,7 @@ function Avatar({name}: {name: string}) {
 }
 
 function grade(value: number) {
-  return value >= 0.8 ? styles.strong : value >= 0.5 ? styles.developing : styles.starting;
+  return styles[masteryLevel(value)];
 }
 
 function Dialog({
@@ -137,9 +107,12 @@ function Dialog({
 
 export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
   const [open, setOpen] = useState(false);
-  const [enabled, setEnabled] = useState<boolean[]>(() => NOVA_CONTROL_SAMPLE.map((c) => c.enabled));
+  const {choices, current} = useTeacherClass();
+  const nova = choices.nova ?? NOVA_DEFAULT;
+  const spanishOn = useSpanishSupport();
+  const [saveFailed, setSaveFailed] = useState(false);
   const es = locale === 'es';
-  const title = es ? 'Controles de Nova' : 'Nova controls';
+  const title = es ? 'Controles de Nova Tutor' : 'Nova Tutor controls';
   return (
     <>
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -149,37 +122,79 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
         <Dialog title={title} close={() => setOpen(false)} label={es ? 'Cerrar' : 'Close'}>
           <p>
             {es
-              ? 'Controles de vista previa. No cambian una clase real.'
-              : 'Preview controls only. These settings do not change a real class.'}
+              ? `El apoyo en español se aplica a todas las clases en este navegador. Los controles marcados “Vista previa” guardan tu elección para ${current.period[1]}, pero todavía no cambian Nova Tutor.`
+              : `Spanish language support applies to every class in this browser. Controls marked “Preview” remember your choice for ${current.period[0]} but do not change Nova Tutor yet.`}
           </p>
-          {NOVA_CONTROL_SAMPLE.map((control, j) => (
-            <button
-              type="button"
-              className={styles.toggle}
-              key={control.title[0]}
-              aria-pressed={enabled[j]}
-              onClick={() => setEnabled((prev) => prev.map((v, n) => (n === j ? !v : v)))}
-            >
-              <span>
-                {control.title[es ? 1 : 0]}
-                <small>{control.detail[es ? 1 : 0]}</small>
-              </span>
-              <i aria-hidden="true">{enabled[j] && <Check size={16} />}</i>
-            </button>
-          ))}
+          {NOVA_CONTROL_SAMPLE.map((control, j) => {
+            // Nova Tutor's Spanish replies cannot outlast the class setting.
+            const followsSpanish = control.title[0] === 'Spanish replies' && !spanishOn;
+            const on = nova.includes(control.title[0]) && !followsSpanish;
+            return (
+              <Fragment key={control.title[0]}>
+                <button
+                  type="button"
+                  className={styles.toggle}
+                  aria-pressed={on}
+                  disabled={followsSpanish}
+                  onClick={() => saveClassChoices(current.id, {nova: toggled(nova, control.title[0])})}
+                >
+                  <span>
+                    {control.title[es ? 1 : 0]}{' '}
+                    <b className={styles.preview}>{es ? 'Vista previa' : 'Preview'}</b>
+                    <small>
+                      {followsSpanish
+                        ? es
+                          ? 'Desactivadas porque el apoyo en español está desactivado'
+                          : 'Off because Spanish language support is off'
+                        : control.detail[es ? 1 : 0]}
+                    </small>
+                  </span>
+                  <i aria-hidden="true">{on && <Check size={16} />}</i>
+                </button>
+                {j === 0 && (
+                  <button
+                    type="button"
+                    className={styles.toggle}
+                    data-spanish-support={spanishOn ? 'on' : 'off'}
+                    aria-pressed={spanishOn}
+                    onClick={() => setSaveFailed(!saveSpanishSupport(!spanishOn))}
+                  >
+                    <span>
+                      {es ? 'Apoyo en español' : 'Spanish language support'}
+                      <small>
+                        {es
+                          ? 'Los estudiantes pueden cambiar entre inglés y español. Desactívalo cuando estén listos para aprender en inglés.'
+                          : 'Students can switch between English and Spanish. Turn off when students are ready to learn in English.'}
+                      </small>
+                    </span>
+                    <i aria-hidden="true">{spanishOn && <Check size={16} />}</i>
+                  </button>
+                )}
+              </Fragment>
+            );
+          })}
+          {saveFailed && (
+            <p role="alert">
+              {es
+                ? 'Este navegador no pudo guardar el cambio. Permite las cookies e inténtalo de nuevo.'
+                : 'This browser could not save the change. Allow cookies and try again.'}
+            </p>
+          )}
         </Dialog>
       )}
     </>
   );
 }
 
-function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
+function Summary({es, results, compact = false}: {es: boolean; results: ClassResults; compact?: boolean}) {
+  const {checkIns, focus, skills, students} = results;
+  const classSummary = summarizeClass(students, focus);
   const cards = [
     {
       icon: UsersRound,
       label: es ? 'Trabajando ahora' : 'Working now',
-      value: '19',
-      sub: ' / 24',
+      value: String(classSummary.working),
+      sub: ` / ${classSummary.students}`,
       detail: es ? 'Estudiantes de la clase' : 'Students in class',
       graphic: (
         <svg viewBox="0 0 60 60" fill="none" strokeWidth={6}>
@@ -189,8 +204,8 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
             cy="30"
             r="25"
             stroke="currentColor"
-            pathLength={24}
-            strokeDasharray="19 24"
+            pathLength={classSummary.students}
+            strokeDasharray={`${classSummary.working} ${classSummary.students}`}
             strokeLinecap="round"
             transform="rotate(-90 30 30)"
           />
@@ -207,15 +222,17 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
     {
       icon: Target,
       label: es ? 'Dominio de la clase' : 'Class mastery',
-      value: '0.61',
-      detail: es ? 'Números negativos · BKT' : 'Negative numbers · BKT',
-      graphic: <div className={styles.meter} />,
+      value: percent(classSummary.focusMastery),
+      detail: `${skills[es ? 'es' : 'en'][focus]} · ${es ? 'Ejemplo' : 'Sample'}`,
+      graphic: <div className={styles.meter} style={{'--value': percent(classSummary.focusMastery)} as CSSProperties} />,
     },
     {
       icon: Sparkles,
-      label: es ? 'Preguntas a Nova' : 'Nova questions',
-      value: '37',
-      detail: es ? 'Esta semana · 12 en español' : 'This week · 12 in Spanish',
+      label: es ? 'Preguntas a Nova Tutor' : 'Nova Tutor questions',
+      value: String(classSummary.questions),
+      detail: es
+        ? `Esta semana · ${classSummary.spanishQuestions} en español`
+        : `This week · ${classSummary.spanishQuestions} in Spanish`,
       graphic: (
         <>
           <MessagesSquare size={40} strokeWidth={1.6} />
@@ -265,15 +282,18 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
 
 function Mastery({
   locale,
+  results,
   showStudent,
 }: {
   locale: G4L3Locale;
-  showStudent: (student: TeacherRosterSampleItem) => void;
+  results: ClassResults;
+  showStudent: (student: ClassStudent) => void;
 }) {
+  const {checkIns, skills, students: roster} = results;
   const es = locale === 'es';
   const [filtered, setFiltered] = useState(false);
   const [sort, setSort] = useState<{column: number; ascending: boolean} | null>(null);
-  const [topic, setTopic] = useState(1);
+  const [topic, setTopic] = useState(results.focus);
   const columns = [es ? 'Estudiante' : 'Student', ...skills[locale]];
   const rows = roster.filter((s) => !filtered || checkIns.some((item) => item.name === s.name));
   if (sort) {
@@ -297,10 +317,8 @@ function Mastery({
         <div>
           <h2>{es ? 'Dominio por habilidad' : 'Skill mastery'}</h2>
           <p>
-            <span title={es ? 'Probabilidad estimada de dominio' : 'Estimated mastery probability'}>
-              p(mastery)
-            </span>{' '}
-            · {rows.length} {es ? 'ejemplos' : 'sample students'}
+            <span>{es ? 'Dominio estimado' : 'Estimated mastery'}</span>{' '}
+            · {rows.length} {es ? 'estudiantes de ejemplo' : 'sample students'}
           </p>
         </div>
         <button
@@ -333,7 +351,7 @@ function Mastery({
         </label>
         <button
           type="button"
-          aria-label={es ? 'Ordenar por probabilidad' : 'Sort by probability'}
+          aria-label={es ? 'Ordenar por dominio' : 'Sort by mastery'}
           onClick={() => sortBy(topic + 1)}
         >
           {sortIcon(topic + 1)}
@@ -347,7 +365,7 @@ function Mastery({
       >
         <table
           data-teacher-mastery
-          aria-label={es ? 'Lista de clase y probabilidades de dominio' : 'Class roster and mastery probabilities'}
+          aria-label={es ? 'Lista de clase y dominio estimado' : 'Class roster and estimated mastery'}
         >
           <thead>
             <tr>
@@ -382,7 +400,7 @@ function Mastery({
                 </th>
                 {student.values.map((v, j) => (
                   <td key={skills[locale][j]} data-selected={j === topic}>
-                    <b className={grade(v)}>{v.toFixed(2)}</b>
+                    <b className={grade(v)}>{percent(v)}</b>
                   </td>
                 ))}
               </tr>
@@ -393,93 +411,89 @@ function Mastery({
       <div className={styles.legend}>
         <span>
           <i className={styles.starting} />
-          {es ? 'Inicial' : 'Starting'} &lt; 0.50
+          {levels.starting[es ? 1 : 0]} &lt; 50%
         </span>
         <span>
           <i className={styles.developing} />
-          {es ? 'En progreso' : 'Developing'} 0.50–0.79
+          {levels.developing[es ? 1 : 0]} 50–79%
         </span>
         <span>
           <i className={styles.strong} />
-          {es ? 'Sólido' : 'Strong'} ≥ 0.80
+          {levels.strong[es ? 1 : 0]} ≥ 80%
         </span>
       </div>
       <div className={styles.foot}>
         <Info aria-hidden="true" size={16} />
         {es
-          ? `${rows.length} de ${roster.length} ejemplos · Clase de 24`
-          : `Showing ${rows.length} of ${roster.length} sample students · Class size 24`}
+          ? `${rows.length} de ${roster.length} estudiantes de ejemplo`
+          : `Showing ${rows.length} of ${roster.length} sample students`}
         <span>EL = {es ? 'Aprendiz de inglés' : 'English learner'}</span>
       </div>
     </article>
   );
 }
 
-function TeachingAid({name, es}: {name: (typeof checkIns)[number]['name']; es: boolean}) {
-  if (name === 'Diego M.')
+function TeachingPicture({aid, es, answer}: {aid: TeachingAid; es: boolean; answer: boolean}) {
+  if (aid.kind === 'words')
     return (
       <span>
         <Languages aria-hidden="true" />
-        below
+        {aid.en}
         <br />↓<br />
-        bajo
+        {answer ? aid.es : '?'}
       </span>
     );
-  if (name === 'Farah K.')
+  if (aid.kind === 'listen')
     return (
       <span>
         <Volume2 aria-hidden="true" />
         {es ? 'Léemelo' : 'Read it'}
       </span>
     );
-  if (name === 'Grace W.')
+  if (aid.kind === 'text')
     return (
       <span>
         <Shapes aria-hidden="true" />
-        3, 1, −1, ?
+        {answer ? aid.answer : aid.text}
       </span>
     );
   return (
     <svg
       viewBox="0 0 135 166"
       role="img"
-      aria-label={es ? 'Termómetro a tres grados bajo cero' : 'Thermometer at three degrees below zero'}
+      aria-label={
+        answer
+          ? es ? 'Rectángulo cubierto con 12 unidades cuadradas' : 'Rectangle covered with 12 square units'
+          : es ? 'Rectángulo de 4 unidades de largo y 3 de ancho' : 'Rectangle 4 units long and 3 units wide'
+      }
     >
       <rect width="135" height="166" rx="16" fill="#e2ecff" />
-      <circle cx="38" cy="36" r="19" fill="#f8ce77" />
-      <path d="M0 104L27 74 69 119 110 85 135 105V166H0Z" fill="#acc8ee" />
-      <path d="M0 133Q30 111 72 129T135 118V166H0Z" fill="#f7fbff" />
-      <path d="M50 24a10 10 0 1 1 20 0V118a18 18 0 1 1 -20 0Z" stroke="#244981" strokeWidth="3" fill="#fffdf7" />
-      <circle cx="60" cy="133" r="12" fill="#d95937" />
-      <path stroke="#d95937" strokeWidth="9" d="M60 101V134" />
-      {Array.from({length: 9}, (_, n) => (
-        <path key={n} stroke="#244981" strokeWidth="2" d={`M77 ${24 + 11 * n}h${n % 3 === 1 ? 9 : 4}`} />
-      ))}
-      <g fontSize="14" fontWeight="600" fill="#193763">
-        <text x="92" y="40">
-          3°
-        </text>
-        <text x="92" y="73">
-          0°
-        </text>
-        <text x="90" y="106" fill="#9c321f">
-          −3°
-        </text>
+      <rect x="31" y="45" width="92" height="69" fill={answer ? '#f8ce77' : '#fffdf7'} />
+      {answer && <path stroke="#244981" strokeWidth="1.5" d="M54 45v69M77 45v69M100 45v69M31 68h92M31 91h92" />}
+      <rect x="31" y="45" width="92" height="69" fill="none" stroke="#244981" strokeWidth="3" />
+      <g fontSize="16" fontWeight="600" fill="#193763" textAnchor="middle">
+        <text x="77" y="36">4</text>
+        <text x="17" y="85">3</text>
+        <text x="77" y="142">{answer ? '4 × 3 = 12' : '?'}</text>
       </g>
     </svg>
   );
 }
 
-type CheckInName = (typeof checkIns)[number]['name'];
-
-function TeachingPrompt({name, locale}: {name: CheckInName; locale: G4L3Locale}) {
+function TeachingPrompt({item, locale}: {item: CheckIn; locale: G4L3Locale}) {
   const es = locale === 'es';
+  const [answer, setAnswer] = useState(false);
   return (
     <div className={styles.prompt}>
-      <TeachingAid name={name} es={es} />
+      <TeachingPicture aid={item.aid} es={es} answer={answer} />
       <div>
-        <strong lang={locale}>{prompts[name].question[es ? 1 : 0]}</strong>
-        <p lang={es ? 'en' : 'es'}>{prompts[name].question[es ? 0 : 1]}</p>
+        <strong lang={locale}>{item.question[es ? 1 : 0]}</strong>
+        <p lang={es ? 'en' : 'es'}>{item.question[es ? 0 : 1]}</p>
+        {item.aid.kind !== 'listen' && (
+          <button type="button" className={styles.answer} aria-pressed={answer} onClick={() => setAnswer(!answer)}>
+            {answer ? (es ? 'Ocultar respuesta' : 'Hide answer') : es ? 'Mostrar respuesta' : 'Show answer'}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -490,12 +504,7 @@ function reviewLabel(es: boolean, done: boolean) {
   return es ? 'Marcar revisado' : 'Mark reviewed';
 }
 
-const topics = {
-  'Hugo S.': {icon: Thermometer, en: 'Negative numbers', es: 'Números negativos'},
-  'Diego M.': {icon: Languages, en: 'Vocabulary', es: 'Vocabulario'},
-  'Farah K.': {icon: Volume2, en: 'Reading support', es: 'Apoyo de lectura'},
-  'Grace W.': {icon: Shapes, en: 'Patterns', es: 'Patrones'},
-};
+const icons = {grid: Grid3x3, language: Languages, listen: Volume2, shapes: Shapes};
 
 type ClassroomProps = {
   locale: G4L3Locale;
@@ -503,39 +512,40 @@ type ClassroomProps = {
   onMastery: () => void;
 };
 
-function TeacherStudio({
+function CheckIns({
+  current,
+  results,
   locale,
-  onPlan,
   onMastery,
   reviewed,
   toggleReview,
   showStudent,
-}: ClassroomProps & {
-  reviewed: string[];
-  toggleReview: (name: CheckInName) => void;
-  showStudent: (student: TeacherRosterSampleItem) => void;
+}: Omit<ClassroomProps, 'onPlan'> & {
+  current: TeacherClass;
+  results: ClassResults;
+  reviewed: readonly string[];
+  toggleReview: (name: string) => void;
+  showStudent: (student: ClassStudent) => void;
 }) {
-  const [selected, setSelected] = useState(0);
-  const trial = useTrialDemo();
+  const {checkIns, students} = results;
+  const [selected, setSelected] = useState(() => readLastCheckIn(current.id));
   const es = locale === 'es';
-  const {name} = checkIns[selected];
-  const detail = roster.find((student) => student.name === name);
-  const active = prompts[name];
-  const Icon = topics[name].icon;
+  const active = checkIns[selected] ?? checkIns[0];
+  const {name} = active;
+  const detail = students.find((student) => student.name === name);
+  const Icon = icons[active.icon];
   const lang = es ? 1 : 0;
   const done = reviewed.includes(name);
   const suggestion = useRef<HTMLElement>(null);
   function choose(index: number) {
+    keepLastCheckIn(current.id, index);
     setSelected(index);
     if (window.matchMedia('(max-width:760px)').matches) {
       suggestion.current?.scrollIntoView({block: 'nearest'});
     }
   }
   return (
-    <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
-      <TeacherStudioHero locale={locale} onPlan={onPlan} />
-      <Summary es={es} compact />
-      {trial?.localOnly && trial.role === 'teacher' && <TeacherHelpRequests locale={locale} />}
+    <>
       <div className={studio.title}>
         <h2>{es ? 'Seguimientos de hoy' : 'Today’s check-ins'}</h2>
         <span role="status">
@@ -559,7 +569,7 @@ function TeacherStudio({
                 <Avatar name={item.name} />
                 <span>
                   <strong>{item.name}</strong>
-                  <small>{topics[item.name][locale]}</small>
+                  <small>{item.topic[lang]}</small>
                 </span>
                 {complete ? (
                   <CircleCheck size={20} aria-label={es ? 'Revisado' : 'Reviewed'} />
@@ -576,7 +586,7 @@ function TeacherStudio({
           <div className={studio.line}>
             <div className={studio.kicker} aria-live="polite">
               <Icon size={18} aria-hidden="true" />
-              {name} &nbsp;·&nbsp; {topics[name][locale]}
+              {name} &nbsp;·&nbsp; {active.topic[lang]}
             </div>
             {detail && (
               <button type="button" aria-haspopup="dialog" onClick={() => showStudent(detail)}>
@@ -587,7 +597,7 @@ function TeacherStudio({
           </div>
           <h3>{active.action[lang]}</h3>
           <p>{active.why[lang]}</p>
-          <TeachingPrompt name={name} locale={locale} />
+          <TeachingPrompt key={name} item={active} locale={locale} />
           <div className={studio.line}>
             <button type="button" onClick={() => choose((selected + 1) % checkIns.length)}>
               {es ? 'Siguiente estudiante' : 'Next student'}
@@ -600,70 +610,144 @@ function TeacherStudio({
           </div>
         </article>
       </div>
-    </section>
+    </>
   );
 }
 
-export function TeacherClassScreen({
+function NoResults({current, es}: {current: TeacherClass; es: boolean}) {
+  return (
+    <div className={styles.empty}>
+      <h2>{es ? 'Aún sin resultados' : 'No results yet'}</h2>
+      <p>
+        {es
+          ? 'El dominio y los seguimientos aparecerán cuando los estudiantes empiecen una lección.'
+          : 'Mastery and check-ins will appear after students start a lesson.'}
+      </p>
+      <ul aria-label={es ? 'Estudiantes' : 'Students'}>
+        {current.students.map((name) => (
+          <li key={name}>
+            <Avatar name={name} />
+            <span>{name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type ScreenProps = ClassroomProps & {
+  lessons: readonly TeacherLesson[];
+  texas?: TeacherTeksTools;
+  showStudio: boolean;
+};
+
+/** The key gives each class its own filter, sorting and open student. */
+export function TeacherClassScreen(props: ScreenProps) {
+  const {current} = useTeacherClass();
+  return <ClassScreen key={current.id} {...props} />;
+}
+
+function ClassScreen({
+  lessons,
   locale,
   onPlan,
   onMastery,
+  texas,
   showStudio,
-}: ClassroomProps & {showStudio: boolean}) {
+}: ScreenProps) {
   const es = locale === 'es';
   const lang = es ? 1 : 0;
-  const [notice, setNotice] = useState(false);
-  const [student, setStudent] = useState<TeacherRosterSampleItem | null>(null);
-  const [reviewed, setReviewed] = useState<string[]>([]);
+  /** The open report, and the screen it was opened from. Null name: the class. */
+  const [report, setReport] = useState<{name: string | null; studio: boolean} | null>(null);
+  const [student, setStudent] = useState<ClassStudent | null>(null);
+  const {choices, current} = useTeacherClass();
+  const trial = useTrialDemo();
+  const {results} = current;
+  const checkIns = results?.checkIns ?? [];
+  const lesson = lessons.find(({key}) => key === current.lesson) ?? null;
+  const reviewed = (choices.reviewed ?? []).filter((name) => checkIns.some((item) => item.name === name));
   const [showNotes, setShowNotes] = useState(false);
   const note = checkIns.find((item) => item.name === student?.name);
   const done = Boolean(note && reviewed.includes(note.name));
-  function toggleReview(name: CheckInName) {
-    setReviewed((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
+  function toggleReview(name: string) {
+    saveClassChoices(current.id, {reviewed: toggled(reviewed, name)});
   }
+  // Another screen was chosen while a report was open: show that screen.
+  const reading = results && report?.studio === showStudio ? report : null;
   return (
     <>
-      <div hidden={!showStudio}>
-        <TeacherStudio
+      {reading && (
+        <TeacherReport
+          current={current}
+          lesson={lesson}
           locale={locale}
-          onPlan={onPlan}
-          onMastery={onMastery}
-          reviewed={reviewed}
-          toggleReview={toggleReview}
-          showStudent={setStudent}
+          notes={(reading.name && choices.notes?.[reading.name]) || []}
+          onClose={() => {
+            setReport(null);
+            document.getElementById('main-content')?.focus();
+          }}
+          texas={texas}
+          student={results?.students.find(({name}) => name === reading.name) ?? null}
+          teks={choices.teks}
         />
+      )}
+      <div hidden={!showStudio || Boolean(reading)}>
+        <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
+          <TeacherStudioHero current={current} lesson={lesson} locale={locale} onPlan={onPlan} />
+          {results && <Summary es={es} results={results} compact />}
+          {trial?.localOnly && trial.role === 'teacher' && <>
+            <SchoolClassImport locale={locale} />
+            <TeacherHelpRequests locale={locale} />
+          </>}
+          {results ? (
+            <CheckIns
+              current={current}
+              results={results}
+              locale={locale}
+              onMastery={onMastery}
+              reviewed={reviewed}
+              toggleReview={toggleReview}
+              showStudent={setStudent}
+            />
+          ) : (
+            <NoResults current={current} es={es} />
+          )}
+        </section>
       </div>
-      <div hidden={showStudio}>
+      <div hidden={showStudio || Boolean(reading)}>
         <section aria-labelledby="class-title" data-workspace-screen="class" className={styles.board}>
           <div className={styles.heading}>
             <div>
               <h1 id="class-title">{es ? 'Panel de clase' : 'Class board'}</h1>
               <p>
-                {es
-                  ? 'Grado 4  ·  Período 2  ·  24 estudiantes  ·  11 aprendices de inglés'
-                  : 'Grade 4  ·  Period 2  ·  24 students  ·  11 English learners'}
+                {[
+                  `${es ? 'Grado' : 'Grade'} ${current.grade}`,
+                  current.period[lang],
+                  `${current.students.length} ${es ? 'estudiantes' : 'students'}`,
+                  ...(results
+                    ? [`${results.students.filter((s) => s.englishLearner).length} ${es ? 'aprendices de inglés' : 'English learners'}`]
+                    : []),
+                ].join('  ·  ')}
               </p>
             </div>
             <div className={styles.actions} data-teacher-actions>
-              <button type="button" onClick={() => setNotice(!notice)}>
-                <FileDown aria-hidden="true" />
-                {es ? 'Vista previa del IEP' : 'Preview IEP export'}
-              </button>
+              {results && (
+                <button type="button" onClick={() => setReport({name: null, studio: showStudio})}>
+                  <FileText aria-hidden="true" />
+                  {es ? 'Informe de la clase' : 'Class report'}
+                </button>
+              )}
               <button type="button" className={styles.primary} onClick={onPlan}>
                 <CalendarDays aria-hidden="true" />
-                {es ? 'Planificar mañana' : 'Plan tomorrow'}
+                {current.lesson
+                  ? (es ? 'Planificar el próximo día' : 'Plan next school day')
+                  : (es ? 'Planificar la primera lección' : 'Plan first lesson')}
                 <ArrowRight aria-hidden="true" />
               </button>
             </div>
           </div>
-          {notice && (
-            <p role="status" className={styles.notice}>
-              {es
-                ? 'Vista previa solamente: no se creó ningún archivo IEP.'
-                : 'Preview only: no IEP file was created.'}
-            </p>
-          )}
-          <Summary es={es} />
+          {results ? <>
+          <Summary es={es} results={results} />
           <div className={styles.tabs}>
             <button type="button" aria-current={!showNotes} onClick={() => setShowNotes(false)}>
               {es ? 'Dominio por habilidad' : 'Skill mastery'}
@@ -673,19 +757,19 @@ export function TeacherClassScreen({
             </button>
           </div>
           <div className={styles.panels} data-show-notes={showNotes}>
-            <Mastery locale={locale} showStudent={setStudent} />
+            <Mastery locale={locale} results={results} showStudent={setStudent} />
             <article className={styles.attention}>
               <h2>
                 {es ? 'Seguimientos de hoy' : 'Today’s check-ins'}
                 <span>{checkIns.length}</span>
               </h2>
               <div className={styles.list} data-teacher-attention>
-                {checkIns.map(({name}) => (
+                {checkIns.map(({action, name, why}) => (
                   <div key={name}>
                     <button
                       type="button"
                       aria-haspopup="dialog"
-                      onClick={() => setStudent(roster.find((s) => s.name === name) ?? null)}
+                      onClick={() => setStudent(results.students.find((s) => s.name === name) ?? null)}
                     >
                       <Avatar name={name} />
                       <span>
@@ -695,10 +779,10 @@ export function TeacherClassScreen({
                             <CircleCheck aria-label={es ? 'Revisado' : 'Reviewed'} size={16} />
                           )}
                         </strong>
-                        {prompts[name].why[lang]}
+                        {why[lang]}
                         <small>
                           <ArrowRight aria-hidden="true" size={15} />
-                          {prompts[name].action[lang]}
+                          {action[lang]}
                         </small>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" />
@@ -717,6 +801,7 @@ export function TeacherClassScreen({
               </div>
             </article>
           </div>
+          </> : <NoResults current={current} es={es} />}
         </section>
       </div>
       <p className={styles.disclaimer}>
@@ -724,7 +809,7 @@ export function TeacherClassScreen({
           ? 'Clase de demostración con estudiantes y resultados ficticios.'
           : 'Demo class with sample students and results.'}
       </p>
-      {student && (
+      {results && student && (
         <Dialog
           title={
             <>
@@ -736,20 +821,21 @@ export function TeacherClassScreen({
           close={() => setStudent(null)}
           label={es ? 'Cerrar' : 'Close'}
         >
-          <p>{es ? 'Probabilidad estimada de dominio' : 'Estimated mastery probability'}</p>
+          <p>{es ? 'Dominio estimado' : 'Estimated mastery'}</p>
           <div className={styles.scores}>
             {student.values.map((v, n) => (
               <span key={n} className={grade(v)}>
-                {skills[locale][n]}
-                <b>{v.toFixed(2)}</b>
+                {results.skills[locale][n]}
+                <b>{percent(v)}</b>
+                <small>{levels[masteryLevel(v)][lang]}</small>
               </span>
             ))}
           </div>
           {note ? (
             <>
-              <h3>{prompts[note.name].action[lang]}</h3>
+              <h3>{note.action[lang]}</h3>
               <p>{note.why[lang]}</p>
-              <TeachingPrompt name={note.name} locale={locale} />
+              <TeachingPrompt item={note} locale={locale} />
               <div className={styles.row}>
                 <button
                   type="button"
@@ -781,6 +867,20 @@ export function TeacherClassScreen({
                 : 'No check-in scheduled for this student today.'}
             </p>
           )}
+          <StudentWork current={current} lesson={lesson} locale={locale} student={student} />
+          <StudentNotes classId={current.id} locale={locale} notes={choices.notes?.[student.name] ?? []} student={student.name} />
+          <div className={styles.row}>
+            <button
+              type="button"
+              onClick={() => {
+                setReport({name: student.name, studio: showStudio});
+                setStudent(null);
+              }}
+            >
+              <FileText aria-hidden="true" />
+              {es ? 'Informe de progreso' : 'Progress report'}
+            </button>
+          </div>
         </Dialog>
       )}
     </>

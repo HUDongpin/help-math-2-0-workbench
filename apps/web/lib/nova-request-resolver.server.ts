@@ -41,6 +41,8 @@ export interface ResolvedNovaTutorPageContext extends TutorPageContext {
 
 export interface ResolvedNovaTutorRequest {
   readonly [resolvedNovaTutorRequestBrand]: true;
+  /** The teacher turned Spanish language support off. */
+  readonly englishOnly?: true;
   readonly locale: 'en' | 'es';
   readonly mode: 'focus';
   readonly message: string;
@@ -113,6 +115,7 @@ function resolveTexasNovaRequest(
   request: NovaTutorTransportRequest,
   environment: NovaCapabilitiesEnvironment,
   pilot: PilotData | null,
+  englishOnly: boolean,
 ): ResolvedNovaTutorRequest {
   const topic = pilot?.topics.find(
     (candidate) => texasReleaseId(candidate) === request.context.releaseId,
@@ -129,6 +132,7 @@ function resolveTexasNovaRequest(
   }
   return Object.freeze({
     [resolvedNovaTutorRequestBrand]: true as const,
+    ...(englishOnly ? {englishOnly: true as const} : {}),
     locale: request.locale,
     mode: 'focus',
     message: request.message,
@@ -160,10 +164,13 @@ function resolveTexasNovaRequest(
 export async function resolveNovaTutorRequest(
   request: NovaTutorTransportRequest,
   environment: NovaCapabilitiesEnvironment = process.env,
-  {texasPilot = null}: Readonly<{texasPilot?: PilotData | null}> = {},
+  {englishOnly = false, texasPilot = null}: Readonly<{
+    englishOnly?: boolean;
+    texasPilot?: PilotData | null;
+  }> = {},
 ): Promise<ResolvedNovaTutorRequest> {
   if (request.context.releaseId.startsWith(TEXAS_RELEASE_PREFIX)) {
-    return resolveTexasNovaRequest(request, environment, texasPilot);
+    return resolveTexasNovaRequest(request, environment, texasPilot, englishOnly);
   }
   // No other lesson has a mastery estimate or reports an answer, so either
   // one there is made up.
@@ -308,6 +315,7 @@ export async function resolveNovaTutorRequest(
 
   return Object.freeze({
     [resolvedNovaTutorRequestBrand]: true as const,
+    ...(englishOnly ? {englishOnly: true as const} : {}),
     locale: request.locale,
     mode: 'focus',
     message: request.message,

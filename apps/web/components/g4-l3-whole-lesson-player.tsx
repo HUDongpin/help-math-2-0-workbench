@@ -27,11 +27,13 @@ import {
 import {LegacyResumePrompt} from '@/components/legacy-resume-prompt';
 import {
   LegacyResponsiveLessonShell,
+  lessonSectionSymbol,
   type LegacyLessonShellVisualSkin,
   type LessonShellSection,
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
 import {useLearningEventRecorder} from '@/hooks/use-learning-event-recorder';
+import {lessonPreviewHref} from '@/lib/teacher-lesson';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import {useTrialLesson} from '@/components/auth/trial-demo';
 import type {PublicAuthStatus} from '@/lib/auth-session';
@@ -155,6 +157,7 @@ export function G4L3WholeLessonPlayer({
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
+  previewSection,
   releasePublished,
   reviewerMode = false,
   strictCompleteMemberCount,
@@ -165,6 +168,7 @@ export function G4L3WholeLessonPlayer({
   locale: G4L3Locale;
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
+  previewSection?: string;
   releasePublished: boolean;
   reviewerMode?: boolean;
   strictCompleteMemberCount: number;
@@ -439,7 +443,7 @@ export function G4L3WholeLessonPlayer({
   useEffect(() => {
     let active = true;
     let serialized: string | null = null;
-    try {
+    if (!previewSection) try {
       serialized = window.localStorage.getItem(
         G4_L3_WHOLE_LESSON_STORAGE_KEY,
       );
@@ -451,8 +455,14 @@ export function G4L3WholeLessonPlayer({
       serialized,
       locale,
     );
-    const storedProgress = candidate ??
+    const savedProgress = candidate ??
       parseG4L3WholeLessonProgress(serialized, locale);
+    const previewPage = previewSection && G4_L3_LESSON.pages.find(
+      (page) => page.sectionCode === previewSection,
+    );
+    const storedProgress = previewPage
+      ? visitG4L3Page(savedProgress, previewPage.animationId)
+      : savedProgress;
     queueMicrotask(() => {
       if (!active) return;
       if (candidate) {
@@ -471,10 +481,10 @@ export function G4L3WholeLessonPlayer({
     return () => {
       active = false;
     };
-  }, [locale]);
+  }, [locale, previewSection]);
 
   useEffect(() => {
-    if (!hydrated || resumeDecision !== 'resolved') return;
+    if (!hydrated || previewSection || resumeDecision !== 'resolved') return;
     try {
       window.localStorage.setItem(
         G4_L3_WHOLE_LESSON_STORAGE_KEY,
@@ -484,7 +494,7 @@ export function G4L3WholeLessonPlayer({
       // Persistence is optional; never block lesson navigation when local
       // storage is disabled or full.
     }
-  }, [hydrated, progress, resumeDecision]);
+  }, [hydrated, previewSection, progress, resumeDecision]);
 
   useEffect(() => {
     if (!hydrated || resumeDecision !== 'resolved') return;
@@ -765,7 +775,8 @@ export function G4L3WholeLessonPlayer({
     finishResumeDecision(resumeCandidate, false);
   };
 
-  const learningHomeHref = spanish ? '/es' : '/';
+  const learningHomeHref = (spanish ? '/es' : '/')
+    + (previewSection ? '?role=teacher&screen=prep' : '');
   const returnToPreviousLocation = () => {
     const transition = takeLegacyLessonHistory(
       lessonNavigationHistoryRef.current,
@@ -830,9 +841,13 @@ export function G4L3WholeLessonPlayer({
             onClick={() => selectPage(section.firstActiveAnimationId)}
             type="button"
           >
-            <span aria-hidden="true">{sectionComplete ? '✓' : section.order}</span>
-            <span lang={label.sourceLanguage}>{label.text}</span>
+            <span aria-hidden="true">{lessonSectionSymbol(section.code, section.order)}</span>
+            <span lang={spanish && spanishLessonTitle(label.text) ? 'es' : label.sourceLanguage}>{(spanish && spanishLessonTitle(label.text)) || label.text}</span>
           </button>
+          <span className="lesson-shell2__map-section-count" data-complete={sectionComplete ? 'true' : 'false'}>
+            <span className="sr-only">{spanish ? 'Páginas completadas: ' : 'Pages complete: '}</span>
+            {pagesBySection[section.code]!.filter((page) => completed.has(page.animationId)).length}/{pagesBySection[section.code]!.length}
+          </span>
         </h3>
         <ol start={pagesBySection[section.code]![0]!.globalPageOrdinal}>
           {pagesBySection[section.code]!.map((page) => {
@@ -850,7 +865,7 @@ export function G4L3WholeLessonPlayer({
                 type="button"
               >
                 <span>{completed.has(page.animationId) ? '✓' : page.globalPageOrdinal}</span>
-                <span lang={labelText.sourceLanguage}>{labelText.text}</span>
+                <span lang={spanish && spanishLessonTitle(labelText.text) ? 'es' : labelText.sourceLanguage}>{(spanish && spanishLessonTitle(labelText.text)) || labelText.text}</span>
               </button>
             </li>;
           })}
@@ -1127,7 +1142,10 @@ export function G4L3WholeLessonPlayer({
           title: currentSectionLabel,
         },
       }}
-      courseHref={G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.href}
+      courseHref={previewSection
+        ? lessonPreviewHref(G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.href, previewSection)
+        : G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.href}
+      teacherPreview={Boolean(previewSection)}
       currentAnimationId={currentPage.animationId}
       currentPage={currentPage.globalPageOrdinal}
       finishedNotice={lessonFinished
@@ -1144,8 +1162,8 @@ export function G4L3WholeLessonPlayer({
                     ? 'Has completado las 39 páginas en este navegador.'
                     : 'You completed all 39 pages in this browser.')
                 : (spanish
-                    ? `Has completado ${completedCount} de 39 páginas. Usa el mapa del curso para volver a las páginas que aún están pendientes.`
-                    : `You completed ${completedCount} of 39 pages. Use the course map to return to pages that are still in progress.`)}</p>
+                    ? `Has completado ${completedCount} de 39 páginas. Usa Todas las páginas para volver a las páginas que aún están pendientes.`
+                    : `You completed ${completedCount} of 39 pages. Use All pages to return to pages that are still in progress.`)}</p>
             </div>
           </section>
         : undefined}

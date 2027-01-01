@@ -5,9 +5,12 @@ import Image from 'next/image';
 import {useLayoutEffect, useState} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
+import {TeacherClassPicker} from '@/components/teacher-class-picker';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {Link} from '@/i18n/navigation';
 import {galaxyHref, lessonHref, teacherHref, type PilotData} from '@/lib/texas-pilot';
 import {lessonLearner} from '@/lib/texas-learners';
+import {ClassTeksPanel} from './class-teks';
 import {KnowledgeGalaxy} from './knowledge-galaxy';
 import styles from './texas-pilot-frame.module.css';
 import {TexasStudio} from './texas-studio';
@@ -57,9 +60,9 @@ function useWorkspaceTheme() {
 
 /** Whose work the pilot screens show. A signed-in practice teacher chooses a student. */
 function useScreenLearner() {
-  const role = useTrialDemo()?.role;
+  const trial = useTrialDemo();
   const {learner, choose} = useViewedLearner();
-  return role === 'teacher' ? {learner: learner.id, choose} : {learner: lessonLearner(role).id, choose: undefined};
+  return trial?.role === 'teacher' ? {learner: learner.id, choose} : {learner: lessonLearner(trial).id, choose: undefined};
 }
 
 /** The pilot's teacher and galaxy screens, kept apart from the public workspace. */
@@ -67,6 +70,7 @@ export function TexasPilotFrame({pilot, locale, screen, requestedTopic}: FramePr
   const es = locale === 'es';
   const t = (en: string, spanish: string) => es ? spanish : en;
   const {theme, change} = useWorkspaceTheme();
+  const spanishOn = useSpanishSupport() || screen === 'texas';
   const {learner, choose} = useScreenLearner();
   const {progress, record, ready, temporary} = useTexasProgress(pilot, locale, learner);
   const assigned = pilot.topics.find(topic => topic.id === progress.assigned);
@@ -86,8 +90,10 @@ export function TexasPilotFrame({pilot, locale, screen, requestedTopic}: FramePr
           {ready && assigned && <Link data-texas-nav="lesson" href={lessonHref(assigned.id)}>{t('My lesson', 'Mi lección')}</Link>}
         </nav>
         <div className={styles.tools}>
-          <Link aria-current={es ? undefined : 'true'} href={href} locale="en">EN</Link>
-          <Link aria-current={es ? 'true' : undefined} href={href} locale="es">ES</Link>
+          {spanishOn && <>
+            <Link aria-current={es ? undefined : 'true'} href={href} locale="en">EN</Link>
+            <Link aria-current={es ? 'true' : undefined} href={href} locale="es">ES</Link>
+          </>}
           <button className={styles.theme} onClick={change} type="button"
             aria-label={theme === 'light' ? t('Switch to dark theme', 'Cambiar a tema oscuro') : t('Switch to light theme', 'Cambiar a tema claro')}>
             {theme === 'light' ? <Moon aria-hidden="true" size={20} /> : <Sun aria-hidden="true" size={20} />}
@@ -98,10 +104,14 @@ export function TexasPilotFrame({pilot, locale, screen, requestedTopic}: FramePr
     </header>
     <main aria-busy={!ready} className={styles.main} id="main-content" tabIndex={-1}>
       {ready && (screen === 'texas'
-        ? <TexasStudio pilot={pilot} topic={topic} locale={locale} progress={progress} temporary={temporary}
+        ? <>
+          <TeacherClassPicker locale={locale} />
+          <ClassTeksPanel locale={locale} pilot={pilot} topic={topic} />
+          <TexasStudio pilot={pilot} topic={topic} locale={locale} progress={progress} temporary={temporary}
             learner={learner} onLearner={choose}
             onAssign={id => record({type: 'assign', topic: id})}
             onJudge={(step, decision) => record({type: 'judge', topic: topic.id, step, decision})} />
+          </>
         : <KnowledgeGalaxy key={learner + topic.id} pilot={pilot} topic={topic} progress={progress} locale={locale} />)}
     </main>
   </div>;

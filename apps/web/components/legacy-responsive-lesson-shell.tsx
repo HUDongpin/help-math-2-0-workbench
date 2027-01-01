@@ -1,6 +1,6 @@
 'use client';
 
-import {Moon, Sun} from 'lucide-react';
+import {Moon, Sun, X} from 'lucide-react';
 import Image from 'next/image';
 import {TeachingFullscreenButton} from '@/components/teaching-fullscreen-button';
 import {useTeachingFullscreen} from '@/hooks/use-teaching-fullscreen';
@@ -29,6 +29,7 @@ import {
   NovaTutorBrand,
   useNovaConversation,
 } from '@/components/lesson-nova-tutor';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
@@ -117,6 +118,11 @@ export const LESSON_SECTION_EMOJI = Object.freeze({
   TS: '📋',
   FQ: '🏆',
 } as const);
+
+/** The picture a section carries in the lesson directory, or its number. */
+export function lessonSectionSymbol(code: string, order: number): string | number {
+  return (LESSON_SECTION_EMOJI as Readonly<Record<string, string>>)[code] ?? order;
+}
 
 const WIDE_FUNCTIONAL_COMPANION_MEDIA = '(min-width: 1280px)';
 const COARSE_POINTER_MEDIA = '(any-pointer: coarse)';
@@ -649,6 +655,7 @@ export function LegacyResponsiveLessonShell({
   completionPercent,
   courseContext,
   courseHref,
+  teacherPreview = false,
   currentAnimationId,
   currentPage,
   disclosure,
@@ -724,6 +731,8 @@ export function LegacyResponsiveLessonShell({
   completionPercent: number;
   courseContext: LessonShellCourseContext;
   courseHref: string;
+  /** A teacher's preview returns to lesson prep, not the student's home. */
+  teacherPreview?: boolean;
   currentAnimationId: string;
   currentPage: number;
   disclosure?: ReactNode;
@@ -798,6 +807,14 @@ export function LegacyResponsiveLessonShell({
   // harness or an older caller that bypasses the server route resolver.
   const novaTutorMode = resolveNovaTutorMode(requestedNovaTutorMode);
   const activeModeHref = novaTutorModeHref(courseHref, 'focus');
+  const spanishOn = useSpanishSupport();
+  // When the teacher turns Spanish off, a student finishes the current page.
+  // The next page opens in English; both languages share the saved place.
+  const spanishPageRef = useRef(currentPage);
+  useEffect(() => {
+    if (spanishOn || !spanish) spanishPageRef.current = currentPage;
+    else if (spanishPageRef.current !== currentPage) window.location.replace(activeModeHref);
+  }, [activeModeHref, currentPage, spanish, spanishOn]);
   const narrationAnnouncement = narrationAnnouncementCopy(
     narrationStatus,
     spanish,
@@ -1606,7 +1623,15 @@ export function LegacyResponsiveLessonShell({
   }, [volume]);
 
   useEffect(() => {
-    if (mapOpen && mapOverlay) mapCloseRef.current?.focus();
+    if (!mapOpen || !mapOverlay) return;
+    mapCloseRef.current?.focus({preventScroll: true});
+    // Open on the learner's own page. Only the list scrolls, never the lesson.
+    const list = mapPanelRef.current?.querySelector<HTMLElement>('.lesson-shell2__map-content');
+    const current = list?.querySelector<HTMLElement>('ol [aria-current="step"]');
+    if (!list || !current) return;
+    const bounds = list.getBoundingClientRect();
+    const row = current.getBoundingClientRect();
+    list.scrollTop += row.top - bounds.top - (bounds.height - row.height) / 2;
   }, [mapOpen, mapOverlay]);
 
   useEffect(() => {
@@ -1997,7 +2022,9 @@ export function LegacyResponsiveLessonShell({
   // number keeps this locale-independent without a new prop.
   const lessonNumberLabel = (gradeLessonLabel.match(/(\d+)\s*$/)?.[1]) ?? '';
   const sectionListId = `${idPrefix}-lesson-sections`;
-  const learningHomeLabel = spanish
+  const learningHomeLabel = teacherPreview
+    ? (spanish ? 'Volver a la preparación' : 'Back to lesson prep')
+    : spanish
     ? 'Inicio de aprendizaje'
     : 'Learning home';
   const calculatorLabel = spanish ? 'Calculadora' : 'Calculator';
@@ -2007,7 +2034,7 @@ export function LegacyResponsiveLessonShell({
       data-learning-home-placement={placement}
       data-lesson-nav="learning-home"
       data-responsive-focus-key="learning-home"
-      href="/"
+      href={teacherPreview ? '/?role=teacher&screen=prep' : '/'}
       title={learningHomeLabel}
     >
       <span
@@ -2185,7 +2212,7 @@ export function LegacyResponsiveLessonShell({
         </section>
       </aside>
     : null;
-  const languageNav = <nav
+  const languageNav = spanishOn ? <nav
       aria-label={spanish ? 'Idioma de la lección' : 'Lesson language'}
       className="lesson-shell2__language"
       data-responsive-focus-surface="persistent"
@@ -2204,7 +2231,7 @@ export function LegacyResponsiveLessonShell({
         locale="es"
         onClick={spanish ? undefined : rememberLanguageRouteFocusIntent}
       >ES</Link>
-    </nav>;
+    </nav> : null;
   const previousControl = <button
       className="lesson-shell2__learning-actions-previous"
       data-lesson-nav="action-previous"
@@ -2241,11 +2268,9 @@ export function LegacyResponsiveLessonShell({
       onClick={(event) => toggleMap(event.currentTarget)}
       type="button"
     >
-      {spanish ? 'Mapa' : 'Map'}
+      {spanish ? 'Todas las páginas' : 'All pages'}
     </button>;
-  const modernSupportControl = novaTutorMode === 'classroom'
-    ? mapControl
-    : novaTutorMode === 'study'
+  const modernSupportControl = novaTutorMode === 'study'
       ? <button
         aria-controls={tutorPanelId}
         aria-expanded={studySupportOpenForMode}
@@ -2674,7 +2699,7 @@ export function LegacyResponsiveLessonShell({
         aria-hidden={
           !mapOpen || stageOverlayOpen || toolModalOpen ? true : undefined
         }
-        aria-label={spanish ? 'Mapa del curso' : 'Course map'}
+        aria-label={spanish ? 'Todas las páginas' : 'All pages'}
         className="lesson-shell2__side-panel lesson-shell2__side-panel--map"
         id={mapPanelId}
         inert={
@@ -2716,23 +2741,29 @@ export function LegacyResponsiveLessonShell({
             <small>{pageOrdinalLabel}</small>
           </div>
           <p>{spanish
-            ? `Usa Mapa en los controles de la lección para explorar las ${totalPages} páginas.`
-            : `Use Map in the lesson controls to browse all ${totalPages} pages.`}</p>
+            ? `Usa Todas las páginas en los controles de la lección para explorar las ${totalPages} páginas.`
+            : `Use All pages in the lesson controls to browse all ${totalPages} pages.`}</p>
         </div>
         <header>
           <div>
-            <span>{spanish ? `${totalPages} páginas` : `${totalPages}-page sequence`}</span>
-            <h2>{spanish ? 'Mapa del curso' : 'Course map'}</h2>
+            <span lang={courseTitle.sourceLanguage}>{courseTitle.text}</span>
+            <h2>{spanish ? 'Todas las páginas' : 'All pages'}</h2>
           </div>
           <button
-            aria-label={spanish ? 'Cerrar el mapa' : 'Close course map'}
+            aria-label={spanish ? 'Cerrar la lista de páginas' : 'Close page list'}
             data-course-map-close-control="true"
             onClick={closeMap}
             ref={mapCloseRef}
             type="button"
-          >×</button>
+          ><X aria-hidden="true" size={20} /></button>
+          <div className="lesson-shell2__map-progress">
+            <div aria-hidden="true"><span style={{width: `${completionPercent}%`}} /></div>
+            <small>{spanish
+              ? `${totalPages} páginas · ${completionPercent}% completado`
+              : `${totalPages} pages · ${completionPercent}% complete`}</small>
+          </div>
         </header>
-        <div className="lesson-shell2__map-content">{mapPanel}</div>
+        {mapPanel}
       </div>
 
       {sectionSpine}
@@ -3344,7 +3375,8 @@ export function LegacyResponsiveLessonShell({
                 <NovaTutorBrand />
               </button>
             : null}
-          {modernWide && tutorAvailable ? modernSupportControl : mapControl}
+          {modernWide && tutorAvailable ? modernSupportControl : null}
+          {mapControl}
           <button
             aria-controls={toolPanelId}
             aria-expanded={activeTool === 'help'}
@@ -3388,7 +3420,7 @@ export function LegacyResponsiveLessonShell({
           >
             {spanish ? 'Volver' : 'Back'}
           </button>
-          <Link
+          {spanishOn ? <Link
             aria-label={spanish
               ? 'EN, cambiar el idioma de la lección a inglés'
               : 'ES, switch lesson language to Spanish'}
@@ -3399,7 +3431,7 @@ export function LegacyResponsiveLessonShell({
             onClick={rememberLanguageRouteFocusIntent}
           >
             {spanish ? 'EN' : 'ES'}
-          </Link>
+          </Link> : null}
           <button
             aria-controls={toolPanelId}
             aria-expanded={activeTool === 'key-terms'}
