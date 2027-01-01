@@ -204,7 +204,6 @@ function Activity({
   const tries=review?.tries??recorded;
   const hint=review?.hint??work?.hints.includes(page-1)??false;
   const [activeTool,setTool]=useState<LessonShellTool>(null);
-  const [mapOpen,setMapOpen]=useState(false);
   const [replay,setReplay]=useState(0);
   const [beat,setBeat]=useState(0);
   const [explored,setExplored]=useState(false);
@@ -327,7 +326,6 @@ function Activity({
       <button type="button" className={styles.words} data-texas-terms aria-expanded={activeTool==='key-terms'}
         ref={termsControl} onClick={()=>{
           audio.current?.pause();
-          setMapOpen(false);
           setTool(activeTool==='key-terms'?null:'key-terms');
         }}>
         <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Términos clave')}
@@ -416,12 +414,6 @@ function Activity({
       </nav>}
   </div>;
 
-  const directory=<div className={styles.directory}>
-    {topic.steps.map((s,n)=><button type="button" key={s.id} data-map-code={s.codes[0]}
-      disabled={n>limit} aria-current={n===index?'step':undefined} onClick={()=>jump(n)}>
-      <span>{s.codes.join(' / ')}</span> {s.title[i]}
-    </button>)}
-  </div>;
   return <div className={styles.host} data-texas-lesson={topic.id} data-pilot-revision={pilot.revision}>
     <LegacyResponsiveLessonShell
       activeTool={activeTool} audioAvailable backgroundCompanionVisible={false}
@@ -448,10 +440,10 @@ function Activity({
       sectionProgress={{code:String(index+1),label:main.codes.join(' / '),
         currentPage:page+1,totalPages:lastPage(main)+1,
         onPageSelect:n=>prior?returnToTask():move(index,n-1)}}
-      locale={locale} mapOpen={mapOpen} mapPanel={directory}
+      locale={locale}
       narrationStatus={blocked?'blocked':running?'playing':'idle'}
       nextControlLabel={nextLabel} nextLabel={nextLabel} nextDisabled={!canContinue}
-      onMapOpenChange={setMapOpen} onNarrationToggle={()=>pause(running)}
+      onNarrationToggle={()=>pause(running)}
       onHeaderBack={exit} onExit={exit} onNext={next}
       onPausedChange={pause} onPlaybackResumeFromInspection={play}
       onPlaybackSeek={()=>{}} onPrevious={()=>prior?returnToTask():page?move(index,page-1):index>0&&move(index-1,lastPage(topic.steps[index-1]!))}

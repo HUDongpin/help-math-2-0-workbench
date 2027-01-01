@@ -25,6 +25,7 @@ import {
 import {LegacyResumePrompt} from '@/components/legacy-resume-prompt';
 import {
   LegacyResponsiveLessonShell,
+  lessonSectionSymbol,
   type LegacyLessonShellVisualSkin,
   type LessonShellSection,
   type LessonShellTool,
@@ -803,9 +804,13 @@ export function G4L3WholeLessonPlayer({
             onClick={() => selectPage(section.firstActiveAnimationId)}
             type="button"
           >
-            <span aria-hidden="true">{sectionComplete ? '✓' : section.order}</span>
-            <span lang={label.sourceLanguage}>{label.text}</span>
+            <span aria-hidden="true">{lessonSectionSymbol(section.code, section.order)}</span>
+            <span lang={spanish && spanishLessonTitle(label.text) ? 'es' : label.sourceLanguage}>{(spanish && spanishLessonTitle(label.text)) || label.text}</span>
           </button>
+          <span className="lesson-shell2__map-section-count" data-complete={sectionComplete ? 'true' : 'false'}>
+            <span className="sr-only">{spanish ? 'Páginas completadas: ' : 'Pages complete: '}</span>
+            {pagesBySection[section.code]!.filter((page) => completed.has(page.animationId)).length}/{pagesBySection[section.code]!.length}
+          </span>
         </h3>
         <ol start={pagesBySection[section.code]![0]!.globalPageOrdinal}>
           {pagesBySection[section.code]!.map((page) => {
@@ -823,7 +828,7 @@ export function G4L3WholeLessonPlayer({
                 type="button"
               >
                 <span>{completed.has(page.animationId) ? '✓' : page.globalPageOrdinal}</span>
-                <span lang={labelText.sourceLanguage}>{labelText.text}</span>
+                <span lang={spanish && spanishLessonTitle(labelText.text) ? 'es' : labelText.sourceLanguage}>{(spanish && spanishLessonTitle(labelText.text)) || labelText.text}</span>
               </button>
             </li>;
           })}
@@ -1104,8 +1109,8 @@ export function G4L3WholeLessonPlayer({
                     ? 'Has completado las 39 páginas en este navegador.'
                     : 'You completed all 39 pages in this browser.')
                 : (spanish
-                    ? `Has completado ${completedCount} de 39 páginas. Usa el mapa del curso para volver a las páginas que aún están pendientes.`
-                    : `You completed ${completedCount} of 39 pages. Use the course map to return to pages that are still in progress.`)}</p>
+                    ? `Has completado ${completedCount} de 39 páginas. Usa Todas las páginas para volver a las páginas que aún están pendientes.`
+                    : `You completed ${completedCount} of 39 pages. Use All pages to return to pages that are still in progress.`)}</p>
             </div>
           </section>
         : undefined}

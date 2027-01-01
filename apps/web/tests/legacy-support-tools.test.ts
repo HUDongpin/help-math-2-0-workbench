@@ -1151,18 +1151,18 @@ test('Snowline media and map icons preserve the labelled actions and responsive 
   assert.ok(lucide);
   for (const icon of [
     'AudioLines', 'Check', 'ChevronLeft', 'ChevronRight',
-    'Map as MapIcon', 'PanelLeftClose', 'Pause', 'Play', 'RotateCcw', 'Volume1', 'Volume2', 'VolumeX',
+    'List as ListIcon', 'PanelLeftClose', 'Pause', 'Play', 'RotateCcw', 'Volume1', 'Volume2', 'VolumeX',
   ]) {
     assert.ok(lucide.includes(icon), icon);
   }
   assert.match(shell, /data-responsive-focus-key="narration"\s+disabled=\{!actionable\}\s+onClick=\{onToggle\}[^<]*<AudioLines aria-hidden="true" className="lesson-shell2__control-icon"/);
   assert.match(shell, /data-responsive-focus-key="replay"\s+disabled=\{!runtimeAvailable\}[\s\S]*?onReplay\(\);[\s\S]*?<RotateCcw aria-hidden="true"[^>]*\/>\}\s*\{spanish \? 'Repetir' : 'Replay'\}/);
-  const map = shell.match(/const mapControl = <button([\s\S]*?)<\/button>;/)?.[1];
+  const map = shell.match(/const mapControl = mapPanel \? <button([\s\S]*?)<\/button> : null;/)?.[1];
   assert.ok(map);
   assert.match(map, /aria-controls=\{mapPanelId\}\s+aria-expanded=\{mapOpen\}/);
   assert.match(map, /data-responsive-focus-fallback="true"\s+data-responsive-focus-key="map"/);
   assert.match(map, /toggleMap\(event\.currentTarget\)/);
-  assert.match(map, /<MapIcon aria-hidden="true"[^>]*\/>\}\s*\{spanish \? 'Mapa' : 'Map'\}/);
+  assert.match(map, /<ListIcon aria-hidden="true"[^>]*\/>\}\s*\{spanish \? 'Todas las páginas' : 'All pages'\}/);
 });
 
 test('legacy footer transport hit regions separate the stacked button rows', async () => {

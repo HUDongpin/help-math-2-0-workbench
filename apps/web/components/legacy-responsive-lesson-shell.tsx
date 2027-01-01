@@ -1,8 +1,8 @@
 'use client';
 
 import {
-  AudioLines, Check, ChevronLeft, ChevronRight, Map as MapIcon,
-  Moon, PanelLeftClose, Pause, Play, RotateCcw, Sun, Volume1, Volume2, VolumeX,
+  AudioLines, Check, ChevronLeft, ChevronRight, List as ListIcon,
+  Moon, PanelLeftClose, Pause, Play, RotateCcw, Sun, Volume1, Volume2, VolumeX, X,
 } from 'lucide-react';
 import Image from 'next/image';
 import type {CSSProperties, ReactNode} from 'react';
@@ -625,6 +625,13 @@ function LessonNarrationControl({
     : control;
 }
 
+const ignoreMapOpenChange = () => {};
+
+/** The picture a section carries in the lesson directory, or its number. */
+export function lessonSectionSymbol(code: string, order: number) {
+  return LEARNING_SECTIONS.find((step) => step.code === code)?.emoji ?? order;
+}
+
 export function LegacyResponsiveLessonShell({
   activeTool,
   audioAvailable,
@@ -649,7 +656,7 @@ export function LegacyResponsiveLessonShell({
   sections,
   sectionProgress,
   locale,
-  mapOpen,
+  mapOpen = false,
   mapPanel,
   narrationStatus,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
@@ -657,7 +664,7 @@ export function LegacyResponsiveLessonShell({
   nextControlLabel,
   nextDisabled,
   nextLabel,
-  onMapOpenChange,
+  onMapOpenChange = ignoreMapOpenChange,
   onNarrationToggle,
   onHeaderBack,
   onExit,
@@ -719,15 +726,16 @@ export function LegacyResponsiveLessonShell({
   sections?: readonly LessonShellSection[];
   sectionProgress: LessonShellSectionProgress;
   locale: 'en' | 'es';
-  mapOpen: boolean;
-  mapPanel: ReactNode;
+  mapOpen?: boolean;
+  /** The list of every page. Omit it when the lesson directory already is one. */
+  mapPanel?: ReactNode;
   narrationStatus: AnimationRuntimeNarrationStatus;
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
   nextControlLabel: string;
   nextDisabled: boolean;
   nextLabel: string;
-  onMapOpenChange: (open: boolean) => void;
+  onMapOpenChange?: (open: boolean) => void;
   onNarrationToggle: () => void;
   onHeaderBack: () => void;
   onExit: () => void;
@@ -1573,7 +1581,15 @@ export function LegacyResponsiveLessonShell({
   }, [volume]);
 
   useEffect(() => {
-    if (mapOpen && mapOverlay) mapCloseRef.current?.focus();
+    if (!mapOpen || !mapOverlay) return;
+    mapCloseRef.current?.focus({preventScroll: true});
+    // Open on the learner's own page. Only the list scrolls, never the lesson.
+    const list = mapPanelRef.current?.querySelector<HTMLElement>('.lesson-shell2__map-content');
+    const current = list?.querySelector<HTMLElement>('ol [aria-current="step"]');
+    if (!list || !current) return;
+    const bounds = list.getBoundingClientRect();
+    const row = current.getBoundingClientRect();
+    list.scrollTop += row.top - bounds.top - (bounds.height - row.height) / 2;
   }, [mapOpen, mapOverlay]);
 
   useEffect(() => {
@@ -2192,19 +2208,19 @@ export function LegacyResponsiveLessonShell({
       {modernWide && <ChevronRight aria-hidden="true" className="lesson-shell2__control-icon" size={24} />}
       {nextLabel}
     </button>;
-  const mapControl = <button
+  const mapControl = mapPanel ? <button
       aria-controls={mapPanelId}
       aria-expanded={mapOpen}
       data-course-map-trigger="modern-accessible-control"
       data-responsive-focus-fallback="true"
       data-responsive-focus-key="map"
       onClick={(event) => toggleMap(event.currentTarget)}
-      title={spanish ? 'Mapa del curso' : 'Course map'}
+      title={spanish ? 'Todas las páginas' : 'All pages'}
       type="button"
     >
-      {modernWide && <MapIcon aria-hidden="true" className="lesson-shell2__control-icon" size={21} />}
-      {spanish ? 'Mapa' : 'Map'}
-    </button>;
+      {modernWide && <ListIcon aria-hidden="true" className="lesson-shell2__control-icon" size={21} />}
+      {spanish ? 'Todas las páginas' : 'All pages'}
+    </button> : null;
   const modernSupportControl = novaTutorMode === 'study'
       ? <button
         aria-controls={tutorPanelId}
@@ -2605,7 +2621,7 @@ export function LegacyResponsiveLessonShell({
       : null}
 
     <div className="lesson-shell2__body">
-      <button
+      {mapPanel ? <><button
         aria-hidden="true"
         className="lesson-shell2__scrim lesson-shell2__scrim--map"
         inert={stageOverlayOpen || toolModalOpen ? true : undefined}
@@ -2618,7 +2634,7 @@ export function LegacyResponsiveLessonShell({
         aria-hidden={
           !mapOpen || stageOverlayOpen || toolModalOpen ? true : undefined
         }
-        aria-label={spanish ? 'Mapa del curso' : 'Course map'}
+        aria-label={spanish ? 'Todas las páginas' : 'All pages'}
         className="lesson-shell2__side-panel lesson-shell2__side-panel--map"
         id={mapPanelId}
         inert={
@@ -2660,24 +2676,30 @@ export function LegacyResponsiveLessonShell({
             <small>{pageOrdinalLabel}</small>
           </div>
           <p>{spanish
-            ? `Usa Mapa en los controles de la lección para explorar las ${totalPages} páginas.`
-            : `Use Map in the lesson controls to browse all ${totalPages} pages.`}</p>
+            ? `Usa Todas las páginas en los controles de la lección para explorar las ${totalPages} páginas.`
+            : `Use All pages in the lesson controls to browse all ${totalPages} pages.`}</p>
         </div>
         <header>
           <div>
-            <span>{spanish ? `${totalPages} páginas` : `${totalPages}-page sequence`}</span>
-            <h2>{spanish ? 'Mapa del curso' : 'Course map'}</h2>
+            <span lang={courseTitle.sourceLanguage}>{courseTitle.text}</span>
+            <h2>{spanish ? 'Todas las páginas' : 'All pages'}</h2>
           </div>
           <button
-            aria-label={spanish ? 'Cerrar el mapa' : 'Close course map'}
+            aria-label={spanish ? 'Cerrar la lista de páginas' : 'Close page list'}
             data-course-map-close-control="true"
             onClick={closeMap}
             ref={mapCloseRef}
             type="button"
-          >×</button>
+          ><X aria-hidden="true" size={20} /></button>
+          <div className="lesson-shell2__map-progress">
+            <div aria-hidden="true"><span style={{width: `${completionPercent}%`}} /></div>
+            <small>{spanish
+              ? `${totalPages} páginas · ${completionPercent}% completado`
+              : `${totalPages} pages · ${completionPercent}% complete`}</small>
+          </div>
         </header>
-        <div className="lesson-shell2__map-content">{mapPanel}</div>
-      </div>
+        {mapPanel}
+      </div></> : null}
 
       {sectionSpine}
 

@@ -20,10 +20,12 @@ import type {LegacyCalculatorEvidence} from '@/components/legacy-calculator';
 import {LegacyKeyTermsBrowser} from '@/components/legacy-key-terms-browser';
 import {
   LegacyResponsiveLessonShell,
+  lessonSectionSymbol,
   type LegacyLessonShellVisualSkin,
   type LessonShellSection,
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import {
   DEFAULT_WHOLE_LESSON_HOST_PRESENTATION,
   resolveWholeLessonHostPresentation,
@@ -518,9 +520,13 @@ export function DescriptorDrivenWholeLessonPlayer({
             onClick={() => selectPage(pageSessionId(firstSectionPage))}
             type="button"
           >
-            <span aria-hidden="true">{sectionReviewed ? '✓' : section.order}</span>
-            <span lang={label.sourceLanguage}>{label.text}</span>
+            <span aria-hidden="true">{lessonSectionSymbol(section.code, section.order)}</span>
+            <span lang={spanish && spanishLessonTitle(label.text) ? 'es' : label.sourceLanguage}>{(spanish && spanishLessonTitle(label.text)) || label.text}</span>
           </button>
+          <span className="lesson-shell2__map-section-count" data-complete={sectionReviewed ? 'true' : 'false'}>
+            <span className="sr-only">{spanish ? 'Páginas completadas: ' : 'Pages complete: '}</span>
+            {availableSectionPages.filter((page) => reviewed.has(pageSessionId(page))).length}/{availableSectionPages.length}
+          </span>
         </h3>
         <ol start={sectionPages[0]!.globalPageOrdinal}>
           {sectionPages.map((page) => {
@@ -545,8 +551,8 @@ export function DescriptorDrivenWholeLessonPlayer({
                       ? '✓'
                       : page.globalPageOrdinal)
                   : '—'}</span>
-                <span lang={pageLabel.sourceLanguage}>
-                  {pageLabel.text}
+                <span lang={spanish && spanishLessonTitle(pageLabel.text) ? 'es' : pageLabel.sourceLanguage}>
+                  {(spanish && spanishLessonTitle(pageLabel.text)) || pageLabel.text}
                   {!available
                     ? <small>{spanish ? ' · no disponible' : ' · unavailable'}</small>
                     : null}
