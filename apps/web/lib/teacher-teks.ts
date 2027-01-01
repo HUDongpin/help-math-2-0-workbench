@@ -29,7 +29,7 @@ export function lessonTeks(pilot: PilotData, lessonKey: string): readonly Lesson
 
 /** The path each sample class is on. Its results are made up, like the class. */
 const SAMPLE_PATHS: Readonly<Record<string, string | undefined>> = {
-  'period-2': 'decimals4',
+  'period-2': 'geometry',
   'period-4': 'unit506',
 };
 

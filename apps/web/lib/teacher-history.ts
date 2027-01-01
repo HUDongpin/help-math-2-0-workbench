@@ -9,27 +9,30 @@ export type WorkSample = Readonly<{question: Pair; answer: Pair; correct: string
 /** Made up, like the students. Each one matches the reason on the check-in. */
 const WORK_SAMPLES: Readonly<Record<string, WorkSample | undefined>> = {
   'Hugo S.': {
-    question: ['Start at 0. Move down 3. Where are you?', 'Empieza en 0. Baja 3. ¿Dónde estás?'],
-    answer: ['3', '3'],
-    correct: '−3',
+    question: ['A rectangle is 5 cm long and 3 cm wide. What is its area?', 'Un rectángulo mide 5 cm de largo y 3 cm de ancho. ¿Cuál es su área?'],
+    answer: ['16 cm', '16 cm'],
+    correct: '15 cm²',
   },
   'Diego M.': {
-    question: ['Write the number that is 4 below zero.', 'Escribe el número que está 4 bajo cero.'],
-    answer: ['4', '4'],
-    correct: '−4',
+    question: ['The length is 7 cm and the width is 2 cm. What is the perimeter of the rectangle?', 'El largo es 7 cm y el ancho es 2 cm. ¿Cuál es el perímetro del rectángulo?'],
+    answer: ['14 cm', '14 cm'],
+    correct: '18 cm',
   },
   'Farah K.': {
     question: [
-      'It was 5° in the morning. By night, the temperature had dropped 7°. What was the temperature at night?',
-      'Por la mañana hacía 5°. Al llegar la noche, la temperatura había bajado 7°. ¿Qué temperatura hacía por la noche?',
+      'A rectangular garden is 6 meters long and 4 meters wide. The owner wants to put a fence all the way around it. How many meters of fence are needed?',
+      'Un jardín rectangular mide 6 metros de largo y 4 metros de ancho. La dueña quiere poner una cerca alrededor. ¿Cuántos metros de cerca se necesitan?',
     ],
     answer: ['No answer', 'Sin respuesta'],
-    correct: '−2°',
+    correct: '20 m',
   },
   'Grace W.': {
-    question: ['What comes next? 3, 1, −1, …', '¿Qué número sigue? 3, 1, −1, …'],
-    answer: ['−2', '−2'],
-    correct: '−3',
+    question: [
+      'A shape is split into a 4 × 2 rectangle and a 3 × 2 rectangle. What is its total area in square units?',
+      'Una figura se divide en un rectángulo de 4 × 2 y otro de 3 × 2. ¿Cuál es su área total en unidades cuadradas?',
+    ],
+    answer: ['8', '8'],
+    correct: '14',
   },
   'Nora B.': {question: ['−4 + (−3) = ?', '−4 + (−3) = ?'], answer: ['7', '7'], correct: '−7'},
   'Mateo R.': {

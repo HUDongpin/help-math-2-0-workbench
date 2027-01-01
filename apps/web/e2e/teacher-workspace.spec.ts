@@ -12,7 +12,7 @@ test('class board fits five skills and lets the teacher review a sorted check-in
   const table = page.locator('table[data-teacher-mastery]');
   const headers = table.getByRole('columnheader');
   await expect(headers).toContainText([
-    'Student', 'Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems',
+    'Student', 'Length and width', 'Area', 'Perimeter', 'Complex shapes', 'Word problems',
   ]);
   for (const header of await headers.all()) {
     await expect(header).toBeInViewport({ratio: 0.99});
@@ -25,9 +25,9 @@ test('class board fits five skills and lets the teacher review a sorted check-in
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
   await expect(students).toHaveCount(4);
 
-  const negatives = table.getByRole('columnheader', {name: /Negative numbers/});
-  await negatives.getByRole('button').click();
-  await expect(negatives).toHaveAttribute('aria-sort', 'ascending');
+  const area = table.getByRole('columnheader', {name: /Area/});
+  await area.getByRole('button').click();
+  await expect(area).toHaveAttribute('aria-sort', 'ascending');
   await expect(students).toContainText(['Hugo S.', 'Diego M.', 'Farah K.', 'Grace W.']);
 
   await table.getByRole('button', {name: /Hugo S\./}).click();
@@ -45,10 +45,10 @@ test('mobile class board shows one selected skill and switches to check-ins', as
   const table = page.locator('table[data-teacher-mastery]');
   const skill = page.getByRole('combobox', {name: 'Skill', exact: true});
   const scores = table.getByRole('row', {name: /Ana R\./}).getByRole('cell');
-  await skill.selectOption({label: 'Number line'});
+  await skill.selectOption({label: 'Length and width'});
   await expect(scores).toHaveCount(1);
   await expect(scores).toContainText('94%');
-  await skill.selectOption({label: 'Patterns'});
+  await skill.selectOption({label: 'Complex shapes'});
   await expect(scores).toContainText('55%');
 
   const checkIns = page.locator('[data-teacher-attention]');
@@ -63,11 +63,11 @@ test('Teaching Studio Blue is the default, with shared check-ins and a retained 
   await page.goto('/?role=teacher', {waitUntil: 'networkidle'});
   const home = page.locator('[data-workspace-screen="studio"]');
   const nav = page.getByRole('navigation', {name: 'Learning workspace'});
-  await expect(home.getByRole('heading', {level: 1})).toHaveText('Negative Numbers');
+  await expect(home.getByRole('heading', {level: 1})).toHaveText('Perimeter & Area');
   await expect(nav.getByRole('link', {name: 'ES'})).toHaveAttribute('href', '/es?role=teacher&screen=studio');
-  await expect(home.getByRole('img', {name: /Thermometer/})).toBeVisible();
+  await expect(home.getByRole('img', {name: /Rectangle/})).toBeVisible();
   await home.getByRole('button', {name: 'Next student'}).click();
-  await expect(home.getByText(/Señala un número bajo cero/)).toBeVisible();
+  await expect(home.getByText(/Muéstrame el ancho de tu escritorio/)).toBeVisible();
   await home.getByRole('button', {name: 'Mark reviewed'}).click();
   await home.getByRole('button', {name: 'Student details'}).click();
   const dialog = page.getByRole('dialog', {name: /Diego M\./});
@@ -83,7 +83,7 @@ test('Teaching Studio Blue is the default, with shared check-ins and a retained 
   await prep.getByRole('button', {name: /Introduction/}).click();
   await nav.getByRole('button', {name: 'Today'}).click();
   await nav.getByRole('button', {name: 'Lesson prep'}).click();
-  await expect(prep.getByText('25 pages', {exact: true})).toBeVisible();
+  await expect(prep.getByText('31 pages', {exact: true})).toBeVisible();
 });
 
 test('teacher choices survive a language change and a reload', async ({page}) => {
@@ -99,7 +99,7 @@ test('teacher choices survive a language change and a reload', async ({page}) =>
   await page.goto('/es?role=teacher');
   await expect(home.getByText('1 de 4 revisados')).toBeVisible();
   await page.goto('/?role=teacher&screen=prep');
-  await expect(page.locator('[data-workspace-screen="prep"]').getByText('25 pages', {exact: true})).toBeVisible();
+  await expect(page.locator('[data-workspace-screen="prep"]').getByText('31 pages', {exact: true})).toBeVisible();
   await page.getByRole('button', {name: 'Nova Tutor controls'}).click();
   await expect(page.getByRole('button', {name: /Nova Tutor available/})).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('dialog').getByText('Preview', {exact: true})).toHaveCount(4);
@@ -108,11 +108,11 @@ test('teacher choices survive a language change and a reload', async ({page}) =>
 test('a check-in picture hides its answer until the teacher asks', async ({page}) => {
   await page.goto('/?role=teacher', {waitUntil: 'networkidle'});
   const home = page.locator('[data-workspace-screen="studio"]');
-  await expect(home.getByRole('img', {name: 'Thermometer at zero degrees'})).toBeVisible();
+  await expect(home.getByRole('img', {name: 'Rectangle 4 units long and 3 units wide'})).toBeVisible();
   await home.getByRole('button', {name: 'Show answer'}).click();
-  await expect(home.getByRole('img', {name: 'Thermometer at three degrees below zero'})).toBeVisible();
+  await expect(home.getByRole('img', {name: 'Rectangle covered with 12 square units'})).toBeVisible();
   await home.getByRole('button', {name: 'Next student'}).click();
-  await expect(home.getByText('bajo', {exact: true})).toHaveCount(0);
+  await expect(home.getByText('ancho', {exact: true})).toHaveCount(0);
   await expect(home.getByRole('button', {name: 'Show answer'})).toBeVisible();
 });
 
@@ -154,8 +154,8 @@ test('a teacher chooses the lesson and date, and each lesson keeps its own plan'
   await expect(prep.getByText(/Wednesday, March 6/)).toBeVisible();
   await page.goto('/es?role=teacher&screen=prep');
   await expect(prep.getByText(/miércoles, 6 de marzo/)).toBeVisible();
-  await prep.getByRole('combobox', {name: 'Lección', exact: true}).selectOption('4-3');
-  await expect(prep.getByText('25 páginas', {exact: true})).toBeVisible();
+  await prep.getByRole('combobox', {name: 'Lección', exact: true}).selectOption('4-10');
+  await expect(prep.getByText('31 páginas', {exact: true})).toBeVisible();
 });
 
 test('a teacher opens one step without changing the saved place', async ({page}) => {
@@ -169,7 +169,9 @@ test('a teacher opens one step without changing the saved place', async ({page})
   await page.goto('/?role=teacher&screen=prep');
   await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [G4_L3_WHOLE_LESSON_STORAGE_KEY, saved]);
   const practice = G4_L3_LESSON.pages.find(({sectionCode}) => sectionCode === 'TI')!;
-  await page.locator('[data-workspace-screen="prep"]').getByRole('link', {name: 'Open Try It'}).click();
+  const prep = page.locator('[data-workspace-screen="prep"]');
+  await prep.getByRole('combobox', {name: 'Lesson', exact: true}).selectOption('4-3');
+  await prep.getByRole('link', {name: 'Open Try It'}).click();
   await expect(page).toHaveURL(/\/courses\/4\/3\?.*preview=TI/);
   await expect(page.locator(`[data-flash-animation-id="${practice.animationId}"], [data-animation-id="${practice.animationId}"]`).first()).toBeAttached();
   await expect(page.getByRole('link', {name: 'Switch lesson language to Spanish'})).toHaveAttribute('href', /preview=TI/);
@@ -193,25 +195,25 @@ test('student details show dated work, and notes stay out of the report until ch
   await openStudent(/Hugo S\./);
   const detail = page.getByRole('dialog', {name: /Hugo S\./});
   await expect(detail.getByRole('heading', {name: 'Progress over three weeks'})).toBeVisible();
-  await expect(detail.getByText('Start at 0. Move down 3. Where are you?')).toBeVisible();
-  await detail.getByLabel('New note').fill('Used the thermometer well.');
+  await expect(detail.getByText('A rectangle is 5 cm long and 3 cm wide. What is its area?')).toBeVisible();
+  await detail.getByLabel('New note').fill('Counted square units well.');
   await detail.getByRole('button', {name: 'Save note'}).click();
   await expect(detail.getByLabel('New note')).toHaveValue('');
 
   await page.reload();
   await openStudent(/Hugo S\./);
-  await expect(detail.getByText('Used the thermometer well.', {exact: true})).toBeVisible();
+  await expect(detail.getByText('Counted square units well.', {exact: true})).toBeVisible();
   await detail.getByRole('button', {name: 'Progress report'}).click();
   const report = page.locator('[data-workspace-screen="report"]');
   await expect(report.getByRole('heading', {level: 1, name: 'Hugo S.'})).toBeFocused();
-  await expect(report.getByText('Used the thermometer well.')).toHaveCount(0);
+  await expect(report.getByText('Counted square units well.')).toHaveCount(0);
   await report.getByLabel('Include my notes').check();
-  await expect(report.getByText('Used the thermometer well.')).toBeVisible();
+  await expect(report.getByText('Counted square units well.')).toBeVisible();
   await report.getByRole('button', {name: 'Back'}).click();
 
   await openStudent(/Hugo S\./);
   await detail.getByRole('button', {name: /Delete note/}).click();
-  await expect(detail.getByText('Used the thermometer well.')).toHaveCount(0);
+  await expect(detail.getByText('Counted square units well.')).toHaveCount(0);
 });
 
 test('the class report prints on paper and downloads every student', async ({page}) => {
@@ -234,16 +236,18 @@ test('Texas TEKS follow the class picker and the lesson', async ({page}) => {
   test.skip(process.env.HELP_MATH_TEXAS_PILOT !== '1', 'Needs the local Texas pilot.');
   await page.goto('/?role=teacher&screen=prep');
   const prep = page.locator('[data-prep-teks]');
-  await expect(prep.getByRole('link', {name: /6\.2C/})).toBeVisible();
-  await expect(prep.getByText('In Texas, these standards are not in Grade 4.')).toBeVisible();
+  await expect(prep.getByRole('link', {name: /4\.5D/})).toBeVisible();
+  await expect(prep.getByText('In Texas, these standards are not in Grade 4.')).toHaveCount(0);
   await expect(prep.getByText(/of 24 finished/).first()).toBeVisible();
-  await prep.getByRole('combobox', {name: 'TEKS path'}).selectOption('geometry');
+  await page.getByRole('combobox', {name: 'Lesson', exact: true}).selectOption('4-3');
+  await expect(prep.getByText('In Texas, these standards are not in Grade 4.')).toBeVisible();
+  await prep.getByRole('combobox', {name: 'TEKS path'}).selectOption('decimals4');
   await expect(prep.getByText('This class has no results for this path yet.')).toBeVisible();
   await prep.getByRole('link', {name: /Open path/}).click();
 
   const panel = page.locator('[data-class-teks]');
   await expect(panel.getByText('This is the class’s path.')).toBeVisible();
-  await expect(panel.getByRole('link', {name: /3-06/})).toBeVisible();
+  await expect(panel.getByRole('link', {name: /3-05/})).toBeVisible();
   await page.getByRole('combobox', {name: 'Class', exact: true}).selectOption('period-4');
   await panel.getByRole('button', {name: 'Use for Period 4'}).click();
   await expect(panel.getByRole('button', {name: 'Class path'})).toBeDisabled();

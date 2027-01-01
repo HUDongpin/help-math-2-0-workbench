@@ -3,7 +3,7 @@
 import {
   ArrowDown,
   ArrowUpRight,
-  Thermometer,
+  Grid3x3,
   ArrowRight,
   ArrowUp,
   ArrowUpDown,
@@ -462,30 +462,18 @@ function TeachingPicture({aid, es, answer}: {aid: TeachingAid; es: boolean; answ
       role="img"
       aria-label={
         answer
-          ? es ? 'Termómetro a tres grados bajo cero' : 'Thermometer at three degrees below zero'
-          : es ? 'Termómetro en cero grados' : 'Thermometer at zero degrees'
+          ? es ? 'Rectángulo cubierto con 12 unidades cuadradas' : 'Rectangle covered with 12 square units'
+          : es ? 'Rectángulo de 4 unidades de largo y 3 de ancho' : 'Rectangle 4 units long and 3 units wide'
       }
     >
       <rect width="135" height="166" rx="16" fill="#e2ecff" />
-      <circle cx="38" cy="36" r="19" fill="#f8ce77" />
-      <path d="M0 104L27 74 69 119 110 85 135 105V166H0Z" fill="#acc8ee" />
-      <path d="M0 133Q30 111 72 129T135 118V166H0Z" fill="#f7fbff" />
-      <path d="M50 24a10 10 0 1 1 20 0V118a18 18 0 1 1 -20 0Z" stroke="#244981" strokeWidth="3" fill="#fffdf7" />
-      <circle cx="60" cy="133" r="12" fill="#d95937" />
-      <path stroke="#d95937" strokeWidth="9" d={answer ? 'M60 101V134' : 'M60 68V134'} />
-      {Array.from({length: 9}, (_, n) => (
-        <path key={n} stroke="#244981" strokeWidth="2" d={`M77 ${24 + 11 * n}h${n % 3 === 1 ? 9 : 4}`} />
-      ))}
-      <g fontSize="14" fontWeight="600" fill="#193763">
-        <text x="92" y="40">
-          3°
-        </text>
-        <text x="92" y="73">
-          0°
-        </text>
-        <text x="90" y="106" fill={answer ? '#9c321f' : undefined}>
-          −3°
-        </text>
+      <rect x="31" y="45" width="92" height="69" fill={answer ? '#f8ce77' : '#fffdf7'} />
+      {answer && <path stroke="#244981" strokeWidth="1.5" d="M54 45v69M77 45v69M100 45v69M31 68h92M31 91h92" />}
+      <rect x="31" y="45" width="92" height="69" fill="none" stroke="#244981" strokeWidth="3" />
+      <g fontSize="16" fontWeight="600" fill="#193763" textAnchor="middle">
+        <text x="77" y="36">4</text>
+        <text x="17" y="85">3</text>
+        <text x="77" y="142">{answer ? '4 × 3 = 12' : '?'}</text>
       </g>
     </svg>
   );
@@ -515,7 +503,7 @@ function reviewLabel(es: boolean, done: boolean) {
   return es ? 'Marcar revisado' : 'Mark reviewed';
 }
 
-const icons = {thermometer: Thermometer, language: Languages, listen: Volume2, shapes: Shapes};
+const icons = {grid: Grid3x3, language: Languages, listen: Volume2, shapes: Shapes};
 
 type ClassroomProps = {
   locale: G4L3Locale;

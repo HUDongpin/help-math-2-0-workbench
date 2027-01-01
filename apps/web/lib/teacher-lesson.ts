@@ -47,6 +47,25 @@ export const LESSON_OBJECTIVES: Readonly<Record<string, Objectives | undefined>>
     ],
     example: ['Three degrees below zero is −3°.', 'Tres grados bajo cero son −3°.'],
   },
+  '4-10': {
+    content: [
+      'Find the perimeter and area of a rectangle, and explain the difference between them.',
+      'Halla el perímetro y el área de un rectángulo y explica la diferencia entre ambos.',
+    ],
+    frames: [
+      ['The perimeter is ______ because I added ______.', 'El perímetro es ______ porque sumé ______.'],
+      ['The area is ______ square units because ______.', 'El área es ______ unidades cuadradas porque ______.'],
+    ],
+    languageTitle: ['Describe a rectangle', 'Describir un rectángulo'],
+    language: [
+      'Describe a rectangle using “length”, “width” and “area” in a complete sentence.',
+      'Describe un rectángulo con “length”, “width” y “area” en una oración completa.',
+    ],
+    example: [
+      'The length is 6 cm, the width is 3 cm and the area is 18 cm².',
+      'El largo es 6 cm, el ancho es 3 cm y el área es 18 cm².',
+    ],
+  },
   '5-5': {
     content: [
       'Add and subtract integers with tiles or a number line, and explain the sign of the answer.',

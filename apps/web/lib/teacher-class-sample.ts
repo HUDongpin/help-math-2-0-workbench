@@ -12,14 +12,14 @@ export type ClassStudent = TeacherRosterSampleItem & Readonly<{
 
 /** A small picture beside the question. An `answer` stays hidden at first. */
 export type TeachingAid =
-  | Readonly<{kind: 'thermometer'}>
+  | Readonly<{kind: 'rectangle'}>
   | Readonly<{kind: 'words'; en: string; es: string}>
   | Readonly<{kind: 'listen'}>
   | Readonly<{kind: 'text'; text: string; answer: string}>;
 
 export type CheckIn = Readonly<{
   name: string;
-  icon: 'thermometer' | 'language' | 'listen' | 'shapes';
+  icon: 'grid' | 'language' | 'listen' | 'shapes';
   topic: Pair;
   why: Pair;
   action: Pair;
@@ -103,27 +103,27 @@ const PERIOD_4_STUDENTS: readonly ClassStudent[] = [
 const PERIOD_2_CHECK_INS: readonly CheckIn[] = [
   {
     name: 'Hugo S.',
-    icon: 'thermometer',
-    topic: ['Negative numbers', 'Números negativos'],
-    why: ['Counted up on five negative-number problems.', 'Contó hacia arriba en cinco ejercicios de números negativos.'],
-    action: ['Use a thermometer', 'Usar un termómetro'],
+    icon: 'grid',
+    topic: ['Area', 'Área'],
+    why: ['Added the sides instead of finding the area in five problems.', 'Sumó los lados en vez de hallar el área en cinco ejercicios.'],
+    action: ['Count square units', 'Contar unidades cuadradas'],
     question: [
-      'Start at zero. The temperature drops three degrees. Where should the red line stop?',
-      'Empieza en cero. La temperatura baja tres grados. ¿Dónde debe terminar la línea roja?',
+      'This rectangle is 4 units long and 3 units wide. How many square units cover the inside?',
+      'Este rectángulo mide 4 unidades de largo y 3 de ancho. ¿Cuántas unidades cuadradas cubren el interior?',
     ],
-    aid: {kind: 'thermometer'},
+    aid: {kind: 'rectangle'},
   },
   {
     name: 'Diego M.',
     icon: 'language',
     topic: ['Vocabulary', 'Vocabulario'],
-    why: ['Asked Nova Tutor about “below” four times in Spanish.', 'Preguntó a Nova Tutor cuatro veces en español qué significa “below”.'],
-    action: ['Practice “below / bajo”', 'Practicar “below / bajo”'],
+    why: ['Asked Nova Tutor about “width” four times in Spanish.', 'Preguntó a Nova Tutor cuatro veces en español qué significa “width”.'],
+    action: ['Practice “width / ancho”', 'Practicar “width / ancho”'],
     question: [
-      'Point to a number below zero. How would you say “below zero” in Spanish?',
-      'Señala un número bajo cero. ¿Cómo dirías “bajo cero” en inglés?',
+      'Show me the width of your desk. How would you say “width” in Spanish?',
+      'Muéstrame el ancho de tu escritorio. ¿Cómo dirías “ancho” en inglés?',
     ],
-    aid: {kind: 'words', en: 'below', es: 'bajo'},
+    aid: {kind: 'words', en: 'width', es: 'ancho'},
   },
   {
     name: 'Farah K.',
@@ -132,22 +132,22 @@ const PERIOD_2_CHECK_INS: readonly CheckIn[] = [
     why: ['Stopped twice on pages with a lot of text.', 'Se detuvo dos veces en páginas con mucho texto.'],
     action: ['Try “Read it”', 'Probar “Léemelo”'],
     question: [
-      'Listen to the question once. What changed about the temperature?',
-      'Escucha la pregunta una vez. ¿Qué cambió en la temperatura?',
+      'Listen to the question once. Does it ask for the distance around or the space inside?',
+      'Escucha la pregunta una vez. ¿Pide la distancia alrededor o el espacio interior?',
     ],
     aid: {kind: 'listen'},
   },
   {
     name: 'Grace W.',
     icon: 'shapes',
-    topic: ['Patterns', 'Patrones'],
+    topic: ['Complex shapes', 'Figuras complejas'],
     why: ['No change in mastery after six attempts.', 'El dominio no ha cambiado tras seis intentos.'],
-    action: ['Revisit “Play It”', 'Volver a “Juégalo”'],
+    action: ['Split the shape', 'Dividir la figura'],
     question: [
-      'Look at 3, 1, −1. What comes next? Show the jump on a number line.',
-      'Observa 3, 1, −1. ¿Qué número sigue? Muestra el salto en la recta numérica.',
+      'An L shape is made of a 5 × 2 rectangle and a 3 × 4 rectangle. Draw it. What is the total area?',
+      'Una figura en L está formada por un rectángulo de 5 × 2 y otro de 3 × 4. Dibújala. ¿Cuál es el área total?',
     ],
-    aid: {kind: 'text', text: '3, 1, −1, ?', answer: '3, 1, −1, −3'},
+    aid: {kind: 'text', text: '5 × 2 + 3 × 4 = ?', answer: '10 + 12 = 22'},
   },
 ];
 
@@ -196,20 +196,23 @@ export const SAMPLE_CLASSES: readonly [TeacherClass, TeacherClass] = [
     name: ['Grade 4 Math, Period 2', 'Matemáticas de 4.º grado, período 2'],
     period: ['Period 2', 'Período 2'],
     grade: 4,
-    lesson: '4-3',
+    lesson: '4-10',
     students: PERIOD_2_STUDENTS.map(({name}) => name),
     results: {
-      question: ['How would you show three degrees below zero?', '¿Cómo representarías tres grados bajo cero?'],
+      question: [
+        'Can two rectangles have the same perimeter but different areas?',
+        '¿Pueden dos rectángulos tener el mismo perímetro y áreas diferentes?',
+      ],
       students: PERIOD_2_STUDENTS,
       skills: {
-        en: ['Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems'],
-        es: ['Recta numérica', 'Números negativos', 'Cero', 'Patrones', 'Problemas verbales'],
+        en: ['Length and width', 'Area', 'Perimeter', 'Complex shapes', 'Word problems'],
+        es: ['Largo y ancho', 'Área', 'Perímetro', 'Figuras complejas', 'Problemas verbales'],
       },
       focus: 1,
       checkIns: PERIOD_2_CHECK_INS,
       tips: [
-        ['The “Owing” pages in Learn It give more practice.', 'Las páginas “Owing” de Apréndelo dan más práctica.'],
-        ['Introduce the word “below” with the thermometer.', 'Enseña la palabra inglesa “below” con el termómetro.'],
+        ['The “Area” pages in Learn It give more practice.', 'Las páginas “Área” de Apréndelo dan más práctica.'],
+        ['Introduce the word “width” by measuring a real desk.', 'Enseña la palabra inglesa “width” midiendo un escritorio real.'],
       ],
     },
   },
