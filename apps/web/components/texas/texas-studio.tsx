@@ -151,7 +151,8 @@ function StepRow({step,locale,progress,number,onJudge,adaptive,hold,help}: StepP
         {Boolean(work?.fresh?.length) && <div data-teacher-fresh={work!.fresh!.length} style={{marginBlock:16}}>
           <h4>{es?'Preguntas nuevas':'New questions'}</h4>
           <ol>{work!.fresh!.map((value,n)=>{
-            const item=step.fresh![n];
+            const item=step.fresh?.[n];
+            if(!item)return null;
             const text=(answer:number)=>item.choices?item.choices[answer][i]:answer.toLocaleString('en-US');
             return <li key={item.id} data-fresh-correct={value===item.answer}>{item.prompt[i]} <b>{text(value)}</b>{' · '}
               {value===item.answer?(es?'Correcta':'Correct'):(es?'Respuesta correcta: ':'Correct answer: ')+text(item.answer)}</li>;
