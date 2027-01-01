@@ -228,6 +228,11 @@ if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
             expect(rect.width / rect.height).toBeCloseTo(4 / 3, 3);
             // The Vocabulary scrollport can clip a canvas even inside the window.
             await expect(drawing).toBeInViewport({ratio: 1});
+            if (ordinal === 5) {
+              const labels = stage(5).locator('.hfr-native-text-label-plane');
+              await expect.poll(() => labels.evaluate(node => Number(getComputedStyle(node).zoom)))
+                .toBeCloseTo(Math.min(1, rect.width / 800), 4);
+            }
             if (ordinal === 1) await expect(host).toHaveAttribute('data-controls-visible', 'false');
           });
         }
@@ -247,6 +252,46 @@ if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
       });
     });
   }
+
+  test.describe('G6–G8 fullscreen with enlarged text in landscape', () => {
+    test.use({viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true});
+
+    test('lets learners scroll the entire opening canvas into view', async ({page}) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(Element.prototype, 'requestFullscreen', {value: undefined});
+      });
+      await page.emulateMedia({reducedMotion: 'reduce'});
+      await page.goto('/es/courses/shared/nms002/3?mode=focus');
+      await page.addStyleTag({content: 'html { font-size: 32px; }'});
+
+      const host = page.locator('main.lesson-shell2');
+      const {key, press} = fullscreenControls(page, host, true);
+      const column = host.locator('.lesson-shell2__learning-column');
+      const opening = host.locator('[data-hfr-page="shared-nms002-l03-p001"]');
+      const drawing = opening.locator('canvas[data-canvas-status="ready"]');
+      await expect(opening).toHaveAttribute('data-hfr-native-text-status', 'ready');
+      await press(key('fullscreen'));
+      await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+      expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
+
+      await page.evaluate(async () => { await document.fonts.ready; });
+      const {width, height} = await drawing.evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        return {width: rect.width, height: rect.height};
+      });
+      expect(height).toBeGreaterThanOrEqual(240);
+      expect(width / height).toBeCloseTo(4 / 3, 3);
+      expect(await column.evaluate(node => node.scrollWidth - node.clientWidth)).toBe(0);
+
+      await drawing.scrollIntoViewIfNeeded();
+      await expect(drawing).toBeInViewport({ratio: 1});
+      expect(await column.evaluate(node => node.scrollTop)).toBeGreaterThan(0);
+      await column.evaluate(node => { node.scrollTop = 0; });
+      await expect(host.locator('.lesson-text-language-note')).toBeInViewport({ratio: 1});
+      await page.keyboard.press('Escape');
+      await expect(host).toHaveAttribute('data-teaching-fullscreen', 'false');
+    });
+  });
 
   for (const mode of ['native', 'viewport'] as const) {
     test(`G6–G8 keeps the open glossary visible across ${mode} fullscreen`, async ({page}) => {
