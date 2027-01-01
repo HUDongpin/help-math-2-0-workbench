@@ -1,11 +1,13 @@
 'use client';
 
 import {Square, Volume2} from 'lucide-react';
-import {useEffect, useState, useSyncExternalStore} from 'react';
+import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 import {spokenMath} from '@/lib/spoken-math';
 
 const noChange = () => () => {};
+/** The text being read now. All Listen buttons share the browser's one voice. */
+const playing: {message: SpeechSynthesisUtterance | null} = {message: null};
 
 /** Reads one short text with a voice already on this device. Hidden where the browser has none. */
 export function ReadAloud({className, label, language, name, text}: {
@@ -21,9 +23,13 @@ export function ReadAloud({className, label, language, name, text}: {
   const supported = useSyncExternalStore(noChange, () => 'speechSynthesis' in window, () => false);
   const [speaking, setSpeaking] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
+  const own = useRef<SpeechSynthesisUtterance | null>(null);
+  // Leaving the page or changing the text stops only this button's reading.
   useEffect(() => () => {
-    if (speaking) window.speechSynthesis.cancel();
-  }, [speaking, text]);
+    if (!own.current || own.current !== playing.message) return;
+    playing.message = null;
+    window.speechSynthesis.cancel();
+  }, [text]);
   if (!supported) return null;
 
   function read() {
@@ -46,7 +52,11 @@ export function ReadAloud({className, label, language, name, text}: {
     const voice = matches.find(item => item.localService && item.lang.replace('_', '-') === message.lang)
       ?? matches.find(item => item.localService) ?? matches[0];
     if (voice) message.voice = voice;
-    message.onend = message.onerror = () => setSpeaking(false);
+    own.current = playing.message = message;
+    message.onend = message.onerror = () => {
+      if (playing.message === message) playing.message = null;
+      if (own.current === message) setSpeaking(false);
+    };
     setSpeaking(true);
     speech.speak(message);
   }
