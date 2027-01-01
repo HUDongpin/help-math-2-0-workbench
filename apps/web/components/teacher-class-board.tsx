@@ -37,6 +37,7 @@ import {
 } from '@/lib/learning-platform-sample-data';
 import {saveSpanishSupport} from '@/lib/spanish-support';
 
+import {SchoolClassImport} from './school-class-import';
 import {TeacherHelpRequests} from './teacher-help-requests';
 import {TeacherStudioHero} from './teacher-studio-hero';
 import studio from './teacher-studio.module.css';
@@ -572,6 +573,7 @@ function TeacherStudio({
     <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
       <TeacherStudioHero locale={locale} onPlan={onPlan} />
       <Summary es={es} compact />
+      <SchoolClassImport locale={locale} />
       <TeacherHelpRequests locale={locale} />
       <div className={studio.title}>
         <h2>{es ? 'Seguimientos de hoy' : 'Today’s check-ins'}</h2>

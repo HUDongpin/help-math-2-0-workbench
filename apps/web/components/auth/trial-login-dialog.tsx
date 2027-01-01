@@ -3,10 +3,13 @@
 import {CircleCheck, Eye, EyeOff, GraduationCap, Presentation, X} from 'lucide-react';
 import {useId, useLayoutEffect, useRef, useState, type KeyboardEvent} from 'react';
 
+import {schoolPlatform, type SchoolPlatformId, type SchoolUser} from '@/lib/school-sign-in-demo';
+
+import {SchoolSignInButtons, SchoolUserChoice} from './school-sign-in';
 import styles from './trial-login-dialog.module.css';
 
 type Role = 'student' | 'teacher';
-type Screen = 'login' | 'request' | 'done';
+type Screen = 'login' | 'school' | 'request' | 'done';
 
 // Public examples for the local demo. They never represent an account or session.
 const examples = {student: 'math7', teacher: 'teacher@example.org'};
@@ -22,7 +25,7 @@ export function TrialLoginDialog({
   locale: 'en' | 'es';
   initialRole: Role;
   expired: boolean;
-  onSuccess: (role: Role) => void;
+  onSuccess: (role: Role, schoolUser?: SchoolUser) => void;
   onDismiss: () => void;
 }) {
   const es = locale === 'es';
@@ -31,6 +34,7 @@ export function TrialLoginDialog({
   const title = useRef<HTMLHeadingElement>(null);
   const [screen, setScreen] = useState<Screen>('login');
   const [role, setRole] = useState(initialRole);
+  const [platform, setPlatform] = useState<SchoolPlatformId>('google');
   const requestLabel = es ? 'Solicitar una prueba gratuita' : 'Request a Free Trial';
 
   useLayoutEffect(() => {
@@ -61,6 +65,7 @@ export function TrialLoginDialog({
   }
 
   const heading = screen === 'request' ? requestLabel
+    : screen === 'school' ? (es ? 'Práctica: ' : 'Practice sign-in: ') + schoolPlatform(platform).name
     : screen === 'done' ? (es ? 'Demostración terminada' : 'Demo complete')
     : expired ? (es ? '¡Sigamos aprendiendo!' : 'Let’s keep learning!')
     : (es ? '¡Hola de nuevo!' : 'Welcome back!');
@@ -92,6 +97,10 @@ export function TrialLoginDialog({
           ? 'Tu prueba de 5 minutos terminó. Inicia sesión para continuar.'
           : 'Your 5-minute preview has ended. Sign in to continue.'}
       </p>}
+      <SchoolSignInButtons es={es} onChoose={id => {
+        setPlatform(id);
+        setScreen('school');
+      }} />
       <div aria-label={es ? 'Iniciar sesión como' : 'Sign in as'} className={styles.roles} role="group">
         <button aria-pressed={role === 'student'} onClick={() => setRole('student')} type="button">
           <GraduationCap aria-hidden="true" size={21} /> {es ? 'Estudiante' : 'Student'}
@@ -109,7 +118,8 @@ export function TrialLoginDialog({
         {requestLabel}
       </button>}
     </> : <>
-      {screen === 'request' ? <>
+      {screen === 'school' ? <SchoolUserChoice es={es} platform={platform}
+        onSignIn={user => onSuccess(user.role, user)} /> : screen === 'request' ? <>
         <p className={styles.note}>
           {es
             ? 'Solo es una demostración con datos ficticios. No se enviará información.'

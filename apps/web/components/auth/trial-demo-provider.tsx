@@ -5,6 +5,14 @@ import {useEffect, useRef, useState, type ReactNode} from 'react';
 
 import {Link, usePathname} from '@/i18n/navigation';
 import type {AppLocale} from '@/i18n/routing';
+import {
+  findSchoolUser,
+  SCHOOL_CLASSES_STORAGE_KEY,
+  SCHOOL_USER_STORAGE_KEY,
+  schoolPlatform,
+  schoolUserKey,
+  type SchoolUser,
+} from '@/lib/school-sign-in-demo';
 import {TrialClock} from '@/lib/trial-clock';
 
 import {TrialContext, type DemoRole, type TrialDemo} from './trial-demo';
@@ -21,14 +29,18 @@ type Prompt = {
 function readVisit() {
   let storage: Storage | null = null;
   let role: DemoRole | null = null;
+  let schoolUser: SchoolUser | null = null;
   try {
     storage = window.sessionStorage;
     const value = storage.getItem(ROLE_KEY);
     if (value === 'teacher' || value === 'student') role = value;
+    schoolUser = findSchoolUser(storage.getItem(SCHOOL_USER_STORAGE_KEY));
+    // The school's record decides the role.
+    if (schoolUser) role = schoolUser.role;
   } catch {
     // The current visit can still run in memory.
   }
-  return {clock: new TrialClock(storage), role, storage, revision: 0};
+  return {clock: new TrialClock(storage), role, schoolUser, storage, revision: 0};
 }
 
 type PageProps = {children: ReactNode; locale: AppLocale};
@@ -53,17 +65,17 @@ export function TrialDemoProvider({children, locale}: PageProps) {
   // Check the tab before mounting a lesson, including on direct navigation.
   if (!visit) return null;
   return <TrialPage key={visit.revision + path} visit={visit} course={path !== '/'} locale={locale}
-    onRoleChange={role => setVisit({...visit, role})}>
+    onAccountChange={(role, schoolUser) => setVisit({...visit, role, schoolUser})}>
     {children}
   </TrialPage>;
 }
 
-function TrialPage({children, course, locale, visit, onRoleChange}: PageProps & {
+function TrialPage({children, course, locale, visit, onAccountChange}: PageProps & {
   course: boolean;
   visit: ReturnType<typeof readVisit>;
-  onRoleChange: (role: DemoRole | null) => void;
+  onAccountChange: (role: DemoRole | null, schoolUser: SchoolUser | null) => void;
 }) {
-  const {clock, storage, role} = visit;
+  const {clock, storage, role, schoolUser} = visit;
   const es = locale === 'es';
   const signedIn = useRef(Boolean(role));
   // Only check admission on entry. Zero on the running page is a grace period.
@@ -72,10 +84,14 @@ function TrialPage({children, course, locale, visit, onRoleChange}: PageProps & 
     blocked ? {initialRole: 'student', expired: true} : null,
   );
 
-  function changeAccount(next: DemoRole | null) {
+  function changeAccount(next: DemoRole | null, nextUser: SchoolUser | null = null) {
     signedIn.current = Boolean(next);
-    onRoleChange(next);
+    onAccountChange(next, nextUser);
     try {
+      // Shared computers: nothing from the last person's school stays behind.
+      storage?.removeItem(SCHOOL_CLASSES_STORAGE_KEY);
+      if (nextUser) storage?.setItem(SCHOOL_USER_STORAGE_KEY, schoolUserKey(nextUser));
+      else storage?.removeItem(SCHOOL_USER_STORAGE_KEY);
       if (next) storage?.setItem(ROLE_KEY, next);
       else storage?.removeItem(ROLE_KEY);
     } catch {
@@ -84,7 +100,7 @@ function TrialPage({children, course, locale, visit, onRoleChange}: PageProps & 
   }
 
   const trial: TrialDemo = {
-    clock, role, dialogOpen: Boolean(prompt),
+    clock, role, schoolUser, dialogOpen: Boolean(prompt),
     guard(proceed) {
       if (signedIn.current || clock.remainingMs() > 0) return true;
       setPrompt({initialRole: 'student', expired: true, proceed});
@@ -94,7 +110,7 @@ function TrialPage({children, course, locale, visit, onRoleChange}: PageProps & 
       return <div className={styles.actions} data-trial-account={role ?? 'guest'}>
         {role ? <>
           <span className={styles.account}>
-            {role === 'student' ? (es ? 'Estudiante' : 'Student') : (es ? 'Docente' : 'Teacher')} · Demo
+            {role === 'student' ? (es ? 'Estudiante' : 'Student') : (es ? 'Docente' : 'Teacher')}{schoolUser && ` · ${schoolPlatform(schoolUser.platform).name}`} · Demo
           </span>
           <button className={styles.action} type="button" onClick={() => {
             changeAccount(null);
@@ -127,8 +143,8 @@ function TrialPage({children, course, locale, visit, onRoleChange}: PageProps & 
       expired={prompt.expired}
       initialRole={prompt.initialRole}
       onDismiss={() => setPrompt(null)}
-      onSuccess={next => {
-        changeAccount(next);
+      onSuccess={(next, nextUser) => {
+        changeAccount(next, nextUser);
         setPrompt(null);
         setBlocked(false);
         prompt.proceed?.(next);
