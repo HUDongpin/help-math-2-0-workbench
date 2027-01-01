@@ -28,7 +28,7 @@ import {
 } from './lib/g678-preview-policy';
 import {hfrAssetRequest} from './lib/hfr-local-access';
 import {coreScriptLinks} from './lib/g678-opening-resources';
-import {elementaryRecordingAllowed} from './lib/elementary-recording-access';
+import {elementaryRecordingAllowed, revisedRecordingSource} from './lib/elementary-recording-access';
 import {currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
 import {
   isG4L3ShowcaseAssetAuthorized,
@@ -337,9 +337,11 @@ export async function proxyForRequest(request: NextRequest) {
   const previewArtifact = process.env.HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW_BUILD === CONTROLLED_CURRENT_JS_PREVIEW;
   if (previewArtifact && !controlledPreviewRequestAllowed(request.nextUrl, request.headers.get('host'))) return notFoundResponse();
   const previewAssetPrefix = '/current-js-preview-assets/';
+  const revision = originalPath.startsWith('/flash-assets/math-revisions/') ||
+    originalPath.startsWith(previewAssetPrefix + 'math-revisions/');
   const elementaryAudio = previewArtifact &&
     /^\/(?:flash-assets|current-js-preview-assets)\/(?:audio\/)?courses\/.+\.mp3$/iu.test(originalPath);
-  if (elementaryAudio) {
+  if (elementaryAudio || revision) {
     // On the local static rewrite only, Next forwards 127.0.0.1 to localhost
     // on the same port. The browser's origin remains the original loopback IP.
     const host = request.headers.get('host');
@@ -349,8 +351,18 @@ export async function proxyForRequest(request: NextRequest) {
       request.nextUrl.protocol === 'http:' && port && host === 'localhost:' + port && forwarded === '127.0.0.1:' + port;
     const origin = request.nextUrl.protocol + '//' + (localRewrite ? forwarded : host);
     const segments = originalPath.split('/').slice(2);
-    if (!elementaryRecordingAllowed(segments, request.method, request.headers, origin)) {
+    const source = revision ? revisedRecordingSource(segments, request.nextUrl.search) : segments;
+    if (!source || !elementaryRecordingAllowed(source, request.method, request.headers, origin)) {
       return privateCourseAsset(notFoundResponse());
+    }
+    if (revision) {
+      const record = controlledPreviewSupplementRecord(source);
+      if (!previewArtifact || !isControlledCurrentJsPreview() || !record ||
+          !currentJsShowcasePublication(record.releaseId).enabled) return privateCourseAsset(notFoundResponse());
+      if (originalPath.startsWith(previewAssetPrefix)) return privateCourseAsset(NextResponse.next());
+      const target = request.nextUrl.clone();
+      target.pathname = previewAssetPrefix + segments.join('/');
+      return privateCourseAsset(NextResponse.rewrite(target));
     }
   }
   if (originalPath.startsWith(previewAssetPrefix)) {

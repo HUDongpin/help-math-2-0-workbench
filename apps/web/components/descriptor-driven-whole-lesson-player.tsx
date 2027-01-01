@@ -681,7 +681,7 @@ export function DescriptorDrivenWholeLessonPlayer({
     {spanish &&
       currentRenderer.kind === 'registered' &&
       currentRenderer.runtimeQuery?.language === 'fixed-en'
-      ? <p lang="es">{currentLabel.usesEnglishFallback
+      ? <p lang="es">{currentLabel.usesEnglishFallback || currentLabel.sourceStatus === 'reviewed-math-title'
         ? 'El candidato visual current-JS permanece limitado al contenido fuente en inglés.'
         : 'El título en español procede del XML; el candidato visual current-JS permanece limitado al contenido fuente en inglés.'}</p>
       : null}

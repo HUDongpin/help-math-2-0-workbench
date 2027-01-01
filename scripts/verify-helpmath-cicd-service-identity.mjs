@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {readFile} from "node:fs/promises";
 import path from "node:path";
@@ -14,8 +15,21 @@ function includesAll(text, fragments, label) {
   for (const fragment of fragments) invariant(text.includes(fragment), `${label} omitted ${fragment}`);
 }
 
-// An explicit git add -f can bypass ignores. Reject tracked media even on a
-// checkout without LFS objects. Do not print private object names in job logs.
+// Owner-approved public recordings, 2027-01-01. The fingerprint covers exactly
+// the 73 sorted repository paths (one LF each), each named by its SHA-256.
+// A new file cannot authorize itself by adding an entry to a playback manifest.
+const recordingRoot = "apps/web/server-assets/math-revisions/";
+const recordingSet = "eba6a941bd30b278b4d1a802442cdacc0b2dcc094b7ef16bfe722ceb6be98ea1";
+const digest = bytes => createHash("sha256").update(bytes).digest("hex");
+
+export function publicElementaryRecordings(files) {
+  const selected = files.filter(name => name.startsWith(recordingRoot)).sort();
+  invariant(selected.length === 73 && digest(selected.join("\n") + "\n") === recordingSet,
+    "Public elementary recording membership changed");
+  return selected;
+}
+
+// An explicit git add -f can bypass ignores. Never print private object names.
 export function validateCourseInputs(files) {
   const allowed = [
     "apps/web/.g678-preview-inputs/REGISTERED-COURSES.json",
@@ -24,10 +38,12 @@ export function validateCourseInputs(files) {
   const inputs = files.filter(name => name.startsWith("apps/web/.g678-preview-inputs"));
   invariant(inputs.length === allowed.length && allowed.every(name => inputs.includes(name)),
     "Only the two locked shared course indexes may be tracked");
-  invariant(!files.some(name =>
+  const released = files.some(name => name.startsWith(recordingRoot))
+    ? new Set(publicElementaryRecordings(files)) : new Set();
+  invariant(!files.some(name => !released.has(name) && (
     name.startsWith("packages/demos/.g678-glossary/") ||
     /^apps\/web\/(?:server-assets\/math-corrections|candidate-assets|public\/current-js-preview-assets|(?:server-assets|public)\/flash-assets\/courses)\//iu.test(name) ||
-    /^(?:apps\/web|packages\/demos)\/.*(?:\/objects\/|\.(?:mp3|m4a|wav|flac|ogg|mp4|swf|fla)$)/iu.test(name)),
+    /^(?:apps\/web|packages\/demos)\/.*(?:\/objects\/|\.(?:mp3|m4a|wav|flac|ogg|mp4|swf|fla)$)/iu.test(name))),
   "Private course media must stay outside the public repository");
 }
 
@@ -240,7 +256,16 @@ export async function verifyHelpmathCicdServiceIdentity(projectRoot) {
   ]));
   const filesInGit = execFileSync("git", ["ls-files", "-z", "--", "apps/web", "packages/demos"],
     {cwd: projectRoot, encoding: "utf8", maxBuffer: 8 * 1024 * 1024});
-  validateCourseInputs(filesInGit.split("\0"));
+  const tracked = filesInGit.split("\0");
+  validateCourseInputs(tracked);
+  // Check the index as well as the checkout, including before a local commit.
+  // Symlinks and LFS pointer files cannot match an approved audio digest.
+  for (const name of publicElementaryRecordings(tracked)) {
+    const sha = path.basename(name, ".mp3");
+    const staged = execFileSync("git", ["show", ":" + name], {cwd: projectRoot});
+    invariant(digest(staged) === sha && digest(await readFile(path.join(projectRoot, name))) === sha,
+      "Public elementary recording bytes changed");
+  }
   const policy = await readPolicy(path.join(projectRoot, ".github", "helpmath-vercel-production-policy.json"));
   const summary = validateServiceIdentityDocuments(Object.fromEntries(entries));
   return {policy, summary};
