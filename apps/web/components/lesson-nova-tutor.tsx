@@ -265,6 +265,8 @@ export function useNovaConversation({
   const [lastModel, setLastModel] = useState<NovaTutorModel | null>(null);
   // The page of the latest answer, which may not be the page now on screen.
   const [lastContext, setLastContext] = useState<TutorPageContext | null>(null);
+  // Whether that answer came after the learner had answered the question.
+  const [explained, setExplained] = useState(false);
   const [shownScope, setShownScope] = useState(scope);
   const conversationRef = useRef<NovaConversationEntry[]>([]);
   const busyRef = useRef(false);
@@ -278,6 +280,7 @@ export function useNovaConversation({
     setError('');
     setLastModel(null);
     setLastContext(null);
+    setExplained(false);
   }
 
   useEffect(() => () => {
@@ -384,6 +387,7 @@ export function useNovaConversation({
       appendConversation({role: 'assistant', text: payload.reply.trim(), assessment});
       setLastModel(NOVA_TUTOR_MODEL);
       setLastContext(context);
+      setExplained(answered);
       onProviderConfirmed?.(NOVA_TUTOR_MODEL);
       onAnswered?.();
       return true;
@@ -404,7 +408,7 @@ export function useNovaConversation({
   }, [answered, appendConversation, context, locale, mode, onAnswered, onProviderConfirmed, readPageText, ReplyMarkdown, skillLevel]);
 
   const hintsOnly = Boolean(context?.assessment && !answered);
-  return {askNova, busy, conversation, error, hintsOnly, lastContext, lastModel, ReplyMarkdown};
+  return {answered, askNova, busy, conversation, error, explained, hintsOnly, lastContext, lastModel, ReplyMarkdown};
 }
 
 export type NovaConversation = ReturnType<typeof useNovaConversation>;
@@ -634,7 +638,7 @@ export function LessonNovaTutor({
   const instanceId = useId().replace(/:/gu, '');
   const closeRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const framePlacementRef = useRef(tutorPlacementKey(context));
   const placementKey = tutorPlacementKey(context);
@@ -775,7 +779,11 @@ export function LessonNovaTutor({
         ? 'Hola, soy el profesor Nova ✦, tu tutor de IA. Puedo ayudarte con esta página. Comparte lo que entiendes hasta ahora y usaré el método socrático para guiarte paso a paso en lugar de simplemente darte la respuesta.'
         : 'Hi, I am Professor Nova ✦, your AI Tutor. I can help with this page. Share what you understand so far, and I’ll use the Socratic method to guide you step by step instead of simply giving away the answer.'));
   const [lastQuestion, lastAnswer] = nova.conversation.slice(-2);
-  return <aside
+  // A hint given before the learner answered does not hide the explanation.
+  const explainedHere = nova.explained && nova.lastContext !== null &&
+    tutorPlacementKey(nova.lastContext) === placementKey;
+  const explainText = spanish ? 'Explica la respuesta' : 'Explain the answer';
+  return <div
     aria-modal={modal ? true : undefined}
     aria-label={spanish ? 'Apoyo de Nova Tutor' : 'Nova Tutor support'}
     aria-busy={nova.busy}
@@ -801,7 +809,7 @@ export function LessonNovaTutor({
         : 'current-frame-not-attached'}
     id={id}
     ref={panelRef}
-    role={modal ? 'dialog' : undefined}
+    role={modal ? 'dialog' : 'complementary'}
   >
     <h2 className="sr-only">Nova Tutor</h2>
     <header className="lesson-shell2__nova-panel-header">
@@ -930,6 +938,16 @@ export function LessonNovaTutor({
           : null}
       </div>
 
+      {nova.answered && !explainedHere && !nova.busy
+        ? <button
+            className="lesson-shell2__nova-show-page lesson-shell2__nova-explain"
+            // A tap must not wipe out words the learner has typed.
+            disabled={Boolean(question) || framePreparing || speech.listening}
+            onClick={() => void sendQuestion(explainText)}
+            type="button"
+          >{explainText}</button>
+        : null}
+
       <form
         className="lesson-shell2__nova-input"
         onSubmit={(event) => {
@@ -1029,7 +1047,7 @@ export function LessonNovaTutor({
           </p>
         : null}
     </section>
-  </aside>;
+  </div>;
 }
 
 /** Projector-scale Classroom placement with text and optional speech-to-draft. */
