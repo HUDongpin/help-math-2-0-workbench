@@ -16,6 +16,7 @@ import {trialLimitsCourse} from '@/lib/trial-demo-access';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
+import {lessonDisplay} from '@/lib/lesson-display';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
@@ -596,15 +597,17 @@ function LessonsScreen({
         const key = `${lesson.grade}-${lesson.lesson}`;
         const availableLesson = availableByKey.get(key);
         const lessonHref = availableLesson?.href ?? null;
+        const display = lessonDisplay(lesson.grade, lesson.lesson);
+        const englishTitle = display.en ?? lesson.title;
         const translatedTitle = spanish
-          ? availableLesson?.titleSpanish ?? spanishLessonTitle(lesson.title)
+          ? display.es ?? availableLesson?.titleSpanish ?? spanishLessonTitle(englishTitle)
           : undefined;
-        const lessonTitle = translatedTitle ?? lesson.title;
+        const lessonTitle = translatedTitle ?? englishTitle;
         const learnerRunnable = availableLesson !== undefined;
         const content = <>
-          <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><Emoji>{lessonEmoji[lesson.title] ?? '🔢'}</Emoji></span>
+          <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><Emoji>{lessonEmoji[englishTitle] ?? '🔢'}</Emoji></span>
           <span className={styles.lessonTileCopy} data-lesson-card-copy>
-            <small>G{lesson.grade} · L{lesson.lesson}</small>
+            <small>G{lesson.grade} · L{display.number}</small>
             <strong lang={translatedTitle ? 'es' : 'en'}>{lessonTitle}</strong>
             {spanish && availableLesson && !translatedTitle
               ? <em className={styles.sourceGapLabel}>⚠️ inglés · sin título español en la fuente</em>
