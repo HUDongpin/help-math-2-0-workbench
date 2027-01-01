@@ -27,6 +27,7 @@ import {
   isModernWideShellEnabled,
   resolveWholeLessonHostPresentation,
 } from '@/lib/whole-lesson-host-presentation';
+import {teacherConsoleAccess} from '@/lib/teacher-console-access';
 import {teacherLessons} from '@/lib/teacher-lessons.server';
 import {findWholeLessonCourseRegistration} from '@/lib/whole-lesson-course-registry';
 
@@ -47,8 +48,8 @@ function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean, texas: boolean) {
-  const role = first(query.role) === 'teacher'
+function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean, texas: boolean, teacherAllowed: boolean) {
+  const role = teacherAllowed && first(query.role) === 'teacher'
     ? 'teacher' as const
     : 'student' as const;
   const requested = first(query.screen);
@@ -121,7 +122,8 @@ export default async function Home({
   const migrationStatusAvailable = isMigrationStatusAvailable();
   const designerToolsVisible = migrationStatusAvailable
     && isMigrationStatusDesignerViewRequested(query.view);
-  const state = workspaceState(query, designerToolsVisible, Boolean(pilot));
+  const teacherAllowed = teacherConsoleAccess(authSession.status) === 'sample';
+  const state = workspaceState(query, designerToolsVisible, Boolean(pilot), teacherAllowed);
   const activity = practiceMode(first(query.activity));
   const availableLessons = availableLearningLessons();
   // The workspace's Today/Words/progress surfaces still use the historical
@@ -170,12 +172,14 @@ export default async function Home({
     initialRole={state.role}
     initialScreen={state.screen}
     initialSkillPractice={state.screen === 'lessons' && first(query.practice) === 'ccss'}
+    teacherAllowed={teacherAllowed}
+    teacherRefused={!teacherAllowed && first(query.role) === 'teacher'}
     texasPilot={pilot}
     initialTexasTopic={pilot ? selected : undefined}
     key={`${locale}:${state.role}:${state.screen}:${activity}:${designerToolsVisible ? 'designer' : 'learner'}`}
     locale={locale}
     migrationStatusAvailable={migrationStatusAvailable}
-    teacherLessons={teacherLessons(legacyAvailableLessons)}
+    teacherLessons={teacherAllowed ? teacherLessons(legacyAvailableLessons) : []}
     novaCapabilities={novaCapabilities}
     novaCourseHref={novaCourseHref}
   />;

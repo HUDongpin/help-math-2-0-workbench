@@ -41,6 +41,7 @@ import {SnowlineHome} from '@/components/student-snowline';
 import {SnowlineArt} from '@/components/student-snowline-art';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherClassPicker} from '@/components/teacher-class-picker';
+import {ClassTeksPanel} from '@/components/teacher-teks';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {TexasEntry, TexasStudio} from '@/components/texas/texas-studio';
 import {KnowledgeGalaxy} from '@/components/texas/knowledge-galaxy';
@@ -578,7 +579,9 @@ export function LearningPlatformWorkspace({
   migrationStatusAvailable,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
+  teacherAllowed = true,
   teacherLessons = [],
+  teacherRefused = false,
 }: {
   activeLesson: AvailableLearningLesson | null;
   allLessons: readonly LearningLessonCard[];
@@ -595,7 +598,11 @@ export function LearningPlatformWorkspace({
   migrationStatusAvailable: boolean;
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
+  /** False when real sign-in is on and the account is not a teacher's. */
+  teacherAllowed?: boolean;
   teacherLessons?: readonly TeacherLesson[];
+  /** The address asked for the Teacher Console, and the server refused. */
+  teacherRefused?: boolean;
 }) {
   const spanish = locale === 'es';
   const g4L3 = availableLessons.find(lesson =>
@@ -755,7 +762,7 @@ export function LearningPlatformWorkspace({
       : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>🧭</Emoji></span><span>{spanish ? 'Estado de migración · no disponible' : 'Migration status · unavailable'}</span></span>}
   </> : null;
   const accountControls = <>
-    {!trial?.role && <div aria-label={spanish ? 'Rol del espacio de aprendizaje' : 'Learning workspace role'} className={styles.roleSwitch} role="group">
+    {!trial?.role && teacherAllowed && <div aria-label={spanish ? 'Rol del espacio de aprendizaje' : 'Learning workspace role'} className={styles.roleSwitch} role="group">
       <button aria-pressed={role === 'student'} onClick={() => changeRole('student')} type="button">
         {role === 'student' && <SnowlineArt name="portrait" className={styles.studentAvatar} />}
         {spanish ? 'Estudiante' : 'Student'}
@@ -854,10 +861,21 @@ export function LearningPlatformWorkspace({
 
       <div className={styles.mainShell}>
         <main className={styles.workspace} id="main-content" ref={workspaceRef} tabIndex={-1}>
+          {teacherRefused && <p className={styles.accessNotice} role="alert">
+            <strong>{spanish ? 'Se necesita acceso de docente.' : 'Teacher access is needed.'}</strong>{' '}
+            {spanish
+              ? 'Esta cuenta no está registrada como cuenta de docente. Pide ayuda a tu escuela.'
+              : 'This account is not set up as a teacher account. Ask your school for help.'}
+          </p>}
+          {role === 'teacher' && <div hidden={!['class', 'studio', 'prep', 'texas'].includes(screen)}>
+            <TeacherClassPicker locale={locale} />
+          </div>}
           {texasPilot && selectedTopic && tx.ready && <>
+            {screen === 'texas' && role === 'teacher' &&
+              <ClassTeksPanel locale={locale} pilot={texasPilot} topic={selectedTopic} />}
             {screen === 'today' && assigned && <KnowledgeGalaxy key={assigned.id} today
               pilot={texasPilot} topic={assigned} progress={tx.progress} locale={locale} />}
-            {((screen === 'today' && !assigned) || screen === 'studio' || screen === 'prep') &&
+            {((screen === 'today' && !assigned) || screen === 'studio') &&
               <TexasEntry role={role} topic={assigned ?? selectedTopic} progress={tx.progress} locale={locale} />}
             {screen === 'texas' && role === 'teacher' &&
               <TexasStudio pilot={texasPilot} topic={selectedTopic} locale={locale} progress={tx.progress}
@@ -889,14 +907,11 @@ export function LearningPlatformWorkspace({
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
           {screen === 'lessons' ? <LessonsScreen allLessons={allLessons} availableLessons={availableLessons} designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} initialPractice={initialSkillPractice} locale={locale} /> : null}
           {role === 'teacher' && <>
-            <div hidden={screen !== 'class' && screen !== 'studio' && screen !== 'prep'}>
-              <TeacherClassPicker locale={locale} />
-            </div>
             <div hidden={screen !== 'class' && screen !== 'studio'}>
-              <TeacherClassScreen lessons={teacherLessons} locale={locale} showStudio={screen === 'studio'}
+              <TeacherClassScreen lessons={teacherLessons} locale={locale} pilot={texasPilot} showStudio={screen === 'studio'}
                 onMastery={() => openScreen('class')} onPlan={() => openScreen('prep')} />
             </div>
-            <div hidden={screen !== 'prep'}><TeacherPrepScreen lessons={teacherLessons} locale={locale} /></div>
+            <div hidden={screen !== 'prep'}><TeacherPrepScreen lessons={teacherLessons} locale={locale} pilot={texasPilot} /></div>
           </>}
           {designerToolsVisible && screen === 'notes' ? <DesignNotesScreen locale={locale} migrationStatusAvailable={migrationStatusAvailable} /> : null}
         </main>

@@ -26,6 +26,21 @@ is the pilot state. The district and school are not chosen yet.
 
 Background: `docs/AUTH_PROVIDER_TRANSITION.md`.
 
+## Teacher Console access
+
+- **Today:** everyone can open the Teacher Console because it shows only made-up
+  classes. Adding `?role=teacher` to the address is harmless.
+- **With real sign-in on:** the server refuses the console for every account,
+  whatever the address says. No account is stored as a teacher yet.
+  See `apps/web/lib/teacher-console-access.ts`.
+- **Still to build, in stage 2:** the stored role, and a server check of the
+  class on every read and change. Build on the class record in the
+  `claude/classroom-latest-20270101` branch, not a second one.
+- **Before real students:** teacher notes now stay in one browser. They need a
+  place in the privacy review, with rules for who can read and delete them.
+- **IEP reports are not included.** Plan them separately with the district and
+  the lawyer. The current progress report is not an IEP document.
+
 ## Recommended approach
 
 1. **The school is the starting point.** We approve a school and invite its

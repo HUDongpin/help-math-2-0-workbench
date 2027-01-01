@@ -13,6 +13,7 @@ import {
   schoolUserKey,
   type SchoolUser,
 } from '@/lib/school-sign-in-demo';
+import {clearStudentNotes} from '@/lib/teacher-workspace-state';
 import {TrialClock} from '@/lib/trial-clock';
 
 import {TrialContext, type DemoRole, type TrialDemo} from './trial-demo';
@@ -87,6 +88,7 @@ function TrialPage({children, course, locale, visit, onAccountChange}: PageProps
   function changeAccount(next: DemoRole | null, nextUser: SchoolUser | null = null) {
     signedIn.current = Boolean(next);
     clearSchoolClasses();
+    clearStudentNotes();
     onAccountChange(next, nextUser);
     try {
       if (nextUser) storage?.setItem(SCHOOL_USER_STORAGE_KEY, schoolUserKey(nextUser));

@@ -91,6 +91,24 @@ test('the password demo account still works and has no class import', async ({pa
   await expect(page.locator('[data-school-classes]')).toHaveCount(0);
 });
 
+test('student notes are gone for the next person on a shared computer', async ({page}) => {
+  await page.goto('/?role=teacher&screen=class');
+  await signIn(page, 'Clever', /M\. Rivera/u);
+  await page.goto('/?role=teacher&screen=class');
+  const openStudent = () => page.locator('[data-teacher-mastery]').getByRole('button', {name: /Ana R\./}).click();
+  await openStudent();
+  const detail = page.getByRole('dialog', {name: /Ana R\./});
+  await detail.getByLabel('New note').fill('Ready for the next lesson.');
+  await detail.getByRole('button', {name: 'Save note'}).click();
+  await expect(detail.getByText('Ready for the next lesson.', {exact: true})).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', {name: 'Sign out'}).click();
+  await page.goto('/?role=teacher&screen=class');
+  await openStudent();
+  await expect(detail.getByLabel('New note')).toBeVisible();
+  await expect(detail.getByText('Ready for the next lesson.')).toHaveCount(0);
+});
+
 for (const width of [320, 1280]) {
   test(`Spanish window and import fit and pass axe at ${width}px`, async ({page}, info) => {
     await page.setViewportSize({width, height: 720});

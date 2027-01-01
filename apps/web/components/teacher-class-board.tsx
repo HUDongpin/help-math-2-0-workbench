@@ -11,7 +11,7 @@ import {
   Check,
   ChevronRight,
   CircleCheck,
-  FileDown,
+  FileText,
   Flag,
   Info,
   Languages,
@@ -42,7 +42,10 @@ import {
   saveClassChoices,
   toggled,
 } from '@/lib/teacher-workspace-state';
+import type {PilotData} from '@/lib/texas-pilot';
 
+import {StudentNotes, StudentWork} from './teacher-student-history';
+import {TeacherReport} from './teacher-report';
 import {SchoolClassImport} from './school-class-import';
 import {TeacherHelpRequests} from './teacher-help-requests';
 import {TeacherStudioHero} from './teacher-studio-hero';
@@ -643,7 +646,11 @@ function NoResults({current, es}: {current: TeacherClass; es: boolean}) {
   );
 }
 
-type ScreenProps = ClassroomProps & {lessons: readonly TeacherLesson[]; showStudio: boolean};
+type ScreenProps = ClassroomProps & {
+  lessons: readonly TeacherLesson[];
+  pilot?: PilotData | null;
+  showStudio: boolean;
+};
 
 /** The key gives each class its own filter, sorting and open student. */
 export function TeacherClassScreen(props: ScreenProps) {
@@ -656,11 +663,13 @@ function ClassScreen({
   locale,
   onPlan,
   onMastery,
+  pilot,
   showStudio,
 }: ScreenProps) {
   const es = locale === 'es';
   const lang = es ? 1 : 0;
-  const [notice, setNotice] = useState(false);
+  /** The open report, and the screen it was opened from. Null name: the class. */
+  const [report, setReport] = useState<{name: string | null; studio: boolean} | null>(null);
   const [student, setStudent] = useState<ClassStudent | null>(null);
   const {choices, current} = useTeacherClass();
   const {results} = current;
@@ -673,9 +682,26 @@ function ClassScreen({
   function toggleReview(name: string) {
     saveClassChoices(current.id, {reviewed: toggled(reviewed, name)});
   }
+  // Another screen was chosen while a report was open: show that screen.
+  const reading = results && report?.studio === showStudio ? report : null;
   return (
     <>
-      <div hidden={!showStudio}>
+      {reading && (
+        <TeacherReport
+          current={current}
+          lesson={lesson}
+          locale={locale}
+          notes={(reading.name && choices.notes?.[reading.name]) || []}
+          onClose={() => {
+            setReport(null);
+            document.getElementById('main-content')?.focus();
+          }}
+          pilot={pilot}
+          student={results?.students.find(({name}) => name === reading.name) ?? null}
+          teks={choices.teks}
+        />
+      )}
+      <div hidden={!showStudio || Boolean(reading)}>
         <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
           <TeacherStudioHero current={current} lesson={lesson} locale={locale} onPlan={onPlan} />
           {results && <Summary es={es} results={results} compact />}
@@ -696,7 +722,7 @@ function ClassScreen({
           )}
         </section>
       </div>
-      <div hidden={showStudio}>
+      <div hidden={showStudio || Boolean(reading)}>
         <section aria-labelledby="class-title" data-workspace-screen="class" className={styles.board}>
           <div className={styles.heading}>
             <div>
@@ -714,9 +740,9 @@ function ClassScreen({
             </div>
             <div className={styles.actions} data-teacher-actions>
               {results && (
-                <button type="button" onClick={() => setNotice(!notice)}>
-                  <FileDown aria-hidden="true" />
-                  {es ? 'Vista previa del IEP' : 'Preview IEP export'}
+                <button type="button" onClick={() => setReport({name: null, studio: showStudio})}>
+                  <FileText aria-hidden="true" />
+                  {es ? 'Informe de la clase' : 'Class report'}
                 </button>
               )}
               <button type="button" className={styles.primary} onClick={onPlan}>
@@ -728,13 +754,6 @@ function ClassScreen({
               </button>
             </div>
           </div>
-          {notice && (
-            <p role="status" className={styles.notice}>
-              {es
-                ? 'Vista previa solamente: no se creó ningún archivo IEP.'
-                : 'Preview only: no IEP file was created.'}
-            </p>
-          )}
           {results ? <>
           <Summary es={es} results={results} />
           <div className={styles.tabs}>
@@ -856,6 +875,20 @@ function ClassScreen({
                 : 'No check-in scheduled for this student today.'}
             </p>
           )}
+          <StudentWork current={current} lesson={lesson} locale={locale} student={student} />
+          <StudentNotes classId={current.id} locale={locale} notes={choices.notes?.[student.name] ?? []} student={student.name} />
+          <div className={styles.row}>
+            <button
+              type="button"
+              onClick={() => {
+                setReport({name: student.name, studio: showStudio});
+                setStudent(null);
+              }}
+            >
+              <FileText aria-hidden="true" />
+              {es ? 'Informe de progreso' : 'Progress report'}
+            </button>
+          </div>
         </Dialog>
       )}
     </>

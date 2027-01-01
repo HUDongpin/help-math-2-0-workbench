@@ -29,6 +29,7 @@ export function TeacherStudioHero({current, lesson, locale, onPlan}: {
         <p>{current.results?.question[lang] ?? (es
           ? 'Esta clase aún no tiene resultados. Elige su primera lección.'
           : 'This class has no results yet. Choose its first lesson.')}</p>
+        {es && lesson?.titleSpanishDraft && <small>Título traducido. Falta la revisión.</small>}
         <button type="button" onClick={onPlan}>
           <CalendarDays size={18} strokeWidth={1.9} aria-hidden="true" />
           {current.lesson

@@ -547,8 +547,9 @@ test('workspace tools work without turning preview controls into real records', 
   await page.getByRole('button', {name: 'Teacher', exact: true}).click();
   await expect(page.locator('[data-workspace-screen="studio"]')).toBeVisible();
   await navigation.getByRole('button', {name: 'Skill mastery', exact: true}).click();
-  await page.getByRole('button', {name: 'Preview IEP export', exact: true}).click();
-  await expect(page.getByText('Preview only: no IEP file was created.', {exact: true})).toBeVisible();
+  await page.getByRole('button', {name: 'Class report', exact: true}).click();
+  await expect(page.getByText('Sample report with made-up students and results.')).toBeVisible();
+  await page.getByRole('button', {name: 'Back', exact: true}).click();
   await page.getByRole('button', {name: 'Plan next school day', exact: true}).click();
   await expect(page.getByRole('heading', {level: 1, name: 'Negative Numbers', exact: true})).toBeVisible();
   const assignment = page.getByRole('button', {name: 'Assign to Period 2', exact: true});

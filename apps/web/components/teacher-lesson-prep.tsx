@@ -9,6 +9,7 @@ import type {TeacherClass} from '@/lib/teacher-class-sample';
 import {summarizeClass} from '@/lib/teacher-class-summary';
 import {LESSON_OBJECTIVES, lessonPreviewHref, type TeacherLesson} from '@/lib/teacher-lesson';
 import {
+  formatDate,
   nextSchoolDay,
   saveClassChoices,
   savePlan,
@@ -16,7 +17,9 @@ import {
   toggled,
   type TeacherClassChoices,
 } from '@/lib/teacher-workspace-state';
+import type {PilotData} from '@/lib/texas-pilot';
 
+import {LessonTeksPanel} from './teacher-teks';
 import styles from './teacher-lesson-prep.module.css';
 
 const periodMinutes = 45;
@@ -27,13 +30,6 @@ type Locale = 'en' | 'es';
 
 function Tick() {
   return <span aria-hidden="true" className={styles.tick}><Check size={16} strokeWidth={3} /></span>;
-}
-
-function dateLabel(date: string, locale: Locale) {
-  const [year, month, day] = date.split('-').map(Number);
-  return new Intl.DateTimeFormat(locale === 'es' ? 'es-US' : 'en-US', {
-    day: 'numeric', month: 'long', weekday: 'long',
-  }).format(new Date(year, month - 1, day));
 }
 
 /** The teacher's choice, then the class's lesson, then the first for its grade. */
@@ -67,7 +63,11 @@ function ClassNotes({current, lesson, es}: {current: TeacherClass; lesson: Teach
   </ul>;
 }
 
-export function TeacherPrepScreen({lessons, locale}: {lessons: readonly TeacherLesson[]; locale: Locale}) {
+export function TeacherPrepScreen({lessons, locale, pilot}: {
+  lessons: readonly TeacherLesson[];
+  locale: Locale;
+  pilot?: PilotData | null;
+}) {
   const {choices, current} = useTeacherClass();
   const lesson = plannedLesson(lessons, current, choices.lesson);
   if (!lesson) return null;
@@ -78,15 +78,17 @@ export function TeacherPrepScreen({lessons, locale}: {lessons: readonly TeacherL
     lesson={lesson}
     lessons={lessons}
     locale={locale}
+    pilot={pilot}
   />;
 }
 
-function LessonPlan({choices, current, lesson, lessons, locale}: {
+function LessonPlan({choices, current, lesson, lessons, locale, pilot}: {
   choices: TeacherClassChoices;
   current: TeacherClass;
   lesson: TeacherLesson;
   lessons: readonly TeacherLesson[];
   locale: Locale;
+  pilot?: PilotData | null;
 }) {
   const es = locale === 'es';
   const lang = es ? 1 : 0;
@@ -119,9 +121,11 @@ function LessonPlan({choices, current, lesson, lessons, locale}: {
           `${gradeLabel} ${lesson.grade}`,
           `${lessonLabel} ${lesson.number}`,
           current.period[lang],
-          ...(date ? [dateLabel(date, locale)] : []),
+          ...(date ? [formatDate(date, locale, {day: 'numeric', month: 'long', weekday: 'long'})] : []),
           `${periodMinutes} min`,
         ].join(' · ')}</p>
+        {es && lesson.titleSpanishDraft &&
+          <small className={styles.warning}>Título traducido para esta demostración. Falta la revisión.</small>}
         {es && !translated &&
           <small className={styles.warning}>Título en inglés. La fuente no incluye un título en español.</small>}
       </div>
@@ -294,5 +298,6 @@ function LessonPlan({choices, current, lesson, lessons, locale}: {
         <ClassNotes current={current} es={es} lesson={lesson} />
       </article>
     </div>
+    {pilot && <LessonTeksPanel choices={choices} current={current} lesson={lesson} locale={locale} pilot={pilot} />}
   </section>;
 }

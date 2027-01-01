@@ -11,6 +11,9 @@ export const TEACHER_WORKSPACE_STORAGE_KEY = 'helpmath:teacher-workspace-demo:v2
 
 const text = z.string().min(1).max(80);
 const list = z.array(text).max(60);
+const MAX_NOTES = 20;
+export const NOTE_LENGTH = 500;
+const noteSchema = z.object({id: text, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), text: z.string().min(1).max(NOTE_LENGTH)});
 const planSchema = z.object({steps: list, words: list}).partial();
 const classSchema = z.object({
   /** Names of students whose check-in is reviewed. */
@@ -22,12 +25,17 @@ const classSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   /** Steps and words chosen for each lesson. */
   plans: z.record(text, planSchema),
+  /** The class's Texas TEKS path. */
+  teks: text,
+  /** The teacher's notes about each student, newest first. */
+  notes: z.record(text, z.array(noteSchema).max(MAX_NOTES)),
 }).partial();
 const savedSchema = z.object({
   classId: text.optional(),
   classes: z.record(text, classSchema),
 });
 
+export type StudentNote = z.infer<typeof noteSchema>;
 export type TeacherPlan = z.infer<typeof planSchema>;
 export type TeacherClassChoices = z.infer<typeof classSchema>;
 export type TeacherWorkspace = z.infer<typeof savedSchema>;
@@ -67,6 +75,19 @@ export function nextSchoolDay(date: string) {
   while (next.getDay() === 0 || next.getDay() === 6);
   return isoDate(next);
 }
+
+/** That many days earlier, moved back to Friday when it falls on a weekend. */
+export function dayBefore(date: string, days: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  const earlier = new Date(year, month - 1, day - days);
+  while (earlier.getDay() === 0 || earlier.getDay() === 6) earlier.setDate(earlier.getDate() - 1);
+  return isoDate(earlier);
+}
+
+export const formatDate = (date: string, locale: 'en' | 'es', options: Intl.DateTimeFormatOptions) => {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale === 'es' ? 'es-US' : 'en-US', options).format(new Date(year, month - 1, day));
+};
 
 const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
@@ -122,6 +143,32 @@ export function saveClassChoices(classId: string, change: TeacherClassChoices) {
 export function savePlan(classId: string, lesson: string, change: TeacherPlan) {
   const plans = readTeacherWorkspace().classes[classId]?.plans ?? {};
   saveClassChoices(classId, {plans: {...plans, [lesson]: {...plans[lesson], ...change}}});
+}
+
+function saveNotes(classId: string, student: string, change: (notes: readonly StudentNote[]) => StudentNote[]) {
+  const notes = readTeacherWorkspace().classes[classId]?.notes ?? {};
+  saveClassChoices(classId, {notes: {...notes, [student]: change(notes[student] ?? [])}});
+}
+
+export function addStudentNote(classId: string, student: string, value: string) {
+  const note = value.trim().slice(0, NOTE_LENGTH);
+  if (!note) return;
+  saveNotes(classId, student, (notes) =>
+    [{id: `${Date.now()}-${notes.length}`, date: today(), text: note}, ...notes].slice(0, MAX_NOTES));
+}
+
+export const removeStudentNote = (classId: string, student: string, id: string) =>
+  saveNotes(classId, student, (notes) => notes.filter((note) => note.id !== id));
+
+/** Shared computers: the next person must not read the last teacher's notes. */
+export function clearStudentNotes() {
+  const current = readTeacherWorkspace();
+  if (!Object.values(current.classes).some(({notes}) => notes)) return;
+  write({
+    ...current,
+    classes: Object.fromEntries(Object.entries(current.classes)
+      .map(([id, choices]) => [id, {...choices, notes: undefined}])),
+  });
 }
 
 // The Texas version remounts the console on every screen change, so the open

@@ -23,6 +23,22 @@ function wordsFrom(pages: readonly Readonly<{
 }
 
 /**
+ * Drafts for lessons whose source has no Spanish title. They appear only in
+ * the Teacher Console, marked as not reviewed. After a Spanish reader approves
+ * one, move it to `lessonDisplay`, which every screen uses.
+ */
+const DRAFT_SPANISH_TITLES: Readonly<Record<string, string | undefined>> = {
+  '3-2': 'Suma y resta',
+  '4-3': 'Números negativos',
+  '4-5': 'Multiplicación',
+  '4-10': 'Perímetro y área',
+  '4-11': 'Plano de coordenadas',
+  '5-3': 'Exponentes y factorización prima',
+  '5-4': 'Rectas numéricas',
+  '5-5': 'Suma y resta de números negativos',
+};
+
+/**
  * Lessons a teacher can plan: the ones that can be opened, plus the lessons
  * the sample classes are on.
  */
@@ -36,12 +52,14 @@ export function teacherLessons(available: readonly AvailableLearningLesson[]): r
     if (!open && !SAMPLE_CLASSES.some((item) => item.lesson === key)) return [];
     const display = lessonDisplay(grade, lesson);
     const {en, es} = descriptor.course.labels;
+    const reviewed = display.es ?? (es.usesEnglishFallback ? null : es.text);
     return [{
       key,
       grade,
       number: display.number,
       title: display.en ?? en.text,
-      titleSpanish: display.es ?? (es.usesEnglishFallback ? null : es.text),
+      titleSpanish: reviewed ?? DRAFT_SPANISH_TITLES[key] ?? null,
+      titleSpanishDraft: reviewed === null && key in DRAFT_SPANISH_TITLES,
       href: open?.href ?? null,
       sections: descriptor.sections.map(({activePageCount, code, labels}) => ({
         code,

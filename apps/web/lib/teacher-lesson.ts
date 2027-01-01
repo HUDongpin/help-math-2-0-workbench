@@ -9,6 +9,8 @@ export type TeacherLesson = Readonly<{
   number: number | null;
   title: string;
   titleSpanish: string | null;
+  /** The Spanish title is our draft and has not been reviewed. */
+  titleSpanishDraft: boolean;
   /** Null when the lesson cannot be opened here. */
   href: string | null;
   sections: readonly Readonly<{code: string; en: string; es: string; pages: number}>[];
