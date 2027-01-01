@@ -1,5 +1,7 @@
 'use client';
 
+import {isSkillPracticeKey, skillPractice, type SkillPracticeKey} from '@/lib/g678-teaching';
+import dynamic from 'next/dynamic';
 import {
   ArrowLeftRight,
   ArrowRight,
@@ -29,7 +31,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import {useRouter} from 'next/navigation';
-import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {useSpanishSupport} from '@/hooks/use-spanish-support';
@@ -79,6 +81,8 @@ import {
 import type {PracticeMode} from '@/lib/student-practice';
 
 import styles from './learning-platform-workspace.module.css';
+
+const Supplement = dynamic(() => import('./ccss/supplement'));
 
 type Role = 'student' | 'teacher';
 type Screen = 'today' | 'practice' | 'words' | 'lessons' | 'studio' | 'class' | 'prep' | 'notes' | 'texas' | 'galaxy';
@@ -272,30 +276,83 @@ function lessonSymbol(title: string) {
   return Calculator;
 }
 
+function LessonStandards({review, spanish, selected}: {
+  review: NonNullable<LearningLessonCard['curriculumReview']>;
+  spanish: boolean;
+  selected: string;
+}) {
+  const labels = {
+    'single-grade': spanish ? 'Tareas del grado' : 'Grade-level tasks',
+    'cross-grade': spanish ? 'Tareas por grado' : 'Tasks by grade',
+    'prerequisite': spanish ? 'Repaso de requisitos previos' : 'Prerequisite review',
+    'evidence-gap': spanish ? 'Justificación de la suma de ángulos' : 'Angle-sum reasoning',
+    'owner-placement': spanish ? 'Muestreo en G7 · Apoyo en G8' : 'G7 sampling · G8 supplement',
+  };
+  function references(tasks: Readonly<Record<string, string>>) {
+    return Object.entries(tasks).map(([code, locator]) => (
+      <div key={code}>{selected === code ? <mark>{code}</mark> : <b>{code}</b>} · {locator}</div>
+    ));
+  }
+  return <details className={styles.lessonStandards} open={Boolean(selected)}>
+    <summary>CCSS · {labels[review.scope]}</summary>
+    <p>{spanish ? 'P = página · Q = pregunta del banco' : 'P = page · Q = question bank item'}</p>
+    {review.teachingNote && <p>{review.teachingNote[spanish ? 1 : 0]}</p>}
+    {review.practiceCodes && <p>{spanish ? 'Práctica adicional' : 'Extra practice'} · {review.practiceCodes.join(', ')}</p>}
+    {review.standardCodes.length === 0 &&
+      <p>{spanish ? 'Material previo de la lección original' : 'Original lesson background'}</p>}
+    {references(review.tasks)}
+    {Object.keys(review.relatedSections).length > 0 && <>
+      <p>{spanish ? 'Secciones de otros grados' : 'Other grade sections'}</p>
+      {references(review.relatedSections)}
+    </>}
+  </details>;
+}
+
+const subscribeToHydration = () => () => {};
+
 function LessonsScreen({
   allLessons,
   availableLessons,
   designerToolsVisible,
+  englishOnly,
+  initialPractice,
   locale,
 }: {
   allLessons: readonly LearningLessonCard[];
   availableLessons: readonly AvailableLearningLesson[];
   designerToolsVisible: boolean;
+  englishOnly: boolean;
+  initialPractice: boolean;
   locale: G4L3Locale;
 }) {
   const spanish = locale === 'es';
-  type LessonFilter = HelpMath1GradeFilter | 'shared' | 'available';
-  const [filter, setFilter] = useState<LessonFilter>('all');
+  type LessonFilter = HelpMath1GradeFilter | 'shared' | 'available' | 'skills' | {standard: string};
+  const skillCount = allLessons.filter((lesson) => lesson.curriculumReview?.practiceCodes).length;
+  const [filter, setFilter] = useState<LessonFilter>(initialPractice && skillCount ? 'skills' : 'all');
+  const [practice, setPractice] = useState<SkillPracticeKey | null>(null);
+  // A native select can change before React attaches its filter handler.
+  const filtersReady = useSyncExternalStore(subscribeToHydration, () => true, () => false);
+  const standard = typeof filter === 'object' ? filter.standard : '';
+  const standards = designerToolsVisible ? [...new Set(allLessons.flatMap(({curriculumReview}) =>
+    curriculumReview ? [...Object.keys(curriculumReview.tasks), ...Object.keys(curriculumReview.relatedSections)] : [],
+  ))].sort() : [];
   function canOpen(lesson: LearningLessonCard) {
     return lesson.href !== null && (lesson.status === 'engineering-preview' ||
       lesson.status === 'strict-complete' || lesson.status === 'released');
   }
   const lessons = allLessons.filter((lesson) => {
+    if (typeof filter === 'object') {
+      const review = lesson.curriculumReview;
+      return review && (Object.hasOwn(review.tasks, standard) || Object.hasOwn(review.relatedSections, standard));
+    }
     if (filter === 'all') return true;
     if (filter === 'available') return canOpen(lesson);
+    if (filter === 'skills') return Boolean(lesson.curriculumReview?.practiceCodes);
     if (filter === 'shared') return lesson.moduleCode !== null;
     const grade = Number(filter);
-    return lesson.grade === grade || lesson.gradeTags.includes(grade);
+    // Shared lessons appear once, under their primary grade. Supplementary
+    // grades are displayed on the card.
+    return lesson.grade === grade || (lesson.moduleCode === null && lesson.gradeTags.includes(grade));
   });
   const sharedCount = allLessons.filter((lesson) => lesson.moduleCode !== null).length;
   let availabilityMessage = spanish
@@ -314,16 +371,26 @@ function LessonsScreen({
     availabilityMessage = spanish
       ? 'Elige una lección con una marca verde para empezar. El candado indica que aún no está disponible.'
       : 'Choose a lesson with a green check to start. A lock means that lesson isn’t available yet.';
-  } else availabilityMessage += spanish
-    ? ` ${sharedCount} lecciones de módulos compartidos G6–G8 permanecen visibles como metadatos de migración; el mapeo Common Core, la fidelidad, el audio, la revisión humana y la aceptación del propietario son independientes.`
-    : ` ${sharedCount} G6–G8 shared-module lessons remain visible as migration metadata; Common Core mapping, Flash fidelity, audio, human review, and Owner acceptance are independent gates.`;
+  } else if (standards.length > 0) {
+    availabilityMessage = spanish
+      ? `Las ${sharedCount} lecciones de G6–G8 se agrupan por grado principal. Elige un estándar para ver también las secciones de otros grados y los objetivos pendientes de evidencia.`
+      : `The ${sharedCount} G6–G8 lessons are grouped by primary grade. Choose a standard to include sections from other grades and targets awaiting evidence.`;
+  }
 
+  if (skillCount && filter === 'skills') {
+    availabilityMessage = spanish
+      ? 'Explora el modelo, resuelve cuatro preguntas y explica tu razonamiento. Puedes cambiar de idioma en cada actividad.'
+      : 'Explore the model, answer four questions and explain your thinking.' +
+        (englishOnly ? '' : ' Switch languages at any time.');
+  }
   return <section aria-labelledby="lessons-title" className={styles.screen} data-workspace-screen="lessons">
     <div className={styles.screenHeading}>
       <p className={styles.eyebrow}>{spanish ? 'Currículo de HELP Math' : 'HELP Math curriculum'}</p>
       <h1 id="lessons-title">
-        {HELP_MATH_1_CURRICULUM_SCOPE.structuredMathLessonCount}{' '}
-        {spanish ? 'lecciones de matemáticas · grados 3 a 8' : 'math lessons · grades 3 to 8'}
+        {filter === 'skills'
+          ? (spanish ? 'Práctica adicional' : 'Extra practice')
+          : <>{HELP_MATH_1_CURRICULUM_SCOPE.structuredMathLessonCount}{' '}
+            {spanish ? 'lecciones de matemáticas · grados 3 a 8' : 'math lessons · grades 3 to 8'}</>}
       </h1>
       <p>{availabilityMessage}</p>
     </div>
@@ -335,13 +402,37 @@ function LessonsScreen({
         : value === 'shared'
           ? (spanish ? 'G6–G8 compartido' : 'G6–G8 shared')
           : `${spanish ? 'Grado' : 'Grade'} ${value}`}</button>)}
+      {skillCount > 0 && <button type="button" aria-pressed={filter === 'skills'}
+        disabled={!filtersReady} onClick={() => setFilter('skills')}>
+        {spanish ? 'Práctica adicional' : 'Extra practice'} ({skillCount})
+      </button>}
     </div>
+    {practice && <Supplement englishOnly={englishOnly} lesson={practice} initialSpanish={spanish} onClose={() => setPractice(null)} />}
+    {standards.length > 0 && <label className={styles.standardFilter}>
+      {spanish ? 'Estándar CCSS' : 'CCSS standard'}
+      <select disabled={!filtersReady} value={standard} onChange={(event) => {
+        const value = event.target.value;
+        setFilter(value ? {standard: value} : 'all');
+      }}>
+        <option value="">{spanish ? 'Seleccionar estándar' : 'Choose a standard'}</option>
+        {standards.map((code) => <option key={code} value={code}>{code}</option>)}
+      </select>
+      <span role="status">{lessons.length === 1
+        ? (spanish ? '1 resultado' : '1 result')
+        : `${lessons.length} ${spanish ? 'resultados' : 'results'}`}</span>
+    </label>}
     {lessons.length
       ? <div className={styles.lessonGrid}>
         {lessons.map((lesson) => {
         const key = lesson.stableLessonKey;
         const lessonHref = lesson.href;
         const sharedLesson = lesson.moduleCode !== null;
+        const supplementaryGrades = sharedLesson
+          ? lesson.gradeTags.filter((grade) => grade !== lesson.grade)
+          : [];
+        const practiceKey = lesson.curriculumReview?.practiceCodes && isSkillPracticeKey(key) ? key : null;
+        const translatedTitle = lesson.titleSpanish ?? (practiceKey ? skillPractice[practiceKey].es : null);
+        const lessonTitle = spanish && translatedTitle ? translatedTitle : lesson.titleEnglish;
         const LessonIcon = lessonSymbol(lesson.titleEnglish);
         const learnerRunnable = canOpen(lesson);
         const gradeLabel = lesson.moduleCode
@@ -353,37 +444,50 @@ function LessonsScreen({
           ? sharedLesson && lesson.status === 'engineering-preview'
             ? (spanish ? 'Vista previa' : 'Preview')
             : (spanish ? 'Abrir' : 'Open')
-          : sharedLesson && lesson.availabilityReason.startsWith('mapping-')
-            ? (spanish ? 'Mapeo pendiente' : 'Mapping pending')
+          : sharedLesson && designerToolsVisible && lesson.curriculumReview
+            ? lesson.mappingStatus === 'needs-adjudication'
+              ? (spanish ? 'Requiere dictamen' : 'Decision needed')
+              : (spanish ? 'Falta revisión independiente' : 'Independent review pending')
             : (spanish ? 'Muy pronto' : 'Coming soon');
         const content = <>
           <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><LessonIcon aria-hidden="true" size={22} /></span>
           <span className={styles.lessonTileCopy} data-lesson-card-copy>
             <small>{gradeLabel} · L{lesson.lesson}</small>
-            <strong lang={spanish && lesson.titleSpanish ? 'es' : 'en'}>{spanish && lesson.titleSpanish ? lesson.titleSpanish : lesson.titleEnglish}</strong>
-            {spanish && !lesson.titleSpanish
+            <strong lang={spanish && translatedTitle ? 'es' : 'en'}>{lessonTitle}</strong>
+            {supplementaryGrades.length > 0 && <span>
+              {spanish ? 'Uso complementario' : 'Supplementary use'} · {supplementaryGrades.map((grade) => `G${grade}`).join(', ')}
+            </span>}
+            {spanish && !translatedTitle
               ? <em className={styles.sourceGapLabel} title="La fuente no tiene un título en español">
                   <Languages aria-hidden="true" size={15} />
                   {designerToolsVisible ? 'Inglés · sin título español en la fuente' : 'Título en inglés'}
                 </em>
               : null}
-            <span>{sharedLesson && designerToolsVisible
+            <span>{practiceKey && filter === 'skills'
+              ? skillPractice[practiceKey].focus[spanish ? 1 : 0]
+              : sharedLesson && designerToolsVisible
               ? `${lesson.registeredPageCount}/${lesson.activePageCount} ${spanish ? 'páginas registradas' : 'pages registered'}`
               : sharedLesson ? `${lesson.activePageCount} ${spanish ? 'páginas' : 'pages'}`
                 : `${lesson.activePageCount} ${spanish ? 'páginas · 8 pasos' : 'pages · 8 steps'}`}</span>
-            {sharedLesson && designerToolsVisible
+            {sharedLesson && designerToolsVisible && !lesson.curriculumReview
               ? <em className={styles.sourceGapLabel}>{spanish
                 ? (lesson.evidenceBoundarySpanish ?? lesson.evidenceBoundary)
                 : lesson.evidenceBoundary}</em>
               : null}
           </span>
-          <span className={`${styles.lessonStatus} ${learnerRunnable ? styles.lessonStatusOpen : ''}`} data-lesson-card-status>
-            {learnerRunnable ? <><Check aria-hidden="true" size={15} />{statusLabel}</> : <><LockKeyhole aria-hidden="true" size={15} />{statusLabel}</>}
-          </span>
+          {designerToolsVisible && lesson.curriculumReview &&
+            <LessonStandards key={standard} review={lesson.curriculumReview} spanish={spanish} selected={standard} />}
+          {practiceKey && <button type="button" className={styles.skillButton} aria-haspopup="dialog"
+            data-skill={practiceKey} disabled={!filtersReady} onClick={() => setPractice(practiceKey)}>
+            <PencilLine aria-hidden="true" size={18}/>{spanish ? 'Practicar' : 'Start practice'}
+          </button>}
+          {filter !== 'skills' && <span className={`${styles.lessonStatus} ${learnerRunnable ? styles.lessonStatusOpen : ''}`} data-lesson-card-status>
+            {learnerRunnable ? <><Check aria-hidden="true" size={15} />{statusLabel}</> : <><LockKeyhole aria-hidden="true" size={15} />{practiceKey && (spanish ? 'Lección completa · ' : 'Full lesson · ')}{statusLabel}</>}
+          </span>}
         </>;
         return lessonHref && learnerRunnable
           ? <Link className={styles.lessonTile} href={lessonHref} key={key}>{content}</Link>
-          : <article aria-label={`${lesson.titleEnglish}: ${spanish ? 'no disponible' : 'not available'}`} className={`${styles.lessonTile} ${styles.lessonTileLocked}`} key={key}>{content}</article>;
+          : <article aria-label={practiceKey ? lessonTitle : `${lessonTitle}: ${spanish ? 'no disponible' : 'not available'}`} className={`${styles.lessonTile} ${styles.lessonTileLocked}`} key={key}>{content}</article>;
         })}
       </div>
       : <div className={styles.lessonEmptyState} role="status">
@@ -444,6 +548,7 @@ export function LearningPlatformWorkspace({
   designerToolsVisible,
   initialRole,
   initialScreen,
+  initialSkillPractice = false,
   texasPilot,
   initialTexasTopic,
   initialPracticeMode = 'stories',
@@ -459,6 +564,7 @@ export function LearningPlatformWorkspace({
   designerToolsVisible: boolean;
   initialRole: Role;
   initialScreen: Screen;
+  initialSkillPractice?: boolean;
   texasPilot?: PilotData | null;
   initialTexasTopic?: string;
   initialPracticeMode?: PracticeMode;
@@ -755,7 +861,7 @@ export function LearningPlatformWorkspace({
           {screen === 'practice' && <StudentPractice daily={daily} locale={locale}
             mode={activity} onMode={setActivity} onWords={() => openScreen('words')} />}
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
-          {screen === 'lessons' ? <LessonsScreen allLessons={allLessons} availableLessons={availableLessons} designerToolsVisible={designerToolsVisible} locale={locale} /> : null}
+          {screen === 'lessons' ? <LessonsScreen allLessons={allLessons} availableLessons={availableLessons} designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} initialPractice={initialSkillPractice} locale={locale} /> : null}
           {role === 'teacher' && <>
             <div hidden={screen !== 'class' && screen !== 'studio'}>
               <TeacherClassScreen locale={locale} showStudio={screen === 'studio'}

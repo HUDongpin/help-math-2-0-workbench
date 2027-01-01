@@ -509,6 +509,57 @@ a.lessonTile:hover {
   font-size: 14px;
 }
 
+.standardFilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.standardFilter select {
+  max-width: 100%;
+  padding: 9px 12px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+}
+
+.lessonTile .skillButton {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  min-height: 46px;
+  background: var(--cta);
+  color: white;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.lessonTile .skillButton:hover { filter: brightness(.92); }
+
+.lessonStandards {
+  grid-column: 1 / -1;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.lessonStandards summary {
+  cursor: pointer;
+  color: var(--blue-text);
+  font-weight: 650;
+}
+
+.lessonStandards p { margin: 8px 0 3px; }
+
 .lessonStatus {
   display: inline-flex;
   min-height: 28px;

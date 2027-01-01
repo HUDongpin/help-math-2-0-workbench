@@ -168,6 +168,7 @@ export default async function Home({
     initialPracticeMode={activity}
     initialRole={state.role}
     initialScreen={state.screen}
+    initialSkillPractice={state.screen === 'lessons' && first(query.practice) === 'ccss'}
     texasPilot={pilot}
     initialTexasTopic={pilot ? selected : undefined}
     key={`${locale}:${state.role}:${state.screen}:${activity}:${designerToolsVisible ? 'designer' : 'learner'}`}

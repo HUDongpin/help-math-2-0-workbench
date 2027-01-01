@@ -5,16 +5,20 @@ import {existsSync, readFileSync, statSync} from 'node:fs';
 import path from 'node:path';
 
 import {getWorkspaceRoot} from './catalog';
+import {isSkillPracticeKey, skillPractice, teachingSelections} from './g678-teaching';
 export {
   isG678LocalPreviewEnabled,
   isG678ModuleCode,
 } from './g678-preview-policy';
 
-/**
- * The four middle-school module codes are a shared source scope.  They are
- * deliberately not grade identifiers: a reviewed Common Core mapping is
- * required before a learner route can be created.
- */
+// The curriculum assigns a primary grade for discovery. Learner routes
+// require a separately approved Common Core mapping.
+const CURRICULUM_MAPPING_PATH = 'catalog/g678-curriculum-grade-mapping.v1.json';
+const REVIEW_MAPPING_PATH = 'catalog/g678-grade-mapping.v2.json';
+const REVIEW_PROFILE_PATH = 'catalog/g678-shared-source-profile.v2.json';
+const REVIEW_READINESS_PATH = 'reports/g678-grade-mapping-readiness.v2.json';
+const CCSS_SNAPSHOT_PATH = 'catalog/ccss/ccss-math-2010-v1.snapshot.json';
+
 export const G678_SHARED_MODULES = Object.freeze([
   Object.freeze({
     code: 'NMS002',
@@ -45,6 +49,21 @@ export const G678_SHARED_MODULES = Object.freeze([
 export type G678SharedModuleCode =
   (typeof G678_SHARED_MODULES)[number]['code'];
 export type G678Grade = 6 | 7 | 8;
+export interface CurriculumReview {
+  readonly status: 'pending' | 'needs-adjudication';
+  readonly scope: 'single-grade' | 'cross-grade' | 'prerequisite' | 'evidence-gap' | 'owner-placement';
+  readonly tasks: Readonly<Record<string, string>>;
+  readonly relatedSections: Readonly<Record<string, string>>;
+  readonly standardCodes: readonly string[];
+  readonly teachingNote?: readonly [string, string];
+  readonly practiceCodes?: readonly string[];
+}
+
+interface CurriculumPlacement {
+  readonly primaryGrade: G678Grade;
+  readonly supplementaryGrades: readonly G678Grade[];
+}
+
 export type G678MappingStatus =
   | 'pending'
   | 'approved'
@@ -125,6 +144,8 @@ export interface SharedMiddleSchoolLesson {
   readonly activePageCount: number;
   readonly titleEnglish: string;
   readonly titleSpanish: string | null;
+  readonly curriculumPlacement: CurriculumPlacement | null;
+  readonly curriculumReview: CurriculumReview | null;
   readonly primaryGrade: G678Grade | null;
   readonly gradeTags: readonly G678Grade[];
   readonly ccssStandardCodes: readonly string[];
@@ -620,6 +641,8 @@ function normalizeLesson(
   fallbackModule: (typeof G678_SHARED_MODULES)[number],
   fallbackLesson: number,
   mappingVersion: string | null,
+  curriculumPlacement: CurriculumPlacement | null,
+  curriculumReview: CurriculumReview | null,
 ): SharedMiddleSchoolLesson {
   const source = sourceRecord ?? {};
   const mapping = mappingRecord ?? {};
@@ -676,14 +699,16 @@ function normalizeLesson(
       (EXPECTED_PAGE_COUNTS.get(moduleCode) ?? moduleDefinition.activePageCount),
     titleEnglish,
     titleSpanish,
+    curriculumPlacement,
+    curriculumReview,
     primaryGrade: approved ? primaryGrade : null,
     gradeTags,
-    ccssStandardCodes: Object.freeze([
+    ccssStandardCodes: curriculumReview?.standardCodes ?? Object.freeze([
       ...new Set(asArray(mapping.ccssStandardCodes ?? mapping.ccssCodes ?? mapping.standards)
         .map(stringValue)
         .filter((code): code is string => code !== null)),
     ]),
-    mappingStatus: status,
+    mappingStatus: curriculumReview?.status ?? status,
     mappingVersion: stringValue(mapping.mappingVersion) ?? mappingVersion,
     sourceBacked: Boolean(sourcePath && sourceSha256),
     courseKey,
@@ -717,6 +742,113 @@ function mappingRecordsByKey(records: readonly JsonRecord[]) {
     result.set(`${moduleCode}:${lesson}`, candidate);
   }
   return result;
+}
+
+function readCurriculumPlacements(
+  root: string,
+  catalogPath: string,
+  sourceRecords: ReadonlyMap<string, JsonRecord>,
+): ReadonlyMap<string, CurriculumPlacement> {
+  const mapping = record(readJson(root, CURRICULUM_MAPPING_PATH));
+  const lessons = record(mapping.lessons);
+  const catalogHash = fileSha256(root, catalogPath);
+  if (mapping.schemaVersion !== 1 || !catalogHash || mapping.sourceCatalogSha256 !== catalogHash ||
+      Object.keys(lessons).length !== sourceRecords.size) return new Map();
+
+  // Apply the curriculum as a complete set so a partial edit cannot put
+  // different versions of the grade assignments on the same screen.
+  const placements = new Map<string, CurriculumPlacement>();
+  for (const [key, source] of sourceRecords) {
+    const placement = record(lessons[String(source.stableLessonKey)]);
+    const primaryGrade = gradeValue(placement.primaryGrade);
+    const supplementary = placement.supplementaryGrades ?? [];
+    if (!primaryGrade || !Array.isArray(supplementary)) return new Map();
+    const supplementaryGrades = supplementary.map(gradeValue)
+      .filter((grade): grade is G678Grade => grade !== null && grade !== primaryGrade);
+    if (supplementaryGrades.length !== supplementary.length ||
+        new Set(supplementaryGrades).size !== supplementaryGrades.length) return new Map();
+    placements.set(key, Object.freeze({
+      primaryGrade,
+      supplementaryGrades: Object.freeze(supplementaryGrades),
+    }));
+  }
+  return placements;
+}
+
+function taskReferences(value: unknown): Readonly<Record<string, string>> | null {
+  const entries: Record<string, string> = {};
+  for (const [code, locator] of Object.entries(record(value))) {
+    if (!/^[4-8]\.[A-Z]+\.[A-D]\.\d+[a-d]?$/u.test(code) ||
+        typeof locator !== 'string' || !locator.trim()) return null;
+    entries[code] = locator;
+  }
+  return Object.freeze(entries);
+}
+
+// V2 is a proposed alignment for curriculum review. Never pass its records
+// into the approved mapping argument that supplies learner course keys.
+function readCurriculumReviews(
+  root: string,
+  sources: ReadonlyMap<string, JsonRecord>,
+  placements: ReadonlyMap<string, CurriculumPlacement>,
+  manifest: string | null,
+): ReadonlyMap<string, CurriculumReview> {
+  const empty = new Map<string, CurriculumReview>();
+  if (!manifest || placements.size !== 44) return empty;
+  const mapping = record(readJson(root, REVIEW_MAPPING_PATH));
+  const profile = record(readJson(root, REVIEW_PROFILE_PATH));
+  const report = record(readJson(root, REVIEW_READINESS_PATH));
+  const source = record(report.source);
+  const bindings = record(mapping.sourceBindings);
+  const snapshot = record(readJson(root, CCSS_SNAPSHOT_PATH));
+  const digest = fileSha256(root, REVIEW_MAPPING_PATH);
+  const rows = asArray(mapping.records).map(record);
+  if (!digest || mapping.mappingId !== 'g678-grade-mapping-v2' || rows.length !== 44 ||
+      profile.mappingManifestSha256 !== digest || profile.sourceManifestSha256 !== manifest ||
+      source.mappingSha256 !== digest || source.profileSha256 !== fileSha256(root, REVIEW_PROFILE_PATH) ||
+      mapping.mappingVersion !== 'ccss-math-2010-v1' ||
+      bindings.ccssSnapshotSha256 !== snapshot.contentSha256 ||
+      bindings.ccssSnapshotSha256 !== record(report.ccss).snapshotSha256 ||
+      bindings.sourceCatalogSha256 !== fileSha256(root, 'catalog/g678-shared-catalog.v1.json') ||
+      bindings.curriculumMappingSha256 !== fileSha256(root, CURRICULUM_MAPPING_PATH)) return empty;
+
+  const reviews = new Map<string, CurriculumReview>();
+  for (const row of rows) {
+    const key = `${row.moduleCode}:${row.lessonNumber}`;
+    const lesson = sources.get(key);
+    const grade = placements.get(key)?.primaryGrade;
+    const evidence = record(asArray(row.evidence)[0]);
+    const review = record(row.review);
+    const scope = review.scope;
+    const lessonKey = String(row.stableLessonKey);
+    const selection = teachingSelections[lessonKey];
+    const practiceCodes = isSkillPracticeKey(lessonKey) ? skillPractice[lessonKey].codes : undefined;
+    const tasks = taskReferences({...record(review.taskReferences), ...selection?.tasks});
+    const relatedSections = taskReferences({...record(review.relatedSections), ...selection?.relatedSections});
+    if (!grade || !lesson || reviews.has(key) || row.stableLessonKey !== lesson.stableLessonKey ||
+        row.proposedPrimaryGrade !== grade || row.sourceManifestSha256 !== manifest ||
+        row.mappingVersion !== mapping.mappingVersion || evidence.sha256 !== sourceXmlSha(lesson) ||
+        evidence.source !== sourceXmlPath(lesson) || row.primaryGrade !== null || row.courseKey !== null ||
+        (row.status !== 'pending' && row.status !== 'needs-adjudication') ||
+        (scope !== 'single-grade' && scope !== 'cross-grade' && scope !== 'prerequisite' &&
+          scope !== 'evidence-gap' && scope !== 'owner-placement') ||
+        !tasks || !relatedSections || !Object.keys(tasks).length ||
+        Object.keys(tasks).some((code) => !code.startsWith(`${grade}.`))) return empty;
+    const standardCodes = asArray(row.ccssStandardCodes).filter((code): code is string =>
+      typeof code === 'string' && code.startsWith('CCSS.MATH.CONTENT.') &&
+      Object.hasOwn(tasks, code.slice('CCSS.MATH.CONTENT.'.length)));
+    if (standardCodes.length !== asArray(row.ccssStandardCodes).length) return empty;
+    if (practiceCodes?.some((code) => !Object.hasOwn(tasks, code))) return empty;
+    for (const code of Object.keys(selection?.tasks ?? {})) {
+      const fullCode = `CCSS.MATH.CONTENT.${code}`;
+      if (!standardCodes.includes(fullCode)) standardCodes.push(fullCode);
+    }
+    reviews.set(key, Object.freeze({
+      status: row.status, scope, tasks, relatedSections, standardCodes: Object.freeze(standardCodes),
+      teachingNote: selection?.note, practiceCodes,
+    }));
+  }
+  return reviews;
 }
 
 function readSnapshot(): SharedMiddleSchoolCatalogSnapshot {
@@ -791,7 +923,12 @@ function readSnapshot(): SharedMiddleSchoolCatalogSnapshot {
     mappingRoot.mappingVersion ?? profileRoot.mappingVersion,
   );
   const sourceRecords = sourceRecordsByKey(extractLessonRecords(profileValue));
+  const curriculumPlacements = catalogProjectionValid && profilePath
+    ? readCurriculumPlacements(root, profilePath, sourceRecords)
+    : new Map<string, CurriculumPlacement>();
   const mappingRecords = mappingRecordsByKey(extractLessonRecords(mappingValue));
+  const curriculumReviews = gradeMappingAuthorityApproved ? null :
+    readCurriculumReviews(root, sourceRecords, curriculumPlacements, sourceProfileManifestSha256 ?? null);
   const profileIsRecognized = profilePath !== null &&
     profileRoot.schemaVersion === 1 &&
     (profileRoot.artifactType === 'help-math-g678-shared-source-profile' ||
@@ -808,6 +945,8 @@ function readSnapshot(): SharedMiddleSchoolCatalogSnapshot {
         moduleDefinition,
         lesson,
         mappingVersion,
+        curriculumPlacements.get(key) ?? null,
+        curriculumReviews?.get(key) ?? null,
       );
       // The profile is a source-custody projection.  It can establish that a
       // card is source-backed even while the per-page SWF SHA values and grade
@@ -847,6 +986,11 @@ function currentSnapshotFingerprint(root: string): string {
     'catalog/g678-shared-catalog.v1.json',
     'catalog/g678-shared-source-profile.v1.json',
     'catalog/g678-grade-mapping.v1.json',
+    CURRICULUM_MAPPING_PATH,
+    REVIEW_MAPPING_PATH,
+    REVIEW_PROFILE_PATH,
+    REVIEW_READINESS_PATH,
+    CCSS_SNAPSHOT_PATH,
     'reports/g678-grade-mapping-readiness.json',
   ];
   return paths.map((relativePath) => {

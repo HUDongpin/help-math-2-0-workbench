@@ -1,0 +1,125 @@
+.model {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  color: #173b63;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 500px;
+  justify-self: center;
+}
+
+.buttons {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 13px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  color: white;
+  background: #205cc5;
+  cursor: pointer;
+}
+
+.buttons button:nth-child(2) {
+  background: #007969;
+}
+
+.buttons .reset {
+  background: #edf4fe;
+  color: #173b63;
+  border-color: #b8cde4;
+}
+
+.buttons button:enabled:hover {
+  filter: brightness(.92);
+}
+
+.buttons button:focus-visible {
+  outline: 3px solid #173b63;
+  outline-offset: 3px;
+}
+
+.buttons button:disabled {
+  background: #e6edf5;
+  color: #51677d;
+  border-color: #d6e1ee;
+  cursor: default;
+}
+
+.reading {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px 15px;
+  padding: 12px;
+  text-align: center;
+  border-radius: 14px;
+  background: #eff6ff;
+  line-height: 1.45;
+}
+
+.result {
+  flex-basis: 100%;
+  color: #006858;
+  font-weight: 700;
+}
+
+.strips {
+  display: grid;
+  gap: 8px;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: 6.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.strip b {
+  white-space: nowrap;
+}
+
+.strip > div {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.strip span {
+  height: 24px;
+  background: #f5f9ff;
+}
+
+.strip span + span {
+  border-left: 1px solid #a2b9d1;
+}
+
+.strip [data-shaded="true"] {
+  background: currentColor;
+}
+
+.strip [data-shaded="true"] + [data-shaded="true"] {
+  border-left-color: white;
+}

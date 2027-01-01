@@ -42,6 +42,7 @@ export interface LearningLessonCard {
   readonly sourceXmlPath: string | null;
   readonly sourceXmlSha256: string | null;
   readonly mappingStatus: G678MappingStatus | null;
+  readonly curriculumReview?: SharedMiddleSchoolLesson['curriculumReview'];
   readonly mappingVersion: string | null;
   readonly ccssStandardCodes: readonly string[];
   readonly sourceBacked: boolean;
@@ -280,8 +281,9 @@ function sharedLessonCard(
     evidenceBoundarySpanish: mapped
       ? 'El mapeo de la fuente está aprobado, pero la secuencia completa de páginas Current-JS aún no está registrada.'
       : 'El mapeo de grado Common Core está pendiente de revisión independiente; no hay una ruta de estudiante disponible.',
-    grade: lesson.primaryGrade,
-    gradeTags: lesson.gradeTags,
+    grade: lesson.primaryGrade ?? lesson.curriculumPlacement?.primaryGrade ?? null,
+    curriculumReview: lesson.curriculumReview,
+    gradeTags: mapped ? lesson.gradeTags : lesson.curriculumPlacement?.supplementaryGrades ?? [],
     href: null,
     lesson: lesson.moduleLesson,
     moduleCode: lesson.moduleCode,
