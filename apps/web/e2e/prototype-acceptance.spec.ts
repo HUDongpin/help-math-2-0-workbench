@@ -2250,6 +2250,50 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(history(2)).not.toContain('assessment');
   });
 
+  test('Nova gives students questions and replies to tap', async ({page}) => {
+    const requests = await mockNovaApi(page);
+    await openLesson(page, {width: 1920, height: 1080});
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
+    const panel = page.locator('.lesson-shell2__nova-panel');
+    const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
+    const starters = panel.getByRole('group', {name: 'Questions to tap'}).getByRole('button');
+    const replies = panel.getByRole('group', {name: 'Replies to tap'}).getByRole('button');
+    const all = ['Give me a hint', 'Explain this page', 'What does this word mean?', 'Show me another example'];
+    await expect(starters).toHaveText(all);
+
+    // The word question waits for the word, and typed words are never lost.
+    await starters.filter({hasText: 'this word'}).click();
+    await expect(question).toBeFocused();
+    await expect(question).toHaveValue('What does this word mean? ');
+    await expect(starters.first()).toBeDisabled();
+    expect(requests).toHaveLength(0);
+    await question.fill('');
+
+    await starters.filter({hasText: 'hint'}).click();
+    expect((await waitForNovaRequest(requests, 1)).message).toBe('Give me a hint');
+    await expect(replies).toHaveText(['I get it. Check me!', 'Explain it another way', 'Say it in Spanish']);
+    await expect(starters).toHaveCount(0);
+    await replies.filter({hasText: 'Spanish'}).click();
+    const spanish = await waitForNovaRequest(requests, 2);
+    expect(spanish.message).toBe('Say it in Spanish');
+    expect(spanish.history).toHaveLength(2);
+    await expect(replies.last()).toHaveText('Say it in English');
+
+    // A class set to English only is not offered Spanish.
+    await page.evaluate(() => {
+      document.cookie = 'helpmath-spanish-support=off; path=/';
+      window.dispatchEvent(new Event('focus'));
+    });
+    await expect(replies).toHaveText(['I get it. Check me!', 'Explain it another way']);
+
+    // A new page starts with its own questions; a quiz offers only two.
+    await page.getByRole('button', {name: 'Next page', exact: true}).click();
+    await expect(starters).toHaveText(all);
+    await expect(replies).toHaveCount(0);
+    await page.locator('.lesson-shell2__spine button[data-section-code="FQ"]').click();
+    await expect(starters).toHaveText(['Give me a hint', 'What does this word mean?']);
+  });
+
   test('Nova offers Try again only where sending the same question can help', async ({page}) => {
     const requests = await mockNovaApi(page, {timeoutMessage: 'Please timeout.'});
     await openLesson(page, {width: 1920, height: 1080});

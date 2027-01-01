@@ -22,6 +22,7 @@ import {
 } from '@/lib/nova-client';
 import {AskMyTeacher} from '@/components/ask-my-teacher';
 import {NovaMarkdown} from '@/components/nova-markdown';
+import {NovaQuestionsToTap} from '@/components/nova-questions-to-tap';
 import {
   isNovaTutorModel,
   NOVA_DIRECT_OPENAI_MODEL,
@@ -876,7 +877,7 @@ export function LessonNovaTutor({
   useEffect(() => {
     const thread = threadRef.current;
     if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [nova.busy, nova.conversation, nova.error]);
+  }, [nova.busy, nova.conversation, nova.error, placementKey]);
 
   const directReply = nova.lastModel === NOVA_DIRECT_OPENAI_MODEL;
   // Waiting and error messages appear once, in the conversation.
@@ -893,6 +894,23 @@ export function LessonNovaTutor({
   const draft = question.trim();
   const retryQuestion = !draft || draft === nova.retryQuestion ? nova.retryQuestion : null;
   const [lastQuestion, lastAnswer] = nova.conversation.slice(-2);
+  // Replies belong to an answer given on this page. Any other page starts anew.
+  const answeredHere = lastAnswer?.role === 'assistant' && nova.lastContext !== null &&
+    tutorPlacementKey(nova.lastContext) === placementKey;
+  const questionsToTap = nova.busy || nova.error ? null : <NovaQuestionsToTap
+    assessment={context.assessment}
+    // A tap must not wipe out words the learner has typed.
+    disabled={Boolean(draft) || framePreparing || speech.listening}
+    kind={answeredHere ? 'replies' : 'starters'}
+    lastQuestion={lastQuestion?.text}
+    locale={locale}
+    onDraft={(text) => {
+      setQuestion(text);
+      setNotice(spanish ? 'Escribe la palabra y pulsa Enviar.' : 'Type the word, then press Send.');
+      inputRef.current?.focus();
+    }}
+    onSend={(text) => void sendQuestion(text)}
+  />;
   const framePreview = currentAttachedFrame ?? currentFrameSnapshot;
   return <aside
     aria-modal={modal ? true : undefined}
@@ -948,7 +966,6 @@ export function LessonNovaTutor({
         aria-label={spanish ? 'Mensajes' : 'Messages'}
         aria-live="polite"
         className="lesson-shell2__nova-thread"
-        data-nova-thread-empty={nova.conversation.length === 0 && !nova.busy && !nova.error ? 'true' : 'false'}
         ref={threadRef}
         role="log"
       >
@@ -965,6 +982,7 @@ export function LessonNovaTutor({
                 ? <NovaMarkdown text={entry.text} />
                 : <span>{entry.text}</span>}
             </div>)}
+        {answeredHere && questionsToTap}
         {lastAnswer?.role === 'assistant' && lastQuestion?.role === 'user' && !nova.busy
           ? <div aria-live="off">
               <AskMyTeacher
@@ -976,6 +994,7 @@ export function LessonNovaTutor({
               />
             </div>
           : null}
+        {!answeredHere && questionsToTap}
         {nova.busy
           ? <div className="lesson-shell2__nova-message" data-nova-message-role="loading">
               <span className="sr-only">Nova Tutor:</span>{' '}

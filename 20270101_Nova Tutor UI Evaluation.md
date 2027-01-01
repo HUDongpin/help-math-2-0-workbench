@@ -4,7 +4,7 @@ Date: 2027-01-01. Prepared by Claude for Peter. Progress updated the same evenin
 
 ## Progress
 
-Five of the 15 items are done, five are partly done and five are not started. The work is only on this Mac. Nothing is released.
+Six of the 15 items are done, five are partly done and four are not started. The work is only on this Mac. Nothing is released.
 
 "Saved" means committed on this Mac. "Not saved yet" means the change is in the project folder but not committed.
 
@@ -15,9 +15,9 @@ Five of the 15 items are done, five are partly done and five are not started. Th
 | 3. Technical words | **Partly** | The "GPT-6.1 Terra" line is gone. Saved. | "Nova Tutor is an AI and can make mistakes", and the page for teachers and schools |
 | 4. Page numbers that disagree | **Done** | The page number is gone from the panel. A small "AI" badge replaces that line. Saved. | Nothing |
 | 5. Repeated messages | **Done** | One waiting or error message, in the chat. A "Try again" button sends the same question. Saved. | Nothing |
-| 6. Questions to tap | Not started | | All of it |
+| 6. Questions to tap | **Done** | Four questions to tap on each page, two on quizzes, and three short replies after each answer. Saved. | Watch real students use it |
 | 7. Face and voice | **Partly** | A new logo, Nova the Star, has a smiling face. It is on the button and in the header. Saved. | The face beside answers, poses, and "Read to me" |
-| 8. Simpler question box | **Partly** | A "Show Nova Tutor this page" button. Saved. | The "+" is still there. Box position, Return to send, larger microphone, cursor |
+| 8. Simpler question box | **Partly** | A "Show Nova Tutor this page" button. The box now stays at the bottom. Saved. | The "+" is still there. Return to send, larger microphone, cursor |
 | 9. Phone layout | Not started | | All of it |
 | 10. Desktop space | Not started | | All of it |
 | 11. Easier to scan | **Partly** | Answers have a gray background, and steps are numbered. Saved. | Larger text, step cards, a coloured box for the tutor's question |
@@ -30,7 +30,7 @@ Five of the 15 items are done, five are partly done and five are not started. Th
 
 **New, not in the first review:** "Ask my teacher", a demo button under the latest answer. Saved.
 
-**Suggested next step:** start item 6, the questions to tap. I still expect it to help students most.
+**Suggested next step:** finish item 8, the simpler question box: let Return send, remove the "+" and make the microphone larger.
 
 The rest of this file is the first review. Its "Now" and "What happens" notes, and its pictures, show the screen **before** these changes.
 
@@ -116,7 +116,7 @@ These are problems with how it works now, not matters of taste.
 
 ### 6. Give students questions to tap
 
-*Status: Not started.*
+*Status: Done.*
 
 **Now:** The panel opens with one sentence, an empty box and a lot of white space.
 

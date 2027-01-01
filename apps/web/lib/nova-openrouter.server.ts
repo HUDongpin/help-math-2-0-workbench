@@ -196,8 +196,8 @@ export function buildNovaSystemInstruction(request: ResolvedNovaTutorRequest) {
   const language = request.englishOnly
     ? 'Respond only in simple, age-appropriate English with short sentences, even when the learner writes in Spanish or asks for Spanish. Understand Spanish messages, and explain hard words with easier English words or an example. The one exception is a message about immediate danger or self-harm: give that safety help in English and in the learner\'s own language.'
     : request.locale === 'es'
-    ? 'Respond in clear, age-appropriate Spanish unless the learner explicitly asks for an English term.'
-    : 'Respond in clear, age-appropriate English unless the learner explicitly asks for a Spanish term.';
+    ? 'Respond in clear, age-appropriate Spanish unless the learner explicitly asks for an English term or an English answer.'
+    : 'Respond in clear, age-appropriate English unless the learner explicitly asks for a Spanish term or a Spanish answer.';
   const assessmentPolicy = request.context.assessment
     ? [
         'ASSESSMENT SAFETY MODE IS ACTIVE.',

@@ -5566,8 +5566,53 @@ body:has(.lesson-shell2) {
   overflow-wrap: anywhere;
 }
 
-.lesson-shell2__nova-thread[data-nova-thread-empty='true'] {
-  display: none;
+.lesson-shell2__nova-taps {
+  display: grid;
+  flex: none;
+  gap: .55rem;
+}
+
+.lesson-shell2__nova-taps button {
+  background: var(--lesson-platform-surface);
+  border: 1px solid var(--lesson-platform-blue-strong);
+  border-radius: 14px;
+  color: var(--lesson-platform-blue-strong);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  min-height: 52px;
+  padding: .5rem .9rem;
+  text-align: start;
+}
+
+.lesson-shell2__nova-taps button:hover:not(:disabled) {
+  background: var(--lesson-platform-surface-soft);
+}
+
+.lesson-shell2__nova-taps button:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.lesson-shell2__nova-taps[data-nova-taps='replies'] {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.lesson-shell2__nova-taps[data-nova-taps='replies'] button {
+  border-radius: 999px;
+  font-size: .95rem;
+  min-height: 44px;
+  padding: .4rem .95rem;
+}
+
+@media (max-width: 767px) {
+  /* Two columns leave more of the lesson in view. */
+  .lesson-shell2__nova-taps[data-nova-taps='starters'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .lesson-shell2__nova-message {
