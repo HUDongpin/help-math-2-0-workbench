@@ -1,5 +1,5 @@
 'use client';
-import {useEffect, useReducer, useRef} from 'react';
+import {createContext, useContext, useEffect, useReducer, useRef} from 'react';
 
 /**
  * Final Quiz answers and scores, kept only in this browser. Renderers mount
@@ -158,11 +158,20 @@ export function startQuiz<State, Action extends QuizAction>(
   return {actions: [], seed, state: quiz.create(seed)};
 }
 
+const QuizPreviewContext = createContext(false);
+/**
+ * Set to true around a teacher preview. Its quizzes work as usual but never
+ * read or change the answers a student saved in the same browser.
+ */
+export const QuizPreviewProvider = QuizPreviewContext.Provider;
+
 /** `useReducer` for a quiz that keeps its answers when the student leaves the page. */
 export function useSavedQuiz<State, Action extends QuizAction>(
   quiz: SavedQuiz<State, Action>,
-  {seed, replay = 0, enabled = true}: Readonly<{seed: number; replay?: number; enabled?: boolean}>,
+  {seed, replay = 0, enabled: requested = true}: Readonly<{seed: number; replay?: number; enabled?: boolean}>,
 ): readonly [State, (action: Action) => void] {
+  const preview = useContext(QuizPreviewContext);
+  const enabled = requested && !preview;
   type Step = {restart: number} | {action: Action};
   const [session, send] = useReducer(
     (current: Session<State, Action>, step: Step): Session<State, Action> => {
