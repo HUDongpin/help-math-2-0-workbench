@@ -22,7 +22,7 @@ import {
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
 } from '@/lib/nova-capabilities';
-import {resolveNovaClientCapabilities} from '@/lib/nova-capabilities.server';
+import {resolveNovaClientCapabilities, resolveTexasNovaCapabilities} from '@/lib/nova-capabilities.server';
 import {
   isModernWideShellEnabled,
   resolveWholeLessonHostPresentation,
@@ -117,6 +117,7 @@ export default async function Home({
       if (!target || !reviewStep(pilot,target,review)) notFound();
     }
     return <TexasLesson key={`${locale}:${topic.id}:${step ?? ''}:${part ?? ''}:${review ?? ''}`} locale={locale} review={review}
+      novaCapabilities={resolveTexasNovaCapabilities(topic)}
       pilot={pilot} topic={topic} requestedCode={step} requestedPage={part ? Number(part)-1 : undefined} />;
   }
   const migrationStatusAvailable = isMigrationStatusAvailable();

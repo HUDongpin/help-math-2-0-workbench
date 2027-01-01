@@ -3,7 +3,7 @@
 import {Check, Hand} from 'lucide-react';
 import {useEffect, useId, useRef, useState, useSyncExternalStore} from 'react';
 
-import {lessonDisplay} from '@/lib/lesson-display';
+import {lessonDisplay, texasUnit} from '@/lib/lesson-display';
 import {
   readTeacherHelp,
   readTeacherHelpOnServer,
@@ -69,6 +69,7 @@ export function AskMyTeacher({answer, context, locale, question}: {
     </button>;
   }
 
+  const unit = texasUnit(context.grade, context.lesson, context.sectionTitle);
   const {number} = lessonDisplay(context.grade, context.lesson);
   const close = () => {
     setStep('closed');
@@ -102,8 +103,8 @@ export function AskMyTeacher({answer, context, locale, question}: {
       <dd>{TEACHER_HELP_DEMO_STUDENT} {es ? '(estudiante de demostración)' : '(demo student)'}</dd>
       <dt>{es ? 'Página' : 'Page'}</dt>
       <dd>{es
-        ? `Grado ${context.grade}, Lección ${number}: ${context.sectionTitle}, ${context.pageTitle}`
-        : `Grade ${context.grade}, Lesson ${number}: ${context.sectionTitle}, ${context.pageTitle}`}</dd>
+        ? `Grado ${context.grade}, ${unit ? `Unidad ${unit}` : `Lección ${number}`}: ${context.sectionTitle}, ${context.pageTitle}`
+        : `Grade ${context.grade}, ${unit ? `Unit ${unit}` : `Lesson ${number}`}: ${context.sectionTitle}, ${context.pageTitle}`}</dd>
       <dt>{es ? 'Tu pregunta' : 'Your question'}</dt>
       <dd>{question}</dd>
       <dt>{es ? 'Respuesta de Nova Tutor' : 'Nova Tutor’s answer'}</dt>

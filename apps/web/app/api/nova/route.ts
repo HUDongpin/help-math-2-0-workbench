@@ -28,6 +28,9 @@ import {
 } from '@/lib/nova-route-support.server';
 import {consumeRequestBudget} from '@/lib/request-budget.server';
 import {spanishSupportFromCookies} from '@/lib/spanish-support';
+import {TEXAS_RELEASE_PREFIX} from '@/lib/texas-nova';
+import {pilotHost} from '@/lib/texas-pilot-access';
+import {localPilot} from '@/lib/texas-pilot.server';
 import {NOVA_DIRECT_OPENAI_MODEL} from '@/lib/nova-provider-contract';
 
 export const runtime = 'nodejs';
@@ -321,6 +324,10 @@ export async function POST(request: Request) {
   try {
     const resolved = await resolveNovaTutorRequest(parsed.data, process.env, {
       englishOnly: !spanishSupportFromCookies(request.headers.get('cookie')),
+      // Null anywhere but a local pilot, which makes the lesson unknown.
+      texasPilot: parsed.data.context.releaseId.startsWith(TEXAS_RELEASE_PREFIX)
+        ? localPilot(pilotHost(request.headers))
+        : null,
     });
     const fakeFetch = resolveNovaFullStackFakeFetch({
       request,

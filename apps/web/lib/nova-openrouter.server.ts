@@ -172,7 +172,9 @@ function canonicalContext(request: ResolvedNovaTutorRequest) {
     ? 'not supplied by the lesson source'
     : JSON.stringify(value);
   return [
-    `Course: Grade ${context.grade}, Lesson ${lessonDisplay(context.grade, context.lesson).number}, ${context.courseTitleEnglish}.`,
+    request.skill
+      ? `Course: Grade ${context.grade}, Texas unit ${request.skill.unit}, ${context.courseTitleEnglish}.`
+      : `Course: Grade ${context.grade}, Lesson ${lessonDisplay(context.grade, context.lesson).number}, ${context.courseTitleEnglish}.`,
     `Learner-visible course title: ${context.courseTitle}.`,
     `Trusted course-title sources: English ${JSON.stringify(context.courseTitleEnglish)}; Spanish ${spanishTitle(context.courseTitleSpanish)}; current title uses English fallback: ${context.courseTitleUsesEnglishFallback ? 'yes' : 'no'}.`,
     `Current section: ${context.sectionCode} (${context.sectionTitle}).`,
@@ -182,6 +184,21 @@ function canonicalContext(request: ResolvedNovaTutorRequest) {
     `Current animation: ${context.animationId}.`,
     `Lesson mode: ${request.mode}.`,
   ].join('\n');
+}
+
+const SKILL_SUPPORT = Object.freeze({
+  'not-enough': 'HELP Math does not have enough answers yet to estimate this skill. Begin with the main idea and find out what the learner already knows.',
+  learning: 'The learner is still building this skill. Use smaller steps and a picture or concrete example first.',
+  mastered: 'Recent answers suggest this skill is secure. Keep hints brief and ask the learner to explain why.',
+});
+
+/** HELP Math decides the level and the path. Nova only adjusts its help. */
+function skillInstruction({skill}: ResolvedNovaTutorRequest) {
+  return skill ? [
+    `Skill on this page: Texas TEKS ${skill.code}. ${SKILL_SUPPORT[skill.level]}`,
+    'Use this only to choose how much support to give. Never mention a level, estimate, score or percentage, and never say that the learner has or has not mastered a skill.',
+    'HELP Math and the teacher decide what the learner does next. Do not promise, unlock, skip or assign any step.',
+  ].join(' ') : null;
 }
 
 function pageViewInstruction(request: ResolvedNovaTutorRequest) {
@@ -230,8 +247,9 @@ export function buildNovaSystemInstruction(request: ResolvedNovaTutorRequest) {
     'If a message indicates immediate danger or self-harm, stop the math lesson, encourage the learner to contact a trusted adult and local emergency help now, and do not attempt a diagnosis.',
     'Do not claim that the current JavaScript lesson has Flash fidelity, audio acceptance, owner acceptance, strict completion, or publication approval.',
     assessmentPolicy,
+    skillInstruction(request),
     canonicalContext(request),
-  ].join('\n');
+  ].filter((line) => line !== null).join('\n');
 }
 
 type OpenRouterChatMessage = Readonly<{

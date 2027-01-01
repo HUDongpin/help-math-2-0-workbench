@@ -35,7 +35,7 @@ import {
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import type {NovaClientCapabilities} from '@/lib/nova-capabilities';
-import type {NovaTutorInputMethod} from '@/lib/nova-request-schema';
+import type {NovaSkillLevel, NovaTutorInputMethod} from '@/lib/nova-request-schema';
 import {
   tutorContextSummary,
   type NovaTutorMode,
@@ -248,16 +248,22 @@ export function useNovaConversation({
   context,
   locale,
   mode,
+  onAnswered,
   onProviderConfirmed,
   readPageText,
   scope,
+  skillLevel,
 }: {
   context: TutorPageContext | undefined;
   locale: 'en' | 'es';
   mode: NovaTutorMode;
+  /** Nova has answered on the page where the question was asked. */
+  onAnswered?: () => void;
   onProviderConfirmed?: (model: NovaTutorModel) => void;
   readPageText?: () => string;
   scope: string;
+  /** Only the level leaves the page, with no name, score or answers. */
+  skillLevel?: NovaSkillLevel;
 }) {
   const [conversation, setConversation] = useState<NovaConversationEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -328,6 +334,7 @@ export function useNovaConversation({
           message,
           history,
           context,
+          ...(skillLevel ? {skillLevel} : {}),
           // Only words HELP Math already shows; never what a learner typed.
           ...(pageText ? {pageText} : {}),
           // Preserve the historical typed-text wire shape. Only a transcript
@@ -385,6 +392,7 @@ export function useNovaConversation({
       setLastModel(payload.model);
       setLastContext(context);
       onProviderConfirmed?.(payload.model);
+      onAnswered?.();
       return true;
     } catch (caught) {
       if (controller.signal.aborted) return null;
@@ -402,7 +410,7 @@ export function useNovaConversation({
         setBusy(false);
       }
     }
-  }, [context, locale, mode, onProviderConfirmed, readPageText]);
+  }, [context, locale, mode, onAnswered, onProviderConfirmed, readPageText, skillLevel]);
 
   // Offer a retry only on the page where the question was asked, so a quiz
   // question is never sent again from a page without the hint-only rule.

@@ -3,7 +3,7 @@
 import {Check, Flag, RotateCcw} from 'lucide-react';
 import {useSyncExternalStore} from 'react';
 
-import {lessonDisplay} from '@/lib/lesson-display';
+import {lessonDisplay, texasUnit} from '@/lib/lesson-display';
 import {
   readTeacherHelp,
   readTeacherHelpOnServer,
@@ -25,11 +25,12 @@ function sentLabel(sentAt: number | null, es: boolean) {
 }
 
 function HelpCard({es, item}: {es: boolean; item: TeacherHelpRequest}) {
+  const unit = texasUnit(item.grade, item.lesson, item.section);
   const {number} = lessonDisplay(item.grade, item.lesson);
   return <li data-helped={item.helped}>
     <div className={styles.who}>
       <strong>{item.student}</strong>
-      <span>{es ? 'Grado' : 'Grade'} {item.grade}, {es ? 'Lección' : 'Lesson'} {number}: {item.section}, {item.page}</span>
+      <span>{es ? 'Grado' : 'Grade'} {item.grade}, {unit ? (es ? 'Unidad' : 'Unit') : (es ? 'Lección' : 'Lesson')} {unit ?? number}: {item.section}, {item.page}</span>
       <small>{sentLabel(item.sentAt, es)}</small>
     </div>
     <p className={styles.question} lang={item.locale}>{item.question}</p>

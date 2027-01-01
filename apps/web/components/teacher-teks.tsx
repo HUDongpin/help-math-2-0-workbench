@@ -77,8 +77,8 @@ export function ClassTeksPanel({locale, pilot, topic}: {locale: Locale; pilot: P
     <PathLinks label={es ? 'Enseñar antes' : 'Teach first'} locale={locale} paths={before} />
     <PathLinks label={es ? 'Prepara para' : 'Leads to'} locale={locale} paths={after} />
     <p className={styles.note}>{es
-      ? 'Progreso de clase ficticio. Las respuestas del estudiante de este navegador aparecen más abajo.'
-      : 'Class progress is made up. Answers from the one learner on this browser are below.'}</p>
+      ? 'Progreso de clase ficticio. Las respuestas guardadas en este navegador aparecen más abajo.'
+      : 'Class progress is made up. Answers saved in this browser are below.'}</p>
   </section>;
 }
 

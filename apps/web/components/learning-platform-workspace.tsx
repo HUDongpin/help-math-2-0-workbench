@@ -45,7 +45,7 @@ import {ClassTeksPanel} from '@/components/teacher-teks';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {TexasEntry, TexasStudio} from '@/components/texas/texas-studio';
 import {KnowledgeGalaxy} from '@/components/texas/knowledge-galaxy';
-import {useTexasProgress} from '@/components/texas/use-texas-progress';
+import {useTexasProgress, useViewedLearner} from '@/components/texas/use-texas-progress';
 import {galaxyHref, lessonHref, teacherHref, type PilotData} from '@/lib/texas-pilot';
 import {Link} from '@/i18n/navigation';
 import type {PublicAuthStatus} from '@/lib/auth-session';
@@ -83,6 +83,7 @@ import {
 } from '@/lib/learning-platform-sample-data';
 import type {PracticeMode} from '@/lib/student-practice';
 import type {TeacherLesson} from '@/lib/teacher-lesson';
+import {lessonLearner} from '@/lib/texas-learners';
 
 import styles from './learning-platform-workspace.module.css';
 
@@ -613,7 +614,10 @@ export function LearningPlatformWorkspace({
   const daily = useDailyMath();
   const trial = useTrialDemo();
   const router = useRouter();
-  const tx = useTexasProgress(texasPilot);
+  const viewed = useViewedLearner();
+  const txTeacher = trial?.role === 'teacher';
+  const txLearner = txTeacher ? viewed.learner.id : lessonLearner(trial).id;
+  const tx = useTexasProgress(texasPilot, locale, txLearner);
   const assigned = texasPilot?.topics.find(p => p.id === tx.progress.assigned);
   const selectedTopic = texasPilot?.topics.find(p => p.id === initialTexasTopic)
     ?? assigned ?? texasPilot?.topics[0];
@@ -873,16 +877,17 @@ export function LearningPlatformWorkspace({
           {texasPilot && selectedTopic && tx.ready && <>
             {screen === 'texas' && role === 'teacher' &&
               <ClassTeksPanel locale={locale} pilot={texasPilot} topic={selectedTopic} />}
-            {screen === 'today' && assigned && <KnowledgeGalaxy key={assigned.id} today
+            {screen === 'today' && assigned && <KnowledgeGalaxy key={txLearner + assigned.id} today
               pilot={texasPilot} topic={assigned} progress={tx.progress} locale={locale} />}
             {((screen === 'today' && !assigned) || screen === 'studio') &&
               <TexasEntry role={role} topic={assigned ?? selectedTopic} progress={tx.progress} locale={locale} />}
             {screen === 'texas' && role === 'teacher' &&
               <TexasStudio pilot={texasPilot} topic={selectedTopic} locale={locale} progress={tx.progress}
                 onJudge={(step,decision) => tx.record({type:'judge',topic:selectedTopic.id,step,decision})}
+                learner={txLearner} onLearner={txTeacher ? viewed.choose : undefined}
                 temporary={tx.temporary} onAssign={topic => tx.record({type:'assign',topic})} />}
             {screen === 'galaxy' && role === 'student' &&
-              <KnowledgeGalaxy key={selectedTopic.id} pilot={texasPilot} topic={selectedTopic}
+              <KnowledgeGalaxy key={txLearner + selectedTopic.id} pilot={texasPilot} topic={selectedTopic}
                 progress={tx.progress} locale={locale} />}
           </>}
           {screen === 'today' && !assigned && <SnowlineHome

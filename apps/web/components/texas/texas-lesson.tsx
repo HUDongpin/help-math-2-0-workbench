@@ -16,6 +16,10 @@ import {
 } from '@/lib/texas-pilot';
 import {freshOpen, freshPage, pathHold, pathLimit, type PathHold} from '@/lib/adaptive-path';
 import {estimateSkill} from '@/lib/skill-mastery';
+import type {NovaClientCapabilities} from '@/lib/nova-capabilities';
+import {lessonLearner} from '@/lib/texas-learners';
+import {texasTutorPage} from '@/lib/texas-nova';
+import {useTrialDemo} from '@/components/auth/trial-demo';
 
 import {TrialTool} from './investigation-figure';
 import {InvestigationLab} from './investigation-lab';
@@ -45,7 +49,7 @@ const labs = {'geometry-data':GeometryDataLab, finance:FinanceLab, 'place-value'
   products:ProductsLab, angles:AnglesLab, fractions:FractionsLab,
   'time-measures':TimeDataLab, 'category-graphs':TimeDataLab, decimals:DecimalsLab, patterns:PatternsLab};
 
-type Props = {pilot:PilotData; topic:PilotTopic; locale:'en'|'es'; requestedCode?:string; requestedPage?:number; review?:string};
+type Props = {pilot:PilotData; topic:PilotTopic; locale:'en'|'es'; requestedCode?:string; requestedPage?:number; review?:string; novaCapabilities:NovaClientCapabilities};
 const localPath=(lang:'en'|'es',href:string)=>lang==='es'?'/es'+href.slice(1):href;
 type SessionProps = Props & {
   progress:PilotProgress; record:(event:PilotAction)=>void; temporary:boolean;
@@ -58,11 +62,13 @@ const skin: LegacyLessonShellVisualSkin = {
 };
 
 export function TexasLesson(props: Props) {
-  const {ready,...state}=useTexasProgress(props.pilot);
+  const learner=lessonLearner(useTrialDemo()).id;
+  const {ready,...state}=useTexasProgress(props.pilot,props.locale,learner);
   if (!ready) return <main id="main-content" aria-busy="true" className={styles.loading}>
     {props.locale==='es'?'Preparando tu lección…':'Getting your lesson ready…'}
   </main>;
-  return <Session {...props} {...state}/>;
+  // Signing in or out opens that person's own work.
+  return <Session key={learner} {...props} {...state}/>;
 }
 
 // The furthest page open on a step, counting new questions after the check.
@@ -193,7 +199,7 @@ type ActivityProps = SessionProps & {
 };
 
 function Activity({
-  pilot,topic,locale,progress,record,hold,index,page,move,volume,setVolume,notice,temporary,review:reviewCode,requestedCode,
+  pilot,topic,locale,progress,record,hold,index,page,move,volume,setVolume,notice,temporary,review:reviewCode,requestedCode,novaCapabilities,
 }: ActivityProps) {
   const router=useRouter();
   const es=locale==='es', i=es?1:0;
@@ -257,6 +263,11 @@ function Activity({
     estimateSkill(step,work).status!=='mastered');
   const title=fresh?t('New questions','Preguntas nuevas'):prior?t('Review','Repaso'):independent?t('Independent check','Comprobación independiente'):q ? (q.kind!=='check'?t('Guided practice','Práctica guiada'):t('Quick check','Comprobación'))
     : t('Explore','Explora');
+  // An independent check or a new question shows what the student can do alone,
+  // so Nova opens there only after the answer. On a guided question Nova's
+  // answer is saved as a hint, which keeps it out of the mastery estimate.
+  const tutor=novaCapabilities.text && !prior && (!(independent||fresh) || completed)
+    ? texasTutorPage(topic,activity.id,locale) : null;
   const summary=pilotStats(topic.steps,progress);
   const totalPages=topic.steps.reduce((n,s)=>n+lastPage(s)+1,0);
   const currentPage=topic.steps.slice(0,index).reduce((n,s)=>n+lastPage(s)+1,1)+Math.min(page,lastPage(main));
@@ -452,6 +463,7 @@ function Activity({
         if(review)setReview({...review,hint:true});
         else record({...session,type:'hint',question:q.id});
       }}><Lightbulb size={16} aria-hidden="true"/>{t('Show a hint','Ver una pista')}</button>}
+      {!completed && !hint && tutor && <p className={styles.tutorNote} data-tutor-counts>{t('Help from Nova Tutor also counts as a hint.','La ayuda de Nova Tutor también cuenta como pista.')}</p>}
       <div aria-live="polite" role="status" className={styles.feedback}
         data-feedback={completed?'correct':feedback?'retry':hint?'hint':'none'}>
         {completed ? <><b>{t('Correct!','¡Correcto!')}</b> {q.why[i]}</> :
@@ -517,6 +529,9 @@ function Activity({
       releaseBoundary={{currentJsCandidate:false,currentJsPageCount:0,publicRelease:false,
         releaseId:'texas-pilot-'+topic.id,requiredMemberCount:0,strictCompleteMemberCount:0,strictCompletion:false}}
       runtimeAvailable stage={stage} status={null} totalPages={totalPages}
+      novaCapabilities={novaCapabilities} tutorContext={tutor?.context}
+      tutorSkillLevel={tutor?estimateSkill(main,work).status:undefined}
+      onTutorAnswered={q&&!review?()=>record({...session,type:'hint',question:q.id}):undefined}
       visualSkin={{...skin,activityLabel:title+' · '+step.codes.join(' / ')}} volume={volume}
     />
   </div>;

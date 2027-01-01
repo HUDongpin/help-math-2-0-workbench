@@ -7,6 +7,7 @@ import {
   findNovaTutorCoursePolicy,
   novaTutorCourseIsLearnerAvailable,
   resolveNovaTutorServerPolicy,
+  resolveTexasNovaCapabilities,
   type NovaCapabilitiesEnvironment,
 } from './nova-capabilities.server';
 import {
@@ -15,7 +16,9 @@ import {
   type NormalizedNovaTutorFrame,
 } from './nova-frame-normalization.server';
 import {NovaProviderError} from './nova-openrouter.server';
-import type {NovaTutorTransportRequest} from './nova-request-schema';
+import type {NovaSkillLevel, NovaTutorTransportRequest} from './nova-request-schema';
+import {TEXAS_RELEASE_PREFIX, texasReleaseId, texasTutorPage} from './texas-nova';
+import type {PilotData} from './texas-pilot';
 import {
   tutorPageContext,
   type TutorPageContext,
@@ -49,6 +52,8 @@ export interface ResolvedNovaTutorRequest {
   }>[];
   readonly context: ResolvedNovaTutorPageContext;
   readonly pageText?: string;
+  /** Texas lessons only: the skill on this page and how sure HELP Math is. */
+  readonly skill?: Readonly<{code: string; unit: string; level: NovaSkillLevel}>;
   readonly frame?: NormalizedNovaTutorFrame;
 }
 
@@ -101,6 +106,53 @@ function transportContextMatchesCanonical(
 }
 
 /**
+ * A Texas lesson is not a registered course. The caller passes its content
+ * only for an allowed local request, so elsewhere this is an unknown course.
+ */
+function resolveTexasNovaRequest(
+  request: NovaTutorTransportRequest,
+  environment: NovaCapabilitiesEnvironment,
+  englishOnly: boolean,
+  pilot: PilotData | null,
+): ResolvedNovaTutorRequest {
+  const topic = pilot?.topics.find(
+    (candidate) => texasReleaseId(candidate) === request.context.releaseId,
+  );
+  const page = topic && texasTutorPage(topic, request.context.animationId, request.locale);
+  if (
+    !page || !request.skillLevel ||
+    !transportContextMatchesCanonical(request.context, page.context)
+  ) return resolutionFailure('canonical-mismatch');
+  if (request.frame) return resolutionFailure('frame-not-available');
+  if (!resolveTexasNovaCapabilities(topic, environment).text) {
+    return resolutionFailure('not-configured');
+  }
+  return Object.freeze({
+    [resolvedNovaTutorRequestBrand]: true as const,
+    ...(englishOnly ? {englishOnly: true as const} : {}),
+    locale: request.locale,
+    mode: 'focus',
+    message: request.message,
+    history: Object.freeze(request.history.map((entry) =>
+      Object.freeze({role: entry.role, text: entry.text})
+    )),
+    context: Object.freeze({
+      ...page.context,
+      placementId: page.context.animationId,
+      courseTitle: topic.title[request.locale === 'es' ? 1 : 0],
+      courseTitleEnglish: topic.title[0],
+      courseTitleSpanish: topic.title[1],
+      courseTitleUsesEnglishFallback: false,
+      sectionTitleEnglish: page.sections[0],
+      sectionTitleSpanish: page.sections[1],
+      sectionTitleUsesEnglishFallback: false,
+    }),
+    skill: Object.freeze({code: page.skill, unit: page.unit, level: request.skillLevel}),
+    ...(request.pageText ? {pageText: request.pageText} : {}),
+  });
+}
+
+/**
  * Resolve browser transport data against the exact registered course, source
  * occurrence, localized labels, rollout policy, and learner-visible release.
  * Only this branded result may cross into the provider adapter.
@@ -108,8 +160,16 @@ function transportContextMatchesCanonical(
 export async function resolveNovaTutorRequest(
   request: NovaTutorTransportRequest,
   environment: NovaCapabilitiesEnvironment = process.env,
-  {englishOnly = false}: Readonly<{englishOnly?: boolean}> = {},
+  {englishOnly = false, texasPilot = null}: Readonly<{
+    englishOnly?: boolean;
+    texasPilot?: PilotData | null;
+  }> = {},
 ): Promise<ResolvedNovaTutorRequest> {
+  if (request.context.releaseId.startsWith(TEXAS_RELEASE_PREFIX)) {
+    return resolveTexasNovaRequest(request, environment, englishOnly, texasPilot);
+  }
+  // No other lesson has a mastery estimate, so a level there is made up.
+  if (request.skillLevel) return resolutionFailure('canonical-mismatch');
   const policyEntry = findNovaTutorCoursePolicy(request.context);
   if (!policyEntry) return resolutionFailure('canonical-mismatch');
 
