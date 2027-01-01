@@ -40,6 +40,7 @@ import {
   isG678ModuleCode,
   isG678ModuleCoursePath,
 } from './lib/g678-preview-policy';
+import {englishLessonPath, SPANISH_SUPPORT_COOKIE, spanishSupportOn} from './lib/spanish-support';
 import {PILOT_BLOCKED_HEADER, pilotHost, texasEnabled} from './lib/texas-pilot-access';
 import {
   isPageOnlyCurrentJsShowcaseAssetAuthorized,
@@ -258,6 +259,16 @@ export async function proxyForRequest(request: NextRequest) {
   const originalPath = normalizePath(request.nextUrl.pathname);
   const normalizedLocaleFree = normalizePath(localeFreePath(originalPath));
   if (!isAllowed(normalizedLocaleFree, request)) return notFoundResponse();
+  // The teacher turned Spanish off, so a typed or saved Spanish lesson link
+  // opens the same lesson in English.
+  const englishPath = englishLessonPath(originalPath, request.nextUrl.searchParams.get('screen'));
+  if (englishPath && !spanishSupportOn(request.cookies.get(SPANISH_SUPPORT_COOKIE)?.value)) {
+    const english = request.nextUrl.clone();
+    english.pathname = englishPath;
+    const redirect = NextResponse.redirect(english);
+    redirect.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    return redirect;
+  }
   // The flash-asset route is intentionally locale-free. Rewriting it through
   // the default locale turns `/flash-assets/<x>` into `/en/flash-assets/<x>`,
   // where no route exists, so source-bound images and Canvas runtimes fail as

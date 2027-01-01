@@ -411,3 +411,22 @@ describe('resolveNovaTutorRequest', () => {
     assert.match(instruction, /current title uses English fallback: yes/u);
   });
 });
+
+describe('Nova Tutor with Spanish language support off', () => {
+  it('answers in English on both language pages and keeps the safety exception', async () => {
+    for (const locale of ['en', 'es'] as const) {
+      const parsed = novaTutorRequestSchema.parse(transportFor(4, 3, 0, locale));
+      const off = buildNovaSystemInstruction(
+        await resolveNovaTutorRequest(parsed, configuredEnvironment(), {englishOnly: true}),
+      );
+      assert.match(off, /Respond only in simple, age-appropriate English/u);
+      assert.match(off, /immediate danger or self-harm: give that safety help in English and in the learner's own language/u);
+      assert.doesNotMatch(off, /Respond in clear, age-appropriate/u);
+
+      const on = buildNovaSystemInstruction(
+        await resolveNovaTutorRequest(parsed, configuredEnvironment()),
+      );
+      assert.doesNotMatch(on, /Respond only in simple/u);
+    }
+  });
+});

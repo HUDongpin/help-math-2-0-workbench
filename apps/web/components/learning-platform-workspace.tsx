@@ -32,6 +32,7 @@ import {useRouter} from 'next/navigation';
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {StudentPractice, useDailyMath} from '@/components/student-practice';
 import {SnowlineHome} from '@/components/student-snowline';
 import {SnowlineArt} from '@/components/student-snowline-art';
@@ -156,11 +157,13 @@ const wordExamples = [
 ] as const;
 
 function WordCard({
+  englishOnly,
   flipped,
   onFlip,
   spanish,
   word,
 }: {
+  englishOnly: boolean;
   flipped: boolean;
   onFlip: () => void;
   spanish: boolean;
@@ -168,7 +171,7 @@ function WordCard({
 }) {
   const labelId = useId();
   const example = wordExamples[WORDS_G4_L3.findIndex(entry => entry === word)];
-  const spanishWord = word.es?.trim() ? word.es : null;
+  const spanishWord = !englishOnly && word.es?.trim() ? word.es : null;
   const primary = spanish && spanishWord ? spanishWord : word.en;
   const secondary = spanishWord ? (spanish ? word.en : spanishWord) : null;
   return (
@@ -182,7 +185,7 @@ function WordCard({
     >
       <span className={styles.srOnly} id={labelId}>
         <span lang={spanish && spanishWord ? 'es' : 'en'}>{primary}</span>.
-        {' '}{secondary
+        {' '}{englishOnly ? null : secondary
           ? <>{spanish ? 'inglés' : 'Spanish'}: <span lang={spanish ? 'en' : 'es'}>{secondary}</span></>
           : (spanish ? 'Sin español en la fuente' : 'No Spanish in the source')}
       </span>
@@ -195,7 +198,9 @@ function WordCard({
           {flipped && secondary ? secondary : primary}
         </strong>
         {flipped && example && <span className={styles.example} id={labelId + '-example'}>{example[spanish ? 2 : 1]}</span>}
-        <small aria-hidden="true">{secondary
+        <small aria-hidden="true">{englishOnly
+          ? (example ? (flipped ? 'Hide example' : 'See example') : null)
+          : secondary
           ? (flipped ? (spanish ? 'Ver en español' : 'See English') : (spanish ? 'Ver en inglés' : 'See Spanish'))
           : (spanish ? 'La fuente no tiene español' : 'No Spanish in the source')}</small>
       </span>
@@ -205,11 +210,13 @@ function WordCard({
 
 function WordsScreen({
   designerToolsVisible,
+  englishOnly,
   flippedWords,
   locale,
   onFlipWord,
 }: {
   designerToolsVisible: boolean;
+  englishOnly: boolean;
   flippedWords: ReadonlySet<string>;
   locale: G4L3Locale;
   onFlipWord: (key: string) => void;
@@ -238,14 +245,14 @@ function WordsScreen({
       <h1 id="words-title">{spanish ? 'Mis palabras' : 'My words'}</h1>
       <p>{designerToolsVisible
         ? (spanish ? 'El español solo aparece cuando la fuente lo contiene.' : 'Spanish appears only when the source contains it.')
-        : <><span>{currentLessonGroup.note}</span> · {spanish ? 'Toca una tarjeta para ver el término en inglés y un ejemplo.' : 'Flip a card for the Spanish term and an example.'}</>}</p>
+        : <><span>{currentLessonGroup.note}</span> · {spanish ? 'Toca una tarjeta para ver el término en inglés y un ejemplo.' : englishOnly ? 'Flip a card for an example.' : 'Flip a card for the Spanish term and an example.'}</>}</p>
     </div>
     <div className={styles.wordGroups}>
       {groups.map((group) => <section className={styles.wordGroup} key={group.label}>
         {designerToolsVisible && <div className={styles.wordGroupHeading}><Emoji>{group.emoji}</Emoji><div><h2>{group.label}</h2><p>{group.note}</p></div></div>}
         <div className={styles.wordGrid}>{group.words.map((word) => {
           const key = `${group.label}:${word.en}`;
-          return <WordCard flipped={flippedWords.has(key)} key={key} onFlip={() => onFlipWord(key)} spanish={spanish} word={word} />;
+          return <WordCard englishOnly={englishOnly} flipped={flippedWords.has(key)} key={key} onFlip={() => onFlipWord(key)} spanish={spanish} word={word} />;
         })}</div>
       </section>)}
     </div>
@@ -479,6 +486,8 @@ export function LearningPlatformWorkspace({
       ? trial.role === 'teacher' ? 'studio' : 'today'
       : initialScreen,
   );
+  const spanishOn = useSpanishSupport();
+  const englishOnly = role === 'student' && !spanishOn;
   const [theme, setTheme] = useState<Theme>('light');
   const [browserProgress, setBrowserProgress] = useState<G4L3WholeLessonProgress | null>(null);
   const [flippedWords, setFlippedWords] = useState<Set<string>>(() => new Set());
@@ -570,6 +579,11 @@ export function LearningPlatformWorkspace({
   if (designerToolsVisible) localeParameters.set('view', 'designer');
   const localeHref = localeParameters.size ? `/?${localeParameters}` : '/';
 
+  // Teachers keep both languages. A student screen moves to English.
+  useEffect(() => {
+    if (englishOnly && spanish) router.replace(localeHref);
+  }, [englishOnly, localeHref, router, spanish]);
+
   const studentNav = [
     {screen: 'practice' as const, Icon: PencilLine, en: 'Practice', es: 'Practicar'},
     {screen: 'words' as const, Icon: Layers, en: 'My words', es: 'Mis palabras'},
@@ -595,7 +609,7 @@ export function LearningPlatformWorkspace({
       <span className={styles.brandName}><span data-brand-word="help">HELP</span> <strong data-brand-word="math">Math</strong><small>2.0</small></span>
     </Link>
   );
-  const languageSwitch = (
+  const languageSwitch = englishOnly ? null : (
     <div aria-label={spanish ? 'Idioma del espacio de trabajo' : 'Workspace language'} className={styles.languageSwitch} role="group"><Link aria-current={!spanish ? 'true' : undefined} href={localeHref} locale="en">EN</Link><Link aria-current={spanish ? 'true' : undefined} href={localeHref} locale="es">ES</Link></div>
   );
   const themeControl = (
@@ -740,7 +754,7 @@ export function LearningPlatformWorkspace({
           />}
           {screen === 'practice' && <StudentPractice daily={daily} locale={locale}
             mode={activity} onMode={setActivity} onWords={() => openScreen('words')} />}
-          {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
+          {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
           {screen === 'lessons' ? <LessonsScreen allLessons={allLessons} availableLessons={availableLessons} designerToolsVisible={designerToolsVisible} locale={locale} /> : null}
           {role === 'teacher' && <>
             <div hidden={screen !== 'class' && screen !== 'studio'}>

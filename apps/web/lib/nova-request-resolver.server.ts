@@ -36,6 +36,8 @@ export interface ResolvedNovaTutorPageContext extends TutorPageContext {
 
 export interface ResolvedNovaTutorRequest {
   readonly [resolvedNovaTutorRequestBrand]: true;
+  /** The teacher turned Spanish language support off. */
+  readonly englishOnly?: true;
   readonly locale: 'en' | 'es';
   readonly mode: 'focus';
   readonly message: string;
@@ -103,6 +105,7 @@ function transportContextMatchesCanonical(
 export async function resolveNovaTutorRequest(
   request: NovaTutorTransportRequest,
   environment: NovaCapabilitiesEnvironment = process.env,
+  {englishOnly = false}: Readonly<{englishOnly?: boolean}> = {},
 ): Promise<ResolvedNovaTutorRequest> {
   const policyEntry = findNovaTutorCoursePolicy(request.context);
   if (!policyEntry) return resolutionFailure('canonical-mismatch');
@@ -243,6 +246,7 @@ export async function resolveNovaTutorRequest(
 
   return Object.freeze({
     [resolvedNovaTutorRequestBrand]: true as const,
+    ...(englishOnly ? {englishOnly: true as const} : {}),
     locale: request.locale,
     mode: 'focus',
     message: request.message,

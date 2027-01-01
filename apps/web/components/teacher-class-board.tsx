@@ -25,8 +25,9 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import {useEffect, useRef, useState, type ReactNode} from 'react';
+import {Fragment, useEffect, useRef, useState, type ReactNode} from 'react';
 
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import {
   NOVA_CONTROL_SAMPLE,
@@ -34,6 +35,7 @@ import {
   TEACHER_ROSTER_SAMPLE as roster,
   type TeacherRosterSampleItem,
 } from '@/lib/learning-platform-sample-data';
+import {saveSpanishSupport} from '@/lib/spanish-support';
 
 import {TeacherStudioHero} from './teacher-studio-hero';
 import studio from './teacher-studio.module.css';
@@ -132,6 +134,8 @@ function Dialog({
 export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
   const [open, setOpen] = useState(false);
   const [enabled, setEnabled] = useState<boolean[]>(() => NOVA_CONTROL_SAMPLE.map((c) => c.enabled));
+  const spanishOn = useSpanishSupport();
+  const [saveFailed, setSaveFailed] = useState(false);
   const es = locale === 'es';
   const title = es ? 'Controles de Nova' : 'Nova controls';
   return (
@@ -143,24 +147,63 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
         <Dialog title={title} close={() => setOpen(false)} label={es ? 'Cerrar' : 'Close'}>
           <p>
             {es
-              ? 'Controles de vista previa. No cambian una clase real.'
-              : 'Preview controls only. These settings do not change a real class.'}
+              ? 'Controles de vista previa. No cambian una clase real. El apoyo en español sí funciona en este navegador.'
+              : 'Preview controls only. These settings do not change a real class. Spanish language support does work in this browser.'}
           </p>
-          {NOVA_CONTROL_SAMPLE.map((control, j) => (
-            <button
-              type="button"
-              className={styles.toggle}
-              key={control.title[0]}
-              aria-pressed={enabled[j]}
-              onClick={() => setEnabled((prev) => prev.map((v, n) => (n === j ? !v : v)))}
-            >
-              <span>
-                {control.title[es ? 1 : 0]}
-                <small>{control.detail[es ? 1 : 0]}</small>
-              </span>
-              <i aria-hidden="true">{enabled[j] && <Check size={16} />}</i>
-            </button>
-          ))}
+          {NOVA_CONTROL_SAMPLE.map((control, j) => {
+            // Nova Tutor's Spanish replies cannot outlast the class setting.
+            const followsSpanish = control.title[0] === 'Spanish replies' && !spanishOn;
+            const on = enabled[j] && !followsSpanish;
+            return (
+              <Fragment key={control.title[0]}>
+                <button
+                  type="button"
+                  className={styles.toggle}
+                  aria-pressed={on}
+                  disabled={followsSpanish}
+                  onClick={() => setEnabled((prev) => prev.map((v, n) => (n === j ? !v : v)))}
+                >
+                  <span>
+                    {control.title[es ? 1 : 0]}
+                    <small>
+                      {followsSpanish
+                        ? es
+                          ? 'Desactivadas porque el apoyo en español está desactivado'
+                          : 'Off because Spanish language support is off'
+                        : control.detail[es ? 1 : 0]}
+                    </small>
+                  </span>
+                  <i aria-hidden="true">{on && <Check size={16} />}</i>
+                </button>
+                {j === 0 && (
+                  <button
+                    type="button"
+                    className={styles.toggle}
+                    data-spanish-support={spanishOn ? 'on' : 'off'}
+                    aria-pressed={spanishOn}
+                    onClick={() => setSaveFailed(!saveSpanishSupport(!spanishOn))}
+                  >
+                    <span>
+                      {es ? 'Apoyo en español' : 'Spanish language support'}
+                      <small>
+                        {es
+                          ? 'Los estudiantes pueden cambiar entre inglés y español. Desactívalo cuando estén listos para aprender en inglés.'
+                          : 'Students can switch between English and Spanish. Turn off when students are ready to learn in English.'}
+                      </small>
+                    </span>
+                    <i aria-hidden="true">{spanishOn && <Check size={16} />}</i>
+                  </button>
+                )}
+              </Fragment>
+            );
+          })}
+          {saveFailed && (
+            <p role="alert">
+              {es
+                ? 'Este navegador no pudo guardar el cambio. Permite las cookies e inténtalo de nuevo.'
+                : 'This browser could not save the change. Allow cookies and try again.'}
+            </p>
+          )}
         </Dialog>
       )}
     </>

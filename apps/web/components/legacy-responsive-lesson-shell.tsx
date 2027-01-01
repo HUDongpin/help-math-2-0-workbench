@@ -30,6 +30,7 @@ import {
   NovaLessonHelp,
   NovaTutorBrand,
 } from '@/components/lesson-nova-tutor';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import {LEARNING_SECTIONS} from '@/lib/learning-platform-sample-data';
@@ -767,6 +768,14 @@ export function LegacyResponsiveLessonShell({
   // harness or an older caller that bypasses the server route resolver.
   const novaTutorMode = resolveNovaTutorMode(requestedNovaTutorMode);
   const activeModeHref = novaTutorModeHref(courseHref, 'focus');
+  const spanishOn = useSpanishSupport();
+  // When the teacher turns Spanish off, a student finishes the current page.
+  // The next page opens in English; both languages share the saved place.
+  const spanishPageRef = useRef(currentPage);
+  useEffect(() => {
+    if (spanishOn || !spanish) spanishPageRef.current = currentPage;
+    else if (spanishPageRef.current !== currentPage) window.location.replace(activeModeHref);
+  }, [activeModeHref, currentPage, spanish, spanishOn]);
   const narrationAnnouncement = narrationAnnouncementCopy(
     narrationStatus,
     spanish,
@@ -2106,7 +2115,7 @@ export function LegacyResponsiveLessonShell({
         </section>
       </aside>
     : null;
-  const languageNav = <nav
+  const languageNav = spanishOn ? <nav
       aria-label={spanish ? 'Idioma de la lección' : 'Lesson language'}
       className="lesson-shell2__language"
       data-responsive-focus-surface="persistent"
@@ -2125,7 +2134,7 @@ export function LegacyResponsiveLessonShell({
         locale="es"
         onClick={spanish ? undefined : rememberLanguageRouteFocusIntent}
       >ES</Link>
-    </nav>;
+    </nav> : null;
   const previousControl = <button
       className="lesson-shell2__learning-actions-previous"
       data-lesson-nav="action-previous"
@@ -3266,7 +3275,7 @@ export function LegacyResponsiveLessonShell({
           >
             {spanish ? 'Volver' : 'Back'}
           </button>
-          <Link
+          {spanishOn ? <Link
             aria-label={spanish
               ? 'Cambiar el idioma de la lección a inglés'
               : 'Switch lesson language to Spanish'}
@@ -3277,7 +3286,7 @@ export function LegacyResponsiveLessonShell({
             onClick={rememberLanguageRouteFocusIntent}
           >
             {spanish ? 'EN' : 'ES'}
-          </Link>
+          </Link> : null}
           <button
             aria-controls={toolPanelId}
             aria-expanded={activeTool === 'key-terms'}

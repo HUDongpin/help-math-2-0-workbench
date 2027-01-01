@@ -33,6 +33,7 @@ import {PlaceValueLab} from './place-value-lab';
 import {IndependentTask} from './independent-task';
 import {GeometryDataLab} from './geometry-data-lab';
 import {QuestionFigure} from './question-figure';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {useTexasProgress} from './use-texas-progress';
 import styles from './texas-lesson.module.css';
 
@@ -179,6 +180,7 @@ function Activity({
 }: ActivityProps) {
   const router=useRouter();
   const es=locale==='es', i=es?1:0;
+  const spanishOn=useSpanishSupport();
   const t=(en:string,spanish:string)=>es?spanish:en;
   const main=topic.steps[index]!;
   const prior=reviewCode && requestedCode && main.codes.includes(requestedCode)
@@ -330,8 +332,8 @@ function Activity({
         }}>
         <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Términos clave')}
       </button>
-      <Link data-texas-language locale={es?'en':'es'} href={currentHref}
-        aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>
+      {spanishOn&&<Link data-texas-language locale={es?'en':'es'} href={currentHref}
+        aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>}
     </div>
     <div className={styles.row}>
       <div>
@@ -434,9 +436,9 @@ function Activity({
       keyTermsPanel={<dl className={styles.terms} data-texas-words={code}>
         {step.terms.map(([term,definition])=><div key={term[0]}>
           <dt lang={locale}>{term[i]}</dt><dd lang={locale}>{definition[i]}</dd>
-          <dd lang={es?'en':'es'} className={styles.translation}>
+          {(es||spanishOn)&&<dd lang={es?'en':'es'} className={styles.translation}>
             <small>{es?'English':'Español'}</small><b>{term[1-i]}</b><span>{definition[1-i]}</span>
-          </dd>
+          </dd>}
         </div>)}
       </dl>}
       sections={topic.steps.map((s,n)=>({

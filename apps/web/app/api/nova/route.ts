@@ -27,6 +27,7 @@ import {
   isSameOriginNovaRequest,
 } from '@/lib/nova-route-support.server';
 import {consumeRequestBudget} from '@/lib/request-budget.server';
+import {spanishSupportFromCookies} from '@/lib/spanish-support';
 import {NOVA_DIRECT_OPENAI_MODEL} from '@/lib/nova-provider-contract';
 
 export const runtime = 'nodejs';
@@ -318,7 +319,9 @@ export async function POST(request: Request) {
   });
 
   try {
-    const resolved = await resolveNovaTutorRequest(parsed.data);
+    const resolved = await resolveNovaTutorRequest(parsed.data, process.env, {
+      englishOnly: !spanishSupportFromCookies(request.headers.get('cookie')),
+    });
     const fakeFetch = resolveNovaFullStackFakeFetch({
       request,
       requestId,
