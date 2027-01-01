@@ -7,7 +7,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
-import {clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
+import {clearQuizRecords, QuizPreviewProvider, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -801,7 +801,7 @@ export function G4L3WholeLessonPlayer({
       ? '¿Reiniciar la lección y borrar el progreso guardado en este navegador?'
       : 'Restart the lesson and clear progress saved in this browser?');
     if (!confirmed) return;
-    clearQuizRecords(G4_L3_LESSON.pages.map(page => page.animationId));
+    if (!previewSection) clearQuizRecords(G4_L3_LESSON.pages.map(page => page.animationId));
     const nextProgress = createInitialG4L3WholeLessonProgress(progress.language);
     recordLearningEvent({
       type: 'lesson.initialized',
@@ -1250,7 +1250,7 @@ export function G4L3WholeLessonPlayer({
           strictCompleteMemberCount === G4_L3_REQUIRED_MEMBER_COUNT,
       }}
       runtimeAvailable
-      stage={stage}
+      stage={<QuizPreviewProvider value={Boolean(previewSection)}>{stage}</QuizPreviewProvider>}
       stageOverlay={stageOverlay}
       stageOverlayControlsEnabled={resumeDecision === 'prompt'}
       onStageOverlayControlIntent={continueFromSavedPositionForControl}

@@ -29,7 +29,7 @@ import {
   NovaTutorBrand,
   useNovaConversation,
 } from '@/components/lesson-nova-tutor';
-import {useSpanishSupport} from '@/hooks/use-spanish-support';
+import {useLessonSpanishSupport} from '@/hooks/use-spanish-support';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
@@ -807,14 +807,7 @@ export function LegacyResponsiveLessonShell({
   // harness or an older caller that bypasses the server route resolver.
   const novaTutorMode = resolveNovaTutorMode(requestedNovaTutorMode);
   const activeModeHref = novaTutorModeHref(courseHref, 'focus');
-  const spanishOn = useSpanishSupport();
-  // When the teacher turns Spanish off, a student finishes the current page.
-  // The next page opens in English; both languages share the saved place.
-  const spanishPageRef = useRef(currentPage);
-  useEffect(() => {
-    if (spanishOn || !spanish) spanishPageRef.current = currentPage;
-    else if (spanishPageRef.current !== currentPage) window.location.replace(activeModeHref);
-  }, [activeModeHref, currentPage, spanish, spanishOn]);
+  const spanishOn = useLessonSpanishSupport({currentPage, englishHref: activeModeHref, spanish});
   const narrationAnnouncement = narrationAnnouncementCopy(
     narrationStatus,
     spanish,
