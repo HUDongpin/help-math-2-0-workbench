@@ -4361,11 +4361,14 @@ body:has(.lesson-shell2) {
   --dict-chip-ink: #174cc0;
   --dict-note: #fff8e6;
   --dict-note-ink: #5d3f00;
+  --dict-alert: #7a2630;
   --dict-shadow: 0 2px 6px rgb(12 32 68 / 8%), 0 24px 64px rgb(12 32 68 / 22%);
 }
 
+:is(.lesson-shell2[data-theme='dark'], html[data-learning-platform-theme='dark'] .lesson-shell2)[data-active-tool='key-terms']
+  .lesson-shell2__side-panel--tool,
 :is(.lesson-shell2[data-theme='dark'], html[data-learning-platform-theme='dark'] .lesson-shell2)
-  :is(.lesson-shell2__side-panel--tool, .lesson-shell2__page-only-glossary)[class] {
+  .lesson-shell2__page-only-glossary {
   --dict-surface: #142642;
   --dict-ink: #f1f6ff;
   --dict-body: #cddaee;
@@ -4382,6 +4385,7 @@ body:has(.lesson-shell2) {
   --dict-chip-ink: #b3d2ff;
   --dict-note: #3a3216;
   --dict-note-ink: #ffe3a1;
+  --dict-alert: #ffb3bb;
   --dict-shadow: 0 2px 6px rgb(0 0 0 / 30%), 0 24px 64px rgb(0 0 0 / 45%);
   color-scheme: dark;
 }
@@ -4625,6 +4629,12 @@ body:has(.lesson-shell2) {
   background: var(--dict-wash);
 }
 
+/* The list scrolls and clips at the button edge, so the ring sits inside it. */
+.lesson-shell2__key-terms-list button:focus-visible {
+  outline: 3px solid var(--dict-accent);
+  outline-offset: -3px;
+}
+
 .lesson-shell2__key-terms-list button > span {
   font-size: 1rem;
   font-weight: 600;
@@ -4664,8 +4674,18 @@ body:has(.lesson-shell2) {
   letter-spacing: -.02em;
   line-height: 1.2;
   margin: 0;
-  outline: none;
   text-wrap: balance;
+}
+
+/* Opening a word moves focus here: show it to keyboard users only. */
+.lesson-shell2__key-term-definition > h3:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.lesson-shell2__key-term-definition > h3:focus-visible {
+  border-radius: 6px;
+  outline: 3px solid var(--dict-accent);
+  outline-offset: 4px;
 }
 
 .lesson-shell2__key-term-bilingual {
@@ -6764,6 +6784,11 @@ body:has(.lesson-shell2) {
   color: #7a2630;
   font-size: .7rem;
   font-weight: 800;
+}
+
+.lesson-shell2__key-terms > ol > li > button small,
+.lesson-shell2__lesson-vocabulary-links ol > li > button small {
+  color: var(--dict-alert);
 }
 
 .lesson-shell2__unavailable-page {
