@@ -153,7 +153,11 @@ for (const locale of ['en', 'es'] as const) {
     const lessons = page.locator('[data-workspace-screen="lessons"]');
     // The 44 shared Grades 6-8 lessons need their separate release pack; the 29 elementary ones do not.
     const shared = process.env.HELP_MATH_G678_RELEASE_RUNTIME_ROOT ? 44 : 0;
-    await expect(lessons.locator('a[href*="/courses/"]')).toHaveCount(29 + shared);
+    await expect(lessons.locator('a[href*="/courses/"]:not([data-current-lesson])')).toHaveCount(29 + shared);
+    // The lesson that Continue opens is also first on this page.
+    const current = lessons.locator('[data-current-lesson]');
+    await expect(current).toHaveAttribute('href', `${prefix}/courses/4/3?mode=focus`);
+    await expect(current).toContainText(es ? 'Comenzar' : 'Start');
     await expect(lessons.locator('[data-shared-lessons]')).toHaveCount(shared ? 1 : 0);
     expect(errors).toEqual([]);
   });
@@ -185,7 +189,7 @@ for (const locale of ['en', 'es'] as const) {
     expect(navFit.scrollable).toBe(false);
     expect(navFit.reachesBottomEdge).toBe(true);
     expect(navFit.labels.map((label) => label.text)).toEqual(expect.arrayContaining(
-      locale === 'es' ? ['Hoy', 'Mi lección', 'Practicar', 'Mis palabras', 'Todas las lecciones'] : ['Today', 'My lesson', 'Practice', 'My words', 'All lessons'],
+      locale === 'es' ? ['Hoy', 'Continuar', 'Practicar', 'Mis palabras', 'Lecciones'] : ['Today', 'Continue', 'Practice', 'My words', 'Lessons'],
     ));
     for (const label of navFit.labels) {
       expect(label.clipped, label.text).toBe(false);

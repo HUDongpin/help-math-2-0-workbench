@@ -124,7 +124,7 @@ function TrialPage({children, course, locale, visit, onRoleChange, sampleOnly}: 
         onClick={() => setPrompt({initialRole: 'student', expired: true})}>
         {es ? 'Iniciar sesión para continuar' : 'Sign In to Continue'}
       </button>
-      <Link href="/?screen=lessons">{es ? 'Todas las lecciones' : 'All lessons'}</Link>
+      <Link href="/?screen=lessons">{es ? 'Lecciones' : 'Lessons'}</Link>
     </main> : children}
     {prompt && <TrialLoginDialog
       sampleOnly={sampleOnly}

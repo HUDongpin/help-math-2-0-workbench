@@ -324,11 +324,18 @@ function lessonSymbol(title: string) {
 
 function LessonsScreen({
   availableLessons,
+  currentLesson,
   locale,
+  page,
+  pageCount,
   sharedLessons,
 }: {
   availableLessons: readonly AvailableLearningLesson[];
+  /** The lesson that Continue opens. Teachers have none. */
+  currentLesson: CurrentLesson | null;
   locale: G4L3Locale;
+  page: number;
+  pageCount: number;
   sharedLessons: readonly SharedLessonCard[];
 }) {
   const spanish = locale === 'es';
@@ -365,6 +372,17 @@ function LessonsScreen({
       </h1>
       <p>{availabilityMessage}</p>
     </div>
+    {currentLesson && <Link className={`${styles.lessonTile} ${styles.currentLesson}`} data-current-lesson href={currentLesson.href}>
+      <span className={`${styles.lessonIcon} ${styles.lessonIconOpen}`}><BookOpen aria-hidden="true" size={22} /></span>
+      <span className={styles.lessonTileCopy}>
+        <small>{spanish ? 'Mi lección' : 'My lesson'} · {currentLesson.group} · {spanish ? 'Lección' : 'Lesson'} {currentLesson.number}</small>
+        <strong>{currentLesson.title}</strong>
+        {pageCount > 0 && <span>{spanish ? `Página ${page} de ${pageCount}` : `Page ${page} of ${pageCount}`}</span>}
+      </span>
+      <span className={`${styles.lessonStatus} ${styles.lessonStatusOpen}`}>
+        {page > 1 ? (spanish ? 'Continuar' : 'Continue') : (spanish ? 'Comenzar' : 'Start')}<ArrowRight aria-hidden="true" size={15} />
+      </span>
+    </Link>}
     <div aria-label={spanish ? 'Filtrar por grado' : 'Filter by grade'} className={styles.filterGroup} role="group">
       {(['all', ...HELP_MATH_1_GRADE_FILTERS] as const).map((value) => <button aria-pressed={filter === value} key={value} onClick={() => setFilter(value)} type="button">{value === 'all' ? (spanish ? 'Todos' : 'All') : `${spanish ? 'Grado' : 'Grade'} ${value}`}</button>)}
       {sharedLessons.length > 0
@@ -559,6 +577,8 @@ export function LearningPlatformWorkspace({
     };
   }, [availableLessons, sharedLessons, starterLesson]);
   const currentLesson = lastLesson && findOpenLesson(lastLesson.key, availableLessons, sharedLessons, spanish);
+  const lessonPages = lastLesson?.sections.flatMap(section => section.pages) ?? [];
+  const lessonPage = Math.max(0, lessonPages.indexOf(progress?.current ?? '')) + 1;
 
   const focusWorkspace = () => {
     const focusOwner = document.activeElement;
@@ -605,8 +625,8 @@ export function LearningPlatformWorkspace({
     {
       screen: 'lessons' as const,
       Icon: LibraryBig,
-      en: 'All lessons',
-      es: 'Todas las lecciones',
+      en: 'Lessons',
+      es: 'Lecciones',
       tail: String(HELP_MATH_1_CURRICULUM_SCOPE.structuredMathLessonCount),
     },
   ];
@@ -706,9 +726,9 @@ export function LearningPlatformWorkspace({
                 <House size={20} aria-hidden="true" />{spanish ? 'Hoy' : 'Today'}
               </button>
               {currentLesson
-                ? <Link href={currentLesson.href}><BookOpen size={20} aria-hidden="true" />{spanish ? 'Mi lección' : 'My lesson'}</Link>
+                ? <Link href={currentLesson.href}><BookOpen size={20} aria-hidden="true" />{spanish ? 'Continuar' : 'Continue'}</Link>
                 : <span aria-disabled="true" title={spanish ? 'Lección no disponible' : 'Lesson unavailable'}>
-                    <LockKeyhole size={20} aria-hidden="true" />{spanish ? 'Mi lección' : 'My lesson'}
+                    <LockKeyhole size={20} aria-hidden="true" />{spanish ? 'Continuar' : 'Continue'}
                   </span>}
               {texasStudy && <Link prefetch={false} data-texas-study-entry href="/texas">
                 <Star size={20} aria-hidden="true" />Texas TEKS
@@ -718,9 +738,7 @@ export function LearningPlatformWorkspace({
                   aria-label={tail ? `${spanish ? es : en} ${tail}` : undefined}
                   onClick={() => openScreen(target)} type="button">
                   <Icon size={20} aria-hidden="true" />
-                  {spanish && target === 'lessons'
-                    ? <span><span className={styles.longLabel}>Todas las </span>lecciones</span>
-                    : spanish ? es : en}
+                  {spanish ? es : en}
                 </button>)}
             </div>
             <div className={styles.studentTools}>{languageSwitch}{themeControl}</div>
@@ -754,7 +772,9 @@ export function LearningPlatformWorkspace({
           {screen === 'practice' && <StudentPractice daily={daily} locale={locale}
             mode={activity} onMode={mode => show({activity: mode})} onWords={() => openScreen('words')} />}
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} lastLesson={lastLesson} lesson={currentLesson} locale={locale} onFlipWord={flipWord} /> : null}
-          {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons} locale={locale} sharedLessons={sharedLessons} /> : null}
+          {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons}
+            currentLesson={role === 'student' ? currentLesson : null} locale={locale}
+            page={lessonPage} pageCount={lessonPages.length} sharedLessons={sharedLessons} /> : null}
           {role === 'teacher' && <>
             <div hidden={screen !== 'class' && screen !== 'studio'}>
               <TeacherClassScreen locale={locale} showStudio={screen === 'studio'}

@@ -458,6 +458,22 @@
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
+.currentLesson {
+  min-height: 0;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  border: 2px solid var(--blue-text);
+}
+
+.currentLesson .lessonStatus {
+  grid-column: auto;
+}
+
+@media (max-width: 560px) {
+  .currentLesson { grid-template-columns: auto 1fr; }
+  .currentLesson .lessonStatus { grid-column: 1 / -1; }
+}
+
 a.lessonTile:hover {
   transform: translateY(-3px);
   box-shadow: var(--shadow-3);
@@ -1171,7 +1187,6 @@ a.lessonTile:hover {
   .studentBar:has([data-trial-account=guest], .authActions) .studentLinks svg { display: none; }
   .studentAccount [role=timer] > span { display: none; }
   .studentAccount [data-trial-account] > span { padding-inline: 8px; }
-  .studentBar:has([data-trial-account=guest], .authActions) .longLabel { display: none; }
   .studentLinks button span::first-letter { text-transform: uppercase; }
   .studentTools { gap: 3px; }
 }
@@ -1227,7 +1242,7 @@ a.lessonTile:hover {
   }
   .studentLinks svg { display: block; }
   .studentLinks > [aria-current] { background: var(--blue-soft); }
-  .studentLinks > [aria-current]::after, .longLabel { display: none; }
+  .studentLinks > [aria-current]::after { display: none; }
 
   .studentBar:has([data-trial-account=guest],.authActions) .studentLinks svg { display: block; }
   .studentBar:has([data-trial-account],.authActions):not(:has(.designerLinks)) .studentNav { flex-basis: auto; }
