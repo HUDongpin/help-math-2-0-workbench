@@ -85,7 +85,7 @@ function TrialPage({children, course, locale, visit, onRoleChange, sampleOnly}: 
   }
 
   const trial: TrialDemo = {
-    clock, role, dialogOpen: Boolean(prompt),
+    clock, role, localOnly: !sampleOnly, dialogOpen: Boolean(prompt),
     guard(proceed) {
       if (signedIn.current || clock.remainingMs() > 0) return true;
       setPrompt({initialRole: 'student', expired: true, proceed});

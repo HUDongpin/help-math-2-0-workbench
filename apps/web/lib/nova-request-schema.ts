@@ -1,16 +1,10 @@
 import {z} from 'zod';
+import {NOVA_REQUEST_LIMITS} from './nova-request-limits';
 
 /** Maximum UTF-8 size accepted by the Nova route, including an optional frame. */
 export const NOVA_MAX_REQUEST_BYTES = 32 * 1024;
 
-export const NOVA_REQUEST_LIMITS = Object.freeze({
-  messageCharacters: 1_200,
-  historyMessages: 8,
-  historyMessageCharacters: 800,
-  historyTotalCharacters: 4_800,
-  frameBytes: 18 * 1024,
-  frameDataUrlCharacters: 25_000,
-});
+export {NOVA_REQUEST_LIMITS};
 
 export const novaLocales = ['en', 'es'] as const;
 export const novaModes = ['focus', 'study', 'classroom'] as const;
@@ -161,6 +155,8 @@ export const novaTutorRequestSchema = z
       .optional()
       .default([]),
     context: novaLessonContextSchema,
+    // Words shown on the lesson page, read by the browser and never trusted.
+    pageText: z.string().trim().max(NOVA_REQUEST_LIMITS.pageTextCharacters).optional(),
     frame: novaFrameSchema.optional(),
   })
   .strict()

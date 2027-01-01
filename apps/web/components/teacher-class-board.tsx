@@ -25,8 +25,10 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import {useEffect, useRef, useState, type ReactNode} from 'react';
 
+import {useTrialDemo} from '@/components/auth/trial-demo';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import {
   NOVA_CONTROL_SAMPLE,
@@ -38,6 +40,10 @@ import {
 import {TeacherStudioHero} from './teacher-studio-hero';
 import studio from './teacher-studio.module.css';
 import styles from './teacher-class-board.module.css';
+
+// Only the local demo needs this, so the public home page never downloads it.
+const TeacherHelpRequests = dynamic(() =>
+  import('./teacher-help-requests').then((module) => module.TeacherHelpRequests), {ssr: false});
 
 const skills = {
   en: ['Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems'],
@@ -510,6 +516,7 @@ function TeacherStudio({
   showStudent: (student: TeacherRosterSampleItem) => void;
 }) {
   const [selected, setSelected] = useState(0);
+  const trial = useTrialDemo();
   const es = locale === 'es';
   const {name} = checkIns[selected];
   const detail = roster.find((student) => student.name === name);
@@ -528,6 +535,7 @@ function TeacherStudio({
     <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
       <TeacherStudioHero locale={locale} onPlan={onPlan} />
       <Summary es={es} compact />
+      {trial?.localOnly && trial.role === 'teacher' && <TeacherHelpRequests locale={locale} />}
       <div className={studio.title}>
         <h2>{es ? 'Seguimientos de hoy' : 'Today’s check-ins'}</h2>
         <span role="status">

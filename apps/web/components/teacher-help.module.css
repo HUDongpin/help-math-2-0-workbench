@@ -1,0 +1,130 @@
+/* Teacher side: uses the teacher workspace colors. */
+.buttons button,
+.heading button {
+  align-items: center;
+  border-radius: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 650;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0.4rem 0.9rem;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.buttons .primary {
+  background: #1d4fc4;
+  border: 1px solid transparent;
+  color: #fff;
+}
+.buttons .plain {
+  background: transparent;
+  border: 1px solid var(--edge);
+  color: var(--accent);
+}
+
+.list {
+  --edge: var(--hair);
+  --accent: var(--blue-text);
+  --muted: var(--ink-2);
+  margin-bottom: 28px;
+}
+.heading {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+}
+.heading h2 {
+  font: 500 2rem/1.18 var(--teacher-heading);
+  letter-spacing: -0.033em;
+  margin: 0;
+}
+.heading > span {
+  background: var(--blue-soft);
+  border-radius: 22px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 550;
+  padding: 6px 11px;
+}
+.heading button {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  margin-left: auto;
+}
+.list > p {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 4px 0 12px;
+}
+.list ul {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.list li {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 20px;
+}
+.list li[data-helped='true'] {
+  background: var(--card-2);
+}
+.list li p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.who {
+  display: grid;
+  gap: 2px 12px;
+  grid-template-columns: 1fr auto;
+}
+.who span {
+  color: var(--muted);
+  font-size: 14px;
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.who small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.list .question {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.list .note {
+  font-size: 0.95rem;
+}
+.list summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-height: 44px;
+  padding-block: 10px;
+}
+.list .buttons {
+  margin-top: auto;
+}
+@media (max-width: 600px) {
+  .heading button {
+    margin-left: 0;
+    padding-inline: 0;
+  }
+}

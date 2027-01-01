@@ -21,6 +21,8 @@ const NOVA_FRAME_MAX_SOURCE_PIXELS = 40_000_000;
 export interface NovaConversationEntry {
   readonly role: 'user' | 'assistant';
   readonly text: string;
+  /** Written on an assessment page; never sent as part of the history. */
+  readonly assessment?: boolean;
 }
 
 /**

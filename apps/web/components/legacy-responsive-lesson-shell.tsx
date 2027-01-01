@@ -21,12 +21,13 @@ import {
   LegacyCalculator,
   type LegacyCalculatorEvidence,
 } from '@/components/legacy-calculator';
-import {TrialAccount} from '@/components/auth/trial-demo';
+import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {LegacyExitPrompt} from '@/components/legacy-exit-prompt';
 import {
   LessonNovaClassroomBand,
   LessonNovaTutor,
   NovaTutorBrand,
+  useNovaConversation,
 } from '@/components/lesson-nova-tutor';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
@@ -45,6 +46,10 @@ import {
   NOVA_TUTOR_GATEWAY,
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
+import {
+  readVisibleLessonText,
+  visibleTextReplacesPicture,
+} from '@/lib/nova-page-text';
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
@@ -1166,6 +1171,39 @@ export function LegacyResponsiveLessonShell({
     storeLessonPlatformTheme(next);
   };
 
+  const readNovaPageText = useCallback(
+    () => readVisibleLessonText(legacyStageRef.current),
+    [],
+  );
+  const trialRole = useTrialDemo()?.role ?? 'none';
+  const novaScope = [
+    novaTutorMode, tutorReleaseId, locale, authStatus, trialRole,
+  ].join(':');
+  const novaConversation = useNovaConversation({
+    context: tutorContext,
+    locale,
+    mode: novaTutorMode,
+    onProviderConfirmed: setConfirmedTutorProvider,
+    readPageText: readNovaPageText,
+    scope: novaScope,
+  });
+  const captureNovaPage = useCallback(async () => {
+    if (!tutorFramePlacement) return null;
+    if (visibleTextReplacesPicture(readNovaPageText())) return null;
+    return tutorStageFrameSnapshot(
+      legacyStageRef.current,
+      tutorFramePlacement,
+      modernWide
+        ? {
+            left: 0,
+            top: contentPlane.top,
+            width: contentPlane.width,
+            height: contentPlane.height,
+          }
+        : undefined,
+    );
+  }, [contentPlane, modernWide, readNovaPageText, tutorFramePlacement]);
+
   useEffect(() => {
     if (
       !tutorSurfaceVisible ||
@@ -1183,18 +1221,7 @@ export function LegacyResponsiveLessonShell({
     let retryIndex = 0;
     const captureFrame = async () => {
       if (cancelled) return;
-      const nextSnapshot = await tutorStageFrameSnapshot(
-        legacyStageRef.current,
-        tutorFramePlacement,
-        modernWide
-          ? {
-              left: 0,
-              top: contentPlane.top,
-              width: contentPlane.width,
-              height: contentPlane.height,
-            }
-          : undefined,
-      );
+      const nextSnapshot = await captureNovaPage();
       if (cancelled) return;
       if (nextSnapshot) {
         capturedAtLeastOnce = true;
@@ -1228,8 +1255,7 @@ export function LegacyResponsiveLessonShell({
       window.clearTimeout(captureTimeout);
     };
   }, [
-    contentPlane,
-    modernWide,
+    captureNovaPage,
     novaCapabilities.currentLessonFrame,
     novaTutorMode,
     tutorFramePlacement,
@@ -3460,14 +3486,15 @@ export function LegacyResponsiveLessonShell({
             />
             <LessonNovaTutor
               capabilities={novaCapabilities}
+              capturePage={captureNovaPage}
               context={tutorContext}
               frameSnapshot={activeTutorSnapshot}
               id={tutorPanelId}
-              key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+              key={novaScope}
               locale={locale}
               modal={tutorPanelModal}
+              nova={novaConversation}
               onClose={closeTutor}
-              onProviderConfirmed={setConfirmedTutorProvider}
               placement={novaTutorMode === 'study' ? 'study' : 'focus'}
             />
           </>
@@ -3479,10 +3506,10 @@ export function LegacyResponsiveLessonShell({
             context={tutorContext}
             frameSnapshot={activeTutorSnapshot}
             id={tutorPanelId}
-            key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+            key={novaScope}
             locale={locale}
+            nova={novaConversation}
             onClose={closeTutor}
-            onProviderConfirmed={setConfirmedTutorProvider}
           />
         : null}
 
