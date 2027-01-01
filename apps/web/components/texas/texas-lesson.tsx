@@ -120,7 +120,7 @@ function Session(props: SessionProps) {
             {es?'Nuevas comprobaciones independientes pendientes':'New independent checks due'} · {pending.length}
             <button type="button" className={styles.again}
               onClick={()=>move(topic.steps.indexOf(pending[0]),lastPage(pending[0]))}>
-              {es?'Abrir':'Open'} {pending[0].codes.join(' / ')} <ArrowRight size={18} aria-hidden="true"/>
+              {es?'Abrir':'Open'} {pending[0].lessonTitle[es?1:0]} · {pending[0].codes.join(' / ')} <ArrowRight size={18} aria-hidden="true"/>
             </button>
           </> : es?'Entregaste las comprobaciones independientes. Explica tu razonamiento a tu docente.':
             'Your independent checks are saved. Share your reasoning with your teacher.'}
@@ -185,6 +185,7 @@ function Activity({
     ? reviewStep(pilot,main,reviewCode) : undefined;
   const step=prior??main;
   const code=step.codes[0]!;
+  const lessonTitle=step.lessonTitle[i];
   const q:PilotQuestion|undefined=prior?undefined:step.questions[page-1];
   const independent=!prior && page===lastPage(step)?step.retest:undefined;
   const work=prior?undefined:progress.work[step.id];
@@ -321,7 +322,7 @@ function Activity({
     <div className={styles.top}>
       <Link href={galaxyHref(topic.id)} data-lesson-galaxy><Orbit size={17} aria-hidden="true"/>{t('Knowledge Galaxy','Galaxia del conocimiento')}</Link>
       <span>{t('My lesson','Mi lección')} · {index+1}/{topic.steps.length}</span>
-      <b>{step.codes.join(' / ')}</b>
+      <b>TEKS {step.codes.join(' / ')}</b>
       <button type="button" className={styles.words} data-texas-terms aria-expanded={activeTool==='key-terms'}
         ref={termsControl} onClick={()=>{
           audio.current?.pause();
@@ -336,7 +337,8 @@ function Activity({
     <div className={styles.row}>
       <div>
         <small>{title} · {prior?t('Grade ','Grado ')+step.grade:(page+1)+'/'+(lastPage(step)+1)}</small>
-        <h1 ref={heading} tabIndex={-1}>{step.title[i]}</h1>
+        <h1 ref={heading} tabIndex={-1}>{lessonTitle}</h1>
+        <p className={styles.objective}>{step.title[i]}</p>
       </div>
       <button type="button" className={styles.listen} data-texas-listen onClick={()=>pause(running)}>
         <Volume2 size={19} aria-hidden="true"/>
@@ -409,7 +411,7 @@ function Activity({
       <nav className={styles.supportLinks} aria-label={t('Review earlier skills','Repasar conocimientos previos')}>
         <strong>{t('Need a review?','¿Quieres repasar?')}</strong>
         {related.map(c=><Link key={c} data-review-prior={c} href={supportHref(topic.id,code,c,page)}>
-          {c} · {reviewStep(pilot,main,c)?.short?.[i]??reviewStep(pilot,main,c)?.title[i]}
+          {c} · {reviewStep(pilot,main,c)?.lessonTitle[i]}
         </Link>)}
       </nav>}
   </div>;
@@ -417,7 +419,7 @@ function Activity({
   const directory=<div className={styles.directory}>
     {topic.steps.map((s,n)=><button type="button" key={s.id} data-map-code={s.codes[0]}
       disabled={n>limit} aria-current={n===index?'step':undefined} onClick={()=>jump(n)}>
-      <span>{s.codes.join(' / ')}</span> {s.title[i]}
+      {n+1}. {s.lessonTitle[i]} <span>TEKS {s.codes.join(' / ')}</span>
     </button>)}
   </div>;
   return <div className={styles.host} data-texas-lesson={topic.id} data-pilot-revision={pilot.revision}>
@@ -425,7 +427,7 @@ function Activity({
       activeTool={activeTool} audioAvailable backgroundCompanionVisible={false}
       calculatorEvidence={{behaviorKind:'modern-support-only'}} candidateMode={false}
       completionLabel={topic.title[i]} completionPercent={Math.floor(100*earned/totalPages)}
-      courseContext={{courseTitle:label(topic.title[i]),pageTitle:label(step.title[i]),section:{title:label(title)}}}
+      courseContext={{courseTitle:label(topic.title[i]),pageTitle:label(lessonTitle),section:{title:label(title)}}}
       courseHref={currentHref} currentAnimationId={activity.id} currentPage={currentPage}
       gradeLessonLabel={t('Grade','Grado')+' '+step.grade+' · Texas TEKS'}
       helpPanel={<p>{t('Listen to the example and try the model. Then solve each question. Replay restarts this activity. Your results stay on this browser.',
@@ -438,10 +440,10 @@ function Activity({
         </div>)}
       </dl>}
       sections={topic.steps.map((s,n)=>({
-        code:String(n+1),title:s.codes.join(' / '),onSelect:()=>jump(n),
+        code:String(n+1),title:s.lessonTitle[i],titleLanguage:locale,subtitle:'TEKS '+s.codes.join(' / '),onSelect:()=>jump(n),
         state:index===n?'current':stepDone(s,progress)?'complete':'upcoming',
       }))}
-      sectionProgress={{code:String(index+1),label:main.codes.join(' / '),
+      sectionProgress={{code:String(index+1),label:main.lessonTitle[i]+' · TEKS '+main.codes.join(' / '),
         currentPage:page+1,totalPages:lastPage(main)+1,
         onPageSelect:n=>prior?returnToTask():move(index,n-1)}}
       locale={locale} mapOpen={mapOpen} mapPanel={directory}
@@ -455,7 +457,7 @@ function Activity({
         if(!tool && activeTool==='key-terms')termsControl.current?.focus({preventScroll:true});
         setTool(tool);
       }} onVolumeChange={setVolume}
-      pageComplete={completed} pageHeading={<span>{step.codes.join(' / ')}</span>} paused={!running}
+      pageComplete={completed} pageHeading={<span>{lessonTitle} · TEKS {step.codes.join(' / ')}</span>} paused={!running}
       playbackFrame={beat+1} playbackFrameCount={clip.starts.length}
       playbackFrameDomain="texas-narration-cues" playbackInspectionActive={false}
       playbackSeekAvailable={false} playbackStepFrames={1} playbackTransportMode="none"
