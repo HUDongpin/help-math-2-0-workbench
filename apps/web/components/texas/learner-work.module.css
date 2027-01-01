@@ -1,0 +1,13 @@
+.chooser {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 20px;font-weight:650;color:var(--ink);}
+.chooser select {min-height:44px;max-width:100%;padding:8px 12px;border:1px solid var(--hair);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;}
+.chooser select:focus-visible,.records summary:focus-visible,.scroll:focus-visible {outline:3px solid var(--blue);outline-offset:2px;}
+.chooser small {font-weight:500;color:var(--ink-2);}
+.records {margin:0 0 28px;padding:0 18px;border:1px solid var(--hair);border-radius:14px;min-width:0;}
+.records summary {min-height:48px;padding:13px 0;font-weight:650;color:var(--ink);cursor:pointer;}
+.records p {margin:0 0 14px;color:var(--ink-2);font-size:.88rem;line-height:1.5;}
+.scroll {overflow:auto;max-height:420px;margin-bottom:18px;}
+.records table {width:100%;min-width:760px;border-collapse:collapse;font-size:.88rem;}
+.records :is(td,th) {padding:10px 8px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top;color:var(--ink-2);}
+.records th {font-weight:650;color:var(--ink);white-space:nowrap;}
+.records td:first-child {white-space:nowrap;}
+.records td small {display:block;font-size:.8rem;}

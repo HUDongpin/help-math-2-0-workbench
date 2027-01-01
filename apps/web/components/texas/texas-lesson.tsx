@@ -16,6 +16,8 @@ import {
 } from '@/lib/texas-pilot';
 import {freshOpen, freshPage, pathHold, pathLimit, type PathHold} from '@/lib/adaptive-path';
 import {estimateSkill} from '@/lib/skill-mastery';
+import {lessonLearner} from '@/lib/texas-learners';
+import {useTrialDemo} from '@/components/auth/trial-demo';
 
 import {unitHref,type StudyLesson} from '@/lib/texas-study';
 import {TrialTool} from './investigation-figure';
@@ -59,11 +61,13 @@ const skin: LegacyLessonShellVisualSkin = {
 };
 
 export function TexasLesson(props: Props) {
-  const {ready,...state}=useTexasProgress(props.pilot);
+  const learner=lessonLearner(useTrialDemo()?.role).id;
+  const {ready,...state}=useTexasProgress(props.pilot,props.locale,learner);
   if (!ready) return <main id="main-content" aria-busy="true" className={styles.loading}>
     {props.locale==='es'?'Preparando tu lección…':'Getting your lesson ready…'}
   </main>;
-  return <LessonSession {...props} {...state}/>;
+  // Signing in or out opens that person's own work.
+  return <LessonSession key={learner} {...props} {...state}/>;
 }
 
 // The furthest page open on a step, counting new questions after the check.

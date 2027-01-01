@@ -4,12 +4,14 @@ import {Moon, Sun} from 'lucide-react';
 import Image from 'next/image';
 import {useLayoutEffect, useState} from 'react';
 
+import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {Link} from '@/i18n/navigation';
 import {galaxyHref, lessonHref, teacherHref, type PilotData} from '@/lib/texas-pilot';
+import {lessonLearner} from '@/lib/texas-learners';
 import {KnowledgeGalaxy} from './knowledge-galaxy';
 import styles from './texas-pilot-frame.module.css';
 import {TexasStudio} from './texas-studio';
-import {useTexasProgress} from './use-texas-progress';
+import {useTexasProgress, useViewedLearner} from './use-texas-progress';
 
 type Locale = 'en' | 'es';
 type Theme = 'light' | 'dark';
@@ -53,12 +55,20 @@ function useWorkspaceTheme() {
   return {theme, change};
 }
 
+/** Whose work the pilot screens show. A signed-in practice teacher chooses a student. */
+function useScreenLearner() {
+  const role = useTrialDemo()?.role;
+  const {learner, choose} = useViewedLearner();
+  return role === 'teacher' ? {learner: learner.id, choose} : {learner: lessonLearner(role).id, choose: undefined};
+}
+
 /** The pilot's teacher and galaxy screens, kept apart from the public workspace. */
 export function TexasPilotFrame({pilot, locale, screen, requestedTopic}: FrameProps) {
   const es = locale === 'es';
   const t = (en: string, spanish: string) => es ? spanish : en;
   const {theme, change} = useWorkspaceTheme();
-  const {progress, record, ready, temporary} = useTexasProgress(pilot);
+  const {learner, choose} = useScreenLearner();
+  const {progress, record, ready, temporary} = useTexasProgress(pilot, locale, learner);
   const assigned = pilot.topics.find(topic => topic.id === progress.assigned);
   const topic = pilot.topics.find(item => item.id === requestedTopic) ?? assigned ?? pilot.topics[0]!;
   const href = screen === 'texas' ? teacherHref(topic.id) : galaxyHref(topic.id);
@@ -83,14 +93,16 @@ export function TexasPilotFrame({pilot, locale, screen, requestedTopic}: FramePr
             {theme === 'light' ? <Moon aria-hidden="true" size={20} /> : <Sun aria-hidden="true" size={20} />}
           </button>
         </div>
+        <TrialAccount />
       </div>
     </header>
     <main aria-busy={!ready} className={styles.main} id="main-content" tabIndex={-1}>
       {ready && (screen === 'texas'
         ? <TexasStudio pilot={pilot} topic={topic} locale={locale} progress={progress} temporary={temporary}
+            learner={learner} onLearner={choose}
             onAssign={id => record({type: 'assign', topic: id})}
             onJudge={(step, decision) => record({type: 'judge', topic: topic.id, step, decision})} />
-        : <KnowledgeGalaxy key={topic.id} pilot={pilot} topic={topic} progress={progress} locale={locale} />)}
+        : <KnowledgeGalaxy key={learner + topic.id} pilot={pilot} topic={topic} progress={progress} locale={locale} />)}
     </main>
   </div>;
 }
@@ -98,7 +110,7 @@ export function TexasPilotFrame({pilot, locale, screen, requestedTopic}: FramePr
 /** A way into the pilot from the home page. Shown only while the local pilot is on. */
 export function TexasPilotBar({pilot, locale}: {pilot: PilotData; locale: Locale}) {
   const es = locale === 'es';
-  const {progress} = useTexasProgress(pilot);
+  const {progress} = useTexasProgress(pilot, locale, useScreenLearner().learner);
   const assigned = pilot.topics.find(topic => topic.id === progress.assigned);
   const id = (assigned ?? pilot.topics[0]!).id;
   return <nav aria-label={es ? 'Piloto de Texas' : 'Texas pilot'} className={styles.bar} data-texas-entry>

@@ -145,7 +145,9 @@ export const galaxyHref = (id: string) => '/?screen=galaxy&pilot=' + encodeURICo
 export const teacherHref = (id: string) => '/?role=teacher&screen=texas&pilot=' + encodeURIComponent(id);
 export const supportHref = (id:string, from:string, review:string, page?:number) =>
   lessonHref(id,from,page)+'&review='+encodeURIComponent(review);
-export const pilotStorageKey = (pilot: PilotData) => 'helpmath:texas-pilot:v2:' + pilot.revision;
+// Work saved without a sign-in keeps the first key, which has no learner.
+export const pilotStoragePrefix = (learner = '') => 'helpmath:texas-pilot:v2:' + (learner && 'learner:' + learner + ':');
+export const pilotStorageKey = (pilot: PilotData, learner = '') => pilotStoragePrefix(learner) + pilot.revision;
 export const lastPage = (step: PilotStep) => step.questions.length + (step.retest ? 1 : 0);
 // Offer a geometry refresher without changing the original 4-07 graded
 // questions, their stored revision, or the TEKS prerequisite sequence.
