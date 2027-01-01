@@ -1,3 +1,4 @@
+import {titleProgress, type IntroTitle} from './intro-title';
 import React from 'react';
 import type {SourceStaticCanvasCandidateConfig} from './source-static-canvas-candidate';
 
@@ -44,13 +45,21 @@ export function openingLayers(config: SourceStaticCanvasCandidateConfig) {
   return rule;
 }
 
-// Each of these four FFDec exports puts one transform inside a save/restore
+// Each of the elementary opening exports puts one transform inside a save/restore
 // for each placement. Stack entries: initial matrix, stage, sprite, placement.
 // Suppress the entire instance, including its paths, strokes and nested glyphs.
 // No global canvas changes. A first draw after seeking may install the FFDec
 // prototype during draw(), so look up its transform at the time of the call.
-export function drawOpening<T>(canvas: HTMLCanvasElement, rule: Opening, frame: number, draw: () => T): T {
-  if (frame < (rule.fractions ? 56 : 78)) return draw();
+export function drawOpening<T>(
+  canvas: HTMLCanvasElement, rule: Opening | undefined, frame: number, draw: () => T, title?: IntroTitle,
+): T {
+  const collage = rule && frame >= (rule.fractions ? 56 : 78) ? rule : undefined;
+  if (!collage && (!title || frame < 12)) return draw();
+  // FFDec places the two centered title objects in twips (20 per pixel).
+  // Their depth changes as examples enter. Match their zoom and horizontal
+  // registration point, allowing for fixed-point rounding, not a slot range.
+  const zoom = title ? (1 + titleProgress(title, frame)) / 40 : 0;
+  let titleLayers = 0;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Missing opening canvas');
   const previous = Object.getOwnPropertyDescriptor(ctx, 'transform');
@@ -60,16 +69,22 @@ export function drawOpening<T>(canvas: HTMLCanvasElement, rule: Opening, frame: 
     transform.call(ctx, a, b, c, d, e, f);
     if ((ctx as CanvasRenderingContext2D & {_savedMatrices: unknown[]})._savedMatrices.length !== 4) return;
     const index = slot++;
+    if (title && b === 0 && c === 0 && Math.abs(a - zoom) < 0.000002 &&
+        Math.abs(d - zoom) < 0.000002 && Math.abs(e + title.halfWidth * a) < 0.16) {
+      titleLayers++;
+      ctx.globalAlpha = 0;
+    }
+    if (!collage) return;
     // F56 interleaves the three outgoing minus signs and three incoming
     // signed examples. F57–77 show just the three examples before the title.
     const omit = frame === 56 ? index < 6 && index % 2 === 1
-      : frame < 78 ? index < 3 : index >= rule.first && index < rule.end;
+      : frame < 78 ? index < 3 : index >= collage.first && index < collage.end;
     if (omit) ctx.globalAlpha = 0;
   };
   try {
     const result = draw();
-    // The final two title objects and both sound sprites must remain.
-    if (slot !== (frame === 56 ? 10 : frame < 78 ? 7 : rule.end + 4)) {
+    if (title && titleLayers !== 2) throw new Error('Unexpected opening title layers');
+    if (collage && slot !== (frame === 56 ? 10 : frame < 78 ? 7 : collage.end + 4)) {
       throw new Error('Unexpected opening layer order');
     }
     return result;
