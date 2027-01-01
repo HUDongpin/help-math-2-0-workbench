@@ -25,9 +25,12 @@ import {remainderReasons} from './products-lab';
 import {GardenTransfer} from './garden-transfer';
 import {QuadrilateralSketch} from './measurement-lab';
 import {QuestionFigure} from './question-figure';
+import {MasterySample} from './mastery-sample';
+import {isAdaptive, needsHelp, pathHold, pathLimit, type PathHold} from '@/lib/adaptive-path';
+import {estimateSkill} from '@/lib/skill-mastery';
 
 type Props = {topic: PilotTopic; locale: 'en'|'es'; progress: PilotProgress};
-type StepProps = Omit<Props, 'topic'> & {step: PilotStep; onJudge: (step: string, decision: Judgment) => void};
+type StepProps = Omit<Props, 'topic'> & {step: PilotStep; adaptive: boolean; onJudge: (step: string, decision: Judgment) => void};
 const artwork: Record<string, typeof Ruler> = {
   geometry: Ruler, data: ChartNoAxesCombined, finance: Coins, place3: Blocks, place4: ListOrdered, sums3: Calculator, groups3: Grid3X3,
   divide3: Divide, measure3: Pentagon, products4: Sigma, angles4: TriangleRight, fractions3: ChartPie, time3: Clock3, charts3: ChartBar, decimals4: ChartScatter, patterns4: TableProperties,
@@ -59,7 +62,8 @@ export function TexasEntry({topic,locale,progress,role}: Props & {role:'student'
   const teacher = role === 'teacher';
   const assigned = progress.assigned === topic.id;
   const n = nextStepIndex(topic,progress);
-  const next = topic.steps[n];
+  const held = pathHold(topic,progress);
+  const next = topic.steps[pathLimit(topic,progress)];
   const due = topic.steps.filter(s=>progress.work[s.id]?.guidedRevision).length;
   const name = topic.title[es?1:0];
   const Icon = teacher ? ClipboardCheck : Orbit;
@@ -70,6 +74,7 @@ export function TexasEntry({topic,locale,progress,role}: Props & {role:'student'
         : (es?'Galaxia del conocimiento':'Knowledge Galaxy')}</strong>
       <p>{assigned ? <>
         {name} · {n}/{topic.steps.length} {es?'pasos terminados':'steps complete'}
+        {held && ' · '+(es?'Repasa primero':'Review first')}
         {next ? ' · '+next.lessonTitle[es?1:0]+' · TEKS '+next.codes.join(' / ') : !due && ' · '+(es?'¡Lección terminada!':'Lesson complete!')}
         {due>0 && <> · {es?'Comprobaciones pendientes':'Checks due'} {due}</>}
       </> : (es?'Explora el valor de posición, las operaciones, las fracciones, la geometría, las mediciones, los datos y las finanzas.':'Explore place value, arithmetic, fractions, geometry, measurement, data and financial math.')}</p>
@@ -81,7 +86,7 @@ export function TexasEntry({topic,locale,progress,role}: Props & {role:'student'
   </section>;
 }
 
-function RetestReview({step,locale,progress,onJudge}: StepProps) {
+function RetestReview({step,locale,progress,onJudge,adaptive}: StepProps) {
   const retest = step.retest;
   if (!retest) return null;
   const i = locale === 'es' ? 1 : 0;
@@ -134,16 +139,20 @@ function RetestReview({step,locale,progress,onJudge}: StepProps) {
             {work.judgment === decision && <Check size={16} aria-hidden="true"/>}{judgments[decision][i]}
           </button>)}
       </div>
+      {adaptive && <p data-path-rules>{t(
+        'Move ahead opens the next step. Reteach asks for a review and new questions, then keeps the next step closed until you choose again. With Ask for an explanation or no choice, the mastery estimate decides.',
+        'Avanzar abre el paso siguiente. Volver a enseñar pide un repaso y preguntas nuevas, y mantiene cerrado el paso siguiente hasta que elijas de nuevo. Con Pedir una explicación o sin elección, decide la estimación de dominio.')}</p>}
     </>}
   </section>;
 }
 
-function StepRow({step,locale,progress,number,onJudge}: StepProps & {number:number}) {
+function StepRow({step,locale,progress,number,onJudge,adaptive,hold,help}: StepProps & {number:number; hold:PathHold|null; help:boolean}) {
   const es=locale==='es';
   const i=es?1:0;
   const done=stepDone(step,progress);
   const score=pilotStats([step],progress);
   const work=progress.work[step.id];
+  const estimate=adaptive&&work?estimateSkill(step,work):null;
   const independentFirst=step.questions.filter((q,j)=>work?.answers[j]?.length===1 &&
     work.answers[j][0]===q.answer && !work.hints.includes(j)).length;
   return <details className={css.step} data-teacher-step={step.codes[0]} data-complete={done}>
@@ -151,6 +160,11 @@ function StepRow({step,locale,progress,number,onJudge}: StepProps & {number:numb
       <span className={css.stepNum}>{done?<Check aria-label={es?'Completo':'Complete'} size={17}/>:number}</span>
       <div><h3>{step.lessonTitle[i]}</h3><b>TEKS {step.codes.join(' / ')}</b></div>
       <span className={css.score}>{work?`${score.solved}/${score.total}`:(es?'Sin empezar':'Not started')}
+        {hold && <small data-teacher-hold={hold.by} data-hold-stage={hold.stage}>{hold.stage==='wait' ? (es?'Repaso terminado · elige el paso siguiente':'Review finished · choose the next step')
+          : hold.stage==='check' ? (es?'Responde preguntas nuevas':'Answering new questions')
+          : hold.by==='mastery' ? (es?'Repaso antes de avanzar':'Review before moving on')
+          : (es?'Camino detenido para reenseñar':'Path held for reteaching')}</small>}
+        {help && <small data-teacher-help>{es?'Necesita ayuda · sin preguntas nuevas':'Needs your help · no new questions left'}</small>}
         {work?.retest && <small>{work.judgment ? judgments[work.judgment][i] : (es?'Por revisar':'Needs review')}</small>}
         {step.retest && !work?.retest && score.solved === score.total &&
           <small>{es?'Falta la comprobación independiente':'Independent check due'}</small>}
@@ -159,6 +173,19 @@ function StepRow({step,locale,progress,number,onJudge}: StepProps & {number:numb
     </summary>
     <div className={css.detail}>
       <div>
+        {estimate && <p data-step-estimate={estimate.status}><b>{es?'Estimación de dominio':'Mastery estimate'}</b> · {estimate.status==='not-enough'
+          ? (es?'Aún no hay datos suficientes':'Not enough evidence yet') : Math.floor(estimate.probability*100)+'%'}
+          {' · '}{es?`${estimate.correct} de ${estimate.evidence} correctas`:`${estimate.correct} of ${estimate.evidence} correct`}
+          {work?.reviewedAt!==undefined && ' · '+(es?'Ejemplo repasado':'Example reviewed')}</p>}
+        {Boolean(work?.fresh?.length) && <div data-teacher-fresh={work!.fresh!.length} style={{marginBlock:16}}>
+          <h4>{es?'Preguntas nuevas':'New questions'}</h4>
+          <ol>{work!.fresh!.map((value,n)=>{
+            const item=step.fresh![n];
+            const text=(answer:number)=>item.choices?item.choices[answer][i]:answer.toLocaleString('en-US');
+            return <li key={item.id} data-fresh-correct={value===item.answer}>{item.prompt[i]} <b>{text(value)}</b>{' · '}
+              {value===item.answer?(es?'Correcta':'Correct'):(es?'Respuesta correcta: ':'Correct answer: ')+text(item.answer)}</li>;
+          })}</ol>
+        </div>}
         <h4>{es?'Plan de enseñanza':'Teaching plan'}</h4>
         <p>{step.title[i]}</p>
         {step.prerequisites.length>0 && <p>{es?'Conocimientos previos':'Builds on'} · {step.prerequisites.join(', ')}</p>}
@@ -197,7 +224,7 @@ function StepRow({step,locale,progress,number,onJudge}: StepProps & {number:numb
           {' · '}{p.fit==='support'?(es?'Apoyo previo':'Prerequisite'):(es?'Tarea relacionada':'Related task')}
           {' · '}{p.guide[i]}</p>)}
         <p>{es?'Procesos':'Process skills'} · {step.process.join(', ')}</p>
-        <RetestReview step={step} locale={locale} progress={progress} onJudge={onJudge} />
+        <RetestReview step={step} locale={locale} progress={progress} onJudge={onJudge} adaptive={adaptive} />
       </div>
       <div>
         <h4>{es?'Comprobación y resultados':'Check and results'}</h4>
@@ -239,6 +266,7 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJu
   const chosen=progress.assigned===topic.id;
   const neighbors=([adjacentTopic(pilot,topic,-1),adjacentTopic(pilot,topic)]).filter((p):p is PilotTopic=>Boolean(p));
   const score=pilotStats(topic.steps,progress);
+  const hold=pathHold(topic,progress);
   const assigned=pilot.topics.find(p=>p.id===progress.assigned);
   const groups=[...new Set(topic.steps.map(s=>s.unit))];
   const checks = topic.steps.filter(s => s.retest);
@@ -392,6 +420,7 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJu
         <span>{es?'Por revisar':'Awaiting review'} <b data-retest-pending>{submitted.length-reviewed.length}</b></span>
         <span>{es?'Revisadas':'Reviewed'} <b data-retest-reviewed>{reviewed.length}</b></span>
       </div>}
+      <MasterySample pilot={pilot} topic={topic} locale={locale}/>
       {groups.map(uid=>{
         const group=topic.steps.filter(s=>s.unit===uid);
         return <section key={uid} className={css.group}>
@@ -400,7 +429,8 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJu
             <strong>{group[0]!.unitTitle[i]}</strong>
           </div>
           {group.map(step=><StepRow key={step.id} step={step} number={topic.steps.indexOf(step)+1}
-            locale={locale} progress={progress} onJudge={onJudge} />)}
+            locale={locale} progress={progress} onJudge={onJudge} adaptive={isAdaptive(topic)}
+            hold={hold?.index===topic.steps.indexOf(step)?hold:null} help={needsHelp(topic,step,progress)} />)}
         </section>;
       })}
       <p className={css.note}>{es
