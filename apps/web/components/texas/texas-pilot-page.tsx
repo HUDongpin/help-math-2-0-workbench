@@ -3,6 +3,7 @@ import 'server-only';
 import {notFound} from 'next/navigation';
 import type {ReactNode} from 'react';
 
+import {resolveTexasNovaCapabilities} from '@/lib/nova-capabilities.server';
 import {reviewStep} from '@/lib/texas-pilot';
 import {localPilot} from '@/lib/texas-pilot.server';
 import {TexasLesson, TexasPilotBar, TexasPilotFrame} from './texas-pilot-client';
@@ -34,5 +35,6 @@ export function texasPilotPage({locale, query, host}: {
   if (review && (!target || !reviewStep(pilot, target, review))) notFound();
   return {entry, screen: <TexasLesson key={[locale, topic.id, step, part, review].join(':')}
     locale={locale} pilot={pilot} topic={topic} requestedCode={step}
+    novaCapabilities={resolveTexasNovaCapabilities(topic)}
     requestedPage={part ? Number(part) - 1 : undefined} review={review} />};
 }

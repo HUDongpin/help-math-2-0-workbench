@@ -55,6 +55,7 @@ import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
 } from '@/lib/nova-capabilities';
+import type {NovaSkillLevel} from '@/lib/nova-request-schema';
 import {
   wholeLessonContentPlane,
   type WholeLessonHostPresentation,
@@ -682,6 +683,7 @@ export function LegacyResponsiveLessonShell({
   onReplay,
   onStageOverlayControlIntent,
   onToolChange,
+  onTutorAnswered,
   onTutorEngagementChange,
   onVolumeChange,
   pageComplete,
@@ -705,6 +707,8 @@ export function LegacyResponsiveLessonShell({
   status,
   totalPages,
   tutorContext,
+  tutorPageAnswered,
+  tutorSkillLevel,
   visualLanguage = locale,
   visualSkin,
   volume,
@@ -755,6 +759,7 @@ export function LegacyResponsiveLessonShell({
   onReplay: () => void;
   onStageOverlayControlIntent?: () => void;
   onToolChange: (tool: LessonShellTool) => void;
+  onTutorAnswered?: () => void;
   onTutorEngagementChange?: (engaged: boolean) => void;
   onVolumeChange: (volume: number) => void;
   pageComplete: boolean;
@@ -778,6 +783,10 @@ export function LegacyResponsiveLessonShell({
   status: ReactNode;
   totalPages: number;
   tutorContext?: TutorPageContext;
+  /** How sure HELP Math is about the skill on this page, for Nova's support. */
+  tutorSkillLevel?: NovaSkillLevel;
+  /** This scored question is answered and its explanation is on the page. */
+  tutorPageAnswered?: boolean;
   /** Language of the selected drawing, independent of the controls. */
   visualLanguage?: 'en' | 'es';
   visualSkin: LegacyLessonShellVisualSkin;
@@ -1189,9 +1198,12 @@ export function LegacyResponsiveLessonShell({
     context: tutorContext,
     locale,
     mode: novaTutorMode,
+    answered: tutorPageAnswered,
+    onAnswered: onTutorAnswered,
     onProviderConfirmed: setConfirmedTutorProvider,
     readPageText: readNovaPageText,
     scope: novaScope,
+    skillLevel: tutorSkillLevel,
   });
   const captureNovaPage = useCallback(async () => {
     if (!tutorFramePlacement) return null;

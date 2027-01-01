@@ -10,6 +10,8 @@ export const novaLocales = ['en', 'es'] as const;
 export const novaModes = ['focus', 'study', 'classroom'] as const;
 export const novaHistoryRoles = ['user', 'assistant'] as const;
 export const novaInputMethods = ['typed', 'speech-to-draft'] as const;
+/** How sure HELP Math is about one skill. Never a score, name or answer. */
+export const novaSkillLevels = ['not-enough', 'learning', 'mastered'] as const;
 
 const releaseIdSchema = z
   .string()
@@ -155,6 +157,11 @@ export const novaTutorRequestSchema = z
       .optional()
       .default([]),
     context: novaLessonContextSchema,
+    // Texas lessons only. The server works out which skill from the page.
+    skillLevel: z.enum(novaSkillLevels).optional(),
+    // Texas scored pages only: the page already shows the answer and its
+    // explanation. The browser reports this, so it is not proof of an answer.
+    answered: z.literal(true).optional(),
     // Words shown on the lesson page, read by the browser and never trusted.
     pageText: z.string().trim().max(NOVA_REQUEST_LIMITS.pageTextCharacters).optional(),
     frame: novaFrameSchema.optional(),
@@ -212,6 +219,8 @@ export function novaTransportValidationIsTooLarge(error: z.ZodError) {
 export type NovaTutorTransportRequest = z.infer<
   typeof novaTutorRequestSchema
 >;
+
+export type NovaSkillLevel = (typeof novaSkillLevels)[number];
 
 export type NovaTutorInputMethod =
   (typeof novaInputMethods)[number];

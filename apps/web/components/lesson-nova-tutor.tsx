@@ -24,7 +24,7 @@ import {
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import type {NovaClientCapabilities} from '@/lib/nova-capabilities';
-import type {NovaTutorInputMethod} from '@/lib/nova-request-schema';
+import type {NovaSkillLevel, NovaTutorInputMethod} from '@/lib/nova-request-schema';
 import {
   tutorContextSummary,
   type NovaTutorMode,
@@ -241,16 +241,25 @@ export function useNovaConversation({
   context,
   locale,
   mode,
+  answered = false,
+  onAnswered,
   onProviderConfirmed,
   readPageText,
   scope,
+  skillLevel,
 }: {
   context: TutorPageContext | undefined;
   locale: 'en' | 'es';
   mode: NovaTutorMode;
+  /** The scored question on this page is answered, so Nova may explain it. */
+  answered?: boolean;
+  /** Nova has answered on the page where the question was asked. */
+  onAnswered?: () => void;
   onProviderConfirmed?: (model: NovaTutorModel) => void;
   readPageText?: () => string;
   scope: string;
+  /** Only the level leaves the page, with no name, score or answers. */
+  skillLevel?: NovaSkillLevel;
 }) {
   const [conversation, setConversation] = useState<NovaConversationEntry[]>([]);
   const [ReplyMarkdown, setReplyMarkdown] = useState<typeof import('./nova-markdown').NovaMarkdown>();
@@ -318,6 +327,8 @@ export function useNovaConversation({
           message,
           history,
           context,
+          ...(skillLevel ? {skillLevel} : {}),
+          ...(answered ? {answered} : {}),
           // Only words HELP Math already shows; never what a learner typed.
           ...(pageText ? {pageText} : {}),
           // Preserve the historical typed-text wire shape. Only a transcript
@@ -377,6 +388,7 @@ export function useNovaConversation({
       setLastModel(NOVA_TUTOR_MODEL);
       setLastContext(context);
       onProviderConfirmed?.(NOVA_TUTOR_MODEL);
+      onAnswered?.();
       return true;
     } catch (caught) {
       if (controller.signal.aborted) return false;
@@ -392,9 +404,10 @@ export function useNovaConversation({
         setBusy(false);
       }
     }
-  }, [appendConversation, context, locale, mode, onProviderConfirmed, readPageText, ReplyMarkdown]);
+  }, [answered, appendConversation, context, locale, mode, onAnswered, onProviderConfirmed, readPageText, ReplyMarkdown, skillLevel]);
 
-  return {askNova, busy, conversation, error, lastContext, lastModel, ReplyMarkdown};
+  const hintsOnly = Boolean(context?.assessment && !answered);
+  return {askNova, busy, conversation, error, hintsOnly, lastContext, lastModel, ReplyMarkdown};
 }
 
 export type NovaConversation = ReturnType<typeof useNovaConversation>;
@@ -867,7 +880,7 @@ export function LessonNovaTutor({
         {!nova.busy && !nova.error && !nova.lastModel ? <NovaTutorMark /> : null}
         {statusTitle ? <strong>{statusTitle}</strong> : null}
         <span>{statusDetail}</span>
-        {context.assessment
+        {nova.hintsOnly
           ? <span>{spanish
               ? 'El modo de evaluación está activo. Nova recibe la instrucción de ofrecer pistas y preguntas de guía en lugar de revelar o confirmar la respuesta.'
               : 'Assessment mode is active. Nova is instructed to offer hints and guiding questions instead of revealing or confirming the answer.'}</span>
