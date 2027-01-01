@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 
+import {drawOpening, FractionOpening, openingLayers} from "./intro-layers";
 import type {
   AnimationLanguage,
   AnimationModule,
@@ -866,6 +867,7 @@ export function createSourceStaticCanvasCandidate(
     suppliedAudioCandidate ??
     getG4L3MainTimelineAudioCandidate(config.animationId) ??
     getG5L4PageAudioCandidate(config.animationId);
+  const opening = openingLayers(config);
   const rootScenario = "root-unavailable";
   const mainScenario = "source-static-frame";
   const companionScenario = (id: string) => `${id}-unavailable`;
@@ -1272,7 +1274,10 @@ export function createSourceStaticCanvasCandidate(
             "Canvas behavior-composite contract and state must be supplied together",
           );
           const rendered = compositeContractId === undefined
-            ? asset.render(request.canvas, baseRequest)
+            ? opening && request.identity.frameDomain === opening.domain && !request.identity.entryStateSha256
+              ? drawOpening(request.canvas, opening, request.identity.frame,
+                  () => asset.render(request.canvas, baseRequest))
+              : asset.render(request.canvas, baseRequest)
             : (() => {
                 invariant(
                   typeof compositeState === "string",
@@ -1409,6 +1414,9 @@ export function createSourceStaticCanvasCandidate(
             </div>
           ) : (
             <>
+              {opening?.fractions && renderFrameDomain === opening.domain && !renderEntryStateSha256 &&
+                (reportedCanvasStatus === "ready" || reportedCanvasStatus === "updating") &&
+                <FractionOpening frame={renderFrame} es={uiLanguage === "es"}/>}
               <canvas
                 {...captureAttributes}
                 aria-label={`Source-static ${config.mainFrameDomain} drawing, frame ${deterministicState.frame} of ${config.mainFrameCount}; source control behavior disabled`}
