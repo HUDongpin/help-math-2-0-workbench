@@ -293,9 +293,10 @@ function lastOperandStart(tokens: readonly Token[]): number {
       let depth = 0;
       do {
         index -= 1;
-        if (tokens[index].kind === 'close') depth += 1;
-        if (tokens[index].kind === 'open') depth -= 1;
-      } while (depth > 0);
+        const token = tokens[index];
+        if (token?.kind === 'close') depth += 1;
+        if (token?.kind === 'open') depth -= 1;
+      } while (depth > 0 && index > 0);
     } else {
       index -= 1;
     }
@@ -406,7 +407,12 @@ export function reduceScientificCalculator(
         return edit([...continued.slice(0, -1), {kind: 'value', value: -last.value}]);
       }
       const start = lastOperandStart(continued);
-      return edit(continued[start - 1]?.kind === 'negate'
+      const sign = continued[start - 1];
+      // A typed minus is stored as a unary '-' operator, not a negate token.
+      const alreadyNegative = sign?.kind === 'negate' ||
+        (sign?.kind === 'operator' && sign.operator === '-' &&
+          !endsOperand(continued[start - 2]));
+      return edit(alreadyNegative
         ? [...continued.slice(0, start - 1), ...continued.slice(start)]
         : [...continued.slice(0, start), {kind: 'negate'}, ...continued.slice(start)]);
     }
