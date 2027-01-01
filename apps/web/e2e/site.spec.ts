@@ -132,7 +132,7 @@ test('English home exposes the learning platform and the Grade 4 Lesson 3 entry'
   await expect(page.getByRole('button', {name: 'Start a streak'})).toBeVisible();
   await expect(page.getByRole('button', {name: '0 stickers'})).toBeVisible();
   await expect(page.getByText('Page 1 of 39', {exact: true})).toBeVisible();
-  await expect(page.getByText('0 of 39 pages reviewed', {exact: true})).toBeVisible();
+  await expect(page.getByText('0 of 39 pages watched', {exact: true})).toBeVisible();
   await expect(page.getByRole('link', {name: 'Start my lesson'})).toHaveAttribute('href', '/courses/4/3?mode=focus');
   const path = page.getByRole('region', {name: 'My lesson path'});
   await expect(path.getByRole('listitem')).toHaveCount(8);
@@ -187,7 +187,7 @@ test('All Lessons exposes the eight page-complete lessons and opens Grade 5 Less
     {href: '/courses/5/5?mode=focus', pages: 56},
   ]) {
     const card = page.locator('[data-workspace-screen="lessons"]')
-      .locator(`a[href="${href}"]`);
+      .locator(`a[href="${href}"]:not([data-current-lesson])`);
     await expect(card, href).toBeVisible();
     await expect(card, href).toContainText(String(pages));
   }
@@ -402,7 +402,7 @@ test('Spanish home localizes content and never duplicates the /es route prefix',
   await expect(navigation.getByRole('link', {name: 'ES', exact: true})).toHaveAttribute('href', '/es');
 
   await navigation.getByRole('button', {name: /Mis palabras/}).click();
-  await expect(page.getByText('Las ocho palabras de tu lección actual', {exact: true})).toBeVisible();
+  await expect(page.getByText('8 palabras de tu lección actual', {exact: true})).toBeVisible();
   await expect(page.getByText('Grade 5 · Lesson 4 — Number Lines', {exact: true})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Coordinate Grid. Sin español en la fuente', exact: true})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Docente', exact: true})).toBeVisible();
@@ -541,7 +541,8 @@ test('workspace tools work without turning preview controls into real records', 
   await page.getByRole('button', {name: /^Available \(/}).click();
   const available = page.locator('[data-workspace-screen="lessons"]');
   await expect(available.getByRole('article')).toHaveCount(0);
-  await expect(available.getByRole('link')).toHaveCount(8);
+  await expect(available.locator('a:not([data-current-lesson])')).toHaveCount(8);
+  await expect(available.locator('[data-current-lesson]')).toHaveAttribute('href', '/courses/4/3?mode=focus');
   await expect(page.locator('a[href*="/courses/5/4"]')).toHaveCount(1);
 
   await page.getByRole('button', {name: 'Teacher', exact: true}).click();
@@ -583,7 +584,7 @@ test('Snowline separates the current page, reviewed pages and fully reviewed ste
   await expectDocument(page, '/', 'en');
   await expect(page.getByText('21 / 39', {exact: true})).toHaveCount(0);
   await expect(page.getByText('Page 6 of 39', {exact: true})).toBeVisible();
-  await expect(page.getByText('4 of 39 pages reviewed', {exact: true})).toBeVisible();
+  await expect(page.getByText('4 of 39 pages watched', {exact: true})).toBeVisible();
   await expect(page.getByRole('button', {name: '2 stickers'})).toBeVisible();
   await expect(page.locator('[aria-current=step]')).toHaveAccessibleName(/Step 3 · Words/);
   const fourth = page.getByRole('button', {name: /Step 4 · Learn it/});
@@ -942,33 +943,33 @@ test.describe('Snowline activities', () => {
     const issues = monitorRuntimeIssues(page);
     await page.clock.setFixedTime(new Date('2026-12-19T12:00:00Z'));
     await expectDocument(page, '/', 'en');
-    await page.getByRole('button', {name: /Daily challenge Below sea level/}).click();
+    await page.getByRole('button', {name: /Daily challenge At the ski cabin/}).click();
     const question = page.locator('[data-practice-story]');
-    await expect(question).toHaveAttribute('data-practice-story', 'dive-distance');
-    await page.getByRole('button', {name: '1 m', exact: true}).click();
+    await expect(question).toHaveAttribute('data-practice-story', 'cabin-distance');
+    await page.getByRole('button', {name: '2 °C', exact: true}).click();
     await expect(question.getByRole('status')).toContainText('Try again');
     await page.getByRole('button', {name: 'Today', exact: true}).click();
     await expect(page.getByRole('button', {name: 'Start a streak'})).toBeVisible();
     await page.getByRole('button', {name: 'Start a streak'}).click();
-    await page.getByRole('button', {name: '3 m', exact: true}).click();
+    await page.getByRole('button', {name: '3 °C', exact: true}).click();
     await expect(page.getByText('Solved today', {exact: true})).toBeVisible();
     await page.getByRole('link', {name: 'ES', exact: true}).click();
-    await expect(page.getByRole('button', {name: '3 m', exact: true})).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', {name: '3 °C', exact: true})).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Resuelto hoy', {exact: true})).toBeVisible();
     await page.getByRole('button', {name: 'Reiniciar'}).click();
-    await page.getByRole('button', {name: '3 m', exact: true}).click();
+    await page.getByRole('button', {name: '3 °C', exact: true}).click();
     await page.getByRole('button', {name: 'Hoy', exact: true}).click();
     await expect(page.getByRole('button', {name: 'Racha de 1 día'})).toBeVisible();
     await expectDocument(page, '/?screen=practice&activity=daily', 'en');
-    await expect(question).toHaveAttribute('data-practice-story', 'dive-distance');
+    await expect(question).toHaveAttribute('data-practice-story', 'cabin-distance');
     await page.clock.setFixedTime(new Date('2026-12-20T00:01:00Z'));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(question).toHaveAttribute('data-practice-story', 'cabin-change');
+    await expect(question).toHaveAttribute('data-practice-story', 'lift-change');
     await expect(question.getByRole('button', {pressed: true})).toHaveCount(0);
-    await page.getByRole('button', {name: '+2 °C', exact: true}).click();
+    await page.getByRole('button', {name: '+1', exact: true}).click();
     await page.getByRole('button', {name: 'Today', exact: true}).click();
     await expect(page.getByRole('button', {name: '2-day streak'})).toBeVisible();
-    await expect(page.getByText('0 of 39 pages reviewed')).toBeVisible();
+    await expect(page.getByText('0 of 39 pages watched')).toBeVisible();
     await expect(page.getByRole('button', {name: '0 stickers'})).toBeVisible();
     expectNoRuntimeIssues(issues);
   });
