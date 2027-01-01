@@ -232,7 +232,7 @@ async function sendTextQuestion(input: Readonly<{
     requestId: string;
   };
   expect(payload.ok).toBe(true);
-  expect(payload.model).toBe('openai/gpt-5.6-luna');
+  expect(payload.model).toBe('openai/gpt-6.1-terra');
   expect(payload.requestId).toMatch(uuidPattern);
   const request = response.request().postDataJSON() as {
     context: {
@@ -260,7 +260,7 @@ async function sendTextQuestion(input: Readonly<{
   expect(receipt).toMatchObject({
     evidenceKind: 'FULL_STACK_FAKE_UPSTREAM',
     framePresent: false,
-    model: 'openai/gpt-5.6-luna',
+    model: 'openai/gpt-6.1-terra',
     requestId: payload.requestId,
     status: 200,
   });

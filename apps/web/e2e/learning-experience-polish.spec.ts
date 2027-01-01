@@ -599,7 +599,7 @@ test('Nova replies render Markdown, a text diagram, and LaTeX without literal sy
     await route.fulfill({
       body: JSON.stringify({
         ok: true,
-        model: 'openai/gpt-5.6-luna',
+        model: 'openai/gpt-6.1-terra',
         reply: `A **number line** helps us see where numbers are.
 
 \`\`\`text

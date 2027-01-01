@@ -10,11 +10,14 @@ students.
 
 - Gateway: OpenRouter's OpenAI-compatible Chat Completions API.
 - Base URL: `https://openrouter.ai/api/v1`.
-- Exact request model: `openai/gpt-5.6-luna`.
+- Exact request model: `openai/gpt-6.1-terra`.
 - Accepted provider response identity: that exact request ID or OpenRouter's
-  allowlisted canonical ID `openai/gpt-5.6-luna-20260709`; every other model ID
+  allowlisted canonical ID `openai/gpt-6.1-terra-20261026`; every other model ID
   fails closed.
-- Learner-facing display name: `GPT-5.6 Luna`.
+- Learner-facing display name: `GPT-6.1 Terra`.
+- Reasoning effort: `medium`, fixed in code, with the reasoning text excluded
+  from the response. Reasoning tokens count toward `NOVA_MAX_OUTPUT_TOKENS`
+  (default 2,500, maximum 4,000).
 - Automatic model fallback: not used by this integration.
 - Course release: independently default-off. A course must be both available in
   the learning product and named in `NOVA_TUTOR_RELEASE_IDS`.
@@ -34,6 +37,11 @@ keeps the API key out of browser code.
 
 ## Local configuration
 
+For a local text trial of all eight courses below through OpenRouter, put the key in
+`apps/web/.env.local` and run `npm run dev:nova --workspace @helpmath/web`, then
+open `http://127.0.0.1:3275/courses/4/3?mode=focus` (or another course's grade
+and lesson). Use synthetic questions only. This local list is not a release.
+
 Copy the following names to `apps/web/.env.local` and enter the key locally.
 Never paste a real key into this document, `.env.example`, a command argument,
 Git, a test fixture, a screenshot, or a deployment log.
@@ -45,9 +53,9 @@ OPENROUTER_API_KEY=
 OPENROUTER_BASE_URL=https://openrouter.ai/api/v1
 OPENROUTER_HTTP_REFERER=
 OPENROUTER_APP_TITLE=
-NOVA_MODEL=openai/gpt-5.6-luna
+NOVA_MODEL=openai/gpt-6.1-terra
 NOVA_TIMEOUT_MS=45000
-NOVA_MAX_OUTPUT_TOKENS=700
+NOVA_MAX_OUTPUT_TOKENS=2500
 NOVA_ALLOW_FRAME_CONTEXT=false
 NOVA_ALLOW_SPEECH_INPUT=false
 NOVA_TUTOR_RATE_LIMIT_PER_MINUTE=12
@@ -92,6 +100,18 @@ a time. Do not populate all eight IDs merely because the policy recognizes
 them. For every batch, prove that enabled courses show a working text tutor and
 that every omitted, unavailable, mismatched, or invalid course shows no Nova
 controls and sends no provider request.
+
+## How Nova sees the current question
+
+- **Web text:** each question carries up to 1,500 characters of the lesson
+  words visible on the page (`lib/nova-page-text.ts`). Form fields are skipped,
+  so typed answers are not sent. The server minimizes each line and labels the
+  text untrusted.
+- **Drawn pages:** the learner presses **Show Nova Tutor this page** to send one
+  picture, taken at that moment. This still needs
+  `NOVA_ALLOW_FRAME_CONTEXT=true`; `npm run dev:nova` sets it locally.
+- When a page shows 60 or more characters of web text, no picture is offered,
+  because old artwork can remain hidden under that text.
 
 ## Automated verification
 
@@ -161,7 +181,7 @@ Do not collapse the following evidence levels into one PASS:
 3. **Unmocked local route integration** proves browser/client to the real local
    `/api/nova` route. With a provider stub it still does not prove OpenRouter.
 4. **Local live canary** proves local browser → real local route → OpenRouter →
-   exact Luna response using synthetic math content. It does not prove Vercel.
+   exact Terra response using synthetic math content. It does not prove Vercel.
 5. **Vercel Preview live canary** proves the deployed build, Preview-scoped
    variables, route, provider, and UI. It does not prove Production variables
    or the production artifact.
@@ -222,7 +242,7 @@ teacher-controlled service using only allowlisted, privacy-reviewed signals.
 
 ## Multimodal and image-generation boundary
 
-GPT-5.6 Luna can accept supported text, image, and file input and returns text.
+GPT-6.1 Terra can accept supported text, image, and file input and returns text.
 It is not an image-output model. Nova's optional lesson-frame input therefore
 supports image understanding only.
 
@@ -302,7 +322,7 @@ or question.
 Official references:
 
 - [OpenRouter Quickstart](https://openrouter.ai/docs/quickstart)
-- [GPT-5.6 Luna](https://openrouter.ai/openai/gpt-5.6-luna-20260709)
+- [GPT-6.1 Terra](https://openrouter.ai/openai/gpt-6.1-terra-20261026)
 - [Zero Data Retention](https://openrouter.ai/docs/guides/features/zdr)
 - [Provider routing](https://openrouter.ai/docs/guides/routing/provider-selection)
 - [Image generation](https://openrouter.ai/docs/guides/overview/multimodal/image-generation)

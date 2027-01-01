@@ -46,6 +46,7 @@ export interface ResolvedNovaTutorRequest {
     text: string;
   }>[];
   readonly context: ResolvedNovaTutorPageContext;
+  readonly pageText?: string;
   readonly frame?: NormalizedNovaTutorFrame;
 }
 
@@ -254,6 +255,7 @@ export async function resolveNovaTutorRequest(
       Object.freeze({role: entry.role, text: entry.text})
     )),
     context,
+    ...(request.pageText ? {pageText: request.pageText} : {}),
     ...(normalizedFrame ? {frame: normalizedFrame} : {}),
   });
 }

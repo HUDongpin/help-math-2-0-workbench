@@ -128,7 +128,7 @@ async function mockNovaApi(
       body: JSON.stringify({
         ok: true,
         reply: `Mock Nova reply: ${request.message}`,
-        model: 'openai/gpt-5.6-luna',
+        model: 'openai/gpt-6.1-terra',
       }),
       contentType: 'application/json',
       status: 200,
@@ -230,7 +230,7 @@ async function attachCurrentLessonFrame(panel: Locator) {
     'data-tutor-frame-sharing',
     'attached-for-next-request',
   );
-  await expect(panel).toContainText('Lesson frame attached for the next question');
+  await expect(panel).toContainText('Nova Tutor will see this page');
   await expect(panel.getByRole('button', {
     name: 'Remove the lesson frame from the next question',
     exact: true,
@@ -1791,7 +1791,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'data-tutor-product-origin',
       'mais-nova-tutor',
     );
-    await expect(panel.getByText(/Current frame available · not sent/)).toBeVisible();
+    await expect(panel.getByRole('button', {name: 'Show Nova Tutor this page'})).toBeVisible();
     await expect(panel).toHaveAttribute('data-tutor-frame-snapshot', 'available');
     await expect(page.locator(ROOT))
       .toHaveAttribute('data-tutor-frame-snapshot', 'available');
@@ -1865,9 +1865,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       {exact: true},
     )).toBeVisible();
     await expect(panel).toHaveAttribute('data-tutor-provider', 'openrouter');
-    await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
+    await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-6.1-terra');
     await expect(page.locator(ROOT)).toHaveAttribute('data-tutor-provider', 'openrouter');
-    await expect(page.locator(ROOT)).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
+    await expect(page.locator(ROOT)).toHaveAttribute('data-tutor-model', 'openai/gpt-6.1-terra');
     await expect(panel).toHaveAttribute(
       'data-tutor-frame-sharing',
       'current-frame-not-attached',
@@ -1999,9 +1999,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       {exact: true},
     )).toBeVisible();
     await expect(panel).toHaveAttribute('data-tutor-provider', 'openrouter');
-    await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
+    await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-6.1-terra');
     await expect(root).toHaveAttribute('data-tutor-provider', 'openrouter');
-    await expect(root).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
+    await expect(root).toHaveAttribute('data-tutor-model', 'openai/gpt-6.1-terra');
     await expect(root).toHaveAttribute('data-tutor-interaction-open', 'true');
     await expect(page.locator('[data-tutor-pause-notice]')).toHaveCount(0);
     await expect(page.locator('.runtime-shell')).toHaveAttribute(
@@ -2446,9 +2446,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'Mock Nova reply: Why is negative three below zero?',
     );
     await expect(panel).toHaveAttribute('data-tutor-provider', 'openrouter');
-    await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
+    await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-6.1-terra');
     await expect(root).toHaveAttribute('data-tutor-provider', 'openrouter');
-    await expect(root).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
+    await expect(root).toHaveAttribute('data-tutor-model', 'openai/gpt-6.1-terra');
     await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     await expect(panel).toHaveCount(0);
     await expect(page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}))

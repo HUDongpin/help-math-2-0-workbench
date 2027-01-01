@@ -77,7 +77,7 @@ async function expectFailedProviderAttempts(requestId: string) {
     expect(receipt).toMatchObject({
       evidenceKind: 'FULL_STACK_FAKE_UPSTREAM',
       framePresent: true,
-      model: 'openai/gpt-5.6-luna',
+      model: 'openai/gpt-6.1-terra',
       requestId,
       status: 503,
     });

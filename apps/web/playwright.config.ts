@@ -68,7 +68,7 @@ export default defineConfig({
         ? novaClientRenderMockKey
         : '',
       OPENROUTER_BASE_URL: 'https://openrouter.ai/api/v1',
-      NOVA_MODEL: 'openai/gpt-5.6-luna',
+      NOVA_MODEL: 'openai/gpt-6.1-terra',
       CURRENT_JS_SHOWCASE_G4_L3_ENABLED:
         process.env.CURRENT_JS_SHOWCASE_G4_L3_ENABLED ?? 'false',
       CURRENT_JS_SHOWCASE_G4_L5_ENABLED:

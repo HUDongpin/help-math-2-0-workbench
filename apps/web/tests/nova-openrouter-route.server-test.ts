@@ -223,7 +223,7 @@ afterEach(() => {
   }
 });
 
-describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
+describe('Nova Tutor OpenRouter GPT-6.1 Terra integration', () => {
   it('requires the exact NOVA_TUTOR_ENABLED=true switch before provider access', async () => {
     let providerCalls = 0;
     globalThis.fetch = async () => {
@@ -635,13 +635,13 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     );
   });
 
-  it('locks GPT-5.6 Luna and enforces privacy routing in one Chat Completions payload', async () => {
+  it('locks GPT-6.1 Terra and enforces privacy routing in one Chat Completions payload', async () => {
     const input = await resolveInput(inputForPage(4));
     const payload = buildNovaChatCompletionsPayload(input, 420);
-    assert.equal(payload.model, 'openai/gpt-5.6-luna');
+    assert.equal(payload.model, 'openai/gpt-6.1-terra');
     assert.equal(payload.stream, false);
     assert.equal(payload.max_completion_tokens, 420);
-    assert.deepEqual(payload.reasoning, {effort: 'none', exclude: true});
+    assert.deepEqual(payload.reasoning, {effort: 'medium', exclude: true});
     assert.deepEqual(payload.provider, {
       data_collection: 'deny',
       require_parameters: true,
@@ -660,6 +660,22 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     assert.equal('previous_response_id' in payload, false);
   });
 
+  it('tells Nova which question is on the page without trusting the page words', async () => {
+    const raw = {...inputForPage(4), history: [], pageText: 'Which symbol is at -4?\nMy name is Sam'};
+    const payload = buildNovaChatCompletionsPayload(await resolveInput(raw), 420);
+    const user = String(payload.messages.at(-1)?.content);
+    assert.match(user, /Untrusted words now shown on the lesson page/u);
+    assert.match(user, /Which symbol is at -4\?/u);
+    assert.doesNotMatch(user, /Sam/u);
+    assert.match(String(payload.messages[0]?.content), /do not ask them to type it/u);
+    assert.doesNotMatch(String(payload.messages[0]?.content), /Which symbol is at/u);
+
+    const without = buildNovaChatCompletionsPayload(await resolveInput({...raw, pageText: undefined}), 420);
+    assert.equal(without.messages.at(-1)?.content, raw.message);
+    assert.match(String(without.messages[0]?.content), /cannot see the current page/u);
+    assert.equal(novaTutorRequestSchema.safeParse({...raw, pageText: 'x'.repeat(1_501)}).success, false);
+  });
+
   it('passes a normalized private frame through the same exact-model endpoint payload', async () => {
     const raw = {
       ...inputForPage(4),
@@ -674,7 +690,7 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     };
     const input = await resolveInput(raw);
     const payload = buildNovaChatCompletionsPayload(input, 420);
-    assert.equal(payload.model, 'openai/gpt-5.6-luna');
+    assert.equal(payload.model, 'openai/gpt-6.1-terra');
     const content = payload.messages.at(-1)?.content;
     assert.ok(Array.isArray(content));
     assert.equal(content.at(-1)?.type, 'image_url');
@@ -929,12 +945,12 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
       },
     });
     assert.equal(url, 'https://openrouter.ai/api/v1/chat/completions');
-    assert.equal(payload.model, 'openai/gpt-5.6-luna');
+    assert.equal(payload.model, 'openai/gpt-6.1-terra');
     assert.equal('previous_response_id' in payload, false);
     assert.deepEqual(result, {
       attempts: 1,
       reply: 'Start at zero and move one step left.',
-      model: 'openai/gpt-5.6-luna',
+      model: 'openai/gpt-6.1-terra',
     });
     assert.doesNotMatch(JSON.stringify(result), /provider-response-id/u);
   });
@@ -953,7 +969,7 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     await assert.rejects(
       requestNovaTutor(input, {
         config: config(),
-        fetchImpl: async () => providerResponse('Wrong model.', 'openai/gpt-5.6-luna-pro'),
+        fetchImpl: async () => providerResponse('Wrong model.', 'openai/gpt-6.1-terra-pro'),
       }),
       (error: unknown) =>
         error instanceof NovaProviderError && error.failure === 'invalid-response',
@@ -1171,7 +1187,7 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     }
   });
 
-  it('retries one transient Luna transport or 5xx failure without changing models', async () => {
+  it('retries one transient Terra transport or 5xx failure without changing models', async () => {
     const input = await resolveInput(inputForPage(4));
     let statusCalls = 0;
     const recoveredFromStatus = await requestNovaTutor(input, {
@@ -1264,7 +1280,7 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     for (const [response, stage] of [
       [new Response('', {status: 400}), 'http-status'],
       [new Response('', {status: 429}), 'http-status'],
-      [providerResponse('Wrong model.', 'openai/gpt-5.6-luna-pro'), 'model'],
+      [providerResponse('Wrong model.', 'openai/gpt-6.1-terra-pro'), 'model'],
       [providerResponse('Send me your full name.'), 'unsafe-output'],
     ] as const) {
       let calls = 0;
@@ -1456,7 +1472,7 @@ describe('Nova Tutor OpenRouter GPT-5.6 Luna integration', () => {
     assert.equal(response.status, 200);
     assert.equal(response.headers.get('cache-control'), 'no-store, max-age=0');
     assert.equal(body.ok, true);
-    assert.equal(body.model, 'openai/gpt-5.6-luna');
+    assert.equal(body.model, 'openai/gpt-6.1-terra');
     assert.match(body.requestId, /^[0-9a-f-]{36}$/u);
     assert.doesNotMatch(JSON.stringify(body), /provider-response-id/u);
 

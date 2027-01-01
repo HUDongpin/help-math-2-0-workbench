@@ -192,7 +192,7 @@ describe('Direct OpenAI for local G4 L3 text tutoring', () => {
 
   for (const [reason, completion] of [
     ['unknown model', {model: 'other-model', choices: [choice]}],
-    ['OpenRouter identity', {model: 'openai/gpt-5.6-luna', choices: [choice]}],
+    ['OpenRouter identity', {model: 'openai/gpt-6.1-terra', choices: [choice]}],
     ['truncated result', {model, choices: [{...choice, finish_reason: 'length'}]}],
     ['empty reply', {model, choices: [{...choice, message: {role: 'assistant', content: ' '}}]}],
     ['multiple replies', {model, choices: [choice, choice]}],

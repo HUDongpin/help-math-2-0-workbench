@@ -96,8 +96,8 @@ export default defineConfig({
       MODERN_WIDE_SHELL_ENABLED: scenario === 'modern-off' ? 'false' : 'true',
       NOVA_ALLOW_FRAME_CONTEXT: scenario === 'media-off' ? 'false' : 'true',
       NOVA_ALLOW_SPEECH_INPUT: scenario === 'media-off' ? 'false' : 'true',
-      NOVA_MAX_OUTPUT_TOKENS: '700',
-      NOVA_MODEL: 'openai/gpt-5.6-luna',
+      NOVA_MAX_OUTPUT_TOKENS: '2500',
+      NOVA_MODEL: 'openai/gpt-6.1-terra',
       NOVA_TEST_FAKE_TRANSPORT_AUTHORIZATION: 'full-stack-fake-upstream-v1',
       NOVA_TEST_FAKE_TRANSPORT_MODE:
         scenario === 'provider-down' ? 'provider-unavailable' : 'success',

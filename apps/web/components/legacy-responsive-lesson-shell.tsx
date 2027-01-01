@@ -50,6 +50,10 @@ import {
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import {
+  readVisibleLessonText,
+  visibleTextReplacesPicture,
+} from '@/lib/nova-page-text';
+import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
 } from '@/lib/nova-capabilities';
@@ -1154,6 +1158,10 @@ export function LegacyResponsiveLessonShell({
     storeLessonPlatformTheme(next);
   };
 
+  const readNovaPageText = useCallback(
+    () => readVisibleLessonText(legacyStageRef.current),
+    [],
+  );
   const trialRole = useTrialDemo()?.role ?? 'none';
   const novaScope = [
     novaTutorMode, tutorReleaseId, locale, authStatus, trialRole,
@@ -1163,8 +1171,25 @@ export function LegacyResponsiveLessonShell({
     locale,
     mode: novaTutorMode,
     onProviderConfirmed: setConfirmedTutorProvider,
+    readPageText: readNovaPageText,
     scope: novaScope,
   });
+  const captureNovaPage = useCallback(async () => {
+    if (!tutorFramePlacement) return null;
+    if (visibleTextReplacesPicture(readNovaPageText())) return null;
+    return tutorStageFrameSnapshot(
+      legacyStageRef.current,
+      tutorFramePlacement,
+      modernWide
+        ? {
+            left: 0,
+            top: contentPlane.top,
+            width: contentPlane.width,
+            height: contentPlane.height,
+          }
+        : undefined,
+    );
+  }, [contentPlane, modernWide, readNovaPageText, tutorFramePlacement]);
 
   useEffect(() => {
     if (
@@ -1183,18 +1208,7 @@ export function LegacyResponsiveLessonShell({
     let retryIndex = 0;
     const captureFrame = async () => {
       if (cancelled) return;
-      const nextSnapshot = await tutorStageFrameSnapshot(
-        legacyStageRef.current,
-        tutorFramePlacement,
-        modernWide
-          ? {
-              left: 0,
-              top: contentPlane.top,
-              width: contentPlane.width,
-              height: contentPlane.height,
-            }
-          : undefined,
-      );
+      const nextSnapshot = await captureNovaPage();
       if (cancelled) return;
       if (nextSnapshot) {
         capturedAtLeastOnce = true;
@@ -1228,8 +1242,7 @@ export function LegacyResponsiveLessonShell({
       window.clearTimeout(captureTimeout);
     };
   }, [
-    contentPlane,
-    modernWide,
+    captureNovaPage,
     novaCapabilities.currentLessonFrame,
     novaTutorMode,
     tutorFramePlacement,
@@ -3435,6 +3448,7 @@ export function LegacyResponsiveLessonShell({
             />
             <LessonNovaTutor
               capabilities={novaCapabilities}
+              capturePage={captureNovaPage}
               context={tutorContext}
               frameSnapshot={activeTutorSnapshot}
               id={tutorPanelId}

@@ -20,6 +20,7 @@ import {
   prepareNovaFrame,
   type NovaConversationEntry,
 } from '@/lib/nova-client';
+import {AskMyTeacher} from '@/components/ask-my-teacher';
 import {NovaMarkdown} from '@/components/nova-markdown';
 import {
   isNovaTutorModel,
@@ -154,7 +155,7 @@ function frameMatchesContext(
  * 2027-01-01 to replace the star in a speech bubble. The blue circle shows on
  * light surfaces; globals.css hides it on the Nova Tutor button. The mark
  * carries no provider claim; HELP Math's server contract independently remains
- * locked to GPT-5.6 Luna. Source: design/brand/nova-tutor-logo-20270101.
+ * locked to GPT-6.1 Terra. Source: design/brand/nova-tutor-logo-20270101.
  */
 export function NovaTutorBrand() {
   return <span aria-hidden="true" className="lesson-shell2__nova-brand">
@@ -239,18 +240,22 @@ export function useNovaConversation({
   locale,
   mode,
   onProviderConfirmed,
+  readPageText,
   scope,
 }: {
   context: TutorPageContext | undefined;
   locale: 'en' | 'es';
   mode: NovaTutorMode;
   onProviderConfirmed?: (model: NovaTutorModel) => void;
+  readPageText?: () => string;
   scope: string;
 }) {
   const [conversation, setConversation] = useState<NovaConversationEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [lastModel, setLastModel] = useState<NovaTutorModel | null>(null);
+  // The page of the latest answer, which may not be the page now on screen.
+  const [lastContext, setLastContext] = useState<TutorPageContext | null>(null);
   const [shownScope, setShownScope] = useState(scope);
   const conversationRef = useRef<NovaConversationEntry[]>([]);
   const busyRef = useRef(false);
@@ -263,6 +268,7 @@ export function useNovaConversation({
     setBusy(false);
     setError('');
     setLastModel(null);
+    setLastContext(null);
   }
 
   useEffect(() => () => {
@@ -297,6 +303,7 @@ export function useNovaConversation({
     setConversation(pending);
     const controller = new AbortController();
     requestRef.current = controller;
+    const pageText = readPageText?.() ?? '';
 
     try {
       const response = await fetch('/api/nova', {
@@ -308,6 +315,8 @@ export function useNovaConversation({
           message,
           history,
           context,
+          // Only words HELP Math already shows; never what a learner typed.
+          ...(pageText ? {pageText} : {}),
           // Preserve the historical typed-text wire shape. Only a transcript
           // that reached the explicit Send action carries this content-free
           // provenance marker; no raw audio ever enters the request.
@@ -361,6 +370,7 @@ export function useNovaConversation({
       ];
       setConversation(conversationRef.current);
       setLastModel(payload.model);
+      setLastContext(context);
       onProviderConfirmed?.(payload.model);
       return true;
     } catch (caught) {
@@ -378,9 +388,9 @@ export function useNovaConversation({
         setBusy(false);
       }
     }
-  }, [context, locale, mode, onProviderConfirmed]);
+  }, [context, locale, mode, onProviderConfirmed, readPageText]);
 
-  return {askNova, busy, conversation, error, lastModel};
+  return {askNova, busy, conversation, error, lastContext, lastModel};
 }
 
 export type NovaConversation = ReturnType<typeof useNovaConversation>;
@@ -706,6 +716,7 @@ export function NovaLessonHelp({
  */
 export function LessonNovaTutor({
   capabilities,
+  capturePage,
   context,
   frameSnapshot,
   id,
@@ -716,6 +727,8 @@ export function LessonNovaTutor({
   placement = 'focus',
 }: {
   capabilities: NovaClientCapabilities;
+  /** Take a new picture, because the lesson may have moved on. */
+  capturePage?: () => Promise<TutorFrameSnapshot | null>;
   context: TutorPageContext;
   frameSnapshot: TutorFrameSnapshot | null;
   id: string;
@@ -816,7 +829,8 @@ export function LessonNovaTutor({
     setNotice('');
     let prepared: TutorFrameSnapshot | null = null;
     try {
-      prepared = await prepareNovaFrame(currentFrameSnapshot);
+      const latest = capturePage ? await capturePage() : currentFrameSnapshot;
+      prepared = latest ? await prepareNovaFrame(latest) : null;
     } catch {
       prepared = null;
     } finally {
@@ -853,6 +867,7 @@ export function LessonNovaTutor({
           : (spanish
               ? '¿Qué has intentado? Te ayudo con el siguiente paso.'
               : 'What have you tried? I’ll help you find the next step.');
+  const [lastQuestion, lastAnswer] = nova.conversation.slice(-2);
   const framePreview = currentAttachedFrame ?? currentFrameSnapshot;
   return <aside
     aria-modal={modal ? true : undefined}
@@ -925,6 +940,17 @@ export function LessonNovaTutor({
                 ? <NovaMarkdown text={entry.text} />
                 : <span>{entry.text}</span>}
             </div>)}
+        {lastAnswer?.role === 'assistant' && lastQuestion?.role === 'user' && !nova.busy
+          ? <div aria-live="off">
+              <AskMyTeacher
+                answer={lastAnswer.text}
+                context={nova.lastContext ?? context}
+                key={nova.conversation.length}
+                locale={locale}
+                question={lastQuestion.text}
+              />
+            </div>
+          : null}
         {nova.busy
           ? <div className="lesson-shell2__nova-message" data-nova-message-role="loading">
               <span className="sr-only">Nova Tutor:</span>{' '}
@@ -937,11 +963,16 @@ export function LessonNovaTutor({
         <span aria-hidden="true"
           data-tutor-current-frame={currentAttachedFrame ? 'attached-frame' : 'captured'}
           style={{backgroundImage: `url(${framePreview.dataUrl})`}} />
-        <p>{currentAttachedFrame
-          ? (spanish ? 'Imagen adjunta para esta pregunta' : 'Page image attached for this question')
-          : framePreparing
-            ? (spanish ? 'Preparando la imagen…' : 'Preparing the page image…')
-            : (spanish ? 'Imagen de la página · Sin enviar' : 'Page image · Not sent')}</p>
+        {currentAttachedFrame || framePreparing
+          ? <p>{currentAttachedFrame
+              ? (spanish ? 'Nova Tutor verá esta página' : 'Nova Tutor will see this page')
+              : (spanish ? 'Preparando la imagen…' : 'Preparing the page image…')}</p>
+          : <button
+              className="lesson-shell2__nova-show-page"
+              disabled={nova.busy}
+              onClick={() => void attachCurrentLessonFrame()}
+              type="button"
+            >{spanish ? 'Mostrar esta página a Nova Tutor' : 'Show Nova Tutor this page'}</button>}
         {currentAttachedFrame && <button
           aria-label={spanish
             ? 'Quitar el fotograma de la próxima pregunta'

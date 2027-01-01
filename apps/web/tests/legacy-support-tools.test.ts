@@ -1094,7 +1094,8 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
       }),
       frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
       nova: {
-        askNova: async () => null, busy: false, conversation: [], error: '', lastModel: null,
+        askNova: async () => null, busy: false, conversation: [], error: '',
+        lastContext: null, lastModel: null,
       },
     }));
     assert.match(panel, /data-tutor-provider="not-yet-confirmed"/);
