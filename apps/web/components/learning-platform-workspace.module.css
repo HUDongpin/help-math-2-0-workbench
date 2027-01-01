@@ -1017,6 +1017,13 @@ a.lessonTile:hover {
 @media (min-width: 1181px) {
   :global(html[lang=es]) .studentBar:has([data-trial-account=guest], .authActions) .studentLinks svg { display: none; }
 }
+/* With the Texas link there are six labels. Drop the icons where they would push the account onto a second line. */
+@media (min-width: 1181px) {
+  :global(html[lang=es]) .studentBar:has([data-texas-study-entry]) .studentLinks svg { display: none; }
+}
+@media (min-width: 1181px) and (max-width: 1279px) {
+  .studentBar:has([data-texas-study-entry]) .studentLinks svg { display: none; }
+}
 @media (min-width: 1381px) and (max-width: 1439px) {
   .studentBar { width: 93%; }
 }
@@ -1177,6 +1184,11 @@ a.lessonTile:hover {
   .studentBar:has([data-trial-account=guest], .authActions) .studentLinks > :is(button,a,span) { min-height: 53px; }
 
   .wordGrid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (min-width: 961px) and (max-width: 1099px) {
+  .studentBar:has([data-texas-study-entry]) .brandName { display: none; }
+  .studentBar:has([data-texas-study-entry]) .studentLinks { gap: 10px; }
+  .studentBar:has([data-texas-study-entry]) .studentLinks > :is(button,a,span) { font-size: .88rem; }
 }
 @media (max-width: 1010px) {
   .studentBar:has([data-trial-account=student]) .studentNav { flex-basis: 100%; }

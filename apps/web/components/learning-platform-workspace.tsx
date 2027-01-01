@@ -37,6 +37,7 @@ import {SnowlineArt} from '@/components/student-snowline-art';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
+import {lessonDisplay} from '@/lib/lesson-display';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
 import {SHARED_MODULE_TITLES, type SharedLessonCard} from '@/lib/shared-lesson-card';
@@ -327,16 +328,18 @@ function LessonsScreen({
         const key = `${lesson.grade}-${lesson.lesson}`;
         const availableLesson = availableByKey.get(key);
         const lessonHref = availableLesson?.href ?? null;
+        const display = lessonDisplay(lesson.grade, lesson.lesson);
+        const englishTitle = display.en ?? lesson.title;
         const learnerRunnable = availableLesson !== undefined;
-        const LessonIcon = lessonSymbol(lesson.title);
+        const LessonIcon = lessonSymbol(englishTitle);
         const translatedTitle = spanish
-          ? availableLesson?.titleSpanish ?? spanishLessonTitle(lesson.title)
+          ? display.es ?? availableLesson?.titleSpanish ?? spanishLessonTitle(englishTitle)
           : undefined;
-        const lessonTitle = translatedTitle ?? lesson.title;
+        const lessonTitle = translatedTitle ?? englishTitle;
         const content = <>
           <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><LessonIcon aria-hidden="true" size={22} /></span>
           <span className={styles.lessonTileCopy} data-lesson-card-copy>
-            <small>G{lesson.grade} · L{lesson.lesson}</small>
+            <small>G{lesson.grade} · L{display.number}</small>
             <strong lang={translatedTitle ? 'es' : 'en'}>{lessonTitle}</strong>
             {spanish && availableLesson && !translatedTitle
               ? <em className={styles.sourceGapLabel} title="La fuente no tiene un título en español"><Languages aria-hidden="true" size={15} />Título en inglés</em>
