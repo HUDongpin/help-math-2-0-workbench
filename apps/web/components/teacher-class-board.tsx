@@ -25,23 +25,33 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import {Fragment, useEffect, useRef, useState, type ReactNode} from 'react';
+import {Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 
 import {useSpanishSupport} from '@/hooks/use-spanish-support';
+import {useTeacherWorkspace} from '@/hooks/use-teacher-workspace';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import {
   NOVA_CONTROL_SAMPLE,
   TEACHER_ATTENTION_SAMPLE as checkIns,
-  TEACHER_ROSTER_SAMPLE as roster,
-  type TeacherRosterSampleItem,
 } from '@/lib/learning-platform-sample-data';
 import {saveSpanishSupport} from '@/lib/spanish-support';
+import {TEACHER_CLASS as roster, type ClassStudent} from '@/lib/teacher-class-sample';
+import {masteryLevel, percent, summarizeClass} from '@/lib/teacher-class-summary';
+import {keepLastCheckIn, readLastCheckIn, toggleTeacherWorkspace} from '@/lib/teacher-workspace-state';
 
 import {SchoolClassImport} from './school-class-import';
 import {TeacherHelpRequests} from './teacher-help-requests';
 import {TeacherStudioHero} from './teacher-studio-hero';
 import studio from './teacher-studio.module.css';
 import styles from './teacher-class-board.module.css';
+
+const classSummary = summarizeClass(roster);
+
+const levels = {
+  starting: ['Starting', 'Inicial'],
+  developing: ['Developing', 'En progreso'],
+  strong: ['Strong', 'Sólido'],
+} as const;
 
 const skills = {
   en: ['Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems'],
@@ -92,7 +102,7 @@ const prompts = {
 
 function Avatar({name}: {name: string}) {
   return (
-    <span className={styles.avatar} aria-hidden="true" data-color={roster.findIndex((s) => s.name === name)}>
+    <span className={styles.avatar} aria-hidden="true" data-color={roster.findIndex((s) => s.name === name) % 8}>
       {name
         .split(' ')
         .map((part) => part[0])
@@ -102,7 +112,7 @@ function Avatar({name}: {name: string}) {
 }
 
 function grade(value: number) {
-  return value >= 0.8 ? styles.strong : value >= 0.5 ? styles.developing : styles.starting;
+  return styles[masteryLevel(value)];
 }
 
 function Dialog({
@@ -135,7 +145,7 @@ function Dialog({
 
 export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
   const [open, setOpen] = useState(false);
-  const [enabled, setEnabled] = useState<boolean[]>(() => NOVA_CONTROL_SAMPLE.map((c) => c.enabled));
+  const {nova} = useTeacherWorkspace();
   const spanishOn = useSpanishSupport();
   const [saveFailed, setSaveFailed] = useState(false);
   const es = locale === 'es';
@@ -149,13 +159,13 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
         <Dialog title={title} close={() => setOpen(false)} label={es ? 'Cerrar' : 'Close'}>
           <p>
             {es
-              ? 'Controles de vista previa. No cambian una clase real. El apoyo en español sí funciona en este navegador.'
-              : 'Preview controls only. These settings do not change a real class. Spanish language support does work in this browser.'}
+              ? 'El apoyo en español funciona en este navegador. Los controles marcados “Vista previa” guardan tu elección, pero todavía no cambian Nova Tutor.'
+              : 'Spanish language support works in this browser. Controls marked “Preview” remember your choice but do not change Nova Tutor yet.'}
           </p>
           {NOVA_CONTROL_SAMPLE.map((control, j) => {
             // Nova Tutor's Spanish replies cannot outlast the class setting.
             const followsSpanish = control.title[0] === 'Spanish replies' && !spanishOn;
-            const on = enabled[j] && !followsSpanish;
+            const on = nova.includes(control.title[0]) && !followsSpanish;
             return (
               <Fragment key={control.title[0]}>
                 <button
@@ -163,10 +173,11 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
                   className={styles.toggle}
                   aria-pressed={on}
                   disabled={followsSpanish}
-                  onClick={() => setEnabled((prev) => prev.map((v, n) => (n === j ? !v : v)))}
+                  onClick={() => toggleTeacherWorkspace('nova', control.title[0])}
                 >
                   <span>
-                    {control.title[es ? 1 : 0]}
+                    {control.title[es ? 1 : 0]}{' '}
+                    <b className={styles.preview}>{es ? 'Vista previa' : 'Preview'}</b>
                     <small>
                       {followsSpanish
                         ? es
@@ -217,8 +228,8 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
     {
       icon: UsersRound,
       label: es ? 'Trabajando ahora' : 'Working now',
-      value: '19',
-      sub: ' / 24',
+      value: String(classSummary.working),
+      sub: ` / ${classSummary.students}`,
       detail: es ? 'Estudiantes de la clase' : 'Students in class',
       graphic: (
         <svg viewBox="0 0 60 60" fill="none" strokeWidth={6}>
@@ -228,8 +239,8 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
             cy="30"
             r="25"
             stroke="currentColor"
-            pathLength={24}
-            strokeDasharray="19 24"
+            pathLength={classSummary.students}
+            strokeDasharray={`${classSummary.working} ${classSummary.students}`}
             strokeLinecap="round"
             transform="rotate(-90 30 30)"
           />
@@ -246,15 +257,17 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
     {
       icon: Target,
       label: es ? 'Dominio de la clase' : 'Class mastery',
-      value: '0.61',
-      detail: es ? 'Números negativos · BKT' : 'Negative numbers · BKT',
-      graphic: <div className={styles.meter} />,
+      value: percent(classSummary.negativeNumbers),
+      detail: es ? 'Números negativos · Ejemplo' : 'Negative numbers · Sample',
+      graphic: <div className={styles.meter} style={{'--value': percent(classSummary.negativeNumbers)} as CSSProperties} />,
     },
     {
       icon: Sparkles,
       label: es ? 'Preguntas a Nova Tutor' : 'Nova Tutor questions',
-      value: '37',
-      detail: es ? 'Esta semana · 12 en español' : 'This week · 12 in Spanish',
+      value: String(classSummary.questions),
+      detail: es
+        ? `Esta semana · ${classSummary.spanishQuestions} en español`
+        : `This week · ${classSummary.spanishQuestions} in Spanish`,
       graphic: (
         <>
           <MessagesSquare size={40} strokeWidth={1.6} />
@@ -307,7 +320,7 @@ function Mastery({
   showStudent,
 }: {
   locale: G4L3Locale;
-  showStudent: (student: TeacherRosterSampleItem) => void;
+  showStudent: (student: ClassStudent) => void;
 }) {
   const es = locale === 'es';
   const [filtered, setFiltered] = useState(false);
@@ -336,10 +349,8 @@ function Mastery({
         <div>
           <h2>{es ? 'Dominio por habilidad' : 'Skill mastery'}</h2>
           <p>
-            <span title={es ? 'Probabilidad estimada de dominio' : 'Estimated mastery probability'}>
-              p(mastery)
-            </span>{' '}
-            · {rows.length} {es ? 'ejemplos' : 'sample students'}
+            <span>{es ? 'Dominio estimado' : 'Estimated mastery'}</span>{' '}
+            · {rows.length} {es ? 'estudiantes de ejemplo' : 'sample students'}
           </p>
         </div>
         <button
@@ -372,7 +383,7 @@ function Mastery({
         </label>
         <button
           type="button"
-          aria-label={es ? 'Ordenar por probabilidad' : 'Sort by probability'}
+          aria-label={es ? 'Ordenar por dominio' : 'Sort by mastery'}
           onClick={() => sortBy(topic + 1)}
         >
           {sortIcon(topic + 1)}
@@ -386,7 +397,7 @@ function Mastery({
       >
         <table
           data-teacher-mastery
-          aria-label={es ? 'Lista de clase y probabilidades de dominio' : 'Class roster and mastery probabilities'}
+          aria-label={es ? 'Lista de clase y dominio estimado' : 'Class roster and estimated mastery'}
         >
           <thead>
             <tr>
@@ -421,7 +432,7 @@ function Mastery({
                 </th>
                 {student.values.map((v, j) => (
                   <td key={skills[locale][j]} data-selected={j === topic}>
-                    <b className={grade(v)}>{v.toFixed(2)}</b>
+                    <b className={grade(v)}>{percent(v)}</b>
                   </td>
                 ))}
               </tr>
@@ -432,36 +443,39 @@ function Mastery({
       <div className={styles.legend}>
         <span>
           <i className={styles.starting} />
-          {es ? 'Inicial' : 'Starting'} &lt; 0.50
+          {levels.starting[es ? 1 : 0]} &lt; 50%
         </span>
         <span>
           <i className={styles.developing} />
-          {es ? 'En progreso' : 'Developing'} 0.50–0.79
+          {levels.developing[es ? 1 : 0]} 50–79%
         </span>
         <span>
           <i className={styles.strong} />
-          {es ? 'Sólido' : 'Strong'} ≥ 0.80
+          {levels.strong[es ? 1 : 0]} ≥ 80%
         </span>
       </div>
       <div className={styles.foot}>
         <Info aria-hidden="true" size={16} />
         {es
-          ? `${rows.length} de ${roster.length} ejemplos · Clase de 24`
-          : `Showing ${rows.length} of ${roster.length} sample students · Class size 24`}
+          ? `${rows.length} de ${roster.length} estudiantes de ejemplo`
+          : `Showing ${rows.length} of ${roster.length} sample students`}
         <span>EL = {es ? 'Aprendiz de inglés' : 'English learner'}</span>
       </div>
     </article>
   );
 }
 
-function TeachingAid({name, es}: {name: (typeof checkIns)[number]['name']; es: boolean}) {
+// Hugo's and Diego's pictures contain the answer to their own question.
+const hiddenAnswers: readonly string[] = ['Hugo S.', 'Diego M.'];
+
+function TeachingAid({name, es, answer}: {name: CheckInName; es: boolean; answer: boolean}) {
   if (name === 'Diego M.')
     return (
       <span>
         <Languages aria-hidden="true" />
         below
         <br />↓<br />
-        bajo
+        {answer ? 'bajo' : '?'}
       </span>
     );
   if (name === 'Farah K.')
@@ -482,7 +496,11 @@ function TeachingAid({name, es}: {name: (typeof checkIns)[number]['name']; es: b
     <svg
       viewBox="0 0 135 166"
       role="img"
-      aria-label={es ? 'Termómetro a tres grados bajo cero' : 'Thermometer at three degrees below zero'}
+      aria-label={
+        answer
+          ? es ? 'Termómetro a tres grados bajo cero' : 'Thermometer at three degrees below zero'
+          : es ? 'Termómetro en cero grados' : 'Thermometer at zero degrees'
+      }
     >
       <rect width="135" height="166" rx="16" fill="#e2ecff" />
       <circle cx="38" cy="36" r="19" fill="#f8ce77" />
@@ -490,7 +508,7 @@ function TeachingAid({name, es}: {name: (typeof checkIns)[number]['name']; es: b
       <path d="M0 133Q30 111 72 129T135 118V166H0Z" fill="#f7fbff" />
       <path d="M50 24a10 10 0 1 1 20 0V118a18 18 0 1 1 -20 0Z" stroke="#244981" strokeWidth="3" fill="#fffdf7" />
       <circle cx="60" cy="133" r="12" fill="#d95937" />
-      <path stroke="#d95937" strokeWidth="9" d="M60 101V134" />
+      <path stroke="#d95937" strokeWidth="9" d={answer ? 'M60 101V134' : 'M60 68V134'} />
       {Array.from({length: 9}, (_, n) => (
         <path key={n} stroke="#244981" strokeWidth="2" d={`M77 ${24 + 11 * n}h${n % 3 === 1 ? 9 : 4}`} />
       ))}
@@ -501,7 +519,7 @@ function TeachingAid({name, es}: {name: (typeof checkIns)[number]['name']; es: b
         <text x="92" y="73">
           0°
         </text>
-        <text x="90" y="106" fill="#9c321f">
+        <text x="90" y="106" fill={answer ? '#9c321f' : undefined}>
           −3°
         </text>
       </g>
@@ -513,12 +531,18 @@ type CheckInName = (typeof checkIns)[number]['name'];
 
 function TeachingPrompt({name, locale}: {name: CheckInName; locale: G4L3Locale}) {
   const es = locale === 'es';
+  const [answer, setAnswer] = useState(false);
   return (
     <div className={styles.prompt}>
-      <TeachingAid name={name} es={es} />
+      <TeachingAid name={name} es={es} answer={answer} />
       <div>
         <strong lang={locale}>{prompts[name].question[es ? 1 : 0]}</strong>
         <p lang={es ? 'en' : 'es'}>{prompts[name].question[es ? 0 : 1]}</p>
+        {hiddenAnswers.includes(name) && (
+          <button type="button" className={styles.answer} aria-pressed={answer} onClick={() => setAnswer(!answer)}>
+            {answer ? (es ? 'Ocultar respuesta' : 'Hide answer') : es ? 'Mostrar respuesta' : 'Show answer'}
+          </button>
+        )}
       </div>
     </div>
   );
@@ -550,11 +574,11 @@ function TeacherStudio({
   toggleReview,
   showStudent,
 }: ClassroomProps & {
-  reviewed: string[];
+  reviewed: readonly string[];
   toggleReview: (name: CheckInName) => void;
-  showStudent: (student: TeacherRosterSampleItem) => void;
+  showStudent: (student: ClassStudent) => void;
 }) {
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(readLastCheckIn);
   const es = locale === 'es';
   const {name} = checkIns[selected];
   const detail = roster.find((student) => student.name === name);
@@ -564,6 +588,7 @@ function TeacherStudio({
   const done = reviewed.includes(name);
   const suggestion = useRef<HTMLElement>(null);
   function choose(index: number) {
+    keepLastCheckIn(index);
     setSelected(index);
     if (window.matchMedia('(max-width:760px)').matches) {
       suggestion.current?.scrollIntoView({block: 'nearest'});
@@ -626,7 +651,7 @@ function TeacherStudio({
           </div>
           <h3>{active.action[lang]}</h3>
           <p>{active.why[lang]}</p>
-          <TeachingPrompt name={name} locale={locale} />
+          <TeachingPrompt key={name} name={name} locale={locale} />
           <div className={studio.line}>
             <button type="button" onClick={() => choose((selected + 1) % checkIns.length)}>
               {es ? 'Siguiente estudiante' : 'Next student'}
@@ -652,13 +677,13 @@ export function TeacherClassScreen({
   const es = locale === 'es';
   const lang = es ? 1 : 0;
   const [notice, setNotice] = useState(false);
-  const [student, setStudent] = useState<TeacherRosterSampleItem | null>(null);
-  const [reviewed, setReviewed] = useState<string[]>([]);
+  const [student, setStudent] = useState<ClassStudent | null>(null);
+  const {reviewed} = useTeacherWorkspace();
   const [showNotes, setShowNotes] = useState(false);
   const note = checkIns.find((item) => item.name === student?.name);
   const done = Boolean(note && reviewed.includes(note.name));
   function toggleReview(name: CheckInName) {
-    setReviewed((prev) => (prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]));
+    toggleTeacherWorkspace('reviewed', name);
   }
   return (
     <>
@@ -679,8 +704,8 @@ export function TeacherClassScreen({
               <h1 id="class-title">{es ? 'Panel de clase' : 'Class board'}</h1>
               <p>
                 {es
-                  ? 'Grado 4  ·  Período 2  ·  24 estudiantes  ·  11 aprendices de inglés'
-                  : 'Grade 4  ·  Period 2  ·  24 students  ·  11 English learners'}
+                  ? `Grado 4  ·  Período 2  ·  ${classSummary.students} estudiantes  ·  ${classSummary.englishLearners} aprendices de inglés`
+                  : `Grade 4  ·  Period 2  ·  ${classSummary.students} students  ·  ${classSummary.englishLearners} English learners`}
               </p>
             </div>
             <div className={styles.actions} data-teacher-actions>
@@ -775,12 +800,13 @@ export function TeacherClassScreen({
           close={() => setStudent(null)}
           label={es ? 'Cerrar' : 'Close'}
         >
-          <p>{es ? 'Probabilidad estimada de dominio' : 'Estimated mastery probability'}</p>
+          <p>{es ? 'Dominio estimado' : 'Estimated mastery'}</p>
           <div className={styles.scores}>
             {student.values.map((v, n) => (
               <span key={n} className={grade(v)}>
                 {skills[locale][n]}
-                <b>{v.toFixed(2)}</b>
+                <b>{percent(v)}</b>
+                <small>{levels[masteryLevel(v)][lang]}</small>
               </span>
             ))}
           </div>

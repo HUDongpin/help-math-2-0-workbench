@@ -322,7 +322,7 @@ test('designer tools are explicit and remain outside the ordinary learning works
   await expect(page.locator('[data-workspace-screen="studio"]')).toBeVisible();
   await navigation.getByRole('button', {name: 'Skill mastery', exact: true}).click();
   await expect(page.getByRole('heading', {level: 1, name: 'Class board'})).toBeVisible();
-  await expect(page.getByRole('cell', {name: '0.94'})).toBeVisible();
+  await expect(page.getByRole('row', {name: /Ana R\./}).getByRole('cell', {name: '94%'})).toBeVisible();
   await page.getByRole('button', {name: 'Student', exact: true}).click();
   await navigation.getByRole('button', {name: /My words/}).click();
   await expect(page.getByText('Grade 5 · Lesson 4 — Number Lines', {exact: true})).toBeVisible();

@@ -148,7 +148,8 @@ test('Learning Home keeps lesson and teacher information readable across EN/ES v
     const mastery = page.locator('[data-teacher-mastery]');
     await expectMinimumFontSize(mastery, 14);
     await expectMinimumFontSize(
-      page.getByText('p(mastery)', {exact: true}),
+      page.locator('[data-workspace-screen="class"]')
+        .getByText(scenario.path.startsWith('/es') ? 'Dominio estimado' : 'Estimated mastery', {exact: true}),
       13,
     );
     await expectAllMinimumFontSizes(mastery.locator('thead th'), 13);

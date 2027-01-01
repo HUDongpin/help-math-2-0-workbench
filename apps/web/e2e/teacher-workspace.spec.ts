@@ -16,7 +16,7 @@ test('class board fits five skills and lets the teacher review a sorted check-in
   }
 
   const students = table.getByRole('rowheader');
-  await expect(students).toHaveCount(8);
+  await expect(students).toHaveCount(24);
   const filter = page.getByRole('button', {name: 'Check-ins only'});
   await filter.click();
   await expect(filter).toHaveAttribute('aria-pressed', 'true');
@@ -44,9 +44,9 @@ test('mobile class board shows one selected skill and switches to check-ins', as
   const scores = table.getByRole('row', {name: /Ana R\./}).getByRole('cell');
   await skill.selectOption({label: 'Number line'});
   await expect(scores).toHaveCount(1);
-  await expect(scores).toContainText('0.94');
+  await expect(scores).toContainText('94%');
   await skill.selectOption({label: 'Patterns'});
-  await expect(scores).toContainText('0.55');
+  await expect(scores).toContainText('55%');
 
   const checkIns = page.locator('[data-teacher-attention]');
   await expect(checkIns).toBeHidden();
@@ -68,7 +68,7 @@ test('Teaching Studio Blue is the default, with shared check-ins and a retained 
   await home.getByRole('button', {name: 'Mark reviewed'}).click();
   await home.getByRole('button', {name: 'Student details'}).click();
   const dialog = page.getByRole('dialog', {name: /Diego M\./});
-  await expect(dialog).toContainText('0.28');
+  await expect(dialog).toContainText('28%');
   await page.keyboard.press('Escape');
   await home.getByRole('button', {name: 'View skill mastery'}).click();
   const board = page.locator('[data-workspace-screen="class"]');
@@ -81,4 +81,34 @@ test('Teaching Studio Blue is the default, with shared check-ins and a retained 
   await nav.getByRole('button', {name: 'Today'}).click();
   await nav.getByRole('button', {name: 'Lesson prep'}).click();
   await expect(prep.getByText('25 pages', {exact: true})).toBeVisible();
+});
+
+test('teacher choices survive a language change and a reload', async ({page}) => {
+  await page.goto('/?role=teacher', {waitUntil: 'networkidle'});
+  const home = page.locator('[data-workspace-screen="studio"]');
+  await home.getByRole('button', {name: 'Mark reviewed'}).click();
+  await page.getByRole('button', {name: 'Nova Tutor controls'}).click();
+  await page.getByRole('button', {name: /Nova Tutor available/}).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('navigation', {name: 'Learning workspace'}).getByRole('button', {name: 'Lesson prep'}).click();
+  await page.locator('[data-workspace-screen="prep"]').getByRole('button', {name: /Introduction/}).click();
+
+  await page.goto('/es?role=teacher');
+  await expect(home.getByText('1 de 4 revisados')).toBeVisible();
+  await page.goto('/?role=teacher&screen=prep');
+  await expect(page.locator('[data-workspace-screen="prep"]').getByText('25 pages', {exact: true})).toBeVisible();
+  await page.getByRole('button', {name: 'Nova Tutor controls'}).click();
+  await expect(page.getByRole('button', {name: /Nova Tutor available/})).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('dialog').getByText('Preview', {exact: true})).toHaveCount(4);
+});
+
+test('a check-in picture hides its answer until the teacher asks', async ({page}) => {
+  await page.goto('/?role=teacher', {waitUntil: 'networkidle'});
+  const home = page.locator('[data-workspace-screen="studio"]');
+  await expect(home.getByRole('img', {name: 'Thermometer at zero degrees'})).toBeVisible();
+  await home.getByRole('button', {name: 'Show answer'}).click();
+  await expect(home.getByRole('img', {name: 'Thermometer at three degrees below zero'})).toBeVisible();
+  await home.getByRole('button', {name: 'Next student'}).click();
+  await expect(home.getByText('bajo', {exact: true})).toHaveCount(0);
+  await expect(home.getByRole('button', {name: 'Show answer'})).toBeVisible();
 });

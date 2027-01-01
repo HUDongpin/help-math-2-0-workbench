@@ -161,3 +161,6 @@
 .studio .topic { min-height:76px; padding-block:12px; border-radius:15px; }
 .studio .topic:focus-visible {outline:3px solid var(--blue);outline-offset:1px;}
 .studio .topic[aria-current] {background:var(--blue-soft,#eff5ff);}
+
+/* The teacher prints the lesson plan, not the link to another screen. */
+@media print { .entry[data-texas-entry='teacher'] { display:none; } }

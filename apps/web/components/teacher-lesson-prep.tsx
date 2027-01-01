@@ -4,16 +4,18 @@ import {Check, CircleCheck, ClipboardCheck, Languages, Printer} from 'lucide-rea
 import {useState} from 'react';
 
 import {G4_L3_LESSON, type G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
+import {useTeacherWorkspace} from '@/hooks/use-teacher-workspace';
 import {LEARNING_SECTIONS, WORDS_G4_L3} from '@/lib/learning-platform-sample-data';
+import {TEACHER_CLASS} from '@/lib/teacher-class-sample';
+import {summarizeClass} from '@/lib/teacher-class-summary';
+import {toggleTeacherWorkspace} from '@/lib/teacher-workspace-state';
 
 import styles from './teacher-lesson-prep.module.css';
 
 const vocabulary = WORDS_G4_L3.filter((word) => !word.en.includes('Practice'));
 const periodMinutes = 45;
 
-function toggle(items: string[], key: string) {
-  return items.includes(key) ? items.filter((item) => item !== key) : [...items, key];
-}
+const classSummary = summarizeClass(TEACHER_CLASS);
 
 function Tick() {
   return <span aria-hidden="true" className={styles.tick}><Check size={16} strokeWidth={3} /></span>;
@@ -21,8 +23,7 @@ function Tick() {
 
 export function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
   const spanish = locale === 'es';
-  const [selected, setSelected] = useState(['VB', 'IN', 'TI']);
-  const [words, setWords] = useState(['Number Line', 'Positive Numbers', 'Negative Numbers']);
+  const {steps: selected, words} = useTeacherWorkspace();
   const [assigned, setAssigned] = useState(false);
   const steps = LEARNING_SECTIONS.filter((section) => selected.includes(section.code));
   const pages = steps.reduce((sum, section) => sum + section.pages, 0);
@@ -94,7 +95,7 @@ export function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
           className={styles.option}
           key={section.code}
           onClick={() => {
-            setSelected((current) => toggle(current, section.code));
+            toggleTeacherWorkspace('steps', section.code);
             setAssigned(false);
           }}
           type="button"
@@ -109,8 +110,8 @@ export function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
           <Tick />
         </button>)}
         <p className={styles.note} id="prep-preview-note">{spanish
-          ? 'Solo vista previa. Esta selección es temporal y no se envía a la clase.'
-          : 'Preview only. Your selections are temporary and won’t be sent to the class.'}</p>
+          ? 'Solo vista previa. Tu selección se guarda en este navegador y no se envía a la clase.'
+          : 'Preview only. Your selections are saved in this browser and won’t be sent to the class.'}</p>
       </article>
 
       <div className={styles.aside}>
@@ -121,7 +122,7 @@ export function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
             className={styles.option}
             key={word.en}
             onClick={() => {
-              setWords((current) => toggle(current, word.en));
+              toggleTeacherWorkspace('words', word.en);
               setAssigned(false);
             }}
             type="button"
@@ -162,14 +163,14 @@ export function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
         <h2>{spanish ? 'Notas de la clase de ejemplo' : 'Sample class notes'}</h2>
         <ul className={styles.insights}>
           <li>{spanish
-            ? <><strong>7 estudiantes</strong> tienen p ≥ 0.80 en recta numérica. Pueden comenzar en <i lang="en">Learn It</i>.</>
-            : <><strong>7 students</strong> have p ≥ 0.80 on the number line. Let them start at <i>Learn It</i>.</>}</li>
+            ? <><strong>{classSummary.strongNumberLine} estudiantes</strong> tienen un nivel sólido en la recta numérica (80% o más). Pueden comenzar en <i lang="en">Learn It</i>.</>
+            : <><strong>{classSummary.strongNumberLine} students</strong> are Strong on the number line (80% or higher). Let them start at <i>Learn It</i>.</>}</li>
           <li>{spanish
-            ? <><strong>9 estudiantes</strong> confunden el signo menos con la resta. Las páginas de <i lang="en">Owing</i> lo abordan directamente.</>
-            : <><strong>9 students</strong> confuse the minus sign with subtraction. The <i>Owing</i> pages address this directly.</>}</li>
+            ? <><strong>{classSummary.startingNegatives} estudiantes</strong> tienen un nivel inicial en números negativos (menos de 50%). Las páginas de <i lang="en">Owing</i> dan más práctica.</>
+            : <><strong>{classSummary.startingNegatives} students</strong> are Starting in negative numbers (below 50%). The <i>Owing</i> pages give more practice.</>}</li>
           <li>{spanish
-            ? <><strong>4 recién llegados</strong> todavía no conocen la palabra inglesa <i lang="en">below</i>. Enséñala con el termómetro.</>
-            : <><strong>4 newcomers</strong> are learning the word <i>below</i>. Introduce it with the thermometer.</>}</li>
+            ? <><strong>{classSummary.startingEnglishLearners} de ellos</strong> son aprendices de inglés. Enseña la palabra inglesa <i lang="en">below</i> con el termómetro.</>
+            : <><strong>{classSummary.startingEnglishLearners} of them</strong> are English learners. Introduce the word <i>below</i> with the thermometer.</>}</li>
         </ul>
       </article>
     </div>
