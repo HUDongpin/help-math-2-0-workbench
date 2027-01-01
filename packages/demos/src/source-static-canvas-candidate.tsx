@@ -1367,7 +1367,9 @@ export function createSourceStaticCanvasCandidate(
         : null;
     return (
       <section
-        aria-label={config.title}
+        // The lesson host announces the localized number. Keep only the page
+        // name here so the generated source ID cannot contradict that label.
+        aria-label={config.title.replace(/ — G[345] L\d+ source-static engineering candidate$/u, "")}
         data-audio-rendered="false"
         data-authoritative-runtime-validated="false"
         data-candidate-status="source-static-engineering-not-strict"

@@ -1,5 +1,6 @@
 'use client';
 
+import {lessonDisplay} from '@/lib/lesson-display';
 import sourceHostIntroContracts from '../../../packages/demos/src/source-host-intro-contracts.generated.json';
 import sourceInteractiveKeyList from '../../../packages/demos/src/source-interactive-keys.json';
 import {loadAnimationModule} from '@helpmath/demos/animation-registry';
@@ -247,6 +248,8 @@ export function DescriptorDrivenWholeLessonPlayer({
   const reviewed = new Set(progress.reviewedAnimationIds);
   const visited = new Set(progress.visitedAnimationIds);
   const spanish = progress.locale === 'es';
+  const display = lessonDisplay(descriptor.course.grade, descriptor.course.lesson);
+  const displayTitle = display[progress.locale];
   const activeGlossaryEntry = descriptor.schemaVersion === 2
     ? descriptor.glossary.find(
         (entry) => entry.id === lessonHostState.glossaryEntryId,
@@ -903,7 +906,9 @@ export function DescriptorDrivenWholeLessonPlayer({
         : `${reviewedRegisteredCount} of ${registeredPages.length} pages complete`}
       completionPercent={completionPercent}
       courseContext={{
-        courseTitle: descriptor.course.labels[progress.locale],
+        courseTitle: displayTitle
+          ? {text: displayTitle, sourceLanguage: progress.locale, usesEnglishFallback: false}
+          : descriptor.course.labels[progress.locale],
         pageTitle: currentLabel,
         section: {
           title: sectionLabel,
@@ -937,8 +942,8 @@ export function DescriptorDrivenWholeLessonPlayer({
           </section>
         : undefined}
       gradeLessonLabel={spanish
-        ? `Grado ${descriptor.course.grade} · Lección ${descriptor.course.lesson}`
-        : `Grade ${descriptor.course.grade} · Lesson ${descriptor.course.lesson}`}
+        ? `Grado ${descriptor.course.grade} · Lección ${display.number}`
+        : `Grade ${descriptor.course.grade} · Lesson ${display.number}`}
       helpPanel={helpPanel}
       idPrefix={descriptor.course.domIdPrefix}
       keyTermsPanel={keyTermsPanel}
