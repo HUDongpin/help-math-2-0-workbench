@@ -22,11 +22,24 @@ export type ReviewedFileDelta = {
 type ReadAsset = (name: string) => Buffer;
 const sha256 = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
 const publicFile = /^static\/(?:chunks\/(?:[0-9]+|cfdfcc00)[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
-const player = /^static\/chunks\/45410\.[0-9a-f]{16}\.js$/u;
+// The archived player has a fixed URL. Only the active player is renumbered.
+const player = new RegExp('^' + previousPlayer.filename.replaceAll('.', '\\.') + '$', 'u');
+const lazyScript = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
 const namesHash = (files: readonly string[]) => sha256(files.join('\n'));
 const recordsHash = (rows: readonly FileRecord[]) => sha256(JSON.stringify(rows));
 function check(ok: unknown, reason: string): asserts ok {
   if (!ok) throw new Error('Classroom retention ineligible: ' + reason);
+}
+
+// Both player imports share one lazy JS chunk. Webpack can renumber it
+// independently of the pinned URL that earlier tabs still request.
+function sharedPlayers(files: readonly string[], shared: readonly string[]) {
+  const players = shared.filter(name => lazyScript.test(name));
+  check(players.length === 1 && files.includes(players[0]) && !files.includes(previousPlayer.filename),
+    'unexpected active player');
+  const prefix = players[0].split('.')[0] + '.';
+  check(!files.some(name => name !== players[0] && name.startsWith(prefix)), 'ambiguous active player');
+  return players;
 }
 
 function entry(name: string, data: Buffer): FileRecord {
@@ -63,7 +76,43 @@ export function previousFiles(text: string): FileRecord[] {
   const names = rows.map(row => row[0]);
   check(namesHash(names) === previousPlayer.filenamesSha256 && names.every(name => publicFile.test(name)),
     'previous file list changed');
+  check(rows.some(([name, , hash]) => player.test(name) && hash === previousPlayer.sha256),
+    'previous player does not match its inventory');
   return rows;
+}
+
+// The previous deployment's shared canvas renderer was module 6206. A change
+// to that renderer can renumber the import in hundreds of otherwise identical
+// lesson scripts. Only reuse a copy that matches a pinned file byte for byte.
+export function restoreCanvasImports(
+  active: readonly FileRecord[],
+  missing: readonly FileRecord[],
+  byHash: Map<string, string>,
+  read: ReadAsset,
+) {
+  const previousModule = '6206';
+  const wanted = new Map(missing.filter(row => !byHash.has(row[2])).map(row => [row[2], row]));
+  const restored = new Map<string, Buffer>();
+  if (!wanted.size) return restored;
+  const modules = active.flatMap(([name]) => {
+    const match = /^static\/chunks\/(\d+)-[0-9a-f]{16}\.js$/u.exec(name);
+    return match && match[1] !== previousModule ? [match[1]] : [];
+  });
+  for (const [name] of active) {
+    if (!lazyScript.test(name)) continue;
+    const source = read(name).toString('utf8');
+    for (const id of modules) {
+      const argument = '(' + id + ')';
+      if (!source.includes(argument)) continue;
+      const copy = Buffer.from(source.replaceAll(argument, '(' + previousModule + ')'));
+      const row = wanted.get(sha256(copy));
+      if (row && copy.length === row[1]) {
+        restored.set(row[0], copy);
+        byHash.set(row[2], row[0]);
+      }
+    }
+  }
+  return restored;
 }
 
 async function fetchOriginal(row: FileRecord) {
@@ -163,15 +212,14 @@ export async function retainPreviousFiles(
   check(files.length === expectedCount &&
     files.every((f, i) => typeof f === 'string' && publicFile.test(f) && (i === 0 || files[i - 1] < f)),
     'invalid active file list');
-  const players = files.filter(f => player.test(f));
-  check(players.length === 1 && shared.includes(players[0]) && !files.includes(previousPlayer.filename),
-    'unexpected active player');
+  const players = sharedPlayers(files, shared);
   const active = files.map(name => entry(name, read(name)));
   const {missing, byHash} = retentionPlan(prior, active);
   const delta = classroomChanges(prior, active, reviewed);
   check(!delta.additions.some(([name]) => shared.includes(name)), 'unexpected shared addition');
   // An earlier tab must get the earlier program, even when Webpack renumbers
   // dependencies. Request only the pinned public files unavailable locally.
+  const restoredImports = restoreCanvasImports(active, missing, byHash, read);
   const different = missing.filter(row => !byHash.has(row[2]));
   checkBudget(different);
   const current = read(players[0]);
@@ -183,7 +231,8 @@ export async function retainPreviousFiles(
   let fetched = 0;
   for (const row of missing) {
     const source = byHash.get(row[2]);
-    let bytes = source ? read(source) : row[0] === previousPlayer.filename ? restored : null;
+    let bytes = source ? restoredImports.get(source) ?? read(source) : null;
+    if (!bytes && row[0] === previousPlayer.filename) bytes = restored;
     if (!bytes) {
       bytes = await fetchOriginal(row);
       fetched++;
@@ -234,10 +283,11 @@ export function verifyClassroomOutput(
 
   const scripts: {common: string[]; courses: Record<string, string[]>} =
     JSON.parse(readFileSync(join(output, 'g678-core-scripts.json'), 'utf8'));
+  const [playerName] = sharedPlayers(files, scripts.common);
   const programs: Record<string, string[]> =
     JSON.parse(readFileSync(join(output, 'g678-opening-programs.json'), 'utf8'));
   check(Object.keys(programs).length === 44, 'incorrect opening program count');
-  const current = active.find(row => player.test(row[0]));
+  const current = active.find(row => row[0] === playerName);
   check(current && !live.has(previousPlayer.filename), 'invalid emitted player');
   const {changes, additions, retired} = snapshot.delta;
   const extra = new Set(additions.map(row => row[0]));
@@ -252,6 +302,7 @@ export function verifyClassroomOutput(
       /^static\/chunks\/app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-[a-f0-9]{16}\.js$/u.test(program[0]) &&
       links.includes(program[0]) &&
       JSON.stringify(program.slice(1)) === JSON.stringify(page.files) &&
+      branch.files.includes(playerName) &&
       [...branch.files, ...page.files].every(name => links.includes(name)), 'opening does not match its import');
     const indices = links.filter(name => live.has(name)).map(name => files.indexOf(name)).sort((a, b) => a - b);
     check(links.length === 14 && new Set(links).size === 14 && indices.length === 7 &&
