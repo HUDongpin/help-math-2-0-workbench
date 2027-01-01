@@ -51,6 +51,8 @@ function assertModern(html: string, where: string) {
   assert.ok(html.includes('data-modern-control-presentation="true"'), where);
   assert.ok(html.includes('class="lesson-shell2__spine"'), where);
   assert.equal(html.match(/class="lesson-shell2__modern-toolbar"/gu)?.length, 1, where);
+  assert.ok(html.includes('data-teaching-fullscreen="false"'), where);
+  assert.equal(html.match(/data-responsive-focus-key="fullscreen"/gu)?.length, 1, where);
   assert.ok(html.includes('data-map-open="false"'), where);
   assert.ok(html.includes('data-strict-completion="false"'), where);
   assert.ok(html.includes('data-public-release="false"'), where);
