@@ -276,7 +276,8 @@ export function G4L3WholeLessonPlayer({
       releaseId: G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.releaseId,
       releaseMemberIds: G4_L3_RELEASE_MEMBER_IDS,
       currentAnimationId: animationId,
-      enabledCapabilities: ['keyterm'],
+      enabledCapabilities: ['course-g04-l03-fq-002', 'course-g04-l03-fq-003'].includes(animationId)
+        ? ['keyterm', 'audio'] : ['keyterm'],
       initialLanguage: language,
       mode: 'audit',
       releasePublished: false,

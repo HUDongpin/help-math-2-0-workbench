@@ -226,6 +226,8 @@ export interface AnimationRendererProps {
    * from the fixed visual runtime language.
    */
   readonly uiLanguage?: AnimationLanguage;
+  /** False when the teacher turned Spanish support off. Missing means available. */
+  readonly spanishAvailable?: boolean;
   readonly seed: number;
   readonly state?: unknown;
   /** Live product-runtime state for an exact typed interactive audio asset. */

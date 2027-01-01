@@ -30,7 +30,22 @@ test('G4 L3 source glossary requests use the typed memory-only Key Terms host', 
   ]);
 
   assert.match(player, /createMemoryOnlyLessonHost/);
-  assert.match(player, /enabledCapabilities: \['keyterm'\]/);
+  const audioCapabilityPages = player.match(
+    /enabledCapabilities: \[([^\]]+)\]\.includes\(animationId\)\s*\? \['keyterm', 'audio'\] : \['keyterm'\]/,
+  );
+  assert.ok(audioCapabilityPages, 'audio must remain scoped to an explicit page allowlist');
+  assert.deepEqual(
+    [...audioCapabilityPages[1].matchAll(/'([^']+)'/g)].map((match) => match[1]),
+    ['course-g04-l03-fq-002', 'course-g04-l03-fq-003'],
+  );
+  for (const page of ['course-g04-l03-fq-002', 'course-g04-l03-fq-003']) {
+    const source = await readFile(new URL(
+      `../../../packages/demos/src/modules/${page}.tsx`, import.meta.url,
+    ), 'utf8');
+    assert.match(source, /lessonHost: Object\.freeze\(\{capabilities: Object\.freeze\(\['audio'\] as const\)/);
+    assert.match(source, /interactiveAudioAssets: G4_L3_FQ_AUDIO/);
+    assert.match(source, /legacyOperations: 'blocked' as const, auditStorage: 'memory-only' as const/);
+  }
   assert.match(player, /mode: 'audit'/);
   assert.match(player, /releasePublished: false/);
   assert.match(player, /request\.type !== 'open-keyterm'/);

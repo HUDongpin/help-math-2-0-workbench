@@ -24,6 +24,9 @@ import {
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
 import {useCallback, useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
+
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
+
 import {
   LoadedSwfHostCanvas,
   type LoadedSwfHostAsset,
@@ -858,6 +861,7 @@ export function AnimationRuntime({
   // Keep visual/runtime identity intact while stripping every audio declaration
   // from the executable path when the server publication gate is closed.
   const audioModule = audioEnabled ? animationModule : undefined;
+  const spanishOn = useSpanishSupport();
   const prototype = matchPrototype({animationId: moduleKey});
   useEffect(() => {
     let cancelled = false;
@@ -1334,7 +1338,7 @@ export function AnimationRuntime({
             traceId={playbackContext.traceId}
             width={runtimeMetadata.stage.width}
           />
-        : <Renderer activeInteractiveAudioId={playingInteractiveAudioId} audioEnabled={audioEnabled} entryStateSha256={playbackContext.entryStateSha256} frame={playbackContext.frame} frameDomain={playbackContext.frameDomain} key={rendererKey} lang={playbackContext.lang} onActivityComplete={animationModule.completionMode === 'activity' && !capture ? handleActivityComplete : undefined} onLessonHostRequest={rendererLessonHostRequest} onReplay={onReplay} pageInteractionCompanionTargetId={pageInteractionCompanionTargetId} pageInteractionStageTargetId={pageInteractionStageTargetId} paused={paused || hostAudioPaused} reducedMotion={reduced === true} replay={playbackContext.replay} requirementId={playbackContext.requirementId} rootFrame={playbackContext.rootFrame} scenario={playbackContext.scenario} seed={playbackContext.seed} state={state} traceId={playbackContext.traceId} uiLanguage={uiLanguage ?? playbackContext.lang} />}
+        : <Renderer activeInteractiveAudioId={playingInteractiveAudioId} audioEnabled={audioEnabled} entryStateSha256={playbackContext.entryStateSha256} frame={playbackContext.frame} frameDomain={playbackContext.frameDomain} key={rendererKey} lang={playbackContext.lang} onActivityComplete={animationModule.completionMode === 'activity' && !capture ? handleActivityComplete : undefined} onLessonHostRequest={rendererLessonHostRequest} onReplay={onReplay} pageInteractionCompanionTargetId={pageInteractionCompanionTargetId} pageInteractionStageTargetId={pageInteractionStageTargetId} paused={paused || hostAudioPaused} reducedMotion={reduced === true} replay={playbackContext.replay} requirementId={playbackContext.requirementId} rootFrame={playbackContext.rootFrame} scenario={playbackContext.scenario} seed={playbackContext.seed} state={state} traceId={playbackContext.traceId} spanishAvailable={spanishOn} uiLanguage={uiLanguage ?? playbackContext.lang} />}
     </div>
   </div>;
 }
