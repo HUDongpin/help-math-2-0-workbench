@@ -1109,6 +1109,43 @@ a.lessonTile:hover {
 .wordGroupHeading { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
 .wordGroupHeading h2, .notesPanel h2 { font-size: 1.16rem; font-weight: 680; letter-spacing: -.02em; }
 .wordGroupHeading p { color: var(--ink-2); font-size: .94rem; }
+.wordCell { display: flex; flex-direction: column; gap: 7px; }
+.wordGrid .wordCell .wordCard { flex: 1; width: 100%; }
+.wordListen { display: flex; flex-wrap: wrap; gap: 7px; }
+.wordListen button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 12px;
+  color: var(--blue-text);
+  background: var(--blue-soft);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.wordListen button:disabled { opacity: .5; }
+.platform[data-role-preview=student] .eyebrow { font-size: .875rem; }
+.lessonSearch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+  min-height: 50px;
+  margin-bottom: 14px;
+  padding: 0 16px;
+  border: 1.5px solid var(--hair);
+  border-radius: 14px;
+  color: var(--ink-2);
+  background: var(--card);
+}
+.lessonSearch:focus-within { border-color: var(--blue-text); }
+.lessonSearch input { flex: 1; min-width: 0; min-height: 46px; border: 0; outline: none; color: var(--ink); background: transparent; font: inherit; }
+.legal { display: flex; justify-content: center; gap: 8px; padding: 4px 16px 20px; }
+.legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ink-2); font-size: .9rem; }
 .wordGrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
 .wordGrid .wordCard {
   min-height: 195px;
@@ -1136,9 +1173,9 @@ a.lessonTile:hover {
   color: var(--blue-text);
   background: var(--blue-soft);
 }
-.wordCard:nth-child(4n + 2) .wordSymbol { color: var(--mint-text); background: var(--mint-soft); }
-.wordCard:nth-child(4n + 3) .wordSymbol { color: var(--grape-text); background: var(--grape-soft); }
-.wordCard:nth-child(4n) .wordSymbol { color: var(--sun-text); background: var(--sun-soft); }
+.wordCell:nth-child(4n + 2) .wordSymbol { color: var(--mint-text); background: var(--mint-soft); }
+.wordCell:nth-child(4n + 3) .wordSymbol { color: var(--grape-text); background: var(--grape-soft); }
+.wordCell:nth-child(4n) .wordSymbol { color: var(--sun-text); background: var(--sun-soft); }
 .wordCardInner strong { font-size: 1.24rem; line-height: 1.28; font-weight: 680; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .wordCardInner small { font-size: .925rem; color: var(--blue-text); margin-top: auto; font-weight: 600; }
 .example { color: var(--ink-2); line-height: 1.45; font-size: .955rem; }
@@ -1233,7 +1270,7 @@ a.lessonTile:hover {
     flex-direction: column;
     white-space: normal;
     gap: 5px;
-    font-size: .81rem;
+    font-size: .84rem;
     min-height: 62px;
     height: 100%;
     line-height: 1.18;
@@ -1247,7 +1284,8 @@ a.lessonTile:hover {
   .studentBar:has([data-trial-account=guest],.authActions) .studentLinks svg { display: block; }
   .studentBar:has([data-trial-account],.authActions):not(:has(.designerLinks)) .studentNav { flex-basis: auto; }
   .studentAccount { flex-wrap: wrap; }
-  .platform[data-role-preview=student] .workspace { padding-bottom: calc(82px + env(safe-area-inset-bottom)); }
+  .platform[data-role-preview=student] .workspace { padding-bottom: 14px; }
+  .platform[data-role-preview=student] .legal { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
   .platform[data-role-preview=student] :is(button,a,input) { scroll-margin-bottom: 96px; }
   .wordGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -1259,7 +1297,7 @@ a.lessonTile:hover {
   .studentNav .brandBadge, .studentNav .brandBadge img { width: 38px; height: 38px; flex-basis: 38px; }
   .studentNav .workspaceBrand { gap: 6px; }
   .studentAccount .roleSwitch button, .studentTools .languageSwitch a {
-    font-size: .81rem;
+    font-size: .84rem;
     padding: 4px 8px;
     min-height: 44px;
   }
@@ -1279,7 +1317,7 @@ a.lessonTile:hover {
   .studentAccount [data-trial-account] > button { padding-inline: 8px; }
   .studentTools .languageSwitch { padding: 0; }
   .studentNav .workspaceBrand { min-width: 44px; }
-  .studentHeader .studentNav .studentLinks > :is(button,a,span) { font-size: .75rem; }
+  .studentHeader .studentNav .studentLinks > :is(button,a,span) { font-size: .8rem; }
   .wordGrid { gap: 12px; }
   .wordGrid .wordCard { padding: 15px 13px; min-height: 175px; }
   .wordCardInner strong { font-size: 1.03rem; }
@@ -1288,13 +1326,13 @@ a.lessonTile:hover {
   .boundaryGrid { grid-template-columns: 1fr; }
 }
 @media (max-width: 404px) {
-  .studentHeader .studentNav .studentLinks > :is(button,a,span) { font-size: .715rem; }
+  .studentHeader .studentNav .studentLinks > :is(button,a,span) { font-size: .8rem; }
   .studentAccount [data-trial-account] > span { padding-inline: 5px; }
-  .studentAccount .roleSwitch button { font-size: .788rem; padding-inline: 5px; }
-  .studentAccount [data-trial-account] > button { font-size: .81rem; }
+  .studentAccount .roleSwitch button { font-size: .8rem; padding-inline: 5px; }
+  .studentAccount [data-trial-account] > button { font-size: .84rem; }
 }
 @media (max-width: 359px) {
-  .studentHeader .studentNav .studentLinks > :is(button,a,span) { font-size: .68rem; }
+  .studentHeader .studentNav .studentLinks > :is(button,a,span) { font-size: .75rem; }
   .wordGrid { grid-template-columns: 1fr; }
   .studentAccount [data-trial-account] > span svg { display: none; }
   .studentBar { width: calc(100% - 20px); }

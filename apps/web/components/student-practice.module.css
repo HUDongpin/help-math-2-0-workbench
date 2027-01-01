@@ -32,9 +32,9 @@
 }
 .heading, .tools, .row { justify-content: space-between; flex-wrap: wrap; }
 .heading { margin-bottom: 25px; align-items: flex-end; }
-.heading .kicker, .tag {
+.tag {
   color: var(--blue-text);
-  font-size: .8rem;
+  font-size: .875rem;
   font-weight: 700;
   letter-spacing: .105em;
   text-transform: uppercase;
@@ -80,6 +80,24 @@
 :global([data-theme=dark]) .illustration[data-scene=dive] { background-image: url('/brand/student-dive.svg#night'); }
 :global([data-theme=dark]) .illustration[data-scene=temperature] { background-image: url('/brand/student-temperature.svg#night'); }
 :global([data-theme=dark]) .illustration[data-scene=elevator] { background-image: url('/brand/student-elevator.svg#night'); }
+.grade { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; color: var(--ink-2); font-weight: 600; }
+.grade select {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--hair);
+  border-radius: 12px;
+  color: var(--blue-text);
+  background: var(--card);
+  font: inherit;
+  font-weight: 650;
+}
+.story[data-plain=true] { grid-template-columns: minmax(0, 1fr); }
+.story[data-plain=true] .prompt { width: 100%; max-width: 690px; margin-inline: auto; }
+.practice .listen { margin-top: 10px; padding-inline: 12px; color: var(--blue-text); background: var(--blue-soft); }
+.sentence { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; color: var(--ink-2); }
+.sentence button { padding: 6px 14px; border: 1.5px solid var(--sea-line); color: var(--ink); }
+.sentence button[data-state=correct] { color: var(--sea); background: var(--sea-tint); border-color: var(--sea); }
+.sentence button[data-state=retry] { color: var(--sun-text); background: var(--sun-soft); border-color: var(--sun); }
 .prompt { align-self: center; padding: 26px clamp(27px, 3.25vw, 54px); }
 .tag {
   display: inline-flex;
@@ -87,7 +105,7 @@
   padding: 6px 12px;
   background: var(--sun-soft);
   color: var(--sun-text);
-  font-size: .76rem;
+  font-size: .875rem;
   border-radius: 9px;
 }
 .prompt h2 {
@@ -238,17 +256,17 @@
   .practice { max-width: 530px; padding-top: 16px; }
   .heading { gap: 11px; margin-bottom: 13px; }
   .heading h1 { font-size: 1.8rem; margin-top: 3px; }
-  .heading .kicker { font-size: .7rem; }
   .switcher { display: grid; width: 100%; grid-template-columns: repeat(3,minmax(0,1fr)); padding: 4px; }
-  .switcher button { padding: 3px 5px; font-size: .83rem; font-weight: 650; }
+  .switcher button { padding: 3px 5px; font-size: .875rem; font-weight: 650; }
   .switcher button svg { display: none; }
   .story { display: block; border-radius: 19px; }
   .prompt { display: grid; grid-template-columns: auto 1fr; align-items: center; padding: 5px 17px 13px; }
-  .prompt .tag { font-size: .66rem; letter-spacing: .06em; padding: 5px 8px; }
+  .prompt .tag { font-size: .875rem; letter-spacing: .06em; padding: 5px 8px; }
   .row { grid-area: 1 / 2; justify-content: flex-end; gap: 8px; }
-  .row .link { font-size: .84rem; gap: 5px; }
+  .row .link { font-size: .875rem; gap: 5px; }
   .row .link + .link { font-size: 0; gap: 0; }
   .prompt h2, .prompt p, .choices { grid-column: 1 / -1; }
+  .prompt .listen { grid-column: 1 / -1; justify-self: start; }
   .prompt h2 { margin: 2px 0 5px; font-size: 1.72rem; }
   .prompt p { font-size: .965rem; }
   .choices { margin: 14px 0 4px; gap: 10px; }
@@ -266,17 +284,20 @@
 @media (max-width: 410px) {
   .prompt { padding-inline: 13px; }
   .prompt .tag svg { display: none; }
-  .row .link { font-size: .79rem; }
+  .row .link { font-size: .875rem; }
   .choices button { gap: 3px; font-size: .95rem; }
   .choices button svg { width: 14px; }
   .lineButtons .primary { padding-inline: 10px; font-size: .92rem; }
-  .switcher button { font-size: .79rem; }
+  .switcher button { font-size: .875rem; }
 }
 @media (max-width: 359px) {
+  .row { flex-wrap: nowrap; gap: 0; }
+  .row .link { padding-inline: 5px; white-space: nowrap; }
   .row .link svg { display: none; }
   .row .link + .link svg { display: block; }
-  .prompt .tag { font-size: .61rem; }
-  .switcher button { font-size: .75rem; padding-inline: 2px; overflow-wrap: anywhere; }
+  .prompt { grid-template-columns: minmax(0, 1fr) auto; }
+  .prompt .tag { justify-self: start; padding-inline: 7px; letter-spacing: 0; line-height: 1.2; text-transform: none; }
+  .switcher button { font-size: .875rem; padding-inline: 2px; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   .practice button { transition: none; }

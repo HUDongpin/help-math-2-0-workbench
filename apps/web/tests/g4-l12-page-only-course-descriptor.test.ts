@@ -61,6 +61,7 @@ test('G4 L12 is surfaced by the modern All Lessons availability projection', () 
     href: '/courses/4/12?mode=focus',
     lesson: 12,
     releaseId: 'lesson-g04-l12-geometry-page-only',
+    storageKey: 'helpmath:g4-l12:page-only-current-js:v1',
     titleEnglish: 'Geometry',
     titleSpanish: null,
   });

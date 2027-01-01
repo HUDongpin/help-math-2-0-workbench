@@ -71,6 +71,7 @@ test('G3 L9 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/3/9?mode=focus',
     lesson: 9,
     releaseId: 'lesson-g03-l09-measurement-page-only',
+    storageKey: 'helpmath:g3-l9:page-only-current-js:v1',
     titleEnglish: 'Geometry',
     titleSpanish: 'Geometría',
   });

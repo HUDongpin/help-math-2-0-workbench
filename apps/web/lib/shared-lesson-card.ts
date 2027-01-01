@@ -4,6 +4,8 @@ export interface SharedLessonCard {
   readonly href: string;
   readonly lesson: number;
   readonly moduleCode: string;
+  /** Where this browser keeps the lesson's progress. */
+  readonly storageKey: string;
   readonly title: Readonly<{en: string; es: string}>;
 }
 

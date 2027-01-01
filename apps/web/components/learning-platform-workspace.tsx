@@ -20,6 +20,7 @@ import {
   Plus,
   PencilLine,
   Ruler,
+  Search,
   Shapes,
   Sigma,
   Sparkles,
@@ -32,6 +33,7 @@ import {useSearchParams} from 'next/navigation';
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
+import {ReadAloud} from '@/components/read-aloud';
 import {StudentPractice, useDailyMath} from '@/components/student-practice';
 import {SnowlineHome, type HomeLesson, type HomeQuiz} from '@/components/student-snowline';
 import {SnowlineArt} from '@/components/student-snowline-art';
@@ -73,6 +75,8 @@ import {
   type LearningPlatformTint,
   type LearningWordSample,
 } from '@/lib/learning-platform-sample-data';
+import {lessonMark, matchesSearch, type LessonMark} from '@/lib/lesson-search';
+import {practiceGradeFor, type PracticeGrade} from '@/lib/practice-bank';
 import type {PracticeMode} from '@/lib/student-practice';
 import {
   workspaceSearch,
@@ -87,6 +91,7 @@ import styles from './learning-platform-workspace.module.css';
 
 type Theme = 'light' | 'dark';
 
+const PRACTICE_GRADE_KEY = 'helpmath:practice-grade:v1';
 const THEME_STORAGE_KEY = 'helpmath:learning-workspace-theme:v1';
 
 interface CurrentLesson extends HomeLesson {
@@ -209,7 +214,7 @@ function WordCard({
   const spanishWord = word.es?.trim() ? word.es : null;
   const primary = spanish && spanishWord ? spanishWord : word.en;
   const secondary = spanishWord ? (spanish ? word.en : spanishWord) : null;
-  return (
+  return <div className={styles.wordCell}>
     <button
       aria-labelledby={labelId}
       aria-describedby={flipped && example ? labelId + '-example' : undefined}
@@ -238,7 +243,11 @@ function WordCard({
           : (spanish ? 'Solo en inglés por ahora' : 'English only for now')}</small>
       </span>
     </button>
-  );
+    <div className={styles.wordListen}>
+      <ReadAloud label="English" language="en" name={`English: ${word.en}`} text={word.en} />
+      {spanishWord && <ReadAloud label="Español" language="es" name={`Español: ${spanishWord}`} text={spanishWord} />}
+    </div>
+  </div>;
 }
 
 function WordsScreen({
@@ -340,11 +349,49 @@ function LessonsScreen({
 }) {
   const spanish = locale === 'es';
   const [filter, setFilter] = useState<HelpMath1GradeFilter | 'shared'>('all');
-  const lessons = LESSON_CATALOG_SAMPLE.filter((lesson) => filter === 'all' || String(lesson.grade) === filter);
+  const [search, setSearch] = useState('');
+  const [marks, setMarks] = useState<ReadonlyMap<string, LessonMark>>(() => new Map());
   const availableByKey = new Map(availableLessons.map((lesson) => [
     `${lesson.grade}-${lesson.lesson}`,
     lesson,
   ]));
+  useEffect(() => {
+    const read = () => {
+      try {
+        setMarks(new Map([...availableLessons, ...sharedLessons].map(({activePageCount, href, storageKey}) =>
+          [href, lessonMark(window.localStorage.getItem(storageKey), activePageCount)])));
+      } catch {
+        // Lessons stay open without marks when the browser blocks storage.
+      }
+    };
+    read();
+    window.addEventListener('focus', read);
+    return () => window.removeEventListener('focus', read);
+  }, [availableLessons, sharedLessons]);
+  const lessons = LESSON_CATALOG_SAMPLE.filter(({grade, lesson, title}) => {
+    const display = lessonDisplay(grade, lesson);
+    const english = display.en ?? title;
+    return (filter === 'all' || String(grade) === filter) && matchesSearch(search, [
+      `grade grado ${grade} g${grade} lesson leccion ${display.number} l${display.number}`, english,
+      display.es ?? availableByKey.get(`${grade}-${lesson}`)?.titleSpanish ?? spanishLessonTitle(english),
+    ]);
+  });
+  const shared = sharedLessons.filter(({lesson, moduleCode, title}) =>
+    (filter === 'all' || filter === 'shared') && matchesSearch(search, [
+      `grades grados 6 7 8 g6 g7 g8 lesson leccion ${lesson} l${lesson}`, title.en, title.es,
+      SHARED_MODULE_TITLES[moduleCode]?.en, SHARED_MODULE_TITLES[moduleCode]?.es,
+    ]));
+  const noMatch = search.trim() !== '' && lessons.length + shared.length === 0;
+  // Grades 6–8 share one list, so those three grades get one button.
+  const grades = HELP_MATH_1_GRADE_FILTERS.filter(grade => sharedLessons.length === 0 || Number(grade) <= 5);
+  const status = (href: string) => {
+    const mark = marks.get(href) ?? 'new';
+    return <span className={`${styles.lessonStatus} ${styles.lessonStatusOpen}`} data-lesson-card-status data-lesson-mark={mark}>
+      {mark === 'done' ? <><Check aria-hidden="true" size={15} />{spanish ? 'Terminada' : 'Done'}</>
+        : mark === 'started' ? <><BookOpen aria-hidden="true" size={15} />{spanish ? 'En curso' : 'In progress'}</>
+          : <>{spanish ? 'Abrir' : 'Open'}<ArrowRight aria-hidden="true" size={15} /></>}
+    </span>;
+  };
   let availabilityMessage = spanish
     ? 'El currículo principal de HELP Math 1.0 abarca los grados 3–8. Las lecciones se abrirán aquí cuando sus versiones modernas estén disponibles.'
     : 'HELP Math 1.0’s main curriculum spans Grades 3–8. Lessons will open here as their modern versions become available.';
@@ -383,23 +430,21 @@ function LessonsScreen({
         {page > 1 ? (spanish ? 'Continuar' : 'Continue') : (spanish ? 'Comenzar' : 'Start')}<ArrowRight aria-hidden="true" size={15} />
       </span>
     </Link>}
+    <label className={styles.lessonSearch}><Search aria-hidden="true" size={19} />
+      <span className={styles.srOnly}>{spanish ? 'Buscar una lección' : 'Find a lesson'}</span>
+      <input onChange={event => setSearch(event.target.value)} type="search" value={search}
+        placeholder={spanish ? 'Buscar una lección' : 'Find a lesson'} />
+    </label>
     <div aria-label={spanish ? 'Filtrar por grado' : 'Filter by grade'} className={styles.filterGroup} role="group">
-      {(['all', ...HELP_MATH_1_GRADE_FILTERS] as const).map((value) => <button aria-pressed={filter === value} key={value} onClick={() => setFilter(value)} type="button">{value === 'all' ? (spanish ? 'Todos' : 'All') : `${spanish ? 'Grado' : 'Grade'} ${value}`}</button>)}
+      {(['all', ...grades] as const).map((value) => <button aria-pressed={filter === value} key={value} onClick={() => setFilter(value)} type="button">{value === 'all' ? (spanish ? 'Todos' : 'All') : `${spanish ? 'Grado' : 'Grade'} ${value}`}</button>)}
       {sharedLessons.length > 0
         ? <button aria-pressed={filter === 'shared'} onClick={() => setFilter('shared')} type="button">{spanish ? 'Grados 6 a 8' : 'Grades 6–8'}</button>
         : null}
     </div>
-    {sharedLessons.length > 0 && lessons.length === 0
-      ? filter === 'shared' ? null : <div className={styles.lessonEmptyState} role="status">
-          <Emoji>🧭</Emoji>
-          <div>
-            <strong>{spanish ? 'Los grados 6 a 8 comparten sus lecciones.' : 'Grades 6–8 share their lessons.'}</strong>
-            <p>{spanish ? 'Ya puedes abrir todas las lecciones compartidas.' : 'You can open every shared lesson now.'}</p>
-            <button className={styles.secondaryButton} onClick={() => setFilter('shared')} type="button">
-              {spanish ? 'Ver las lecciones de los grados 6 a 8' : 'View Grades 6–8 lessons'}
-            </button>
-          </div>
-        </div>
+    {noMatch ? <div className={styles.lessonEmptyState} role="status"><Emoji>🔎</Emoji><div>
+        <strong>{spanish ? 'No encontramos esa lección.' : 'We did not find that lesson.'}</strong>
+        <p>{spanish ? 'Prueba con otra palabra o elige “Todos”.' : 'Try another word, or choose “All”.'}</p>
+      </div></div>
       : lessons.length
       ? <div className={styles.lessonGrid}>
         {lessons.map((lesson) => {
@@ -424,16 +469,16 @@ function LessonsScreen({
               : null}
             <span>{availableLesson?.activePageCount ?? lesson.pages} {spanish ? 'páginas · 8 pasos' : 'pages · 8 steps'}</span>
           </span>
-          <span className={`${styles.lessonStatus} ${learnerRunnable ? styles.lessonStatusOpen : ''}`} data-lesson-card-status>
-            {learnerRunnable ? <><Check aria-hidden="true" size={15} />{spanish ? 'Abrir' : 'Open'}</> : <><LockKeyhole aria-hidden="true" size={15} />{spanish ? 'Muy pronto' : 'Coming soon'}</>}
-          </span>
+          {lessonHref ? status(lessonHref) : <span className={styles.lessonStatus} data-lesson-card-status>
+            <LockKeyhole aria-hidden="true" size={15} />{spanish ? 'Muy pronto' : 'Coming soon'}
+          </span>}
         </>;
         return lessonHref
           ? <Link className={styles.lessonTile} href={lessonHref} key={key}>{content}</Link>
           : <article aria-label={`${lessonTitle}: ${spanish ? 'no disponible' : 'not available'}`} className={`${styles.lessonTile} ${styles.lessonTileLocked}`} key={key}>{content}</article>;
         })}
       </div>
-      : <div className={styles.lessonEmptyState} role="status">
+      : filter === 'shared' || search ? null : <div className={styles.lessonEmptyState} role="status">
           <Emoji>🧭</Emoji>
           <div>
             <strong>{spanish ? `Grado ${filter} forma parte de HELP Math.` : `Grade ${filter} is part of HELP Math.`}</strong>
@@ -442,9 +487,9 @@ function LessonsScreen({
               : 'Its lessons will appear here as the HELP Math 2.0 versions are prepared.'}</p>
           </div>
         </div>}
-    {sharedLessons.length > 0 && (filter === 'all' || filter === 'shared')
-      ? <div className={styles.lessonGrid} data-shared-lessons={sharedLessons.length}>
-          {sharedLessons.map((lesson) => {
+    {shared.length > 0
+      ? <div className={styles.lessonGrid} data-shared-lessons={shared.length}>
+          {shared.map((lesson) => {
             const LessonIcon = lessonSymbol(lesson.title.en);
             return <Link className={styles.lessonTile} href={lesson.href} key={lesson.href}>
             <span className={`${styles.lessonIcon} ${styles.lessonIconOpen}`}><LessonIcon aria-hidden="true" size={22} /></span>
@@ -453,9 +498,7 @@ function LessonsScreen({
               <strong>{lesson.title[locale]}</strong>
               <span>{lesson.activePageCount} {spanish ? 'páginas' : 'pages'}</span>
             </span>
-            <span className={`${styles.lessonStatus} ${styles.lessonStatusOpen}`} data-lesson-card-status>
-              <Check aria-hidden="true" size={15} />{spanish ? 'Abrir' : 'Open'}
-            </span>
+            {status(lesson.href)}
           </Link>;
           })}
         </div>
@@ -534,6 +577,7 @@ export function LearningPlatformWorkspace({
   const [progress, setProgress] = useState<LessonProgress | null>(null);
   const [quiz, setQuiz] = useState<HomeQuiz | null>(null);
   const [flippedWords, setFlippedWords] = useState<Set<string>>(() => new Set());
+  const [chosenGrade, setChosenGrade] = useState<PracticeGrade | null>(null);
   const workspaceRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -559,6 +603,12 @@ export function LearningPlatformWorkspace({
 
   useEffect(() => {
     const refresh = () => {
+      try {
+        const grade = Number(window.sessionStorage.getItem(PRACTICE_GRADE_KEY));
+        if (grade >= 3 && grade <= 6 && Number.isInteger(grade)) setChosenGrade(grade as PracticeGrade);
+      } catch {
+        // Practice follows the open lesson.
+      }
       const saved = readLastLesson();
       const next = saved && findOpenLesson(saved.key, availableLessons, sharedLessons, false)
         ? saved : starterLesson;
@@ -579,6 +629,16 @@ export function LearningPlatformWorkspace({
   const currentLesson = lastLesson && findOpenLesson(lastLesson.key, availableLessons, sharedLessons, spanish);
   const lessonPages = lastLesson?.sections.flatMap(section => section.pages) ?? [];
   const lessonPage = Math.max(0, lessonPages.indexOf(progress?.current ?? '')) + 1;
+  // Practice follows the open lesson until the student picks a grade.
+  const practiceGrade = chosenGrade ?? practiceGradeFor(lastLesson?.key);
+  const chooseGrade = (grade: PracticeGrade) => {
+    setChosenGrade(grade);
+    try {
+      window.sessionStorage.setItem(PRACTICE_GRADE_KEY, String(grade));
+    } catch {
+      // The choice still lasts while this page is open.
+    }
+  };
 
   const focusWorkspace = () => {
     const focusOwner = document.activeElement;
@@ -766,10 +826,11 @@ export function LearningPlatformWorkspace({
             onWords={() => openScreen('words')}
             lastLesson={lastLesson}
             lesson={currentLesson}
+            practiceGrade={practiceGrade}
             progress={progress}
             quiz={quiz}
           />}
-          {screen === 'practice' && <StudentPractice daily={daily} locale={locale}
+          {screen === 'practice' && <StudentPractice daily={daily} grade={practiceGrade} locale={locale} onGrade={chooseGrade}
             mode={activity} onMode={mode => show({activity: mode})} onWords={() => openScreen('words')} />}
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} lastLesson={lastLesson} lesson={currentLesson} locale={locale} onFlipWord={flipWord} /> : null}
           {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons}
@@ -784,6 +845,10 @@ export function LearningPlatformWorkspace({
           </>}
           {designerToolsVisible && screen === 'notes' ? <DesignNotesScreen locale={locale} migrationStatusAvailable={migrationStatusAvailable} /> : null}
         </main>
+        <footer className={styles.legal}>
+          <Link href="/privacy">{spanish ? 'Privacidad' : 'Privacy'}</Link>
+          <Link href="/terms">{spanish ? 'Términos' : 'Terms'}</Link>
+        </footer>
       </div>
     </div>
   </div>;

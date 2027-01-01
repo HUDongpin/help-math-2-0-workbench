@@ -800,6 +800,8 @@ export function LegacyResponsiveLessonShell({
   // through `candidateMode`; only the instruments moved.
   const frameInspectionActive = reviewerMode && playbackInspectionActive;
   const [exitPromptOpen, setExitPromptOpen] = useState(false);
+  /** Upright phones keep Help, Key Terms and language behind one button. */
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
   const [spineCollapsed, setSpineCollapsed] = useState(false);
   const [volumeControlOpen, setVolumeControlOpen] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
@@ -3226,6 +3228,7 @@ export function LegacyResponsiveLessonShell({
           aria-label={spanish ? 'Controles modernos de la lección' : 'Modern lesson controls'}
           aria-hidden={stageOverlayBlocksControls ? true : undefined}
           className="lesson-shell2__modern-toolbar"
+          data-more-tools={moreToolsOpen ? 'open' : 'closed'}
           data-responsive-focus-surface="modern-wide"
           data-tool-origin="modern-functional-equivalent"
           inert={stageOverlayBlocksControls ? true : undefined}
@@ -3319,6 +3322,19 @@ export function LegacyResponsiveLessonShell({
           >
             {spanish ? 'Salir' : 'Exit'}
           </button>
+          {modernWide
+            ? <button
+                aria-expanded={moreToolsOpen}
+                className="lesson-shell2__more-tools"
+                data-responsive-focus-key="more-tools"
+                onClick={() => setMoreToolsOpen(open => !open)}
+                type="button"
+              >
+                {moreToolsOpen
+                  ? (spanish ? 'Menos' : 'Less')
+                  : (spanish ? 'Más' : 'More')}
+              </button>
+            : null}
           <button
             data-lesson-nav="modern-header-back"
             data-responsive-focus-key="header-back"

@@ -20,6 +20,8 @@ export interface AvailableLearningLesson {
   readonly href: string;
   readonly lesson: number;
   readonly releaseId: string;
+  /** Where this browser keeps the lesson's progress. */
+  readonly storageKey: string;
   readonly titleEnglish: string;
   readonly titleSpanish: string | null;
 }
@@ -75,6 +77,7 @@ export function availableLearningLessons(
         href: `${descriptor.course.href}?mode=focus`,
         lesson: descriptor.course.lesson,
         releaseId: descriptor.releaseId,
+        storageKey: descriptor.persistence.storageKey,
         titleEnglish: display.en ?? descriptor.course.labels.en.text,
         titleSpanish: display.es ?? (descriptor.course.labels.es.usesEnglishFallback
           ? null
@@ -100,6 +103,7 @@ export async function sharedLessonCards(): Promise<readonly SharedLessonCard[]> 
     href: `/courses/shared/${moduleCode.toLowerCase()}/${lessonNumber}?mode=focus`,
     lesson: lessonNumber,
     moduleCode,
+    storageKey: descriptor.persistence.storageKey,
     title: Object.freeze({
       en: descriptor.course.labels.en.text,
       es: spanishG678Title(descriptor.course.labels.en.text, descriptor.course.labels.es.text),

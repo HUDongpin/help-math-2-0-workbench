@@ -7,7 +7,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
-import {clearQuizRecords} from '@helpmath/demos/quiz-record';
+import {clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -611,6 +611,8 @@ export function G4L3WholeLessonPlayer({
   // thing that fills the progress strip.
   const completeCurrentPage = useCallback(() => {
     const completionAnimationId = progress.currentAnimationId;
+    // The Final Quiz counts when its questions are answered, not when it appears.
+    if (quizNeedsAnswers(completionAnimationId)) return;
     if (!hydrated || resumeDecision !== 'resolved') {
       pendingPageCompletionRef.current = completionAnimationId;
       return;
@@ -630,6 +632,8 @@ export function G4L3WholeLessonPlayer({
     setProgress((value) => completeG4L3Page(value, completionAnimationId));
   }, [beginLearningLifecycle, hydrated, progress,
     recordLearningEvent, resumeDecision]);
+
+  useQuizFinished(currentAnimationId, completeCurrentPage);
 
   useEffect(() => {
     if (!hydrated || resumeDecision !== 'resolved') return;
