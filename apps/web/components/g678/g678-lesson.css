@@ -237,6 +237,58 @@ html:has([data-hfr-page]) {
   width: 100%;
 }
 
+/* Fullscreen native HFR pages reserve space for prose and the language notice
+   before fitting the canvas. Keep the scrollable figure layout in the classroom. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-teaching-fullscreen='true']
+  .lesson-shell2__legacy-stage:has(.runtime-shell[data-hfr-native-presentation='true'] .hfr-stage canvas) {
+  height: 100%;
+
+  > .lesson-shell2__stage,
+  .runtime-shell {
+    height: 100%;
+  }
+
+  :is(.runtime-shell, .runtime-stage, .hfr-stage) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .runtime-stage,
+  .hfr-stage {
+    flex: 1;
+  }
+
+  .hfr-stage {
+    container-type: inline-size;
+    justify-content: center;
+    background: transparent;
+  }
+
+  .hfr-stage > :is(.hfr-canvas-plane, [data-hfr-vocabulary-figure-scroll]) {
+    flex: 0 1 100%;
+    min-height: 0;
+    max-height: calc(100cqw / (var(--flash-stage-aspect)));
+  }
+
+  /* Override the inline 50rem or 60rem minimum on Vocabulary and practice figures. */
+  .hfr-canvas-plane,
+  [data-hfr-vocabulary-figure-scroll] > div {
+    aspect-ratio: var(--flash-stage-aspect);
+    margin-inline: auto;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100%;
+    height: 100%;
+    container-type: inline-size;
+  }
+
+  /* Practice renderers mount their label and hit areas directly beside the canvas. */
+  .hfr-native-text-label-plane,
+  [data-hfr-vocabulary-figure-scroll] > div > div {
+    zoom: min(1, calc(100cqw / var(--flash-stage-width)));
+  }
+}
+
 [data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-native-text-flow {
   max-inline-size: 100%;
   overflow-wrap: anywhere;

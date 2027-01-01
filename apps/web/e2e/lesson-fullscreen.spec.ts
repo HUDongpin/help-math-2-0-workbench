@@ -1,4 +1,19 @@
-import {expect, test, type Locator} from '@playwright/test';
+import {expect, test, type Locator, type Page} from '@playwright/test';
+
+function fullscreenControls(page: Page, host: Locator, touch: boolean) {
+  const key = (name: string) => host.locator(`[data-responsive-focus-key="${name}"]`);
+  const press = async (button: Locator) => {
+    // A page can take longer to load than the toolbar's idle timeout.
+    if (await host.getAttribute('data-controls-visible') === 'false') {
+      if (touch) await page.touchscreen.tap(8, 8);
+      else await page.mouse.move(8, 8);
+      await expect(host).toHaveAttribute('data-controls-visible', 'true');
+    }
+    if (touch) await button.tap();
+    else await button.click();
+  };
+  return {key, press};
+}
 
 // G4 L3 uses the cropped teaching band. G5 L4 registers the full 4:3 plane.
 async function expectTeachingArea(plane: Locator, height: number) {
@@ -59,18 +74,7 @@ for (const [lesson, locale, width, height, api] of [
       const stage = host.locator('.runtime-stage');
       const plane = host.locator('.lesson-shell2__legacy-stage');
       const spine = host.locator('.lesson-shell2__spine');
-      const key = (name: string) => host.locator(`[data-responsive-focus-key="${name}"]`);
-      const press = async (button: Locator) => {
-        // A page can take longer to load than the toolbar's idle timeout.
-        // Reveal the controls with a real gesture before using them again.
-        if (await host.getAttribute('data-controls-visible') === 'false') {
-          if (touch) await page.touchscreen.tap(8, 8);
-          else await page.mouse.move(8, 8);
-          await expect(host).toHaveAttribute('data-controls-visible', 'true');
-        }
-        if (touch) await button.tap();
-        else await button.click();
-      };
+      const {key, press} = fullscreenControls(page, host, touch);
       const toggle = key('fullscreen');
       const nativeActive = () => page.evaluate(() => document.fullscreenElement !== null);
       await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
@@ -178,6 +182,72 @@ test.describe('Touch input in teaching mode', () => {
 // The public 1,751-page fixture does not serve upper grades. Run this case
 // against the combined localhost build from scripts/g678-release-local.mjs.
 if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
+  for (const [width, height] of [[1920, 1080], [820, 1180], [390, 844]] as const) {
+    test.describe(`G6–G8 native fullscreen ${width}×${height}`, () => {
+      const touch = width <= 820;
+      test.use({viewport: {width, height}, hasTouch: touch, isMobile: touch});
+
+      test('fits pages 1–5 and opens the Vocabulary glossary', async ({page}) => {
+        test.setTimeout(90_000);
+        const errors: string[] = [];
+        page.on('pageerror', error => errors.push(error.message));
+        page.on('console', message => {
+          if (message.type() === 'error') errors.push(message.text());
+        });
+        await page.emulateMedia({reducedMotion: 'reduce'});
+        await page.goto('/courses/shared/nms002/3?mode=focus');
+        const host = page.locator('main.lesson-shell2');
+        const {key, press} = fullscreenControls(page, host, touch);
+        const stage = (ordinal: number) => host.locator(`[data-hfr-page="shared-nms002-l03-p00${ordinal}"]`);
+        const canvas = (ordinal: number) => stage(ordinal).locator('canvas[data-canvas-status="ready"]');
+
+        await expect(canvas(1)).toBeVisible({timeout: 30_000});
+        await press(key('fullscreen'));
+        await expect.poll(() => host.evaluate(node => document.fullscreenElement === node)).toBe(true);
+        await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+        await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([width, height]);
+
+        for (const ordinal of [1, 2, 3, 4, 5]) {
+          await test.step(`Page ${ordinal}`, async () => {
+            if (ordinal > 1) await press(key('next'));
+            const drawing = canvas(ordinal);
+            await expect(drawing).toBeVisible();
+            if (ordinal === 1 || ordinal === 5) {
+              await expect(stage(ordinal)).toHaveAttribute('data-hfr-native-text-status', 'ready');
+            }
+            await page.evaluate(async () => { await document.fonts.ready; });
+            const rect = await drawing.evaluate(node => {
+              const {left, top, right, bottom, width, height} = node.getBoundingClientRect();
+              return {left, top, right, bottom, width, height};
+            });
+            expect(rect.left).toBeGreaterThanOrEqual(0);
+            expect(rect.top).toBeGreaterThanOrEqual(0);
+            expect(rect.right).toBeLessThanOrEqual(width);
+            expect(rect.bottom).toBeLessThanOrEqual(height);
+            expect(rect.width).toBeGreaterThan(0);
+            expect(rect.width / rect.height).toBeCloseTo(4 / 3, 3);
+            // The Vocabulary scrollport can clip a canvas even inside the window.
+            await expect(drawing).toBeInViewport({ratio: 1});
+            if (ordinal === 1) await expect(host).toHaveAttribute('data-controls-visible', 'false');
+          });
+        }
+
+        await press(stage(5).locator('[data-hfr-glossary-entry="fraction"]'));
+        const dialog = host.locator(':scope > [role="dialog"][data-glossary-entry-id="fraction"]');
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('heading')).toBeInViewport({ratio: 1});
+        await press(dialog.getByRole('button'));
+        await expect(dialog).toHaveCount(0);
+        await press(key('previous'));
+        await expect(canvas(4)).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(host).toHaveAttribute('data-teaching-fullscreen', 'false');
+        await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+        expect(errors).toEqual([]);
+      });
+    });
+  }
+
   for (const mode of ['native', 'viewport'] as const) {
     test(`G6–G8 keeps the open glossary visible across ${mode} fullscreen`, async ({page}) => {
       await page.emulateMedia({reducedMotion: 'reduce'});
@@ -240,5 +310,11 @@ if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
     await expect(host).toHaveAttribute('data-teaching-fullscreen', 'false');
     expect(await stage.evaluate((node, old) => old === node, original)).toBe(true);
     expect(await ticks()).toBe(held);
+    await toggle.click();
+    await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+    await host.locator('[data-responsive-focus-key="pause"]').click();
+    await expect.poll(ticks).toBeGreaterThan(held);
+    await toggle.click();
+    await expect(host).toHaveAttribute('data-teaching-fullscreen', 'false');
   });
 }
