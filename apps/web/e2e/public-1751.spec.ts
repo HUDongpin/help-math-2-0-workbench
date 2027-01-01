@@ -363,7 +363,169 @@ test.describe('G4 L3 touch number line', () => {
   test.use({hasTouch: true, isMobile: true, viewport: {width: 390, height: 844}});
 
   for (const locale of ['en', 'es'] as const) {
-    test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({page}) => {
+    test(`IN006 keeps recovery actions reachable on a rotating phone in ${locale}`, async ({page}, testInfo) => {
+      const es = locale === 'es';
+      await page.emulateMedia({reducedMotion: 'reduce'});
+      await page.setViewportSize({width: 320, height: 568});
+      await page.goto(`${es ? '/es' : ''}/courses/4/3?mode=focus`);
+      const host = page.locator('main.lesson-shell2');
+      await expect(page.locator('[data-lesson-player][data-hydrated="true"]')).toBeVisible();
+      await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
+      await host.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="map"]').tap();
+      const id = 'course-g04-l03-in-006';
+      await host.locator(`.lesson-shell2__side-panel--map button[data-animation-id="${id}"]`).tap();
+      await expect(host.locator('.runtime-stage')).toHaveAttribute('data-animation-id', id);
+      const form = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
+      const fields = form.locator('.course-g04-l03-in-006-mobile-summary strong');
+      const button = (key: string) => form.locator(`[data-in006-focus-control="${key}"]`);
+      const tap = (key: string) => button(key).tap();
+      await expect(form).toHaveAttribute('lang', locale);
+      await expect(button('jump-5')).toBeEnabled();
+      const alert = form.getByRole('alertdialog');
+
+      // Measure before a locator action can scroll the document or the inner history.
+      // Hit-test the rendered text line by line, including clipping by scroll containers.
+      const inspect = async (state: 'wrong' | 'complete') => {
+        const sample = await form.evaluate(async (panel, phase) => {
+          await document.fonts.ready;
+          await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+          const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
+          const inView = (node: Element, box: DOMRect) => {
+            if (!node.checkVisibility({opacityProperty: true, visibilityProperty: true})) return false;
+            if (box.width <= 0 || box.height <= 0 || box.top < header.bottom - .5 ||
+              box.left < -.5 || box.bottom > innerHeight + .5 || box.right > innerWidth + .5) return false;
+            for (let p: Element | null = node; p; p = p.parentElement) {
+              const css = getComputedStyle(p);
+              const clip = p.getBoundingClientRect();
+              if (css.overflowY !== 'visible' && (box.top < clip.top - .5 || box.bottom > clip.bottom + .5)) return false;
+              if (css.overflowX !== 'visible' && (box.left < clip.left - .5 || box.right > clip.right + .5)) return false;
+            }
+            const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            return !!hit && node.contains(hit);
+          };
+          const target = (key: string) => {
+            const el = panel.querySelector<HTMLButtonElement>(`[data-in006-focus-control="${key}"]`)!;
+            const box = el.getBoundingClientRect();
+            return {key, x: box.x + box.width / 2, y: box.y + box.height / 2,
+              width: box.width, height: box.height, visible: inView(el, box), enabled: !el.disabled};
+          };
+          const actions = phase === 'wrong' ? [target('close-wrong')] : [target('clear'), target('new-number')];
+          const lines = [...panel.querySelectorAll('[role="alertdialog"] p, [role="alertdialog"] small')].flatMap(node => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [...range.getClientRects()].map(box => ({top: box.top, bottom: box.bottom, visible: inView(node, box)}));
+          });
+          return {actions, lines, width: innerWidth, height: innerHeight, scrollY,
+            headerBottom: header.bottom, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+            coarse: matchMedia('(any-pointer: coarse)').matches};
+        }, state);
+        await testInfo.attach(`${sample.width}-${state}-bounds`, {body: JSON.stringify(sample), contentType: 'application/json'});
+        expect(sample.reduced && sample.coarse).toBe(true);
+        for (const action of sample.actions) {
+          expect(action, action.key).toMatchObject({visible: true, enabled: true});
+          expect(Math.min(action.width, action.height), action.key).toBeGreaterThanOrEqual(48);
+        }
+        if (state === 'wrong') {
+          expect(sample.lines.length).toBeGreaterThan(0);
+          for (const line of sample.lines) expect(line.visible, 'complete alert text').toBe(true);
+        }
+        return sample;
+      };
+
+      for (const landscape of [false, true]) {
+        if (landscape) await page.setViewportSize({width: 568, height: 320});
+        await expect(fields.nth(1)).toHaveText('-11');
+        await tap('jump-5');
+        await tap('place');
+        await tap('reverse');
+        await expect(fields.nth(1)).toHaveText('-16');
+        // An overshoot is allowed. The next placement opens the recovery panel.
+        await tap('place');
+        await expect(alert.locator('p')).toHaveText(es
+          ? 'El punto está fuera de la recta. Invierte el último salto e inténtalo de nuevo.'
+          : 'The current point is outside the number line. Reverse the last jump, then try again.');
+        await expect(button('close-wrong')).toBeFocused();
+        await expect(button('close-wrong')).toHaveAccessibleName(
+          es ? 'Cerrar y volver a la recta numérica' : 'Close feedback and return to the number line',
+        );
+        const warning = await inspect('wrong');
+        expect([warning.width, warning.height]).toEqual(landscape ? [568, 320] : [320, 568]);
+        const close = warning.actions[0]!;
+        await page.touchscreen.tap(close.x, close.y);
+        await expect(alert).toHaveCount(0);
+        await expect(button('jump-5')).toBeFocused();
+        await expect(button('jump-5')).toHaveAttribute('aria-pressed', 'true');
+        expect(await page.evaluate(() => scrollY)).toBe(warning.scrollY);
+        await expect(fields.nth(1)).toHaveText('-16');
+        await tap('reverse');
+        await expect(fields.nth(1)).toHaveText('-6');
+        await tap('place');
+        await expect(fields.nth(1)).toHaveText('-1');
+        await expect(alert).toHaveCount(0);
+        await tap('clear');
+        await expect(fields.nth(1)).toHaveText('-11');
+        await tap('jump-1');
+        await tap('place');
+        await tap('jump-2');
+        await tap('place');
+        await expect(form).toHaveAttribute('data-interaction-outcome', 'complete');
+        await expect(button('new-number')).toBeFocused();
+        const solved = await inspect('complete');
+        await expect(fields.last()).toHaveText('-11 + 3 = -8');
+        const action = solved.actions.find(a => a.key === (landscape ? 'new-number' : 'clear'))!;
+        await page.touchscreen.tap(action.x, action.y);
+        const question = landscape ? (es ? '-8 a -15' : '-8 to -15') : (es ? '-11 a -8' : '-11 to -8');
+        await expect(fields.first()).toHaveText(question);
+        await expect(fields.nth(1)).toHaveText(landscape ? '-8' : '-11');
+        await expect(fields.last()).toHaveText('—');
+        await expect(form.locator('[data-in006-touch-line] [data-jump-id]')).toHaveCount(0);
+      }
+
+      // A focused button may remain in the DOM while the entire question
+      // moves behind the fixed header when the toolbar changes position.
+      await expect(button('jump-1')).toBeFocused();
+      await page.setViewportSize({width: 320, height: 568});
+      await expect.poll(() => form.evaluate(panel => {
+        const top = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect().bottom;
+        const rect = panel.getBoundingClientRect();
+        return rect.top >= top - .5 && rect.bottom <= innerHeight + .5 &&
+          panel.contains(document.activeElement);
+      })).toBe(true);
+      await expect(fields.first()).toHaveText(es ? '-8 a -15' : '-8 to -15');
+
+      // On a long exercise the document may be scrolled well past the drawing.
+      // The confirmation and both choices must be usable without another scroll.
+      const exit = host.locator('[data-exit-trigger="modern-accessible-control"]:visible');
+      await exit.tap();
+      const dialog = host.locator('.lesson-shell2__exit-prompt--modern');
+      const stay = dialog.locator('[data-exit-choice="stay"]');
+      await expect(stay).toBeFocused();
+      await expect(host.locator('.lesson-shell2__exit-source-image, .lesson-shell2__exit-source-hit')).toHaveCount(0);
+      const decision = await dialog.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        const choices = Array.from(node.querySelectorAll('button'), button => {
+          const rect = button.getBoundingClientRect();
+          const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+          return {key: button.dataset.exitChoice, x, y, hit: button.contains(document.elementFromPoint(x, y)),
+            visible: rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 &&
+              rect.right <= innerWidth && rect.height >= 44 && rect.width >= 44};
+        });
+        return {covers: box.top === 0 && box.left === 0 && box.bottom >= innerHeight &&
+          box.right >= document.documentElement.clientWidth, choices};
+      });
+      await testInfo.attach('phone-exit', {body: JSON.stringify(decision), contentType: 'application/json'});
+      expect(decision.covers).toBe(true);
+      expect(decision.choices.map(item => item.key)).toEqual(['exit', 'stay']);
+      expect(decision.choices.every(item => item.visible && item.hit)).toBe(true);
+      const cancel = decision.choices[1]!;
+      await page.touchscreen.tap(cancel.x, cancel.y);
+      await expect(dialog).toHaveCount(0);
+      await expect(exit).toBeFocused();
+      await expect(host).toHaveAttribute('data-current-animation-id', id);
+      await expect(fields.first()).toHaveText(es ? '-8 a -15' : '-8 to -15');
+    });
+
+    test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({page}, testInfo) => {
       // The narrated introduction runs for about 88 seconds at its source rate.
       test.setTimeout(155000);
       await page.emulateMedia({reducedMotion: 'no-preference'});
@@ -381,13 +543,95 @@ test.describe('G4 L3 touch number line', () => {
         .toHaveAttribute('data-current-js-controls-ready', 'true', {timeout: 120000});
       await expect(host.locator('.lesson-shell2__motion-prompt')).toHaveCount(0);
       const controls = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
-      const tap = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`).tap();
-      const fields = controls.locator('.course-g04-l03-in-006-mobile-summary strong');
-      await expect(fields).toHaveText(['-11 to -8', '-11', '—']);
+      const es = locale === 'es';
+      const firstQuestion = es ? '-11 a -8' : '-11 to -8';
+      const nextQuestion = es ? '-8 a -15' : '-8 to -15';
+      const button = (key: string) => controls.locator(`[data-in006-focus-control="${key}"]`);
+      const tap = (key: string) => button(key).tap();
+      const summary = controls.locator('.course-g04-l03-in-006-mobile-summary');
+      const fields = summary.locator('strong');
+      const question = stage.locator('[data-dynamic-question-overlay]');
+      const equation = stage.locator('[data-dynamic-equation-overlay]');
+      const arc = stage.locator('g[data-jump-id] path');
+      const touchArcs = controls.locator('[data-in006-touch-line] g[data-jump-id] path');
+      // A locator can scroll a button into view before the touch. Measure from
+      // the actual touch event so the check includes focus and feedback changes.
+      await controls.evaluate(panel => {
+        panel.addEventListener('touchstart', event => {
+          const target = event.target;
+          if (target instanceof Element && target.closest('[data-in006-focus-control]')) {
+            panel.setAttribute('data-test-touch-y', String(window.scrollY));
+            panel.setAttribute('data-test-touch-key', target.closest('[data-in006-focus-control]')!
+              .getAttribute('data-in006-focus-control')!);
+            panel.setAttribute('data-test-document-height', String(document.documentElement.scrollHeight));
+          }
+        }, {capture: true, passive: true});
+      });
+      // Compare actual hit testing and bounds in the same frame as the fixed header.
+      const samplePanel = () => summary.evaluate(async el => {
+        await document.fonts.ready;
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        const header = document.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
+        const panel = el.closest('[data-interaction-companion-surface]')!;
+        const touchY = panel.getAttribute('data-test-touch-y');
+        const elements = [...el.querySelectorAll('p, [data-in006-touch-line]')];
+        const bounds = (item: Element | null) => {
+          if (!item) throw new Error('Missing IN006 feedback or jump prompt');
+          const rect = item.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return {
+            name: item.textContent?.trim(),
+            top: rect.top,
+            bottom: rect.bottom,
+            visible: rect.width > 0 && rect.height > 0 && rect.left >= -0.5 &&
+              rect.right <= innerWidth + 0.5 && rect.top >= header.bottom - 0.5 &&
+              rect.bottom <= innerHeight + 0.5 && hit !== null && item.contains(hit),
+          };
+        };
+        return {
+          viewport: [innerWidth, innerHeight],
+          headerBottom: header.bottom,
+          touchPoints: navigator.maxTouchPoints,
+          coarse: matchMedia('(any-pointer: coarse)').matches,
+          documentHeightAtTouch: Number(panel.getAttribute('data-test-document-height')),
+          documentHeight: document.documentElement.scrollHeight,
+          scrollY: window.scrollY,
+          scrollDelta: touchY === null ? null : window.scrollY - Number(touchY),
+          prompt: bounds(panel.querySelector('legend')),
+          items: elements.map(bounds),
+        };
+      });
+      const expectFeedback = async (value: string, label: string) => {
+        await expect(equation).toHaveText(value);
+        await expect(fields.last()).toHaveText(value);
+        await expect(touchArcs.last()).toHaveAttribute('d', (await arc.last().getAttribute('d'))!);
+        const sample = await samplePanel();
+        await testInfo.attach(label + '-bounds', {body: JSON.stringify(sample), contentType: 'application/json'});
+        expect(sample.touchPoints).toBeGreaterThan(0);
+        expect(sample.coarse).toBe(true);
+        expect(sample.scrollDelta, label + ' scrolled after the touch').toBe(0);
+        expect(sample.prompt.visible, label + ' jump selection prompt').toBe(true);
+        expect(sample.items, label).toHaveLength(4);
+        for (const item of sample.items) expect(item.visible, label + ' ' + item.name).toBe(true);
+        await testInfo.attach(label, {body: await page.screenshot(), contentType: 'image/png'});
+      };
+      await expect(controls).toHaveAttribute('lang', locale);
+      await expect(controls).toHaveAccessibleName(es ? 'Saltos en la recta numérica' : 'Number-line jump controls');
+      await expect(controls.locator('.course-g04-l03-in-006-mobile-summary span')).toHaveText(
+        es ? ['Recorrido', 'Posición actual', 'Ecuación'] : ['Question', 'Current position', 'Equation'],
+      );
+      await expect(fields).toHaveText([firstQuestion, '-11', '—']);
+      await expect(button('jump-2')).toHaveAccessibleName(es ? 'Elige un salto de 2 hacia la derecha' : 'Select jump 2 to the right');
+      await expect(button('reverse')).toHaveText(es ? 'Invertir salto' : 'Reverse last jump');
+      await expect(button('new-number')).toHaveText(es ? 'Otro número' : 'New Number');
+      await expect(button('clear')).toHaveText(es ? 'Borrar' : 'Clear');
+      if (es) {
+        await expect(question).toHaveText(firstQuestion);
+        await expect(host.locator('.lesson-shell2__page-heading h1')).toHaveText('Los números en la recta numérica');
+      }
       await tap('jump-1');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-10');
-      const arc = stage.locator('g[data-jump-id] path');
       await expect(arc).toBeVisible();
       // Native 800 x 600 coordinates, bound to the horizontal stroke of shape 16.
       const endpoints = () => arc.evaluate(path => {
@@ -397,27 +641,97 @@ test.describe('G4 L3 touch number line', () => {
         return [start.x, start.y, end.x, end.y].map(n => Number(n.toFixed(1)));
       });
       expect(await endpoints()).toEqual([154, 324.1, 176.5, 324.1]);
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-11 + 1 = -10');
+      await expect(equation).toBeVisible();
+      await expectFeedback('-11 + 1 = -10', 'portrait-first-jump');
       await tap('jump-2');
+      await expect(button('place')).toHaveText(es ? 'Salta +2' : 'Place +2 jump');
       await tap('place');
+      await expect(controls.locator('.course-g04-l03-in-006-mobile-correct')).toHaveText(es ? '¡Correcto!' : 'Correct!!!');
+      await expect(touchArcs).toHaveCount(2);
+      await expectFeedback('-11 + 3 = -8', 'portrait-correct');
       await tap('new-number');
-      const question = stage.locator('[data-dynamic-question-overlay]');
-      await expect(fields.first()).toHaveText('-8 to -15');
-      await expect(question).toHaveText('-8 to -15');
+      await expect(fields).toHaveText([nextQuestion, '-8', '—']);
+      await expect(question).toHaveText(nextQuestion);
       await expect(question).toBeVisible();
       await expect(stage.locator('g[data-jump-id]')).toHaveCount(0);
+      await expect(touchArcs).toHaveCount(0);
+      await expect(equation).toHaveCount(0);
       await tap('jump-2');
       await tap('place');
       await expect(fields.nth(1)).toHaveText('-6');
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toHaveText('-8 + 2 = -6');
+      await expectFeedback('-8 + 2 = -6', 'portrait-next-question');
       await page.setViewportSize({width: 844, height: 390});
       await expect(question).toBeVisible();
       await expect(arc).toBeVisible();
       expect(await endpoints()).toEqual([221.5, 324.1, 266.5, 324.1]);
-      await expect(stage.locator('[data-dynamic-equation-overlay]')).toBeVisible();
+      await expect(equation).toBeVisible();
       await expect(stage.locator('[data-in006-focus-control]:visible')).toHaveCount(0);
-      await expect(controls.locator('[data-in006-focus-control="jump-1"]')).toBeEnabled();
+      await expect(button('jump-1')).toBeEnabled();
+      await expect(controls.locator('legend')).toHaveText(es ? 'Elige un salto. Puedes usarlo varias veces.' : 'Select a reusable jump');
+      // Scroll past the drawing before using any locator that can reposition
+      // the viewport. The prompt must be readable even at the page bottom.
+      await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+      const scrolledPanel = await samplePanel();
+      await testInfo.attach('landscape-scrolled-bounds', {body: JSON.stringify(scrolledPanel), contentType: 'application/json'});
+      expect(scrolledPanel.scrollY).toBeGreaterThan(0);
+      expect(scrolledPanel.scrollY).toBe(scrolledPanel.documentHeight - scrolledPanel.viewport[1]);
+      expect(scrolledPanel.prompt.visible, 'jump selection prompt after scrolling').toBe(true);
+      expect(scrolledPanel.items.every(item => item.visible), 'feedback after scrolling').toBe(true);
+      await testInfo.attach('landscape-scrolled', {body: await page.screenshot(), contentType: 'image/png'});
+      await tap('reverse');
+      await expectFeedback('-8 + -2 = -10', 'landscape-reverse');
+      await tap('clear');
+      await expect(fields).toHaveText([nextQuestion, '-8', '—']);
+      await expect(touchArcs).toHaveCount(0);
+      await tap('jump-4');
+      await tap('place');
+      await expectFeedback('-8 + 4 = -4', 'landscape-place');
+      // The source permits one step beyond the end before asking for recovery.
+      await tap('reverse');
+      await tap('place');
+      await tap('reverse');
+      await expect(fields.nth(1)).toHaveText('-16');
+      await expect(controls.locator('.course-g04-l03-in-006-mobile-instruction')).toContainText(
+        es ? 'El punto está fuera de la recta.' : 'The current position is outside the source number line.',
+      );
+      await tap('place');
+      const alert = controls.getByRole('alertdialog');
+      await expect(alert).toContainText(es ? 'El punto está fuera de la recta.' : 'The current point is outside the number line.');
+      await expect(button('close-wrong')).toHaveAccessibleName(
+        es ? 'Cerrar y volver a la recta numérica' : 'Close feedback and return to the number line',
+      );
+      await tap('close-wrong');
+      await expect(alert).toHaveCount(0);
+      await expect(button('jump-4')).toBeFocused();
+      await expect(button('jump-4')).toHaveAttribute('aria-pressed', 'true');
+      await expect(controls).toHaveAttribute('data-test-touch-key', 'close-wrong');
+      const closedPanel = await samplePanel();
+      expect(closedPanel.scrollDelta, 'closing feedback moved the page').toBe(0);
+      await tap('reverse');
+      await expectFeedback('-8 + 0 = -8', 'landscape-recovery');
+
+      // A larger root size makes the translated directory taller. Exercise the
+      // bottom edge without a locator action that scrolls the prompt back.
+      await page.evaluate(async () => {
+        const root = document.documentElement;
+        root.style.fontSize = (parseFloat(getComputedStyle(root).fontSize) * 1.25) + 'px';
+        await document.fonts.ready;
+        await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+      });
+      // Let the resized stage settle, then deliberately scroll to the true
+      // bottom. Take the visibility sample separately without another action.
+      await expect.poll(async () => {
+        await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior: 'instant'}));
+        const reading = await samplePanel();
+        return reading.documentHeight - reading.viewport[1] - reading.scrollY;
+      }).toBe(0);
+      const enlarged = await samplePanel();
+      await testInfo.attach('landscape-enlarged-bounds', {body: JSON.stringify(enlarged), contentType: 'application/json'});
+      expect(enlarged.scrollY).toBe(enlarged.documentHeight - enlarged.viewport[1]);
+      expect(enlarged.prompt.visible).toBe(true);
+      expect(enlarged.items.every(item => item.visible)).toBe(true);
+      await expect(host).toHaveAttribute('data-current-animation-id', id);
+      await expect(page.locator('html')).toHaveJSProperty('lang', locale);
     });
   }
 });

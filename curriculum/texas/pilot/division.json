@@ -1,0 +1,218 @@
+{
+  "3.4H": {
+    "short": ["Equal shares", "Reparto igual"],
+    "cues": [
+      ["There are forty-two counters and six cups. Every cup needs the same number of counters.", "Hay cuarenta y dos fichas y seis vasos. Cada vaso debe tener la misma cantidad de fichas."],
+      ["One round puts one counter in each cup. Every round uses six counters.", "En cada ronda se coloca una ficha en cada vaso. Cada ronda usa seis fichas."],
+      ["Deal the counters one round at a time. When all are shared, enter the number in each cup.", "Reparte las fichas ronda por ronda. Cuando termines, escribe cuántas hay en cada vaso."]
+    ],
+    "terms": [
+      [["Equal shares", "Partes iguales"], ["Everyone gets the same amount. Sharing 12 counters among 3 children gives 4 to each child.", "Todos reciben la misma cantidad. Si repartes 12 fichas por igual entre 3 niños, cada uno recibe 4."]],
+      [["Group size", "Tamaño del grupo"], ["The number of objects in one group. If 3 bags hold 4 apples each, the group size is 4 apples.", "La cantidad de objetos en un grupo. Si hay 3 bolsas con 4 manzanas en cada una, el tamaño de cada grupo es de 4 manzanas."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["After five full rounds, how many counters are in the cups altogether?", "Después de cinco rondas completas, ¿cuántas fichas hay en total en los vasos?"],
+        "choices": [
+          ["30 counters", "30 fichas"],
+          ["5 counters", "5 fichas"],
+          ["12 counters", "12 fichas"]
+        ],
+        "answer": 0,
+        "hint": ["Each of the 6 cups gets one counter per round. Think about all 6 cups after 5 rounds.", "Cada uno de los 6 vasos recibe una ficha por ronda. Piensa en los 6 vasos después de 5 rondas."],
+        "why": ["There are 5 counters in each of 6 cups. That makes 6 × 5 = 30 counters in the cups and 12 still to share.", "Hay 5 fichas en cada uno de los 6 vasos. En los vasos hay 6 × 5 = 30 fichas y faltan 12 por repartir."]
+      },
+      {
+        "prompt": ["Which drawing would show all 42 counters shared equally among the six cups?", "¿Qué dibujo mostraría las 42 fichas repartidas por igual en los seis vasos?"],
+        "choices": [
+          ["7 cups with 6 in each", "7 vasos con 6 en cada uno"],
+          ["6 cups with 7 in each", "6 vasos con 7 en cada uno"],
+          ["6 cups with 6 in each", "6 vasos con 6 en cada uno"]
+        ],
+        "answer": 1,
+        "hint": ["Check the number of cups in each choice. Then multiply by the number of counters in a cup.", "Revisa cuántos vasos hay en cada opción. Luego multiplica por la cantidad de fichas de un vaso."],
+        "why": ["42 ÷ 6 = 7. Six cups with 7 counters each use all 42 counters. Seven cups would change the number of groups.", "42 ÷ 6 = 7. Seis vasos con 7 fichas cada uno usan las 42 fichas. Con siete vasos cambiaría el número de grupos."]
+      }
+    ]
+  },
+  "3.4J": {
+    "short": ["Find the quotient", "Hallar el cociente"],
+    "cues": [
+      ["We want to share fifty-four objects among nine equal groups. The size of each group is unknown.", "Queremos repartir cincuenta y cuatro objetos en nueve grupos iguales. Nos falta saber cuántos habrá en cada grupo."],
+      ["Think about multiplication. Nine times what number gives a total of fifty-four?", "Piensa en una multiplicación. ¿Qué número multiplicado por nueve da un total de cincuenta y cuatro?"],
+      ["Adjust the size of the groups until the total is fifty-four. Then choose the quotient.", "Ajusta el tamaño de los grupos hasta que el total sea cincuenta y cuatro. Luego elige el cociente."]
+    ],
+    "terms": [
+      [["Factor", "Factor"], ["A number you multiply by another number. In 3 × 4 = 12, the factors are 3 and 4.", "Un número que multiplicas por otro. En 3 × 4 = 12, los factores son 3 y 4."]],
+      [["Quotient", "Cociente"], ["The result of division. In 12 ÷ 3 = 4, the quotient is 4.", "El resultado de una división. En 12 ÷ 3 = 4, el cociente es 4."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which multiplication uses nine groups and gives the total you need?", "¿Qué multiplicación representa nueve grupos y da el total que necesitas?"],
+        "choices": [
+          ["9 × 5 = 45", "9 × 5 = 45"],
+          ["9 × 6 = 54", "9 × 6 = 54"],
+          ["9 × 7 = 63", "9 × 7 = 63"]
+        ],
+        "answer": 1,
+        "hint": ["Find the product that matches the number being divided.", "Busca el producto que coincide con la cantidad que vas a dividir."],
+        "why": ["Nine groups of 6 make 54. If each group had one less, the total would be 9 less.", "Nueve grupos de 6 forman 54. Si cada grupo tuviera uno menos, el total sería 9 menos."]
+      },
+      {
+        "prompt": ["What do the quotient in 54 ÷ 9 and the missing factor in 9 × □ = 54 both tell us?", "¿Qué indican tanto el cociente de 54 ÷ 9 como el factor que falta en 9 × □ = 54?"],
+        "choices": [
+          ["Both count the 9 groups.", "Ambos indican los 9 grupos."],
+          ["Both count all 54 objects.", "Ambos indican los 54 objetos en total."],
+          ["Both give the 6 objects in each group.", "Ambos indican los 6 objetos de cada grupo."]
+        ],
+        "answer": 2,
+        "hint": ["You already know the total and the number of groups. What is still missing?", "Ya sabes el total y la cantidad de grupos. ¿Qué dato te falta?"],
+        "why": ["In 9 × 6 = 54, the 6 gives the size of a group. Sharing 54 among 9 groups asks for that same size, so 54 ÷ 9 = 6.", "En 9 × 6 = 54, el 6 indica el tamaño de un grupo. Al repartir 54 en 9 grupos buscamos ese mismo tamaño. Por eso, 54 ÷ 9 = 6."]
+      }
+    ]
+  },
+  "3.4F": {
+    "short": ["Related facts", "Operaciones"],
+    "cues": [
+      ["Six groups of eight and eight groups of six have the same total.", "Seis grupos de ocho y ocho grupos de seis tienen el mismo total."],
+      ["Start with the product, forty-eight. Dividing by one factor gives the other factor.", "Empieza con el producto, cuarenta y ocho. Al dividirlo entre un factor obtienes el otro."],
+      ["Complete the four related facts. Then try ten times ten and the division that goes with it.", "Completa las cuatro operaciones relacionadas. Luego prueba diez por diez y la división correspondiente."]
+    ],
+    "terms": [
+      [["Fact family", "Familia de operaciones"], ["Related number sentences using the same numbers. For example, 3 × 5 = 15 and 15 ÷ 5 = 3 belong together.", "Operaciones relacionadas que usan los mismos números. Por ejemplo, 3 × 5 = 15 y 15 ÷ 5 = 3 son de la misma familia."]],
+      [["Product", "Producto"], ["The result of multiplying two factors. Switching the factors leaves the product unchanged.", "El resultado de multiplicar dos factores. Al cambiar el orden de los factores, el producto se conserva."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which two multiplications use the same factors in opposite orders?", "¿Qué dos multiplicaciones usan los mismos factores en orden inverso?"],
+        "choices": [
+          ["6 × 8 = 48 and 6 × 7 = 42", "6 × 8 = 48 y 6 × 7 = 42"],
+          ["6 × 8 = 48 and 8 × 7 = 56", "6 × 8 = 48 y 8 × 7 = 56"],
+          ["6 × 8 = 48 and 8 × 6 = 48", "6 × 8 = 48 y 8 × 6 = 48"]
+        ],
+        "answer": 2,
+        "hint": ["Check both factors as well as the total. The same two factors should trade places.", "Revisa los dos factores además del total. Los mismos dos factores deben intercambiar sus posiciones."],
+        "why": ["Switching 6 and 8 keeps the product at 48. Using 7 in place of either factor changes the product.", "Al intercambiar 6 y 8, el producto sigue siendo 48. Si sustituyes uno de los factores por 7, el producto cambia."]
+      },
+      {
+        "prompt": ["Which two divisions belong to the same family as six times eight?", "¿Qué dos divisiones pertenecen a la misma familia que seis por ocho?"],
+        "choices": [
+          ["48 ÷ 6 = 8 and 48 ÷ 8 = 6", "48 ÷ 6 = 8 y 48 ÷ 8 = 6"],
+          ["48 ÷ 6 = 6 and 48 ÷ 8 = 8", "48 ÷ 6 = 6 y 48 ÷ 8 = 8"],
+          ["42 ÷ 6 = 7 and 42 ÷ 7 = 6", "42 ÷ 6 = 7 y 42 ÷ 7 = 6"]
+        ],
+        "answer": 0,
+        "hint": ["Start each division with the product. Use one factor as the divisor and the other as the answer.", "Empieza cada división con el producto. Usa un factor como divisor y el otro como respuesta."],
+        "why": ["6 × 8 = 48. Dividing 48 by 6 gives 8. Dividing it by 8 gives 6.", "6 × 8 = 48. Al dividir 48 entre 6 obtienes 8. Al dividirlo entre 8 obtienes 6."]
+      }
+    ]
+  },
+  "3.5D": {
+    "short": ["Missing numbers", "Números ocultos"],
+    "cues": [
+      ["Look for the box in each equation. It can hide a factor, a divisor or the product.", "Busca la casilla en cada ecuación. Puede ocultar un factor, un divisor o el producto."],
+      ["All three equations use seven, eight and fifty-six. Decide which number is the total.", "Las tres ecuaciones usan siete, ocho y cincuenta y seis. Piensa qué número representa el total."],
+      ["Fill all three boxes. Then choose the multiplication that checks the division.", "Completa las tres casillas. Luego elige la multiplicación que comprueba la división."]
+    ],
+    "terms": [
+      [["Unknown", "Incógnita"], ["The number you need to find. A box can stand for a missing number anywhere in an equation.", "El número que necesitas hallar. Una casilla puede representar un número que falta en cualquier posición de una ecuación."]],
+      [["Divisor", "Divisor"], ["The number you divide by. In 20 ÷ 5 = 4, the divisor is 5.", "El número entre el que divides. En 20 ÷ 5 = 4, el divisor es 5."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which numbers fill the three boxes in order?", "¿Qué números completan las tres casillas en orden?"],
+        "choices": [
+          ["7, 8, 56", "7, 8, 56"],
+          ["8, 8, 56", "8, 8, 56"],
+          ["8, 7, 56", "8, 7, 56"]
+        ],
+        "answer": 2,
+        "hint": ["Substitute the first number into the multiplication. For the second box, ask what number times 8 gives 56.", "Sustituye el primer número en la multiplicación. Para la segunda casilla, piensa qué número multiplicado por 8 da 56."],
+        "why": ["7 × 8 = 56 and 56 ÷ 7 = 8. The missing factor is 8, the divisor is 7 and the product is 56.", "7 × 8 = 56 y 56 ÷ 7 = 8. El factor que falta es 8, el divisor es 7 y el producto es 56."]
+      },
+      {
+        "prompt": ["How can you check the missing divisor in the second equation?", "¿Cómo puedes comprobar el divisor que falta en la segunda ecuación?"],
+        "choices": [
+          ["Add 7 and 8 to get 15.", "Suma 7 y 8 para obtener 15."],
+          ["Multiply 8 by 7 to get 56.", "Multiplica 8 por 7 para obtener 56."],
+          ["Multiply 8 by 8 to get 64.", "Multiplica 8 por 8 para obtener 64."]
+        ],
+        "answer": 1,
+        "hint": ["The quotient times the divisor must bring you back to the original total.", "Al multiplicar el cociente por el divisor debes recuperar el total inicial."],
+        "why": ["8 × 7 = 56. This confirms that dividing 56 by the missing number 7 gives 8.", "8 × 7 = 56. Esto confirma que al dividir 56 entre el número que faltaba, 7, se obtiene 8."]
+      }
+    ]
+  },
+  "3.5B": {
+    "short": ["Strip diagrams", "Tiras"],
+    "cues": [
+      ["Four trays hold nine rolls each. Each section of the first strip represents one tray.", "Hay cuatro bandejas de nueve panes cada una. Cada sección de la primera tira representa una bandeja."],
+      ["The same rolls will go to six tables. The total stays the same when the strip is divided into new parts.", "Los mismos panes se reparten entre seis mesas. El total se conserva al dividir la tira en otras partes."],
+      ["Enter the total. Choose six equal sections and work out how many rolls go to each table.", "Escribe el total. Elige seis secciones iguales y calcula cuántos panes van a cada mesa."]
+    ],
+    "terms": [
+      [["Strip diagram", "Diagrama de tiras"], ["A bar that shows a whole and its parts. Equal lengths on the same strip represent equal amounts.", "Una barra que muestra un total y sus partes. En una misma tira, las partes de igual longitud representan cantidades iguales."]],
+      [["Total", "Total"], ["The amount in all the groups together. Sharing the same objects a different way keeps the total unchanged.", "La cantidad que hay en todos los grupos juntos. Si repartes los mismos objetos de otra manera, el total se conserva."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which diagram and equation show the rolls on the trays before sharing?", "¿Qué diagrama y ecuación representan los panes de las bandejas antes del reparto?"],
+        "choices": [
+          ["4 parts of 9. 4 × 9 = 36.", "4 partes de 9. 4 × 9 = 36."],
+          ["2 parts, one of 4 and one of 9. 4 + 9 = 13.", "2 partes, una de 4 y otra de 9. 4 + 9 = 13."],
+          ["6 parts of 9. 6 × 9 = 54.", "6 partes de 9. 6 × 9 = 54."]
+        ],
+        "answer": 0,
+        "hint": ["How many trays are there? Draw one part per tray and label it with the rolls on that tray.", "¿Cuántas bandejas hay? Dibuja una parte por bandeja y anota cuántos panes hay en ella."],
+        "why": ["The four trays give four equal parts of 9 rolls. The whole strip represents 4 × 9 = 36 rolls.", "Las cuatro bandejas dan cuatro partes iguales de 9 panes. La tira completa representa 4 × 9 = 36 panes."]
+      },
+      {
+        "prompt": ["How should you divide the same strip to show the share for each table?", "¿Cómo debes dividir la misma tira para mostrar lo que recibe cada mesa?"],
+        "choices": [
+          ["4 parts of 9. 36 ÷ 4 = 9.", "4 partes de 9. 36 ÷ 4 = 9."],
+          ["9 parts of 4. 36 ÷ 9 = 4.", "9 partes de 4. 36 ÷ 9 = 4."],
+          ["6 parts of 6. 36 ÷ 6 = 6.", "6 partes de 6. 36 ÷ 6 = 6."]
+        ],
+        "answer": 2,
+        "hint": ["Every table needs one equal part. How many tables are waiting for rolls?", "Cada mesa necesita una parte igual. ¿Cuántas mesas esperan los panes?"],
+        "why": ["The whole strip still represents 36 rolls. Split it into 6 parts for the 6 tables. Each table gets 6 rolls.", "La tira completa sigue representando 36 panes. Divídela en 6 partes para las 6 mesas. Cada mesa recibe 6 panes."]
+      }
+    ]
+  },
+  "3.4K": {
+    "short": ["Bracelets", "Pulseras"],
+    "cues": [
+      ["Eight bags each hold six beads. We need the total number of beads first.", "Hay ocho bolsas con seis cuentas cada una. Primero necesitamos el total de cuentas."],
+      ["Each bracelet uses four beads. This time we know the group size and want the number of groups.", "Cada pulsera lleva cuatro cuentas. Ahora sabemos el tamaño de cada grupo y queremos saber cuántos grupos hay."],
+      ["Enter the total, make groups of four beads and find the number of bracelets.", "Escribe el total, forma grupos de cuatro cuentas y calcula cuántas pulseras puedes hacer."]
+    ],
+    "terms": [
+      [["Number of groups", "Número de grupos"], ["How many equal groups you can make. With 20 beads and 5 per bracelet, you can make 4 bracelets.", "La cantidad de grupos iguales que puedes formar. Con 20 cuentas y 5 por pulsera, puedes hacer 4 pulseras."]],
+      [["Two-step problem", "Problema de dos pasos"], ["A problem where the result of one calculation helps you do the next calculation.", "Un problema en el que el resultado de un cálculo te ayuda a hacer el siguiente."]]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which calculation finds all the beads before you make any bracelets?", "¿Qué cálculo da el total de cuentas antes de hacer las pulseras?"],
+        "choices": [
+          ["8 + 6 = 14 beads", "8 + 6 = 14 cuentas"],
+          ["8 × 6 = 48 beads", "8 × 6 = 48 cuentas"],
+          ["8 × 4 = 32 beads", "8 × 4 = 32 cuentas"]
+        ],
+        "answer": 1,
+        "hint": ["Each bag contributes 6 beads. Count one group of 6 for every bag.", "Cada bolsa aporta 6 cuentas. Cuenta un grupo de 6 por cada bolsa."],
+        "why": ["There are 8 groups of 6 beads, so the total is 8 × 6 = 48 beads.", "Hay 8 grupos de 6 cuentas, así que el total es 8 × 6 = 48 cuentas."]
+      },
+      {
+        "prompt": ["Which division tells how many bracelets you can make?", "¿Qué división indica cuántas pulseras puedes hacer?"],
+        "choices": [
+          ["48 ÷ 4 = 12 bracelets", "48 ÷ 4 = 12 pulseras"],
+          ["48 ÷ 6 = 8 bracelets", "48 ÷ 6 = 8 pulseras"],
+          ["48 ÷ 8 = 6 bracelets", "48 ÷ 8 = 6 pulseras"]
+        ],
+        "answer": 0,
+        "hint": ["The bags are empty now. Use the number of beads needed for one bracelet as the divisor.", "Las bolsas ya están vacías. Usa como divisor la cantidad de cuentas que se necesita para una pulsera."],
+        "why": ["There are 12 groups of 4 beads in 48. Check with 12 × 4 = 48. You can make 12 bracelets with no beads left over.", "En 48 hay 12 grupos de 4 cuentas. Comprueba con 12 × 4 = 48. Puedes hacer 12 pulseras sin que sobre ninguna cuenta."]
+      }
+    ]
+  }
+}

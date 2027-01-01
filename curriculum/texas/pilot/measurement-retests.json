@@ -1,0 +1,111 @@
+{
+  "3.6A": {
+    "model": ["Compare a paper circle with a ball. Trace a flat outline, then turn the ball. Ask whether one flat face is enough to put a solid in the all-flat group.", "Compara un círculo de papel con una pelota. Traza el contorno del círculo y gira la pelota. Pregunta si una sola cara plana basta para clasificar un cuerpo con los que solo tienen caras planas."],
+    "prompt": ["Sort a triangle, a circle, a cube, a cylinder, a sphere and a triangular prism. How many are flat figures? How many are solids? How many of the solids have a curved surface? Explain the rule.", "Clasifica un triángulo, un círculo, un cubo, un cilindro, una esfera y un prisma triangular. ¿Cuántas son figuras planas? ¿Cuántos son cuerpos geométricos? ¿Cuántos de esos cuerpos tienen una superficie curva? Explica la regla."],
+    "fields": [
+      {
+        "label": ["Flat figures", "Figuras planas"],
+        "answer": 2
+      },
+      {
+        "label": ["Solids", "Cuerpos geométricos"],
+        "answer": 4
+      },
+      {
+        "label": ["Solids with a curved surface", "Cuerpos con superficie curva"],
+        "answer": 2
+      }
+    ],
+    "why": ["The triangle and circle are the 2 flat figures. The other 4 are solids. Of those, only the cylinder and sphere have a curved surface.", "El triángulo y el círculo son las 2 figuras planas. Los otros 4 son cuerpos geométricos. Solo el cilindro y la esfera tienen una superficie curva."],
+    "rubric": ["Ask why the circle belongs with the triangle even though its edge is curved. Check that the learner counts the cylinder only once among the solids.", "Pregunta por qué el círculo va con el triángulo aunque su borde sea curvo. Comprueba que se cuente el cilindro una sola vez entre los cuerpos."]
+  },
+  "3.6B": {
+    "model": ["Compare a square with a slanted parallelogram. Extend the opposite sides. Move one corner of a figure and check both pairs again. A drawing must close without crossing itself.", "Compara un cuadrado con un paralelogramo inclinado. Prolonga los lados opuestos. Mueve un vértice y revisa los dos pares de nuevo. El dibujo debe cerrarse sin cruzarse."],
+    "prompt": ["Draw a square and a parallelogram that has no right angles. Count the right angles in the square and the parallel pairs in the parallelogram. Draw a third quadrilateral with fewer parallel pairs than a trapezoid with exactly one pair. How many pairs does your third figure have?", "Dibuja un cuadrado y un paralelogramo sin ángulos rectos. Cuenta los ángulos rectos del cuadrado y los pares de lados paralelos del paralelogramo. Dibuja otro cuadrilátero con menos pares de lados paralelos que un trapecio con un solo par. ¿Cuántos pares tiene tu última figura?"],
+    "fields": [
+      {
+        "label": ["Right angles in the square", "Ángulos rectos del cuadrado"],
+        "answer": 4
+      },
+      {
+        "label": ["Parallel pairs in the parallelogram", "Pares paralelos del paralelogramo"],
+        "answer": 2
+      },
+      {
+        "label": ["Parallel pairs in your third figure", "Pares paralelos de tu última figura"],
+        "answer": 0
+      }
+    ],
+    "why": ["The square has 4 right angles. The parallelogram has 2 pairs of parallel sides. The last figure has 0 parallel pairs and still has four straight sides.", "El cuadrado tiene 4 ángulos rectos. El paralelogramo tiene 2 pares de lados paralelos. La última figura tiene 0 pares paralelos y conserva cuatro lados rectos."],
+    "rubric": ["Inspect all three drawings. For the last one, verify that four straight segments close without crossing and that neither pair of opposite sides is parallel.", "Revisa los tres dibujos. En el último, comprueba que cuatro segmentos rectos se cierran sin cruzarse y que ningún par de lados opuestos es paralelo."]
+  },
+  "3.7B": {
+    "model": ["Mark a starting corner. Put a tick on each known side as you add. Use the unknown side to close the distance back to the starting corner.", "Marca una esquina inicial. Haz una marca en cada lado conocido al sumarlo. Usa el lado desconocido para completar el recorrido hasta la esquina inicial."],
+    "prompt": ["A four-sided garden has a perimeter of 40 meters. Three sides measure 9, 12 and 11 meters. Draw the garden. Find the sum of the known lengths and the missing length. Check by adding all four sides.", "Un jardín de cuatro lados tiene un perímetro de 40 metros. Tres lados miden 9, 12 y 11 metros. Dibuja el jardín. Halla la suma de las longitudes conocidas y la longitud que falta. Comprueba sumando los cuatro lados."],
+    "fields": [
+      {
+        "label": ["Known lengths together (m)", "Suma de los lados conocidos (m)"],
+        "answer": 32
+      },
+      {
+        "label": ["Missing length (m)", "Longitud que falta (m)"],
+        "answer": 8
+      }
+    ],
+    "why": ["The known sides total 9 + 12 + 11 = 32 m. The missing side measures 40 − 32 = 8 m. The four sides add to 40 m.", "Los lados conocidos suman 9 + 12 + 11 = 32 m. El lado que falta mide 40 − 32 = 8 m. Los cuatro lados suman 40 m."],
+    "rubric": ["Check that the learner uses each side once, subtracts from the full perimeter and reports a length in meters.", "Comprueba que se use cada lado una vez, se reste del perímetro total y se exprese la longitud en metros."]
+  },
+  "3.6C": {
+    "model": ["Slide a row of seven tiles down the grid. Ask how many rows cover the rectangle. Contrast tracing its edge with covering its inside.", "Desliza una fila de siete piezas hacia abajo por la cuadrícula. Pregunta cuántas filas cubren el rectángulo. Compara recorrer el borde con cubrir el interior."],
+    "prompt": ["A rectangular floor has 6 rows of 9 square tiles. Each tile covers one square meter. Sketch the rows. What is the area of two rows? What is the area of the whole floor?", "Un piso rectangular tiene 6 filas de 9 baldosas cuadradas. Cada baldosa cubre un metro cuadrado. Dibuja las filas. ¿Cuál es el área de dos filas? ¿Cuál es el área de todo el piso?"],
+    "fields": [
+      {
+        "label": ["Two rows (m²)", "Dos filas (m²)"],
+        "answer": 18
+      },
+      {
+        "label": ["Entire floor (m²)", "Piso completo (m²)"],
+        "answer": 54
+      }
+    ],
+    "why": ["Two rows cover 2 × 9 = 18 m². Six rows cover 6 × 9 = 54 m². Three groups of two rows also cover 54 m².", "Dos filas cubren 2 × 9 = 18 m². Seis filas cubren 6 × 9 = 54 m². Tres grupos de dos filas también cubren 54 m²."],
+    "rubric": ["Look for equal rows covering the whole floor. Ask what each factor means and why the answer is in square meters.", "Busca filas iguales que cubran todo el piso. Pregunta qué significa cada factor y por qué la respuesta se da en metros cuadrados."]
+  },
+  "3.6D": {
+    "model": ["Trace one straight cut from the inside corner to the edge. Shade the two parts differently. Try the other cut and ask why the total area is unchanged.", "Traza un corte recto desde la esquina interior hasta el borde. Colorea cada parte de manera distinta. Prueba el otro corte y pregunta por qué el área total se mantiene."],
+    "prompt": ["Draw a rectangle 9 cm wide and 6 cm tall. Remove a corner 3 cm wide and 4 cm tall from the top right. Split the remaining shape into two rectangles. Give their areas in either order, then the total area. Show where you split it.", "Dibuja un rectángulo de 9 cm de ancho y 6 cm de alto. Recorta en la esquina superior derecha un rectángulo de 3 cm de ancho y 4 cm de alto. Divide la figura restante en dos rectángulos. Escribe sus áreas en cualquier orden y luego el área total. Muestra el corte."],
+    "fields": [
+      {
+        "label": ["First part (cm²)", "Primera parte (cm²)"],
+        "answer": 36
+      },
+      {
+        "label": ["Second part (cm²)", "Segunda parte (cm²)"],
+        "answer": 6
+      },
+      {
+        "label": ["Total (cm²)", "Total (cm²)"],
+        "answer": 42
+      }
+    ],
+    "why": ["A vertical cut gives 6 × 6 and 3 × 2, so 36 + 6 = 42 cm². A horizontal cut gives 6 × 4 and 9 × 2, so 24 + 18 = 42 cm².", "Un corte vertical da 6 × 6 y 3 × 2, así que 36 + 6 = 42 cm². Un corte horizontal da 6 × 4 y 9 × 2, así que 24 + 18 = 42 cm²."],
+    "rubric": ["Accept either pair in either order. Ask the learner to trace the two parts and show that every remaining square is counted exactly once.", "Acepta cualquiera de los dos pares en cualquier orden. Pide que se señalen las dos partes y se muestre que cada cuadrado restante se contó una sola vez."],
+    "alternatives": [
+      [
+        6,
+        36,
+        42
+      ],
+      [
+        24,
+        18,
+        42
+      ],
+      [
+        18,
+        24,
+        42
+      ]
+    ]
+  }
+}

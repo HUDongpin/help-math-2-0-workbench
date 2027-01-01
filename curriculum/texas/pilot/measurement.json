@@ -1,0 +1,225 @@
+{
+  "3.6A": {
+    "short": ["Sort solids", "Clasificar cuerpos"],
+    "cues": [
+      ["A shape on paper is flat. A solid takes up space. Look at the six solids and name any you recognize.", "Una figura plana se puede dibujar en papel. Un cuerpo geométrico ocupa espacio. Observa los seis cuerpos y nombra los que reconozcas."],
+      ["Imagine sliding a finger across each surface. A face is flat. A curved surface bends.", "Imagina que deslizas un dedo por cada superficie. Una cara es plana. Una superficie curva cambia de dirección."],
+      ["For each solid, choose whether all surfaces are flat or at least one is curved. Explain the property your groups share.", "Indica si todas las superficies de cada cuerpo son planas o si al menos una es curva. Explica qué tienen en común los cuerpos de cada grupo."]
+    ],
+    "terms": [
+      [
+        ["Face", "Cara"],
+        ["A flat surface of a solid. A cube has six square faces.", "Superficie plana de un cuerpo. Un cubo tiene seis caras cuadradas."]
+      ],
+      [
+        ["Curved surface", "Superficie curva"],
+        ["A surface that bends, like the outside of a ball or the side of a can.", "Superficie que se curva, como la de una pelota o la parte lateral de una lata."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which group has only solids with a curved surface?", "¿En qué grupo todos los cuerpos tienen una superficie curva?"],
+        "choices": [
+          ["Sphere, cylinder and cone", "Esfera, cilindro y cono"],
+          ["Cube, sphere and cylinder", "Cubo, esfera y cilindro"],
+          ["Cube and both prisms", "Cubo y los dos prismas"]
+        ],
+        "answer": 0,
+        "hint": ["A solid can have a curved side even if its base is flat.", "Un cuerpo puede tener un lado curvo aunque su base sea plana."],
+        "why": ["A sphere curves all around. A cylinder and a cone each have a curved surface, too.", "La esfera es curva por todas partes. El cilindro y el cono también tienen una superficie curva."]
+      },
+      {
+        "prompt": ["A cube and a triangular prism have different faces. Why are they in the same group here?", "Un cubo y un prisma triangular tienen caras distintas. ¿Por qué están en el mismo grupo aquí?"],
+        "choices": [
+          ["Both have six square faces.", "Los dos tienen seis caras cuadradas."],
+          ["Both have only flat faces.", "Los dos tienen solo caras planas."],
+          ["Both have circular bases.", "Los dos tienen bases circulares."]
+        ],
+        "answer": 1,
+        "hint": ["Use the sorting rule. Focus on the surfaces, even when their shapes differ.", "Usa la regla de clasificación. Fíjate en las superficies aunque tengan formas distintas."],
+        "why": ["All their faces are flat. Some faces of the triangular prism are triangles, while every face of the cube is a square.", "Todas sus caras son planas. Algunas caras del prisma triangular son triángulos y cada cara del cubo es un cuadrado."]
+      }
+    ]
+  },
+  "3.6B": {
+    "short": ["Four sides", "Cuatro lados"],
+    "cues": [
+      ["Look at the rectangle and the rhombus. Trace around each figure and return to the starting point.", "Observa el rectángulo y el rombo. Recorre el contorno de cada figura hasta volver al punto de partida."],
+      ["Count the straight sides. Compare the square, the parallelogram and the trapezoid. What do all five figures share?", "Cuenta los lados rectos. Compara el cuadrado, el paralelogramo y el trapecio. ¿Qué tienen en común las cinco figuras?"],
+      ["Choose the number of sides. Then tap four points in order to draw a quadrilateral with no parallel sides. Check your drawing.", "Elige el número de lados. Luego toca cuatro puntos en orden para dibujar un cuadrilátero sin lados paralelos. Comprueba tu dibujo."]
+    ],
+    "terms": [
+      [
+        ["Quadrilateral", "Cuadrilátero"],
+        ["A closed, flat figure with four straight sides. Its sides meet only at the corners.", "Figura plana y cerrada con cuatro lados rectos. Los lados solo se unen en las esquinas."]
+      ],
+      [
+        ["Parallel sides", "Lados paralelos"],
+        ["Sides that stay the same distance apart and never meet, even when extended.", "Lados que mantienen la misma distancia entre sí y nunca se cruzan aunque se prolonguen."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Why are both the rectangle and the rhombus quadrilaterals?", "¿Por qué tanto el rectángulo como el rombo son cuadriláteros?"],
+        "choices": [
+          ["Both must have four right angles.", "Los dos deben tener cuatro ángulos rectos."],
+          ["Both must have four equal sides.", "Los dos deben tener cuatro lados iguales."],
+          ["Both are closed figures with four straight sides.", "Los dos son figuras cerradas con cuatro lados rectos."]
+        ],
+        "answer": 2,
+        "hint": ["Trace the boundary. Which property stays true even when you tilt a side or stretch the shape?", "Recorre el contorno. ¿Qué propiedad se conserva aunque inclines un lado o estires la figura?"],
+        "why": ["Each has four straight sides that form a closed figure. Equal lengths and right angles describe special cases.", "Cada uno tiene cuatro lados rectos que forman una figura cerrada. Los lados iguales y los ángulos rectos describen casos especiales."]
+      },
+      {
+        "prompt": ["How can you check that your drawing is outside all five special groups?", "¿Cómo puedes comprobar que tu dibujo no pertenece a ninguno de los cinco grupos especiales?"],
+        "choices": [
+          ["Check that no opposite sides are parallel.", "Comprobar que ningún par de lados opuestos es paralelo."],
+          ["Check that the figure is tilted.", "Comprobar que la figura está inclinada."],
+          ["Check that it has four corners.", "Comprobar que tiene cuatro vértices."]
+        ],
+        "answer": 0,
+        "hint": ["Think about the opposite sides of each of the five figures.", "Piensa en los lados opuestos de cada una de las cinco figuras."],
+        "why": ["All five groups have at least one pair of parallel sides. A quadrilateral with no such pair lies outside them.", "Los cinco grupos tienen al menos un par de lados paralelos. Un cuadrilátero sin lados paralelos queda fuera de esos grupos."]
+      }
+    ]
+  },
+  "3.7B": {
+    "short": ["Missing side", "Lado que falta"],
+    "cues": [
+      ["Trace the five sides of the pentagon. One full trip around the boundary measures 28 centimeters.", "Recorre los cinco lados del pentágono. Una vuelta completa por el contorno mide 28 centímetros."],
+      ["Four lengths are known. Follow the sides labeled 6, 7, 5 and 4 centimeters. Which side still needs a length?", "Conoces cuatro longitudes. Sigue los lados que miden 6, 7, 5 y 4 centímetros. ¿Qué lado falta por medir?"],
+      ["Select each known side once and enter their sum. Subtract it from the perimeter to find the missing length.", "Selecciona cada lado conocido una vez y escribe la suma. Réstala del perímetro para hallar la longitud que falta."]
+    ],
+    "terms": [
+      [
+        ["Perimeter", "Perímetro"],
+        ["The distance all the way around a flat figure. Add the lengths of all its sides.", "Distancia alrededor de una figura plana. Suma las longitudes de todos sus lados."]
+      ],
+      [
+        ["Missing length", "Longitud desconocida"],
+        ["A length to find. It completes the distance around the figure.", "Longitud que se debe hallar para completar la distancia alrededor de la figura."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["What is the sum of the four labeled lengths?", "¿Cuánto suman las cuatro longitudes indicadas?"],
+        "choices": [
+          ["28 cm", "28 cm"],
+          ["22 cm", "22 cm"],
+          ["18 cm", "18 cm"]
+        ],
+        "answer": 1,
+        "hint": ["Start with 6 + 7. Add the other two labeled lengths once each.", "Empieza con 6 + 7. Agrega las otras dos longitudes una vez cada una."],
+        "why": ["6 + 7 + 5 + 4 = 22 cm. This is the distance along four sides.", "6 + 7 + 5 + 4 = 22 cm. Esta es la distancia que recorres por cuatro lados."]
+      },
+      {
+        "prompt": ["Which equation checks the missing length and completes the perimeter?", "¿Qué ecuación comprueba la longitud que falta y completa el perímetro?"],
+        "choices": [
+          ["22 + 5 = 27", "22 + 5 = 27"],
+          ["22 + 28 = 50", "22 + 28 = 50"],
+          ["22 + 6 = 28", "22 + 6 = 28"]
+        ],
+        "answer": 2,
+        "hint": ["The distance along all five sides must be 28 cm.", "La distancia a lo largo de los cinco lados debe ser de 28 cm."],
+        "why": ["The missing side is 28 − 22 = 6 cm. Adding 6 cm to 22 cm gives the full perimeter of 28 cm.", "El lado que falta mide 28 − 22 = 6 cm. Al sumar 6 cm a 22 cm se obtiene el perímetro de 28 cm."]
+      }
+    ]
+  },
+  "3.6C": {
+    "short": ["Rows and area", "Filas y área"],
+    "cues": [
+      ["Picture the inside of the rectangle covered with unit squares. The squares fit together without gaps or overlaps.", "Imagina el interior del rectángulo cubierto de cuadrados unitarios. Encajan sin dejar huecos ni superponerse."],
+      ["Look across one row. Seven squares fit in that row. Every row must have the same number of squares.", "Observa una fila. Caben siete cuadrados en ella. Todas las filas deben tener el mismo número de cuadrados."],
+      ["Fill five rows. Choose a multiplication, enter the area and select the unit that measures the space covered.", "Completa cinco filas. Elige una multiplicación, escribe el área y selecciona la unidad que mide el espacio cubierto."]
+    ],
+    "terms": [
+      [
+        ["Unit square", "Cuadrado unitario"],
+        ["A square with sides one unit long. It covers one square unit.", "Cuadrado cuyos lados miden una unidad. Cubre una unidad cuadrada."]
+      ],
+      [
+        ["Area", "Área"],
+        ["The amount of space inside a flat figure, measured in square units.", "Medida del espacio dentro de una figura plana, expresada en unidades cuadradas."]
+      ]
+    ],
+    "warmups": [
+      {
+        "prompt": ["A mat has 3 rows of 6 square tiles. Which multiplication counts all the tiles?", "Un tapete tiene 3 filas de 6 piezas cuadradas. ¿Qué multiplicación cuenta todas las piezas?"],
+        "choices": [
+          ["3 × 6", "3 × 6"],
+          ["3 × 3", "3 × 3"],
+          ["6 × 6", "6 × 6"]
+        ],
+        "answer": 0,
+        "hint": ["Use one factor for the number of rows and one for the number in a row.", "Usa un factor para el número de filas y otro para la cantidad de piezas en cada fila."],
+        "why": ["There are 3 equal groups of 6 tiles, so 3 × 6 = 18 tiles.", "Hay 3 grupos iguales de 6 piezas, así que 3 × 6 = 18 piezas."]
+      }
+    ],
+    "checks": [
+      {
+        "prompt": ["Which expression counts all the unit squares in the five rows?", "¿Qué expresión cuenta todos los cuadrados unitarios de las cinco filas?"],
+        "choices": [
+          ["5 + 7", "5 + 7"],
+          ["5 × 7", "5 × 7"],
+          ["5 + 7 + 5 + 7", "5 + 7 + 5 + 7"]
+        ],
+        "answer": 1,
+        "hint": ["Think of seven squares per row, repeated five times.", "Piensa en siete cuadrados por fila, cinco veces."],
+        "why": ["The five equal rows give 7 + 7 + 7 + 7 + 7 = 5 × 7.", "Las cinco filas iguales dan 7 + 7 + 7 + 7 + 7 = 5 × 7."]
+      },
+      {
+        "prompt": ["How should you report the area of the rectangle?", "¿Cómo debes expresar el área del rectángulo?"],
+        "choices": [
+          ["35 square units", "35 unidades cuadradas"],
+          ["35 units", "35 unidades"],
+          ["24 square units", "24 unidades cuadradas"]
+        ],
+        "answer": 0,
+        "hint": ["Each tile covers a square of space. Use a unit of area.", "Cada pieza cubre un espacio cuadrado. Usa una unidad de área."],
+        "why": ["The 35 unit squares cover the inside, so the area is 35 square units.", "Los 35 cuadrados unitarios cubren el interior. El área es de 35 unidades cuadradas."]
+      }
+    ]
+  },
+  "3.6D": {
+    "short": ["Split the L", "Dividir la L"],
+    "cues": [
+      ["The full rectangle is seven centimeters wide and five centimeters tall. Each small square covers one square centimeter.", "El rectángulo completo mide siete centímetros de ancho y cinco de alto. Cada cuadrado pequeño cubre un centímetro cuadrado."],
+      ["Look at the top right corner. Removing a piece three centimeters wide and two centimeters tall leaves a shape like the letter L.", "Observa la esquina superior derecha. Al quitar una pieza de tres centímetros de ancho y dos de alto, queda una figura con forma de ele."],
+      ["Cut away the corner. Choose a vertical or horizontal split. Find both areas and add them. Check that you counted each square once.", "Recorta la esquina. Elige una división vertical u horizontal. Calcula las dos áreas y súmalas. Comprueba que contaste cada cuadrado una sola vez."]
+    ],
+    "terms": [
+      [
+        ["Composite figure", "Figura compuesta"],
+        ["A shape built from simpler shapes, such as two rectangles joined along an edge.", "Figura formada por figuras más sencillas, como dos rectángulos unidos a lo largo de un lado."]
+      ],
+      [
+        ["Non-overlapping parts", "Partes sin superposición"],
+        ["Parts that share no inside space. They may touch along an edge.", "Partes que no comparten espacio interior. Pueden tocarse a lo largo de un lado."]
+      ]
+    ],
+    "checks": [
+      {
+        "prompt": ["Which pair of areas covers the remaining shape when you cut straight down from its inside corner?", "¿Qué par de áreas cubre la figura restante al cortar hacia abajo desde la esquina interior?"],
+        "choices": [
+          ["35 cm² and 6 cm²", "35 cm² y 6 cm²"],
+          ["20 cm² and 15 cm²", "20 cm² y 15 cm²"],
+          ["20 cm² and 9 cm²", "20 cm² y 9 cm²"]
+        ],
+        "answer": 2,
+        "hint": ["The left rectangle is 4 cm wide and 5 cm tall. How high is the remaining piece on the right?", "El rectángulo izquierdo mide 4 cm de ancho y 5 cm de alto. ¿Qué altura tiene la pieza que queda a la derecha?"],
+        "why": ["The left part covers 4 × 5 = 20 cm². On the right, 5 − 2 = 3 cm remain, so the area there is 3 × 3 = 9 cm².", "La parte izquierda cubre 4 × 5 = 20 cm². A la derecha quedan 5 − 2 = 3 cm de alto. Esa área es de 3 × 3 = 9 cm²."]
+      },
+      {
+        "prompt": ["What area do you get with either split?", "¿Qué área obtienes con cualquiera de las dos divisiones?"],
+        "choices": [
+          ["23 cm²", "23 cm²"],
+          ["29 cm²", "29 cm²"],
+          ["35 cm²", "35 cm²"]
+        ],
+        "answer": 1,
+        "hint": ["Try the other split. The two rectangles must cover the same shape without counting any square twice.", "Prueba la otra división. Los dos rectángulos deben cubrir la misma figura sin contar dos veces ningún cuadrado."],
+        "why": ["Both splits give 29 cm². A vertical split gives 20 + 9, and a horizontal split gives 8 + 21.", "Las dos divisiones dan 29 cm². Con el corte vertical sumas 20 + 9 y con el horizontal sumas 8 + 21."]
+      }
+    ]
+  }
+}

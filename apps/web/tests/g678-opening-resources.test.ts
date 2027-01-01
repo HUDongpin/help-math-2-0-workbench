@@ -3,8 +3,9 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
-import {previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
+import {classroomChanges, previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
+import {restoreCanvasImports} from '../lib/g678-previous-player';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
 const courses = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/REGISTERED-COURSES.json', import.meta.url), 'utf8'));
@@ -160,6 +161,43 @@ test('renumbered lessons reuse only verified bytes and same-path collisions fail
   assert.throws(() => retentionPlan([b], [[b[0], b[1] + 1, b[2]]]), /same path/u);
 });
 
+test('renumbered canvas imports recover only exact archived bytes', () => {
+  const canvas = 'static/chunks/41656-7a7f419e512142fe.js';
+  const lesson = 'static/chunks/10029.0123456789abcdef.js';
+  const previous = 'static/chunks/10029.33891d35c9d5516d.js';
+  const source = Buffer.from('const canvas=t(41656);');
+  const old = Buffer.from('const canvas=t(6206);');
+  const hash = createHash('sha256').update(old).digest('hex');
+  const active = [[canvas, 1, ''], [lesson, source.length, '']] as const;
+  const plan = retentionPlan([[previous, old.length, hash]], active);
+  const restored = restoreCanvasImports(active, plan.missing, plan.byHash, () => source);
+  assert.deepEqual(restored.get(previous), old);
+  assert.equal(plan.byHash.get(hash), previous);
+  assert.equal(source.toString(), 'const canvas=t(41656);');
+  for (const row of [[previous, old.length + 1, hash], [previous, old.length, '0'.repeat(64)]] as const) {
+    const invalid = retentionPlan([row], active);
+    assert.equal(restoreCanvasImports(active, invalid.missing, invalid.byHash, () => source).size, 0);
+    assert(!invalid.byHash.has(row[2]));
+  }
+});
+
+test('retention follows the renumbered shared player among other lazy chunks', async () => {
+  const files = previousFiles(oldInventory).map(row => row[0]);
+  const player = 'static/chunks/83712.9a76950aeea6118f.js';
+  const other = 'static/chunks/95120.b7f65b986ca0a94d.js';
+  const remaining = files.slice(1).filter(name => name !== previousPlayer.filename);
+  const active = [player, other, ...remaining].sort();
+  const shared = ['static/chunks/17300-36f4751925b0e1e4.js', player];
+  const unexpected = (): never => { throw new Error('unexpected access'); };
+  // A renumbered player must pass selection and reach the byte checks.
+  await assert.rejects(retainPreviousFiles(oldInventory, active, shared, 'new.example', () => Buffer.alloc(0), unexpected),
+    /same path has different bytes/u);
+  for (const invalid of [[], [player, other]]) {
+    await assert.rejects(retainPreviousFiles(oldInventory, active, invalid, 'new.example', unexpected, unexpected),
+      /unexpected active player/u);
+  }
+});
+
 test('retention refuses a missing, ambiguous, occupied or unrelated player before reading bytes', async () => {
   const files = previousFiles(oldInventory).map(row => row[0]);
   const one = 'static/chunks/45410.0101010101010101.js';
@@ -173,4 +211,58 @@ test('retention refuses a missing, ambiguous, occupied or unrelated player befor
   }
   await assert.rejects(retainPreviousFiles(oldInventory, active, [two], 'new.example', unexpected, unexpected),
     /unexpected active player/u);
+  const extra = ['static/chunks/101.0000000000000000.js', 1, 'a'.repeat(64)] as const;
+  const reviewed = {added: [extra], retired: []};
+  for (const list of [active, [...active, extra[0], extra[0]].sort(), [...active, '../private.js'].sort()]) {
+    await assert.rejects(retainPreviousFiles(oldInventory, list, [one], 'new.example', unexpected, unexpected, reviewed),
+      /invalid active file list/u);
+  }
+});
+
+test('net additions require an exact path, byte length and hash separate from replacements', () => {
+  const [a, b] = previousFiles(oldInventory);
+  const moved = ['static/chunks/101.0000000000000000.js', a[1], a[2]] as const;
+  const extra = ['static/chunks/102.0000000000000000.js', 42, 'a'.repeat(64)] as const;
+  const active = [b, moved, extra];
+  const reviewed = {added: [extra], retired: []};
+  const changes = [[0, moved[0], 0]];
+  assert.deepEqual(classroomChanges([a, b], [b, moved]), {changes, additions: [], retired: []});
+  assert.deepEqual(classroomChanges([a, b], active, reviewed), {changes, additions: [extra], retired: []});
+  assert.throws(() => classroomChanges([a, b], active), /net file count/);
+  assert.throws(() => classroomChanges([a, b], [b, moved], reviewed), /net file count/);
+  assert.throws(() => classroomChanges([a, b], active, {added: [extra, moved], retired: [a[0]]}), /net file count/);
+  for (const row of [a, b, [extra[0], 43, extra[2]], [extra[0], 42, 'b'.repeat(64)]] as const) {
+    assert.throws(() => classroomChanges([a, b], active, {added: [row], retired: []}), /added files/);
+  }
+  const another = ['static/chunks/103.0000000000000000.js', 42, extra[2]] as const;
+  assert.throws(() => classroomChanges([a, b], [b, moved, another], reviewed), /added files/);
+  assert.throws(() => classroomChanges([a, b], [...active, another], {added: [extra, extra], retired: []}), /added files/);
+});
+
+test('retirement leaves original bytes in the recovery plan and cannot exempt either player', () => {
+  const old = previousFiles(oldInventory);
+  const [a, b, c] = old;
+  const player = old.find(row => row[0] === previousPlayer.filename)!;
+  const replacement = ['static/chunks/105.0000000000000000.js', 7, 'a'.repeat(64)] as const;
+  const prior = [a, b, c], active = [b, replacement];
+  assert.deepEqual(classroomChanges(prior, active, {added: [], retired: [a[0]]}), {
+    changes: [[2, ...replacement]], additions: [], retired: [0],
+  });
+  assert.deepEqual(retentionPlan(prior, active).missing, [a, c]);
+  assert.throws(() => classroomChanges(prior, active), /net file count/);
+  for (const name of [b[0], 'unknown']) {
+    assert.throws(() => classroomChanges(prior, active, {added: [], retired: [name]}), /retired files/);
+  }
+  assert.throws(() => classroomChanges([player], [], {added: [], retired: [player[0]]}), /retired files/);
+  assert.throws(() => classroomChanges([], [player], {added: [player], retired: []}), /added files/);
+});
+
+test('reviewed net changes preserve file count and byte budgets', () => {
+  const prior = previousFiles(oldInventory);
+  const tooMany = prior.slice(0, 65);
+  const tooLarge = [[prior[0][0], 8388609, prior[0][2]]] as const;
+  for (const files of [tooMany, tooLarge]) {
+    assert.throws(() => classroomChanges([], files, {added: files, retired: []}), /volume of changed files/);
+    assert.throws(() => classroomChanges(files, [], {added: [], retired: files.map(row => row[0])}), /volume of changed files/);
+  }
 });

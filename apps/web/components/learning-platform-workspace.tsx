@@ -23,6 +23,7 @@ import {
   Shapes,
   Sigma,
   Sparkles,
+  Star,
   Sun,
   ThermometerSnowflake,
 } from 'lucide-react';
@@ -428,6 +429,7 @@ export function LearningPlatformWorkspace({
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
   sharedLessons = [],
+  texasStudy = false,
 }: {
   activeLesson: AvailableLearningLesson | null;
   authStatus: PublicAuthStatus;
@@ -441,6 +443,7 @@ export function LearningPlatformWorkspace({
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
   sharedLessons?: readonly SharedLessonCard[];
+  texasStudy?: boolean;
 }) {
   const spanish = locale === 'es';
   const g4L3 = availableLessons.find(lesson =>
@@ -623,6 +626,7 @@ export function LearningPlatformWorkspace({
                 <button aria-current={screen === target ? 'page' : undefined} key={target} onClick={() => openScreen(target)} type="button">
                   {spanish ? es : en}
                 </button>)}
+              {texasStudy && <Link prefetch={false} data-texas-study-entry href="/texas">Texas TEKS</Link>}
               <TeacherNovaControls locale={locale} />
               {designerNavigation}
             </div>
@@ -643,6 +647,9 @@ export function LearningPlatformWorkspace({
                 : <span aria-disabled="true" title={spanish ? 'Lección no disponible' : 'Lesson unavailable'}>
                     <LockKeyhole size={20} aria-hidden="true" />{spanish ? 'Mi lección' : 'My lesson'}
                   </span>}
+              {texasStudy && <Link prefetch={false} data-texas-study-entry href="/texas">
+                <Star size={20} aria-hidden="true" />Texas TEKS
+              </Link>}
               {studentNav.map(({screen: target, Icon, en, es, tail}) =>
                 <button aria-current={screen === target ? 'page' : undefined} key={target}
                   aria-label={tail ? `${spanish ? es : en} ${tail}` : undefined}

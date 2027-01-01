@@ -6174,6 +6174,19 @@ body:has(.lesson-shell2) {
   background: rgb(0 15 45 / 58%);
 }
 
+/* Keep the modern exit decision above the quiz and in view on long pages. */
+.lesson-shell2[data-host-presentation='modern-wide'][data-exit-decision='prompt']
+  .lesson-shell2__legacy-stage:has(> .lesson-shell2__exit-prompt--modern) {
+  isolation: auto;
+}
+
+.lesson-shell2[data-host-presentation='modern-wide']
+  .lesson-shell2__exit-prompt--modern {
+  backdrop-filter: blur(7px);
+  position: fixed;
+  z-index: 102;
+}
+
 .lesson-shell2__exit-source-image {
   height: var(--lesson-exit-source-height);
   left: var(--lesson-exit-source-left);
@@ -8609,6 +8622,11 @@ body:has(.lesson-shell2) {
   justify-content: center;
   line-height: 1;
   width: 1.8rem;
+}
+
+/* Emoji fonts space digits widely. Use them only for the section emoji. */
+.lesson-shell2__spine-tick:not([data-section-emoji]) {
+  font-family: inherit;
 }
 
 .lesson-shell2__spine button[data-section-state='complete'] .lesson-shell2__spine-tick {
@@ -11387,6 +11405,56 @@ html[data-learning-platform-theme='dark'] body:has(.lesson-shell2) {
   }
 }
 
+/* The short landscape exercise needs one header row and, like wider touch
+   screens, its jump controls after the transport. Keep every action available. */
+@media (orientation: landscape) and (max-height: 500px) and (any-pointer: coarse) {
+  @media (min-width: 561px) and (max-width: 760px) {
+    .lesson-shell2[data-host-presentation='modern-wide']:has([data-in006-touch-line])
+      .lesson-shell2__learning-nav[data-lesson-platform-header] {
+      grid-template-columns: max-content minmax(0, 1fr) 48px;
+      grid-template-rows: minmax(48px, auto);
+      min-height: calc(60px + env(safe-area-inset-top));
+      padding-block: calc(5px + env(safe-area-inset-top)) 5px;
+    }
+
+    .lesson-shell2[data-host-presentation='modern-wide']:has([data-in006-touch-line])
+      .lesson-shell2__learning-nav[data-lesson-platform-header] > * {
+      grid-column: auto;
+      grid-row: 1;
+    }
+
+    .lesson-shell2[data-host-presentation='modern-wide']:has([data-in006-touch-line])
+      [data-assignment-header] .lesson-shell2__platform-brand > span {
+      display: none;
+    }
+  }
+
+  /* With larger text the directory can be taller than the lesson. Let the
+     last row absorb that difference, keeping the drawing in its own row. */
+  @media (min-width: 681px) and (max-width: 1279px) {
+    .lesson-shell2[data-host-presentation='modern-wide']
+      .lesson-shell2__learning-column:has([data-in006-touch-line]) {
+      align-self: stretch;
+      grid-template-rows: repeat(5, max-content) minmax(max-content, 1fr);
+    }
+
+    .lesson-shell2[data-host-presentation='modern-wide']
+      .course-g04-l03-in-006-mobile-controls--portal {
+      align-self: end;
+      grid-column: 1;
+      grid-row: 6;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .lesson-shell2[data-host-presentation='modern-wide']
+      .lesson-shell2__learning-column:has([data-in006-touch-line]) {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+}
+
 @media (max-width: 560px) {
   .lesson-shell2 {
     --lesson-platform-header-height: 128px;
@@ -11770,4 +11838,215 @@ body:has(
   justify-content: center;
   min-height: 44px;
   min-width: 44px;
+}
+
+/* My Lesson teaching mode. Keep the live stage and its controls mounted so
+   changes of display mode never restart narration or reset an exercise. */
+/* The button shares the heading row in both block and grid layouts. */
+.lesson-shell2[data-host-presentation='modern-wide'][data-teaching-fullscreen='false']
+  .lesson-shell2__fullscreen + .lesson-shell2__page-heading {
+  min-height: 48px;
+}
+@media (min-width: 1280px) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-teaching-fullscreen='false']
+    .lesson-shell2__fullscreen + .lesson-shell2__page-heading {
+    padding-inline-end: 54px;
+  }
+}
+
+.lesson-shell2 .lesson-shell2__fullscreen {
+  align-self: center;
+  justify-self: end;
+  grid-area: 1 / 1;
+  float: right;
+  position: relative;
+  margin-inline-start: 6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid #b6cbe4;
+  color: #174586;
+  background: #fff;
+  cursor: pointer;
+}
+.lesson-shell2 .lesson-shell2__fullscreen:hover { background: #e3efff; }
+.lesson-shell2 .lesson-shell2__fullscreen:focus-visible {
+  outline: 3px solid #f99b0b;
+  outline-offset: 2px;
+}
+
+html:has(.lesson-shell2[data-teaching-fullscreen='true']),
+body:has(.lesson-shell2[data-teaching-fullscreen='true']) {
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-gutter: auto;
+}
+
+main.lesson-shell2[data-host-presentation='modern-wide'][data-teaching-fullscreen='true'][data-modern-control-presentation='true'] {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: #10182b;
+
+  > :is(.lesson-shell2__learning-nav, .lesson-shell2__session-bar,
+        .lesson-shell2__disclosure, .lesson-shell2__status),
+  .lesson-shell2__spine, .lesson-shell2__page-heading,
+  .lesson-shell2__transport-boundary { display: none; }
+
+  .lesson-shell2__body,
+  .lesson-shell2__learning-column {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+  }
+
+  .lesson-shell2__learning-column {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: safe center;
+    overflow: auto;
+    overscroll-behavior: contain;
+    gap: 0;
+  }
+
+  .lesson-shell2__learning-column > * { flex-shrink: 0; }
+  .lesson-shell2__legacy-stage {
+    align-self: center;
+    width: min(100%, calc(100vh * var(--lesson-stage-aspect)));
+    width: min(100%, calc(100dvh * var(--lesson-stage-aspect)));
+    max-width: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  /* Elementary canvases cap at authored size. Scale the stage as a unit,
+     including hit targets, while the band keeps its exact source crop. */
+  .lesson-shell2__legacy-stage[data-scale-authored-stage='true'] > .lesson-shell2__stage {
+    width: var(--lesson-stage-max-width);
+    height: var(--lesson-authored-height);
+    transform: scale(var(--lesson-fullscreen-scale));
+    transform-origin: top left;
+    container-type: inline-size;
+  }
+
+  .lesson-shell2__legacy-stage[data-scale-authored-stage='true'] .runtime-shell {
+    top: 0;
+  }
+
+  /* Text pages and touch companions may need more than one screen. */
+  .lesson-shell2__legacy-stage:has([data-lesson-presentation='modern-text-v1'],
+    [data-hfr-native-presentation='true']) { width: 100%; }
+
+  .lesson-shell2__learning-column > :is(.lesson-shell2__page-interaction-companion,
+    .lesson-shell2__learning-support, .lesson-shell2__finished):not(:empty) {
+    width: min(100%, 60rem);
+    background: var(--lesson-platform-surface, white);
+    padding-bottom: 84px;
+  }
+
+  .lesson-shell2__fullscreen {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    top: max(12px, env(safe-area-inset-top));
+    z-index: 10;
+    box-shadow: 0 2px 12px #06142842;
+  }
+
+  .lesson-shell2__modern-toolbar {
+    position: fixed;
+    z-index: 9;
+    inset: auto 0 max(10px, env(safe-area-inset-bottom));
+    width: fit-content;
+    max-width: calc(100% - 12px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    margin: auto;
+    padding: 6px;
+    border-radius: 30px;
+    background: #102044ed;
+    box-shadow: 0 3px 16px #0003;
+  }
+
+  .lesson-shell2__modern-toolbar::after,
+  .lesson-shell2__modern-toolbar > :not(
+    [data-responsive-focus-key='previous'], [data-responsive-focus-key='next'],
+    [data-responsive-focus-key='pause'], [data-responsive-focus-key='replay'],
+    [data-responsive-focus-key='shell-continue'], .lesson-shell2__volume-control,
+    .lesson-shell2__narration, .lesson-shell2__modern-completion
+  ) { display: none; }
+
+  .lesson-shell2__modern-toolbar > :is([data-responsive-focus-key='previous'],
+    [data-responsive-focus-key='next'], [data-responsive-focus-key='pause'],
+    [data-responsive-focus-key='replay'], .lesson-shell2__narration),
+  .lesson-shell2__modern-toolbar .lesson-shell2__volume-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+    min-height: 46px;
+    padding: 0;
+    border-radius: 50%;
+    text-indent: -9999px;
+    font-size: 0;
+    overflow: hidden;
+  }
+
+  .lesson-shell2__modern-toolbar > .lesson-shell2__volume-control {
+    width: 46px;
+    min-width: 46px;
+    min-height: 46px;
+  }
+
+  .lesson-shell2__modern-toolbar > .lesson-shell2__modern-completion {
+    order: 4;
+    width: min(25vw, 300px);
+    flex: none;
+  }
+
+  &[data-controls-visible='false'] .lesson-shell2__fullscreen,
+  &[data-controls-visible='false'] .lesson-shell2__modern-toolbar:not(:has([data-responsive-focus-key='shell-continue'])) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 680px) {
+  /* The regular progress row forces display:flex, including on tiny screens. */
+  main.lesson-shell2[data-host-presentation='modern-wide'][data-teaching-fullscreen='true'][data-modern-control-presentation='true']
+    .lesson-shell2__modern-toolbar {
+    gap: 3px;
+    padding: 5px;
+  }
+  main.lesson-shell2[data-teaching-fullscreen='true'] .lesson-shell2__modern-completion {
+    display: none !important;
+  }
+  main.lesson-shell2[data-teaching-fullscreen='true'] .lesson-shell2__volume-popover {
+    right: 0;
+    left: auto;
+  }
 }

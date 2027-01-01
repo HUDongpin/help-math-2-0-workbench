@@ -1,0 +1,392 @@
+{
+  "3.2B": {
+    "model": [
+      "Ask the learner to trade ten bundles for one larger bundle, then undo the trade. What stayed the same?",
+      "Pídele que cambie diez grupos por uno más grande y que deshaga el cambio. ¿Qué se mantuvo igual?"
+    ],
+    "prompt": [
+      "How many thousands make ten thousand? Show or explain the exchange.",
+      "¿Cuántos millares forman una decena de millar? Muestra o explica el cambio."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Number of thousands",
+          "Cantidad de millares"
+        ],
+        "answer": 10
+      }
+    ],
+    "why": [
+      "Ten groups of 1,000 make 10,000. The value stays the same when we regroup.",
+      "Diez grupos de 1,000 forman 10,000. El valor no cambia al reagrupar."
+    ],
+    "rubric": [
+      "Listen for the factor of ten and a clear example of regrouping, not just a place name.",
+      "Comprueba que explique el factor de diez y dé un ejemplo de reagrupación."
+    ]
+  },
+  "3.2A": {
+    "model": [
+      "If a zero disappears, ask which positions have no bundles. Have the learner read the chart from left to right.",
+      "Si falta un cero, pregunta en qué posiciones no hay grupos. Pide que lea la tabla de izquierda a derecha."
+    ],
+    "prompt": [
+      "Show 50,208 in a place-value chart and in expanded form.",
+      "Representa 50,208 en una tabla de valor de posición y en forma desarrollada."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Ten thousands",
+          "Decenas de millar"
+        ],
+        "answer": 5
+      },
+      {
+        "label": [
+          "Thousands",
+          "Millares"
+        ],
+        "answer": 0
+      },
+      {
+        "label": [
+          "Hundreds",
+          "Centenas"
+        ],
+        "answer": 2
+      },
+      {
+        "label": [
+          "Tens",
+          "Decenas"
+        ],
+        "answer": 0
+      },
+      {
+        "label": [
+          "Ones",
+          "Unidades"
+        ],
+        "answer": 8
+      },
+      {
+        "answer": 50000,
+        "label": [
+          "Greatest addend",
+          "Sumando mayor"
+        ]
+      },
+      {
+        "answer": 200,
+        "label": [
+          "Middle addend",
+          "Sumando intermedio"
+        ]
+      },
+      {
+        "answer": 8,
+        "label": [
+          "Least addend",
+          "Sumando menor"
+        ]
+      }
+    ],
+    "why": [
+      "50,208 = 50,000 + 200 + 8. The zeros keep the thousands and tens places.",
+      "50,208 = 50,000 + 200 + 8. Los ceros conservan los lugares de los millares y las decenas."
+    ],
+    "rubric": [
+      "Check all five positions and all three parts of the sum. Why are there two zeros in the chart?",
+      "Revisa las cinco posiciones y los tres sumandos. ¿Por qué hay dos ceros en la tabla?"
+    ]
+  },
+  "3.2D": {
+    "model": [
+      "Align the digits. Cover the matching places, then compare the first different place from the left.",
+      "Alinea las cifras. Tapa las posiciones iguales y compara la primera posición distinta desde la izquierda."
+    ],
+    "prompt": [
+      "Use < to order 80,104, 80,014 and 80,140 from least to greatest.",
+      "Usa el signo < para ordenar 80,104, 80,014 y 80,140 de menor a mayor."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Least",
+          "Menor"
+        ],
+        "answer": 80014
+      },
+      {
+        "label": [
+          "Middle",
+          "Intermedio"
+        ],
+        "answer": 80104
+      },
+      {
+        "label": [
+          "Greatest",
+          "Mayor"
+        ],
+        "answer": 80140
+      }
+    ],
+    "why": [
+      "80,014 < 80,104 < 80,140. Compare the hundreds first, then the tens.",
+      "80,014 < 80,104 < 80,140. Compara primero las centenas y luego las decenas."
+    ],
+    "rubric": [
+      "Ask which comparison used the hundreds place and which used the tens place.",
+      "Pregunta en qué comparación usó las centenas y en cuál usó las decenas."
+    ]
+  },
+  "3.2C": {
+    "model": [
+      "Mark the two surrounding multiples and the midpoint. Ask which endpoint is closer and why.",
+      "Marca los dos múltiplos vecinos y el punto medio. Pregunta qué extremo queda más cerca y por qué."
+    ],
+    "prompt": [
+      "Plot 6,450 between consecutive thousands. Round to the nearest thousand and explain.",
+      "Ubica 6,450 entre dos millares consecutivos. Redondea al millar más cercano y explica."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Thousand just below",
+          "Millar inmediatamente inferior"
+        ],
+        "answer": 6000
+      },
+      {
+        "label": [
+          "Thousand just above",
+          "Millar inmediatamente superior"
+        ],
+        "answer": 7000
+      },
+      {
+        "label": [
+          "Position on the line",
+          "Posición en la recta"
+        ],
+        "answer": 6450
+      },
+      {
+        "label": [
+          "Rounded number",
+          "Número redondeado"
+        ],
+        "answer": 6000
+      }
+    ],
+    "why": [
+      "6,450 is 450 from 6,000 and 550 from 7,000. It is closer to 6,000.",
+      "De 6,450 a 6,000 hay 450 y a 7,000 hay 550. Está más cerca de 6,000."
+    ],
+    "rubric": [
+      "The point should be just left of 6,500. Ask for a distance or midpoint explanation.",
+      "El punto debe quedar justo a la izquierda de 6,500. Pide que explique la distancia o el punto medio."
+    ]
+  },
+  "4.2A": {
+    "model": [
+      "If the two factors are reversed, ask which digit has the larger value. Revisit the exchange in 3.2B, then ask about both directions.",
+      "Si invierte los factores, pregunta qué cifra vale más. Repasa el cambio de 3.2B y vuelve a comparar en ambos sentidos."
+    ],
+    "prompt": [
+      "In 777, compare the value of the middle 7 with the value of each other 7.",
+      "En 777, compara el valor del 7 del medio con el valor de cada uno de los otros dos."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Value of the middle 7",
+          "Valor del 7 del medio"
+        ],
+        "answer": 70
+      },
+      {
+        "label": [
+          "How many times the value on its right?",
+          "¿Cuántas veces el valor de la derecha?"
+        ],
+        "answer": 10
+      },
+      {
+        "label": [
+          "What fraction of the value on its left?",
+          "¿Qué fracción del valor de la izquierda?"
+        ],
+        "answer": 0.1
+      }
+    ],
+    "why": [
+      "70 is 10 times 7 and one tenth of 700. The same digit has a different value in each place.",
+      "70 es 10 veces 7 y la décima parte de 700. La misma cifra tiene un valor distinto en cada posición."
+    ],
+    "rubric": [
+      "Ask for both directions. If just one is correct, have the learner draw the trade and explain it again.",
+      "Pide que explique ambas relaciones. Si solo una es correcta, pídele que dibuje el cambio y lo explique otra vez."
+    ]
+  },
+  "4.2B": {
+    "model": [
+      "Compare six tenths with six hundredths on a hundred grid. Check the zero between the decimal point and the 6.",
+      "Compara seis décimos y seis centésimos en una cuadrícula de cien partes. Revisa el cero entre el punto decimal y el 6."
+    ],
+    "prompt": [
+      "Write 60,305.08 in expanded form. What is the value of the 8?",
+      "Escribe 60,305.08 en forma desarrollada. ¿Cuánto vale el 8?"
+    ],
+    "fields": [
+      {
+        "label": [
+          "Value of 6",
+          "Valor del 6"
+        ],
+        "answer": 60000
+      },
+      {
+        "label": [
+          "Value of 3",
+          "Valor del 3"
+        ],
+        "answer": 300
+      },
+      {
+        "label": [
+          "Value of 5",
+          "Valor del 5"
+        ],
+        "answer": 5
+      },
+      {
+        "label": [
+          "Value of 8",
+          "Valor del 8"
+        ],
+        "answer": 0.08
+      }
+    ],
+    "why": [
+      "60,305.08 = 60,000 + 300 + 5 + 0.08. The 8 represents eight hundredths.",
+      "60,305.08 = 60,000 + 300 + 5 + 0.08. El 8 representa ocho centésimos."
+    ],
+    "rubric": [
+      "Ask why the final digit is worth 0.08 rather than 0.8. Check the sum of all four parts.",
+      "Pregunta por qué la última cifra vale 0.08 y no 0.8. Verifica la suma de las cuatro partes."
+    ]
+  },
+  "4.2C": {
+    "model": [
+      "Group the digits in threes from the right. Ask the learner to name the first place that differs.",
+      "Agrupa las cifras de tres en tres desde la derecha. Pide que nombre la primera posición distinta."
+    ],
+    "prompt": [
+      "Use < to order 900,010,000, 901,000,000 and 900,100,000 from least to greatest.",
+      "Usa el signo < para ordenar 900,010,000, 901,000,000 y 900,100,000 de menor a mayor."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Least",
+          "Menor"
+        ],
+        "answer": 900010000
+      },
+      {
+        "label": [
+          "Middle",
+          "Intermedio"
+        ],
+        "answer": 900100000
+      },
+      {
+        "label": [
+          "Greatest",
+          "Mayor"
+        ],
+        "answer": 901000000
+      }
+    ],
+    "why": [
+      "900,010,000 < 900,100,000 < 901,000,000. The first two have 900 million, but 10 thousand is less than 100 thousand.",
+      "900,010,000 < 900,100,000 < 901,000,000. Los dos primeros tienen 900 millones, pero 10 mil es menor que 100 mil."
+    ],
+    "rubric": [
+      "Ask the learner to read the numbers aloud and justify both less-than signs.",
+      "Pide que lea los números en voz alta y justifique los dos signos de menor que."
+    ]
+  },
+  "4.2D": {
+    "model": [
+      "Ask for the rounding place and its neighboring multiples before choosing which digit to inspect.",
+      "Pide que identifique la posición de redondeo y los múltiplos vecinos antes de elegir qué cifra mirar."
+    ],
+    "prompt": [
+      "Round 749,999 and 750,000 to the nearest hundred thousand. Explain the difference.",
+      "Redondea 749,999 y 750,000 a la centena de millar más cercana. Explica la diferencia."
+    ],
+    "fields": [
+      {
+        "label": [
+          "749,999 rounds to",
+          "749,999 se redondea a"
+        ],
+        "answer": 700000
+      },
+      {
+        "label": [
+          "750,000 rounds to",
+          "750,000 se redondea a"
+        ],
+        "answer": 800000
+      }
+    ],
+    "why": [
+      "The midpoint is 750,000. Just below it, round to 700,000. At the midpoint, round up to 800,000.",
+      "El punto medio es 750,000. Justo por debajo se redondea a 700,000. En el punto medio se redondea hacia arriba a 800,000."
+    ],
+    "rubric": [
+      "Look for a correct midpoint, both rounded values and an explanation of the tie.",
+      "Comprueba el punto medio, ambos resultados y la explicación del caso de empate."
+    ]
+  },
+  "4.4G": {
+    "model": [
+      "Ask why a nearby number is easy to divide. Have the learner multiply the estimate back to check it.",
+      "Pregunta por qué es fácil dividir un número cercano. Pide que compruebe la estimación multiplicando."
+    ],
+    "prompt": [
+      "Estimate 4,182 ÷ 7 using compatible numbers. Explain your choice.",
+      "Usa números compatibles para estimar 4,182 ÷ 7. Explica tu elección."
+    ],
+    "fields": [
+      {
+        "label": [
+          "Compatible number",
+          "Número compatible"
+        ],
+        "answer": 4200
+      },
+      {
+        "label": [
+          "Estimated quotient",
+          "Cociente estimado"
+        ],
+        "answer": 600
+      }
+    ],
+    "why": [
+      "One estimate is 4,200 ÷ 7 = 600. Other choices can work. Explain how close your number is and why it makes division easier.",
+      "Una estimación es 4,200 ÷ 7 = 600. Hay otras opciones. Explica qué tan cerca está tu número y por qué facilita la división."
+    ],
+    "rubric": [
+      "Accept other defensible estimates. Check that the chosen number is close to 4,182, divisible by 7 and consistent with the stated quotient.",
+      "Acepta otras estimaciones justificadas. Verifica que el número esté cerca de 4,182, sea divisible entre 7 y corresponda al cociente indicado."
+    ]
+  }
+}
