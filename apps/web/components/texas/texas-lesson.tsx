@@ -18,6 +18,8 @@ import {freshOpen, freshPage, pathHold, pathLimit, type PathHold} from '@/lib/ad
 import {estimateSkill} from '@/lib/skill-mastery';
 import type {NovaClientCapabilities} from '@/lib/nova-capabilities';
 import {texasTutorPage} from '@/lib/texas-nova';
+import {lessonLearner} from '@/lib/texas-learners';
+import {useTrialDemo} from '@/components/auth/trial-demo';
 
 import {unitHref,type StudyLesson} from '@/lib/texas-study';
 import {TrialTool} from './investigation-figure';
@@ -61,11 +63,13 @@ const skin: LegacyLessonShellVisualSkin = {
 };
 
 export function TexasLesson(props: Props) {
-  const {ready,...state}=useTexasProgress(props.pilot);
+  const learner=lessonLearner(useTrialDemo()?.role).id;
+  const {ready,...state}=useTexasProgress(props.pilot,props.locale,learner);
   if (!ready) return <main id="main-content" aria-busy="true" className={styles.loading}>
     {props.locale==='es'?'Preparando tu lección…':'Getting your lesson ready…'}
   </main>;
-  return <LessonSession {...props} {...state}/>;
+  // Signing in or out opens that person's own work.
+  return <LessonSession key={learner} {...props} {...state}/>;
 }
 
 // The furthest page open on a step, counting new questions after the check.
@@ -76,7 +80,9 @@ function lastOpenPage(topic:PilotTopic,index:number,progress:PilotProgress) {
   return answered||open ? freshPage(step,progress)-(open?0:1) : nextPageIndex(step,progress);
 }
 
-function locationFor({requestedCode,requestedPage,topic,progress}:SessionProps) {
+// Where a lesson link opens. Only the held step jumps to its new questions.
+export function locationFor({requestedCode,requestedPage,topic,progress}:
+  Pick<SessionProps,'requestedCode'|'requestedPage'|'topic'|'progress'>) {
   const limit=pathLimit(topic,progress);
   const held=pathHold(topic,progress);
   const requested=topic.steps.findIndex(s=>s.codes.includes(requestedCode??''));
@@ -84,7 +90,7 @@ function locationFor({requestedCode,requestedPage,topic,progress}:SessionProps) 
   const target=topic.steps[index];
   const lastOpen=target ? nextPageIndex(target,progress) : 0;
   const page=requested===index && requestedPage!==undefined && requestedPage<=lastOpen
-    ? requestedPage : target && freshOpen(topic,index,progress) && (held || Number(requestedPage)>lastPage(target))
+    ? requestedPage : target && freshOpen(topic,index,progress) && (held?.index===index || Number(requestedPage)>lastPage(target))
     ? freshPage(target,progress) : index===limit && !held ? lastOpen : 0;
   return {index,page};
 }

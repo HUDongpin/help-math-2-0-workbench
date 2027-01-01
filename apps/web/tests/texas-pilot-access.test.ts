@@ -29,4 +29,9 @@ test('local names cannot override the flag or the Vercel block', () => {
   assert.equal(texasEnabled({}, host), false);
   assert.equal(texasEnabled({...env, VERCEL: '1'}, host), false);
   assert.equal(texasEnabled({...env, VERCEL_ENV: 'preview'}, host), false);
+  // The practice sign-in may run with the pilot, under the same limits.
+  const practice = {...env, HELP_MATH_TRIAL_DEMO: '1'};
+  assert.equal(texasEnabled(practice, host), true);
+  assert.equal(texasEnabled(practice, 'www.helpmath.ai'), false);
+  assert.equal(texasEnabled({...practice, VERCEL: '1'}, host), false);
 });

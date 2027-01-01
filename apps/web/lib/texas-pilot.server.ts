@@ -52,7 +52,7 @@ export function localNarration(host: string|null,name: string) {
   const pilot = localPilot(host);
   const [key,track] = pilot && Object.entries(pilot.tracks).find(([,t])=>t.name===name) || [];
   if (!key || !track) return null;
-  const bytes = readFileSync(resolve(folder(),/\/fresh\d$/.test(key)?'fresh-audio':'audio',name));
+  const bytes = readFileSync(resolve(folder(),/\/fresh\d+$/.test(key)?'fresh-audio':'audio',name));
   if (bytes.length !== track.bytes || digest(bytes) !== track.sha256) {
     throw new Error('Unexpected Texas narration content');
   }

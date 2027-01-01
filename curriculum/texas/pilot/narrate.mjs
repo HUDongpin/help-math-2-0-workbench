@@ -196,7 +196,7 @@ export function speechKey(lines,lang) {
   return sha(JSON.stringify({lang,voice:voices[lang],rate,lines:lines.map(s=>localeText(s,lang)),sr}));
 }
 const runVoice=promisify(execFile);
-async function speak(lines,lang,dir) {
+export async function speak(lines,lang,dir,audioFolder=join(folder,'audio')) {
   const wav=join(dir,'part.aiff');
   const pcm=[], starts=[];
   let samples=0;
@@ -228,7 +228,7 @@ async function speak(lines,lang,dir) {
   const bytes=readFileSync(file);
   const hash=sha(bytes);
   const name=lang+'-'+hash.slice(0,24)+'.mp3';
-  writeFileSync(join(folder,'audio',name),bytes);
+  writeFileSync(join(audioFolder,name),bytes);
   return {name,sha256:hash,bytes:bytes.length,starts,duration,voice:voices[lang],speechKey:speechKey(lines,lang)};
 }
 

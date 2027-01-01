@@ -25,6 +25,7 @@ import {remainderReasons} from './products-lab';
 import {GardenTransfer} from './garden-transfer';
 import {QuadrilateralSketch} from './measurement-lab';
 import {QuestionFigure} from './question-figure';
+import {AnswerRecords, LearnerChooser} from './learner-work';
 import {MasterySample} from './mastery-sample';
 import {isAdaptive, needsHelp, pathHold, type PathHold} from '@/lib/adaptive-path';
 import {estimateSkill} from '@/lib/skill-mastery';
@@ -151,7 +152,8 @@ function StepRow({step,locale,progress,number,onJudge,adaptive,hold,help}: StepP
         {Boolean(work?.fresh?.length) && <div data-teacher-fresh={work!.fresh!.length} style={{marginBlock:16}}>
           <h4>{es?'Preguntas nuevas':'New questions'}</h4>
           <ol>{work!.fresh!.map((value,n)=>{
-            const item=step.fresh![n];
+            const item=step.fresh?.[n];
+            if(!item)return null;
             const text=(answer:number)=>item.choices?item.choices[answer][i]:answer.toLocaleString('en-US');
             return <li key={item.id} data-fresh-correct={value===item.answer}>{item.prompt[i]} <b>{text(value)}</b>{' · '}
               {value===item.answer?(es?'Correcta':'Correct'):(es?'Respuesta correcta: ':'Correct answer: ')+text(item.answer)}</li>;
@@ -227,7 +229,8 @@ function StepRow({step,locale,progress,number,onJudge,adaptive,hold,help}: StepP
   </details>;
 }
 
-export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJudge}: Props & {
+export function TexasStudio({pilot,topic,locale,progress,temporary,learner,onLearner,onAssign,onJudge}: Props & {
+  learner:string; onLearner?:(id:string)=>void;
   pilot:PilotData; temporary:boolean; onAssign:(id:string|null)=>void; onJudge:StepProps['onJudge'];
 }) {
   const es=locale==='es',i=es?1:0;
@@ -252,8 +255,9 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJu
       </div>
       <p><Globe2 size={17} aria-hidden="true"/>{temporary ?
         (es?'Solo durante esta sesión':'Session only') :
-        (es?'Piloto local para un estudiante en este navegador':'Local pilot for one learner on this browser')}</p>
+        (es?'Piloto local en este navegador':'Local pilot on this browser')}</p>
     </div>
+    {onLearner&&<LearnerChooser learner={learner} onChoose={onLearner} locale={locale}/>}
     <div className={css.filters}>
       <label className={css.filter}>
         <Search size={19} aria-hidden="true"/>
@@ -391,6 +395,7 @@ export function TexasStudio({pilot,topic,locale,progress,temporary,onAssign,onJu
         <span>{es?'Por revisar':'Awaiting review'} <b data-retest-pending>{submitted.length-reviewed.length}</b></span>
         <span>{es?'Revisadas':'Reviewed'} <b data-retest-reviewed>{reviewed.length}</b></span>
       </div>}
+      <AnswerRecords key={learner} learner={learner} topic={topic} locale={locale}/>
       <MasterySample pilot={pilot} topic={topic} locale={locale}/>
       {groups.map(uid=>{
         const group=topic.steps.filter(s=>s.unit===uid);
