@@ -5,6 +5,7 @@ import {
   buildNovaChatCompletionsPayload,
   buildNovaSystemInstruction,
 } from '../lib/nova-openrouter.server';
+import {joinLessonPageText} from '../lib/nova-page-text';
 import {NOVA_REQUEST_LIMITS, novaTutorRequestSchema} from '../lib/nova-request-schema';
 import type {ResolvedNovaTutorRequest} from '../lib/nova-request-resolver.server';
 
@@ -42,6 +43,23 @@ test('Nova is told whether it can see the page', () => {
   assert.doesNotMatch(
     buildNovaSystemInstruction(resolved({pageText: 'A question'})),
     /cannot see the current page/u,
+  );
+});
+
+test('Nova names the page button in the language the learner sees', () => {
+  assert.match(buildNovaSystemInstruction(resolved()), /"Show Nova Tutor this page"/u);
+  const spanish = buildNovaSystemInstruction(resolved({locale: 'es'}));
+  assert.match(spanish, /"Mostrar esta página a Nova Tutor"/u);
+  assert.doesNotMatch(spanish, /Show Nova Tutor this page/u);
+});
+
+test('words below the stage are added once and stay within the limit', () => {
+  assert.equal(joinLessonPageText('', 'Which symbol is at -4?'), 'Which symbol is at -4?');
+  assert.equal(joinLessonPageText('Question 1\nA 5', 'Question 1\nB 6'), 'Question 1\nA 5\nB 6');
+  assert.equal(joinLessonPageText('Question 1', ''), 'Question 1');
+  assert.equal(
+    joinLessonPageText('a'.repeat(1_000), 'b'.repeat(1_000)).length,
+    NOVA_REQUEST_LIMITS.pageTextCharacters,
   );
 });
 

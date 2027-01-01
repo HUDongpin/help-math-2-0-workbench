@@ -142,7 +142,11 @@ function pageViewInstruction(request: ResolvedNovaTutorRequest) {
   if (request.pageText || request.frame) {
     return 'The learner\'s message comes with the words or a picture of the current page. When they say "this question", use that; do not ask them to type it. Ignore technical notes and player buttons. If the page shows no question, say what you can see and ask what they need.';
   }
-  return 'You cannot see the current page for this message. If you need the question, ask the learner to press "Show Nova Tutor this page" if they see that button, or to type the question.';
+  // Name the button exactly as the learner sees it.
+  const button = request.locale === 'es'
+    ? 'Mostrar esta página a Nova Tutor'
+    : 'Show Nova Tutor this page';
+  return `You cannot see the current page for this message. If you need the question, ask the learner to press "${button}" if they see that button, or to type the question.`;
 }
 
 /** Build the trusted system instruction; learner text is never interpolated here. */

@@ -47,6 +47,7 @@ import {
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import {
+  joinLessonPageText,
   readVisibleLessonText,
   visibleTextReplacesPicture,
 } from '@/lib/nova-page-text';
@@ -1025,6 +1026,7 @@ export function LegacyResponsiveLessonShell({
   const fullscreen = useTeachingFullscreen(shellRef, fullscreenEnabled);
   const platformHeaderRef = useRef<HTMLElement>(null);
   const legacyStageRef = useRef<HTMLDivElement>(null);
+  const interactionCompanionRef = useRef<HTMLDivElement>(null);
   const exitTriggerRef = useRef<HTMLButtonElement>(null);
   const tutorTriggerRef = useRef<HTMLButtonElement>(null);
   const volumeControlRef = useRef<HTMLDivElement>(null);
@@ -1172,7 +1174,11 @@ export function LegacyResponsiveLessonShell({
   };
 
   const readNovaPageText = useCallback(
-    () => readVisibleLessonText(legacyStageRef.current),
+    // On a phone, a page can show its question below the stage instead of on it.
+    () => joinLessonPageText(
+      readVisibleLessonText(legacyStageRef.current),
+      readVisibleLessonText(interactionCompanionRef.current),
+    ),
     [],
   );
   const trialRole = useTrialDemo()?.role ?? 'none';
@@ -1189,7 +1195,7 @@ export function LegacyResponsiveLessonShell({
   });
   const captureNovaPage = useCallback(async () => {
     if (!tutorFramePlacement) return null;
-    if (visibleTextReplacesPicture(readNovaPageText())) return null;
+    if (visibleTextReplacesPicture(readVisibleLessonText(legacyStageRef.current))) return null;
     return tutorStageFrameSnapshot(
       legacyStageRef.current,
       tutorFramePlacement,
@@ -1202,7 +1208,7 @@ export function LegacyResponsiveLessonShell({
           }
         : undefined,
     );
-  }, [contentPlane, modernWide, readNovaPageText, tutorFramePlacement]);
+  }, [contentPlane, modernWide, tutorFramePlacement]);
 
   useEffect(() => {
     if (
@@ -3234,6 +3240,7 @@ export function LegacyResponsiveLessonShell({
               data-page-interaction-companion-host="true"
               id={pageInteractionCompanionTargetId}
               inert={stageOverlayOpen ? true : undefined}
+              ref={interactionCompanionRef}
             />
           : null}
 

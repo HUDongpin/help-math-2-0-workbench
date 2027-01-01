@@ -35,10 +35,12 @@ export function readVisibleLessonText(stage: Element | null | undefined) {
     if (SKIPPED_TAGS.has(element.tagName.toUpperCase())) return;
     // Loading and error notices are not part of the lesson.
     if (/^(?:status|alert)$/u.test(element.getAttribute('role') ?? '')) return;
-    const contents = element.tagName === 'SPAN' || element.tagName === 'G' ||
-      element.tagName === 'g';
+    // A `display: contents` wrapper has no box of its own, but its children do.
+    const wrapper = getComputedStyle(element).display === 'contents';
+    const contents = wrapper || element.tagName === 'SPAN' ||
+      element.tagName === 'G' || element.tagName === 'g';
     if (!contents && !isShown(element)) return;
-    if (contents && element.childElementCount === 0 && !isShown(element)) return;
+    if (contents && !wrapper && element.childElementCount === 0 && !isShown(element)) return;
     // A described picture, such as a number line, is read by its description.
     const picture = element.getAttribute('role') === 'img'
       ? element.getAttribute('aria-label')
@@ -63,6 +65,17 @@ export function readVisibleLessonText(stage: Element | null | undefined) {
   return parts.join(' ')
     .split('\n')
     .map((line) => line.replace(/\s+/gu, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+    .slice(0, NOVA_REQUEST_LIMITS.pageTextCharacters)
+    .trim();
+}
+
+/** Join the words on the stage with the words shown below it, without repeats. */
+export function joinLessonPageText(stageText: string, companionText: string) {
+  const shown = new Set(stageText.split('\n'));
+  const added = companionText.split('\n').filter((line) => !shown.has(line));
+  return [stageText, ...added]
     .filter(Boolean)
     .join('\n')
     .slice(0, NOVA_REQUEST_LIMITS.pageTextCharacters)

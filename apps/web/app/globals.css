@@ -5312,17 +5312,8 @@ body:has(.lesson-shell2) {
   grid-template-columns: 42px minmax(0, 1fr);
 }
 
-.lesson-shell2__nova-status[data-nova-status-state='welcome']::before {
+.lesson-shell2__nova-status > .lesson-shell2__nova-mark {
   align-self: start;
-  background:
-    radial-gradient(circle at center, #b8fbff 0 17%, transparent 19%),
-    radial-gradient(circle at center, transparent 0 34%, #65d8e9 36% 39%, transparent 41%),
-    radial-gradient(circle at center, transparent 0 49%, #b2edf5 51% 54%, transparent 56%),
-    linear-gradient(145deg, #173a70, #38216d);
-  border: 1px solid #62d7e9;
-  border-radius: 999px;
-  box-shadow: 0 5px 14px rgb(22 93 135 / 18%);
-  content: '';
   height: 42px;
   width: 42px;
 }
