@@ -5,6 +5,7 @@ import test from 'node:test';
 import {coreScriptLinks, openingMediaIndex, openingResources, openingScripts} from '../lib/g678-opening-resources';
 import {previousFiles, previousPlayer, restorePlayerBytes, retainPreviousFiles, retentionPlan} from '../lib/g678-previous-player';
 import {hfrAssetRequest} from '../lib/hfr-local-access';
+import {restoreCanvasImports} from '../lib/g678-previous-player';
 
 const manifest = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/assets/MANIFEST.json', import.meta.url), 'utf8'));
 const courses = JSON.parse(readFileSync(new URL('../.g678-preview-inputs/REGISTERED-COURSES.json', import.meta.url), 'utf8'));
@@ -158,6 +159,26 @@ test('renumbered lessons reuse only verified bytes and same-path collisions fail
   assert(!byHash.has(b[2]));
   assert.throws(() => retentionPlan([a], [[a[0], a[1], b[2]]]), /same path/u);
   assert.throws(() => retentionPlan([b], [[b[0], b[1] + 1, b[2]]]), /same path/u);
+});
+
+test('renumbered canvas imports recover only exact archived bytes', () => {
+  const canvas = 'static/chunks/41656-7a7f419e512142fe.js';
+  const lesson = 'static/chunks/10029.0123456789abcdef.js';
+  const previous = 'static/chunks/10029.33891d35c9d5516d.js';
+  const source = Buffer.from('const canvas=t(41656);');
+  const old = Buffer.from('const canvas=t(6206);');
+  const hash = createHash('sha256').update(old).digest('hex');
+  const active = [[canvas, 1, ''], [lesson, source.length, '']] as const;
+  const plan = retentionPlan([[previous, old.length, hash]], active);
+  const restored = restoreCanvasImports(active, plan.missing, plan.byHash, () => source);
+  assert.deepEqual(restored.get(previous), old);
+  assert.equal(plan.byHash.get(hash), previous);
+  assert.equal(source.toString(), 'const canvas=t(41656);');
+  for (const row of [[previous, old.length + 1, hash], [previous, old.length, '0'.repeat(64)]] as const) {
+    const invalid = retentionPlan([row], active);
+    assert.equal(restoreCanvasImports(active, invalid.missing, invalid.byHash, () => source).size, 0);
+    assert(!invalid.byHash.has(row[2]));
+  }
 });
 
 test('retention follows the renumbered shared player among other lazy chunks', async () => {

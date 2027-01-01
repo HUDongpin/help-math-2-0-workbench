@@ -18,7 +18,7 @@ const sha256 = (input: string | Buffer) => createHash('sha256').update(input).di
 const publicFile = /^static\/(?:chunks\/(?:[0-9]+|cfdfcc00)[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
 // The archived player has a fixed URL. Only the active player is renumbered.
 const player = new RegExp('^' + previousPlayer.filename.replaceAll('.', '\\.') + '$', 'u');
-const playerChunk = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
+const lazyScript = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
 const namesHash = (files: readonly string[]) => sha256(files.join('\n'));
 const recordsHash = (rows: readonly FileRecord[]) => sha256(JSON.stringify(rows));
 function check(ok: unknown, reason: string): asserts ok {
@@ -28,7 +28,7 @@ function check(ok: unknown, reason: string): asserts ok {
 // Both player imports share one lazy JS chunk. Webpack can renumber it
 // independently of the pinned URL that earlier tabs still request.
 function sharedPlayers(files: readonly string[], shared: readonly string[]) {
-  const players = shared.filter(name => playerChunk.test(name));
+  const players = shared.filter(name => lazyScript.test(name));
   check(players.length === 1 && files.includes(players[0]) && !files.includes(previousPlayer.filename),
     'unexpected active player');
   const prefix = players[0].split('.')[0] + '.';
@@ -73,6 +73,40 @@ export function previousFiles(text: string): FileRecord[] {
   check(rows.some(([name, , hash]) => player.test(name) && hash === previousPlayer.sha256),
     'previous player does not match its inventory');
   return rows;
+}
+
+// The previous deployment's shared canvas renderer was module 6206. A change
+// to that renderer can renumber the import in hundreds of otherwise identical
+// lesson scripts. Only reuse a copy that matches a pinned file byte for byte.
+export function restoreCanvasImports(
+  active: readonly FileRecord[],
+  missing: readonly FileRecord[],
+  byHash: Map<string, string>,
+  read: ReadAsset,
+) {
+  const previousModule = '6206';
+  const wanted = new Map(missing.filter(row => !byHash.has(row[2])).map(row => [row[2], row]));
+  const restored = new Map<string, Buffer>();
+  if (!wanted.size) return restored;
+  const modules = active.flatMap(([name]) => {
+    const match = /^static\/chunks\/(\d+)-[0-9a-f]{16}\.js$/u.exec(name);
+    return match && match[1] !== previousModule ? [match[1]] : [];
+  });
+  for (const [name] of active) {
+    if (!lazyScript.test(name)) continue;
+    const source = read(name).toString('utf8');
+    for (const id of modules) {
+      const argument = '(' + id + ')';
+      if (!source.includes(argument)) continue;
+      const copy = Buffer.from(source.replaceAll(argument, '(' + previousModule + ')'));
+      const row = wanted.get(sha256(copy));
+      if (row && copy.length === row[1]) {
+        restored.set(row[0], copy);
+        byHash.set(row[2], row[0]);
+      }
+    }
+  }
+  return restored;
 }
 
 async function fetchOriginal(row: FileRecord) {
@@ -131,6 +165,7 @@ export async function retainPreviousFiles(
   const {missing, byHash} = retentionPlan(prior, active);
   // An earlier tab must get the earlier program, even when Webpack renumbers
   // dependencies. Request only the pinned public files unavailable locally.
+  const restoredImports = restoreCanvasImports(active, missing, byHash, read);
   const different = missing.filter(row => !byHash.has(row[2]));
   check(different.length <= 64 && different.reduce((total, row) => total + row[1], 0) <= 8388608,
     'unexpected volume of changed files');
@@ -143,7 +178,8 @@ export async function retainPreviousFiles(
   let fetched = 0;
   for (const row of missing) {
     const source = byHash.get(row[2]);
-    let bytes = source ? read(source) : row[0] === previousPlayer.filename ? restored : null;
+    let bytes = source ? restoredImports.get(source) ?? read(source) : null;
+    if (!bytes && row[0] === previousPlayer.filename) bytes = restored;
     if (!bytes) {
       bytes = await fetchOriginal(row);
       fetched++;
