@@ -950,16 +950,15 @@ export function LegacyKeyTermsBrowser({
                 {selectedEntry.titles[indexLanguage]}
               </h3>
               <div className="lesson-shell2__key-term-bilingual">
-                <section lang="en">
-                  <span>English</span>
-                  <h4>{selectedEntry.titles.en}</h4>
-                  <p>{selectedDefinitions?.en}</p>
-                </section>
-                <section lang="es">
-                  <span>Español</span>
-                  <h4>{selectedEntry.titles.es}</h4>
-                  <p>{selectedDefinitions?.es}</p>
-                </section>
+                {(indexLanguage === 'en'
+                  ? ['en', 'es'] as const
+                  : ['es', 'en'] as const).map((language) =>
+                  <section key={language} lang={language}>
+                    <span>{language === 'en' ? 'English' : 'Español'}</span>
+                    <h4>{selectedEntry.titles[language]}</h4>
+                    <p>{selectedDefinitions?.[language]}</p>
+                  </section>
+                )}
               </div>
               {selectedSublinks[indexLanguage].length
                 ? <section className="lesson-shell2__key-term-related">
