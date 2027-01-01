@@ -1,4 +1,5 @@
 import type {TeacherClass} from './teacher-class-sample';
+import {masteryLevel} from './teacher-class-summary';
 import type {PilotData, PilotStep, PilotTopic} from './texas-pilot';
 
 /** Paths to teach before and after this one, read from each step's prerequisites. */
@@ -39,11 +40,22 @@ export function classPath(pilot: PilotData, current: TeacherClass, chosen?: stri
     ?? pilot.topics.find(({steps}) => steps[0].grade === current.grade) ?? pilot.topics[0];
 }
 
+/**
+ * Finished steps that agree with the score on the class board: none while the
+ * skill is starting, all once it is strong, and some of them in between.
+ */
+function stepsFinished(score: number, steps: number) {
+  const level = masteryLevel(score);
+  if (level === 'starting') return 0;
+  return level === 'strong' ? steps : Math.min(steps - 1, 1 + Math.floor((score - 0.5) / 0.3 * (steps - 1)));
+}
+
 /** Who finished each step, in path order. Null when the class has no results. */
 export function classPathProgress(current: TeacherClass, topic: PilotTopic) {
   if (!current.results || SAMPLE_PATHS[current.id] !== topic.id) return null;
-  const done = current.results.students.map(({name, values}) =>
-    ({name, steps: Math.floor(values[0] * (topic.steps.length + 1))}));
+  const {focus, students} = current.results;
+  const done = students.map(({name, values}) =>
+    ({name, steps: stepsFinished(values[focus], topic.steps.length)}));
   return topic.steps.map((step, index) => ({
     step,
     finished: done.filter(({steps}) => steps > index).length,

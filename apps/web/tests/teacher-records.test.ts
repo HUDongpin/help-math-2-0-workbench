@@ -86,6 +86,11 @@ test('class progress exists only on the path the sample class is on', () => {
     const finished = progress.map((row) => row.finished);
     assert.deepEqual(finished, finished.toSorted((a, b) => b - a));
     assert.equal(progress.reduce((sum, {working}) => sum + working.length, 0) + finished.at(-1)!, current.students.length);
+    // The path must agree with the main skill's scores on the class board.
+    const {focus, students} = current.results!;
+    const inLevel = (level: string) => students.filter(({values}) => masteryLevel(values[focus]) === level);
+    assert.deepEqual(progress[0].working, inLevel('starting').map(({name}) => name));
+    assert.equal(finished.at(-1), inLevel('strong').length);
     const other = pilot.topics.find((path) => path !== topic)!;
     assert.equal(classPathProgress(current, other), null);
     assert.equal(classPath(pilot, current, other.id), other);
