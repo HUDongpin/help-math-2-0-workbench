@@ -973,7 +973,7 @@ export const esContent = {
           "Puedes usar las ocho lecciones en JavaScript actual sin cuenta, nombre, correo electrónico, escuela, clase, pago ni perfil docente. Nova Tutor solo aparece en los cursos compatibles que HELP Math haya habilitado expresamente. Este aviso explica qué permanece en tu navegador, qué se envía al almacén de registros de aprendizaje y qué necesita Nova cuando confirmas una solicitud de ayuda.",
       },
       effectiveDateLabel: "Última actualización",
-      effectiveDate: "23 de agosto de 2026",
+      effectiveDate: "1 de enero de 2027",
       reviewNotice:
         "BORRADOR — Requiere revisión del titular y asesoría legal antes de publicarse. Describe el diseño técnico actual; no es una determinación legal ni garantiza el cumplimiento de FERPA, COPPA u otra normativa.",
       sections: [

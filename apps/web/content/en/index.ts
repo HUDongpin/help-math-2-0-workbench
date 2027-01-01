@@ -973,7 +973,7 @@ export const enContent = {
           "You can use the eight current-JavaScript lessons without an account, name, email address, school, class, payment, or teacher profile. Nova Tutor appears only for supported courses that HELP Math has explicitly enabled. This notice explains what stays in your browser, what is sent to the learning record store, and what Nova needs when you confirm a request for help.",
       },
       effectiveDateLabel: "Last updated",
-      effectiveDate: "August 23, 2026",
+      effectiveDate: "January 1, 2027",
       reviewNotice:
         "DRAFT — Owner and legal review required before publication. This notice describes the current technical design; it is not a legal determination or a guarantee of FERPA, COPPA, or other regulatory compliance.",
       sections: [
