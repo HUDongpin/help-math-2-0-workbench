@@ -13,14 +13,33 @@ export const previousPlayer = {
 } as const;
 
 type FileRecord = readonly [path: string, size: number, sha256: string];
+// Reviewed separately from the build. Retired names still have to be served
+// byte-for-byte to open tabs. A static route normally needs no exception.
+export type ReviewedFileDelta = {
+  added: readonly FileRecord[];
+  retired: readonly string[];
+};
 type ReadAsset = (name: string) => Buffer;
 const sha256 = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
 const publicFile = /^static\/(?:chunks\/(?:[0-9]+|cfdfcc00)[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
-const player = /^static\/chunks\/45410\.[0-9a-f]{16}\.js$/u;
+// The archived player has a fixed URL. Only the active player is renumbered.
+const player = new RegExp('^' + previousPlayer.filename.replaceAll('.', '\\.') + '$', 'u');
+const lazyScript = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
 const namesHash = (files: readonly string[]) => sha256(files.join('\n'));
 const recordsHash = (rows: readonly FileRecord[]) => sha256(JSON.stringify(rows));
 function check(ok: unknown, reason: string): asserts ok {
   if (!ok) throw new Error('Classroom retention ineligible: ' + reason);
+}
+
+// Both player imports share one lazy JS chunk. Webpack can renumber it
+// independently of the pinned URL that earlier tabs still request.
+function sharedPlayers(files: readonly string[], shared: readonly string[]) {
+  const players = shared.filter(name => lazyScript.test(name));
+  check(players.length === 1 && files.includes(players[0]) && !files.includes(previousPlayer.filename),
+    'unexpected active player');
+  const prefix = players[0].split('.')[0] + '.';
+  check(!files.some(name => name !== players[0] && name.startsWith(prefix)), 'ambiguous active player');
+  return players;
 }
 
 function entry(name: string, data: Buffer): FileRecord {
@@ -57,7 +76,43 @@ export function previousFiles(text: string): FileRecord[] {
   const names = rows.map(row => row[0]);
   check(namesHash(names) === previousPlayer.filenamesSha256 && names.every(name => publicFile.test(name)),
     'previous file list changed');
+  check(rows.some(([name, , hash]) => player.test(name) && hash === previousPlayer.sha256),
+    'previous player does not match its inventory');
   return rows;
+}
+
+// The previous deployment's shared canvas renderer was module 6206. A change
+// to that renderer can renumber the import in hundreds of otherwise identical
+// lesson scripts. Only reuse a copy that matches a pinned file byte for byte.
+export function restoreCanvasImports(
+  active: readonly FileRecord[],
+  missing: readonly FileRecord[],
+  byHash: Map<string, string>,
+  read: ReadAsset,
+) {
+  const previousModule = '6206';
+  const wanted = new Map(missing.filter(row => !byHash.has(row[2])).map(row => [row[2], row]));
+  const restored = new Map<string, Buffer>();
+  if (!wanted.size) return restored;
+  const modules = active.flatMap(([name]) => {
+    const match = /^static\/chunks\/(\d+)-[0-9a-f]{16}\.js$/u.exec(name);
+    return match && match[1] !== previousModule ? [match[1]] : [];
+  });
+  for (const [name] of active) {
+    if (!lazyScript.test(name)) continue;
+    const source = read(name).toString('utf8');
+    for (const id of modules) {
+      const argument = '(' + id + ')';
+      if (!source.includes(argument)) continue;
+      const copy = Buffer.from(source.replaceAll(argument, '(' + previousModule + ')'));
+      const row = wanted.get(sha256(copy));
+      if (row && copy.length === row[1]) {
+        restored.set(row[0], copy);
+        byHash.set(row[2], row[0]);
+      }
+    }
+  }
+  return restored;
 }
 
 async function fetchOriginal(row: FileRecord) {
@@ -98,6 +153,49 @@ export function retentionPlan(prior: readonly FileRecord[], active: readonly Fil
   return {missing, byHash};
 }
 
+function checkBudget(rows: readonly FileRecord[]) {
+  check(rows.length <= 64 && rows.reduce((total, row) => total + row[1], 0) <= 8388608,
+    'unexpected volume of changed files');
+}
+
+// Split only explicitly pinned net additions or retirements from ordinary
+// hashed replacements. Never infer permission from the generated manifest.
+export function classroomChanges(
+  prior: readonly FileRecord[],
+  active: readonly FileRecord[],
+  reviewed: ReviewedFileDelta = {added: [], retired: []},
+) {
+  const delta = active.length - prior.length;
+  check(reviewed.added.length === Math.max(0, delta) && reviewed.retired.length === Math.max(0, -delta),
+    'unexpected net file count');
+  const old = new Set(prior.map(row => row[0]));
+  const live = new Set(active.map(row => row[0]));
+  const addedNames = new Set(reviewed.added.map(row => row[0]));
+  const retiredNames = new Set(reviewed.retired);
+  const additions = active.filter(row => addedNames.has(row[0]) && !old.has(row[0]));
+  const retired: number[] = [];
+  const removed: number[] = [];
+  prior.forEach(([name], i) => {
+    if (live.has(name)) return;
+    if (retiredNames.has(name)) retired.push(i);
+    else removed.push(i);
+  });
+  check(additions.every(([name, size]) => publicFile.test(name) && !player.test(name) && size > 0) &&
+    recordsHash(additions) === recordsHash(reviewed.added), 'unexpected added files');
+  check(retired.length === reviewed.retired.length && !retiredNames.has(previousPlayer.filename),
+    'unexpected retired files');
+  checkBudget(additions);
+  checkBudget(retired.map(i => prior[i]));
+
+  // Existing readers use the old inventory index to recover reused bytes.
+  const bytes = new Map(prior.map((row, i) => [row[2], i]));
+  const replacements = active.filter(row => !old.has(row[0]) && !addedNames.has(row[0]));
+  check(replacements.length === removed.length, 'unbalanced changes');
+  const changes = replacements.map(([name, size, hash], i) =>
+    bytes.has(hash) ? [removed[i], name, bytes.get(hash)] : [removed[i], name, size, hash]);
+  return {changes, additions, retired};
+}
+
 // Match bytes irrespective of chunk number. A numeric ID can refer to a
 // different lesson in another build, even if the sets of IDs are identical.
 export async function retainPreviousFiles(
@@ -107,20 +205,23 @@ export async function retainPreviousFiles(
   host: string,
   read: ReadAsset,
   emit: (name: string, bytes: Buffer) => void,
+  reviewed?: ReviewedFileDelta,
 ) {
   const prior = previousFiles(priorText);
-  check(files.length === prior.length && files.every((f, i) => publicFile.test(f) && (i === 0 || files[i - 1] < f)),
+  const expectedCount = prior.length + (reviewed?.added.length ?? 0) - (reviewed?.retired.length ?? 0);
+  check(files.length === expectedCount &&
+    files.every((f, i) => typeof f === 'string' && publicFile.test(f) && (i === 0 || files[i - 1] < f)),
     'invalid active file list');
-  const players = files.filter(f => player.test(f));
-  check(players.length === 1 && shared.includes(players[0]) && !files.includes(previousPlayer.filename),
-    'unexpected active player');
+  const players = sharedPlayers(files, shared);
   const active = files.map(name => entry(name, read(name)));
   const {missing, byHash} = retentionPlan(prior, active);
+  const delta = classroomChanges(prior, active, reviewed);
+  check(!delta.additions.some(([name]) => shared.includes(name)), 'unexpected shared addition');
   // An earlier tab must get the earlier program, even when Webpack renumbers
   // dependencies. Request only the pinned public files unavailable locally.
+  const restoredImports = restoreCanvasImports(active, missing, byHash, read);
   const different = missing.filter(row => !byHash.has(row[2]));
-  check(different.length <= 64 && different.reduce((total, row) => total + row[1], 0) <= 8388608,
-    'unexpected volume of changed files');
+  checkBudget(different);
   const current = read(players[0]);
   const token = Buffer.from(JSON.stringify(host));
   check(host && host !== previousPlayer.hostname && current.indexOf(token) >= 0 &&
@@ -130,7 +231,8 @@ export async function retainPreviousFiles(
   let fetched = 0;
   for (const row of missing) {
     const source = byHash.get(row[2]);
-    let bytes = source ? read(source) : row[0] === previousPlayer.filename ? restored : null;
+    let bytes = source ? restoredImports.get(source) ?? read(source) : null;
+    if (!bytes && row[0] === previousPlayer.filename) bytes = restored;
     if (!bytes) {
       bytes = await fetchOriginal(row);
       fetched++;
@@ -138,7 +240,7 @@ export async function retainPreviousFiles(
     check(matches(bytes, row), 'could not recover exact previous bytes');
     emit(row[0], bytes);
   }
-  return {active, prior, fetched, hostnameOnly: restored !== null,
+  return {active, prior, delta, fetched, hostnameOnly: restored !== null,
     manifestSha256: sha256(read('react-loadable-manifest.json'))};
 }
 
@@ -181,11 +283,14 @@ export function verifyClassroomOutput(
 
   const scripts: {common: string[]; courses: Record<string, string[]>} =
     JSON.parse(readFileSync(join(output, 'g678-core-scripts.json'), 'utf8'));
+  const [playerName] = sharedPlayers(files, scripts.common);
   const programs: Record<string, string[]> =
     JSON.parse(readFileSync(join(output, 'g678-opening-programs.json'), 'utf8'));
   check(Object.keys(programs).length === 44, 'incorrect opening program count');
-  const current = active.find(row => player.test(row[0]));
+  const current = active.find(row => row[0] === playerName);
   check(current && !live.has(previousPlayer.filename), 'invalid emitted player');
+  const {changes, additions, retired} = snapshot.delta;
+  const extra = new Set(additions.map(row => row[0]));
   const openings = Object.keys(scripts.courses).sort().map(id => {
     const links = [...scripts.common, ...scripts.courses[id]];
     check(/^shared-(?:alg001|dat001|geo001|nms002)-l\d{2}-p001$/u.test(id), 'invalid opening id');
@@ -197,22 +302,16 @@ export function verifyClassroomOutput(
       /^static\/chunks\/app\/\[locale\]\/courses\/shared\/\[lesson\]\/\[moduleLesson\]\/page-[a-f0-9]{16}\.js$/u.test(program[0]) &&
       links.includes(program[0]) &&
       JSON.stringify(program.slice(1)) === JSON.stringify(page.files) &&
+      branch.files.includes(playerName) &&
       [...branch.files, ...page.files].every(name => links.includes(name)), 'opening does not match its import');
     const indices = links.filter(name => live.has(name)).map(name => files.indexOf(name)).sort((a, b) => a - b);
     check(links.length === 14 && new Set(links).size === 14 && indices.length === 7 &&
-      links.includes(current[0]) && !links.some(name => priorSet.has(name) && !live.has(name)),
+      links.includes(current[0]) && !links.some(name => extra.has(name) || (priorSet.has(name) && !live.has(name))),
       'invalid opening scripts');
     return [id, indices];
   });
   check(openings.length === 44, 'incomplete opening scripts');
 
-  // Report the real differences using public names and digests only. Refer
-  // to existing bytes by their index in the verified previous inventory.
-  const bytes = new Map(retained.map((row, i) => [row[2], i]));
-  const removed = old.map((name, i) => live.has(name) ? -1 : i).filter(i => i >= 0);
-  const changes = active.filter(row => !priorSet.has(row[0])).map(([name, size, hash], i) =>
-    bytes.has(hash) ? [removed[i], name, bytes.get(hash)] : [removed[i], name, size, hash]);
-  check(changes.length === removed.length, 'unbalanced changes');
   console.info('Classroom common URLs: ' + common.length + ' SHA-256 ' + namesHash(common));
   console.info('Classroom current player: ' + current[0] + ' SHA-256 ' + current[2]);
   console.info('Classroom previous player: ' + previousPlayer.filename + ' SHA-256 ' + previousPlayer.sha256);
@@ -222,5 +321,8 @@ export function verifyClassroomOutput(
   console.info('Classroom retained bytes: ' + retained.length + ' SHA-256 ' + recordsHash(retained));
   console.info('Classroom available bytes: ' + onDisk.length + ' SHA-256 ' + recordsHash(onDisk));
   console.info('Classroom original reads: ' + snapshot.fetched + ' hostnameOnly ' + snapshot.hostnameOnly);
-  return batches('changes', changes).then(() => batches('openings', openings));
+  return batches('changes', changes)
+    .then(() => batches('additions', additions))
+    .then(() => batches('retirements', retired))
+    .then(() => batches('openings', openings));
 }

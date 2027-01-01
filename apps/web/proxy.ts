@@ -9,6 +9,8 @@ import {routing} from './i18n/routing';
 import {brandedNotFoundDocument, notFoundLocaleForPath} from './lib/not-found-copy';
 import {createCspNonce, pageReportOnlyCsp} from './lib/csp-report-only';
 import {isPublic1751Production} from './lib/current-js-1751-public-production';
+import {resolveByteRange} from './lib/media-byte-range';
+import {texasAudioPath, texasReleaseEnabled} from './lib/texas-release-access';
 import {PILOT_BLOCKED_HEADER, pilotHost, texasEnabled} from './lib/texas-pilot-access';
 import {
   CONTROLLED_CURRENT_JS_PREVIEW,
@@ -200,6 +202,9 @@ function isG678GradedCourseRequest(pathname: string, request: NextRequest) {
 }
 
 function isAllowed(pathname: string, request: NextRequest) {
+  if (pathname === '/texas' || pathname.startsWith('/texas/')) {
+    return texasReleaseEnabled() && ['GET', 'HEAD'].includes(request.method);
+  }
   if (isG678SharedCourseRequest(pathname, request) || isG678GradedCourseRequest(pathname, request)) return true;
   if (g678CourseRoute(pathname, request)) return true;
   if (
@@ -331,11 +336,31 @@ function privateCourseAsset(response: NextResponse) {
   return response;
 }
 
+declare const TEXAS_AUDIO_LENGTHS: Record<string,number>;
+// Next's static handler turns out-of-bounds ranges into a generic error.
+// Reject those requests before they reach it, including unknown filenames.
+const texasLengths: Record<string,number> = typeof TEXAS_AUDIO_LENGTHS === 'undefined' ? {} : TEXAS_AUDIO_LENGTHS;
+
 export async function proxyForRequest(request: NextRequest) {
   const originalPath = normalizePath(request.nextUrl.pathname);
   const normalizedLocaleFree = normalizePath(localeFreePath(originalPath));
   const previewArtifact = process.env.HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW_BUILD === CONTROLLED_CURRENT_JS_PREVIEW;
   if (previewArtifact && !controlledPreviewRequestAllowed(request.nextUrl, request.headers.get('host'))) return notFoundResponse();
+  if (originalPath.startsWith('/texas-audio/')) {
+    if (!texasReleaseEnabled() || !texasAudioPath(originalPath) ||
+        !['GET', 'HEAD'].includes(request.method)) return notFoundResponse();
+    const bytes = texasLengths[originalPath.slice('/texas-audio/'.length)];
+    if (!bytes) return notFoundResponse();
+    if (resolveByteRange(request.headers.get('range'), bytes) === 'unsatisfiable') {
+      return new NextResponse(null, {status:416, headers:{
+        'Content-Range':'bytes */' + bytes, 'Accept-Ranges':'bytes', 'Cache-Control':'private, no-store',
+      }});
+    }
+    const response = NextResponse.next();
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+    return response;
+  }
   const previewAssetPrefix = '/current-js-preview-assets/';
   const elementaryAudio = previewArtifact &&
     /^\/(?:flash-assets|current-js-preview-assets)\/(?:audio\/)?courses\/.+\.mp3$/iu.test(originalPath);
@@ -555,6 +580,7 @@ export const config = {
     '/flash-assets/:path*',
     '/current-js-preview-assets/:path*',
     '/lesson-backgrounds/:path*',
+    '/texas-audio/:path*',
     '/api/auth/session',
   ],
 };

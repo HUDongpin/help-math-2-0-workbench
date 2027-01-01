@@ -237,6 +237,80 @@ html:has([data-hfr-page]) {
   width: 100%;
 }
 
+@property --hfr-overlay-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 800px;
+}
+
+/* Fullscreen native HFR pages reserve space for prose and the language notice
+   before fitting the canvas. Keep the scrollable figure layout in the classroom. */
+[data-source-grade-scope='G6-G8-shared'] .lesson-shell2[data-teaching-fullscreen='true']
+  .lesson-shell2__legacy-stage:has(.runtime-shell[data-hfr-native-presentation='true'] .hfr-stage canvas) {
+  height: 100%;
+
+  > .lesson-shell2__stage,
+  .runtime-shell {
+    height: 100%;
+  }
+
+  :is(.runtime-shell, .runtime-stage, .hfr-stage) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .runtime-stage,
+  .hfr-stage {
+    flex: 1;
+  }
+
+  .hfr-stage {
+    container-type: inline-size;
+    justify-content: safe center;
+    background: transparent;
+  }
+
+  /* Keep the last edge reachable when the scroll range rounds to whole pixels. */
+  .hfr-stage::after {
+    content: '';
+    flex: 0 0 1px;
+  }
+
+  .hfr-stage > :is(.hfr-canvas-plane, [data-hfr-vocabulary-figure-scroll]) {
+    --hfr-figure-max-height: calc(100cqw / (var(--flash-stage-aspect, 800 / 600)));
+    flex: 0 1 100%;
+    /* Let the fullscreen learning column scroll when the text needs more room. */
+    min-height: min(240px, 100dvh, var(--hfr-figure-max-height));
+    max-height: var(--hfr-figure-max-height);
+  }
+
+  /* Override the inline 50rem or 60rem minimum on Vocabulary and practice figures. */
+  .hfr-canvas-plane,
+  [data-hfr-vocabulary-figure-scroll] > div {
+    aspect-ratio: var(--flash-stage-aspect, 800 / 600);
+    margin-inline: auto;
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 100%;
+    height: 100%;
+    container-type: inline-size;
+  }
+
+  /* Resolve the container width as a length before feeding it to zoom.
+     tan(atan2(a, b)) gives a unitless ratio without typed length division. */
+  .hfr-native-text-label-plane,
+  [data-p014-native-cards='true'],
+  [data-p014-source-buttons='true'],
+  [data-p019-native-host='labels'],
+  [data-p020-native-host='labels'],
+  [data-p022-native-host='labels'],
+  [data-p026-native-host='labels'],
+  [data-p027-native-host='labels'] {
+    --hfr-overlay-width: 100cqw;
+    zoom: min(1, tan(atan2(var(--hfr-overlay-width), var(--flash-stage-width, 800px))));
+  }
+}
+
 [data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-native-text-flow {
   max-inline-size: 100%;
   overflow-wrap: anywhere;

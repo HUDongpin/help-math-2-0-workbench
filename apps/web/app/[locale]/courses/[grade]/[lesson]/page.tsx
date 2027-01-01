@@ -1,3 +1,4 @@
+import {lessonDisplay} from '@/lib/lesson-display';
 import {notFound} from 'next/navigation';
 import {headers} from 'next/headers';
 
@@ -60,6 +61,7 @@ export default async function CoursePage({
 
   const spanish = locale === 'es';
   const lessonNumber = Number(lesson);
+  const display = lessonDisplay(Number(grade), lessonNumber);
   const developmentAuditPreview = process.env.NODE_ENV !== 'production';
   const catalog = getCatalog();
   const complete = completeAnimations(catalog);
@@ -166,6 +168,7 @@ export default async function CoursePage({
   }
 
   if (releaseDescriptor) {
+    const titleSpanish = display.es ?? releaseDescriptor.titleSpanish;
     const auditPreview = developmentAuditPreview;
     const completeAnimationIds = new Set(complete.map((animation) => animation.animationId));
     const releasePublished = isLessonReleasePublished(catalog, releaseDescriptor.releaseId);
@@ -178,14 +181,14 @@ export default async function CoursePage({
       <header className="archive-page-header archive-page-header--course">
         <Container>
           <p className="eyebrow">{spanish
-            ? `Grado ${releaseDescriptor.grade} · Lección ${releaseDescriptor.lesson}`
-            : `Grade ${releaseDescriptor.grade} · Lesson ${releaseDescriptor.lesson}`}</p>
-          <h1 lang={releaseDescriptor.titleSpanish && spanish ? 'es' : 'en'}>{
-            releaseDescriptor.titleSpanish && spanish
-              ? releaseDescriptor.titleSpanish
-              : releaseDescriptor.titleEnglish
+            ? `Grado ${releaseDescriptor.grade} · Lección ${display.number}`
+            : `Grade ${releaseDescriptor.grade} · Lesson ${display.number}`}</p>
+          <h1 lang={titleSpanish && spanish ? 'es' : 'en'}>{
+            titleSpanish && spanish
+              ? titleSpanish
+              : display.en ?? releaseDescriptor.titleEnglish
           }</h1>
-          {spanish && !releaseDescriptor.titleSpanish
+          {spanish && !titleSpanish
             ? <p className="lesson-source-caveat">El catálogo fuente no contiene un título de lección en español; se muestra el título original en inglés sin inventar una traducción.</p>
             : null}
           <p>{auditPreview
@@ -215,13 +218,13 @@ export default async function CoursePage({
   const animations = published
     .filter((item) => String(item.classification.grade) === grade && String(item.classification.lesson) === String(lessonNumber))
     .sort((a, b) => (a.classification.page?.ordinal ?? 0) - (b.classification.page?.ordinal ?? 0));
-  const title = animations[0]?.classification.lessonTitleDisplay ?? `${spanish ? 'Grado' : 'Grade'} ${grade} · ${spanish ? 'Lección' : 'Lesson'} ${lessonNumber}`;
+  const title = display[locale] ?? animations[0]?.classification.lessonTitleDisplay ?? `${spanish ? 'Grado' : 'Grade'} ${grade} · ${spanish ? 'Lección' : 'Lesson'} ${display.number}`;
   const sections = Map.groupBy(animations, (item) => item.classification.section?.code ?? 'OTHER');
 
   return <main id="main-content">
     <header className="archive-page-header archive-page-header--course">
       <Container>
-        <p className="eyebrow">{spanish ? `Grado ${grade} · Lección ${lessonNumber}` : `Grade ${grade} · Lesson ${lessonNumber}`}</p>
+        <p className="eyebrow">{spanish ? `Grado ${grade} · Lección ${display.number}` : `Grade ${grade} · Lesson ${display.number}`}</p>
         <h1>{title}</h1>
         <p>{spanish ? 'La secuencia conserva el orden de la lección original y solo enlaza contenido aprobado.' : 'The sequence preserves original lesson order and links only strict-complete content.'}</p>
       </Container>

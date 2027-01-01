@@ -25,12 +25,30 @@
 .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__modern-toolbar) {
   position:sticky;bottom:0;z-index:5;min-width:0;
 }
+@media (min-width:681px) and (min-height:540px) {
+  .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine) {
+    position:sticky;top:0;align-self:start;width:100%;
+    max-height:calc(100dvh - var(--lesson-platform-header-offset,var(--lesson-platform-header-height)));
+  }
+}
 .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine ol) { overflow-y:auto; }
+@media (max-width:680px) {
+  .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine ol) {
+    flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;
+  }
+  .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine li) {
+    flex:none;max-width:96%;
+  }
+}
 .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine .lesson-shell2__spine-badge) {
   min-width:0; font:700 .9rem/1 var(--lesson-platform-font);font-variant-numeric:tabular-nums;
 }
 .host :global(.lesson-shell2 .lesson-shell2__spine [aria-current='step'] .lesson-shell2__spine-badge) {color:#5f4300;}
-.host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine-name) { overflow-wrap:normal; }
+.host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__spine-name) { overflow-wrap:anywhere; text-wrap:pretty; }
+.host :global(.lesson-shell2__spine-name small) {
+  display:block; margin-top:3px; font-size:.78rem; line-height:1.35; font-weight:600;
+  letter-spacing:.015em; color:inherit;
+}
 .host :global(.lesson-shell2__exit-prompt--modern) { position:fixed; inset:0;z-index:100; }
 .host :global(.lesson-shell2__exit-modern-card) {
   width:min(420px,92vw);max-width:none;background:#fff;color:var(--tx-ink);border-radius:20px;
@@ -63,7 +81,8 @@
 .top a:hover {text-decoration:underline}
 .top b {padding:3px 9px;border-radius:7px;color:#174cb8;background:#eef4ff;font-size:.88rem;}
 .row {margin:15px 0;}
-.row>div {flex:1 1 320px;}
+.row>div {flex:1 1 320px;min-width:0;}
+.row .objective {margin:5px 0 0;color:var(--tx-muted);font-size:.98rem;line-height:1.45;}
 .row small {font-size:.8rem;line-height:1.5;font-weight:700;color:var(--tx-muted);}
 .activity .row h1 {font:700 clamp(1.05rem,2.6cqw,1.4rem)/1.3 "Avenir Next",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.02em;margin:3px 0 0;color:var(--tx-ink);outline:none;}
 .host .listen,.end .primary {justify-content:center;padding:10px 16px;border-radius:14px;color:white;background:#1b55d6;border:0;min-height:44px;font-size:.96rem;font-weight:690;text-decoration:none;}
@@ -90,7 +109,7 @@
 .directory {display:grid;gap:6px;}
 .directory button{background:#f4f7fd;border:1px solid #dbe5f4;border-radius:10px;padding:12px;text-align:left;color:#14375e;}
 .directory button:disabled{opacity:.55;}
-.directory span {font-weight:720;color:var(--tx-accent);}
+.directory span {display:block;margin-top:3px;font-size:.84rem;font-weight:650;color:var(--tx-accent);}
 .words {display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--tx-accent);
   background:#f0f5ff;border:1px solid #dbe6fe;border-radius:10px;font:inherit;min-height:36px;padding:6px 11px;}
 .words:hover,.words[aria-expanded=true]{background:#dbe9ff;}
