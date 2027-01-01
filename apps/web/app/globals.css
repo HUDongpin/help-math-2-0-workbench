@@ -11980,6 +11980,169 @@ html[data-learning-platform-theme='dark'] body:has(.lesson-shell2) {
   padding-left: 1.15rem;
 }
 
+/* Large, open operator signs: at the key's text size ÷ reads as +. */
+.lesson-shell2__calculator.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-frame
+  .lesson-shell2__calculator-keys
+  .lesson-shell2__calculator-key--operator {
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Basic | Scientific switch, and the extra rows of the scientific mode. */
+.lesson-shell2__calculator-modes {
+  background: #1c1c1e;
+  border: 2px solid #39404c;
+  border-radius: 999px;
+  display: grid;
+  gap: .2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-self: center;
+  margin-bottom: .6rem;
+  max-width: 340px;
+  padding: .2rem;
+  width: 100%;
+}
+
+.lesson-shell2__spine-calculator-panel .lesson-shell2__calculator-modes {
+  max-width: none;
+}
+
+/* Stronger than the sidebar's own button rules. */
+.lesson-shell2__calculator.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-modes.lesson-shell2__calculator-modes button {
+  align-items: center;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  font-size: .95rem;
+  display: flex;
+  font-weight: 700;
+  justify-content: center;
+  min-height: 44px;
+  padding: .25rem .5rem;
+  touch-action: manipulation;
+}
+
+.lesson-shell2__calculator.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-modes.lesson-shell2__calculator-modes button:hover {
+  background: #343438;
+}
+
+.lesson-shell2__calculator.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-modes.lesson-shell2__calculator-modes button[aria-pressed='true'] {
+  background: #fff;
+  color: #14294a;
+}
+
+.lesson-shell2__calculator.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-modes.lesson-shell2__calculator-modes button:focus-visible,
+.lesson-shell2__calculator-angle:focus-visible {
+  outline: 4px solid #ffcc00;
+  outline-offset: 2px;
+}
+
+.lesson-shell2__calculator-screen {
+  display: contents;
+}
+
+.lesson-shell2__calculator--scientific.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-frame {
+  overflow: clip;
+}
+
+/* The taller keypad can scroll; the answer stays in view above it. */
+.lesson-shell2__calculator--scientific .lesson-shell2__calculator-screen {
+  background: #1c1c1e;
+  column-gap: .5rem;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  grid-template-columns: 48px minmax(0, 1fr);
+  margin-top: -.65rem;
+  padding: .75rem 0 .2rem;
+  position: sticky;
+  row-gap: .3rem;
+  /* Cover the scrolling panel's own top padding too. */
+  top: -.75rem;
+  z-index: 3;
+}
+
+.lesson-shell2__calculator.lesson-shell2__calculator--modern-support.lesson-shell2__calculator--scientific
+  .lesson-shell2__calculator-angle {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  background: #343438;
+  border: 1px solid #5a5a61;
+  border-radius: 999px;
+  color: #fff;
+  cursor: pointer;
+  font-size: .75rem;
+  font-weight: 750;
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: center;
+  min-height: 44px;
+  padding: 0;
+  touch-action: manipulation;
+  width: 100%;
+}
+
+.lesson-shell2__calculator.lesson-shell2__calculator--scientific
+  .lesson-shell2__calculator-expression {
+  align-self: center;
+  color: #d0d0d5;
+  font-size: .9rem;
+  grid-column: 2;
+  grid-row: 1;
+  line-height: 1.3;
+  margin: 0;
+  max-height: 2.6em;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: none;
+  text-align: right;
+}
+
+.lesson-shell2__calculator--scientific.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-frame
+  .lesson-shell2__calculator-display {
+  display: block;
+  font-size: 1.35rem;
+  grid-row: 2;
+  line-height: 1.3;
+  max-height: 5.6rem;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  align-self: center;
+  white-space: normal;
+}
+
+.lesson-shell2__calculator--scientific.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-frame
+  .lesson-shell2__calculator-keys {
+  grid-auto-rows: minmax(44px, auto);
+  grid-row: 2;
+  grid-template-rows: none;
+}
+
+.lesson-shell2__calculator--scientific.lesson-shell2__calculator--modern-support
+  .lesson-shell2__calculator-frame
+  .lesson-shell2__calculator-keys
+  .lesson-shell2__calculator-key--scientific {
+  background: #24446f;
+  font-size: .95rem;
+  min-height: 44px;
+}
+
 @media (min-width: 1280px) {
   .lesson-shell2[data-host-presentation='modern-wide'] {
     padding-top: 0;
