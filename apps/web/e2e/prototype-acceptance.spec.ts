@@ -377,7 +377,7 @@ async function expectLessonPlatformHeader(
   const logo = home.locator('img');
   const logoSource = await logo.getAttribute('src');
   expect(logoSource).not.toBeNull();
-  expect(decodeURIComponent(logoSource!)).toContain('/brand/help-math-logo-a1.png');
+  expect(decodeURIComponent(logoSource!)).toContain('/brand/help-math-icon-a1.png');
   expect(await logo.evaluate((image) => {
     const element = image as HTMLImageElement;
     return element.complete && element.naturalWidth === element.naturalHeight &&
@@ -994,20 +994,6 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await resume(page, 'persistent Learning home should preserve progress', 14);
     expect(await readPersistedLessonProgress(page)).toEqual(preserved);
 
-    await page.locator(
-      '[data-exit-trigger="modern-accessible-control"]:visible',
-    ).click();
-    await expect(page.getByRole('dialog', {name: 'Confirm lesson exit'}))
-      .toBeVisible();
-    await page.locator('[data-exit-choice="exit"]:visible').click();
-    await expect(page).toHaveURL(/\/$/u);
-    expect(await readPersistedLessonProgress(page)).toEqual(preserved);
-
-    await page.getByRole('link', {
-      name: 'Continue my lesson',
-      exact: true,
-    }).click();
-    await resume(page, 'Exit should preserve progress on re-entry', 14);
     await page.goto('/es/courses/4/3?mode=focus', {
       waitUntil: 'domcontentloaded',
     });
@@ -1026,20 +1012,6 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       exact: true,
     }).click();
     await resume(page, 'Spanish Learning home should preserve progress', 14);
-
-    await page.locator(
-      '[data-exit-trigger="modern-accessible-control"]:visible',
-    ).click();
-    await page.getByRole('button', {name: 'Sí, salir', exact: true}).click();
-    await expect(page).toHaveURL(/\/es$/u);
-    expect(await readPersistedLessonProgress(page)).toEqual(preserved);
-
-    await page.getByRole('link', {
-      name: 'Continuar mi lección',
-      exact: true,
-    }).click();
-    await resume(page, 'Spanish Exit should preserve progress on re-entry', 14);
-    expect(await readPersistedLessonProgress(page)).toEqual(preserved);
   });
 
   test('the section spine collapses and restores without changing progress or mobile layout', async ({page}) => {
@@ -1288,9 +1260,8 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     }
 
     await page.locator(
-      '[data-exit-trigger="modern-accessible-control"]:visible',
+      '[data-learning-home-nav="directory"] [data-lesson-nav="learning-home"]',
     ).click();
-    await page.locator('[data-exit-choice="exit"]:visible').click();
     await expect(page).toHaveURL(/\/$/u);
     const afterExit = await readProgress(page);
     expect(afterExit?.currentAnimationId).toBe(progressed?.currentAnimationId);

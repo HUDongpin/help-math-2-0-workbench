@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
 
+import {LessonSectionBadge, SnowlineBadge} from '../components/student-snowline-art';
 import {G4_L3_LESSON} from '../lib/g4-l3-lesson-navigation';
 import {LEARNING_SECTIONS} from '../lib/learning-platform-sample-data';
 import {
@@ -39,20 +42,28 @@ test('the lesson directory pairs the live lesson icons with fully readable Snowl
   const codes = ['IR', 'RW', 'VB', 'IN', 'TI', 'GS', 'TS', 'FQ'];
   assert.deepEqual(LEARNING_SECTIONS.map(step => step.code), codes);
   assert.deepEqual(G4_L3_LESSON.sections.map(section => section.code), codes);
-  assert.deepEqual(LEARNING_SECTIONS.map(step => step.emoji), [
-    '👋', '🌍', '💬', '💡', '✏️', '🎲', '📋', '🏆',
-  ]);
+  // The lesson directory and the student dashboard draw the same badges.
+  for (const [index, code] of codes.entries()) {
+    const badge = renderToStaticMarkup(createElement(SnowlineBadge, {index}));
+    assert.match(badge, /<svg/);
+    assert.equal(
+      renderToStaticMarkup(createElement(LessonSectionBadge, {code, fallback: code})),
+      badge,
+    );
+  }
+  assert.equal(
+    renderToStaticMarkup(createElement(LessonSectionBadge, {code: '1', fallback: '1'})),
+    '<span aria-hidden="true">1</span>',
+  );
   assert.match(globalCss, /"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"/);
-  assert.match(shellSource, /import \{LEARNING_SECTIONS\} from '@\/lib\/learning-platform-sample-data'/);
   const sections = shellSource.match(/<ol id=\{sectionListId\} ref=\{sectionListRef\}>([\s\S]*?)<\/ol>/)?.[1];
   assert.ok(sections);
-  assert.match(sections, /LEARNING_SECTIONS\.find\(step => step\.code === section\.code\)\?\.emoji/);
   assert.match(sections, /aria-current=\{section\.state === 'current' \? 'step' : undefined\}/);
   assert.match(sections, /data-section-code=\{section\.code\}\s+data-section-state=\{section\.state\}/);
   assert.match(sections, /onClick=\{section\.onSelect\}\s+title=\{spineCollapsed \? title : undefined\}/);
   assert.match(
     sections,
-    /aria-hidden="true"\s+className="lesson-shell2__spine-tick"\s*>\s*<span className="lesson-shell2__spine-badge">\{symbol \?\? section\.code\}<\/span>/,
+    /aria-hidden="true"\s+className="lesson-shell2__spine-tick"\s*>\s*<LessonSectionBadge className="lesson-shell2__spine-badge" code=\{section\.code\} fallback=\{section\.code\} \/>/,
   );
   assert.match(sections, /section\.state === 'complete' && <Check className="lesson-shell2__spine-check"/);
   assert.match(sections, /<span className="lesson-shell2__spine-name">\s*\{title\}\s*\{section\.subtitle && <small>\{section\.subtitle\}<\/small>\}\s*<\/span>/);
@@ -149,7 +160,7 @@ test('lesson platform header is title-free, auth-aware, bilingual, and theme-per
 
   assert.match(shellSource, /data-lesson-platform-header="true"/);
   assert.match(shellSource, /className="lesson-shell2__platform-brand"/);
-  assert.match(shellSource, /src="\/brand\/help-math-logo-a1\.png"/);
+  assert.match(shellSource, /src="\/brand\/help-math-icon-a1\.png"/);
   assert.doesNotMatch(shellSource, /lesson-shell2__learning-nav-context/);
   assert.doesNotMatch(shellSource, /lesson-shell2__audience-switch/);
   assert.doesNotMatch(shellSource, /student-workspace|teacher-workspace/);
@@ -508,7 +519,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   );
   assert.match(shellSource, /data-lesson-platform-header="true"/);
   assert.match(shellSource, /className="lesson-shell2__platform-brand"/);
-  assert.match(shellSource, /src="\/brand\/help-math-logo-a1\.png"/);
+  assert.match(shellSource, /src="\/brand\/help-math-icon-a1\.png"/);
   assert.match(
     shellSource,
     /aria-hidden="true"\s+className="lesson-shell2__learning-home-icon"\s*>\s*🏡\s*<\/span>\s*<span>\{learningHomeLabel\}<\/span>/,

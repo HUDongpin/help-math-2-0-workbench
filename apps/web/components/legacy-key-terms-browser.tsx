@@ -940,7 +940,7 @@ export function LegacyKeyTermsBrowser({
           ? `El glosario se cerró de forma segura: ${activeLoadError}`
           : `Glossary failed closed: ${activeLoadError}`}</p>
       : !activeDocument
-        ? <p role="status">{spanishUi ? 'Cargando datos verificados…' : 'Loading verified data…'}</p>
+        ? <p role="status">{spanishUi ? 'Cargando…' : 'Loading…'}</p>
         : selectedEntry
           ? <article className="lesson-shell2__key-term-definition">
               <div className="lesson-shell2__key-term-definition-actions">

@@ -1,3 +1,5 @@
+import {LEARNING_SECTIONS} from '@/lib/learning-platform-sample-data';
+
 // Fixed artwork from the approved Snowline design. The surrounding control
 // supplies the localized accessible name for each decorative illustration.
 const illustrations = {
@@ -240,4 +242,16 @@ export function SnowlineBadge({index, className}: {
       </svg>
     </span>
   );
+}
+
+/** The student dashboard's picture for a section, or its fallback text. */
+export function LessonSectionBadge({className, code, fallback}: {
+  className?: string;
+  code: string;
+  fallback: string | number;
+}) {
+  const index = LEARNING_SECTIONS.findIndex((step) => step.code === code);
+  return index < 0
+    ? <span aria-hidden="true" className={className}>{fallback}</span>
+    : <SnowlineBadge className={className} index={index} />;
 }

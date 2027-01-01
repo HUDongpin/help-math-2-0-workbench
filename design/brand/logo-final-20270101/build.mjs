@@ -41,7 +41,7 @@ const S = {
   "mark-one-color-ink": doc("i", 512, 512, "HELP Math", hands(12, INK, INK, INK)),
   "mark-one-color-reversed": doc("r", 512, 512, "HELP Math", `<rect width="512" height="512" rx="96" fill="${INK}"/>` + hands(12, PAPER, PAPER, PAPER)),
 };
-const PNG = { "logo-primary": [1024, 512, 128], mark: [1024, 512, 192, 180], "mark-small": [64, 48, 32], favicon: [32, 16], "lockup-horizontal": [1600], "lockup-horizontal-dark": [1600], "mark-one-color-ink": [1024], "mark-one-color-reversed": [1024] };
+const PNG = { "logo-primary": [1024, 512, 128], mark: [1024, 512, 192, 180], "mark-small": [512, 64, 48, 32], favicon: [32, 16], "lockup-horizontal": [1600], "lockup-horizontal-dark": [1600], "mark-one-color-ink": [1024], "mark-one-color-reversed": [1024] };
 fs.mkdirSync(at("png"), { recursive: true });
 await Promise.all(Object.entries(S).flatMap(([k, svg]) => {
   fs.writeFileSync(at(`helpmath-${k}.svg`), svg);

@@ -713,7 +713,7 @@ export function LearningPlatformWorkspace({
   ];
   const brand = (
     <Link aria-label={spanish ? 'Inicio de HELP Math' : 'HELP Math home'} className={styles.workspaceBrand} href="/">
-      <span className={styles.brandBadge}><Image alt="" aria-hidden="true" height={44} priority src="/brand/help-math-logo-a1.png" width={44} /></span>
+      <span className={styles.brandBadge}><Image alt="" aria-hidden="true" height={44} priority src="/brand/help-math-icon-a1.png" width={44} /></span>
       <span className={styles.brandName}><span data-brand-word="help">HELP</span> <strong data-brand-word="math">Math</strong><small>2.0</small></span>
     </Link>
   );

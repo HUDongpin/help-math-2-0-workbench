@@ -4864,6 +4864,34 @@ body:has(.lesson-shell2) {
   color: var(--dict-body);
 }
 
+.lesson-shell2__key-terms-definitions {
+  margin: 0;
+}
+
+.lesson-shell2__key-terms-definitions > div {
+  border-top: 1px solid var(--dict-line);
+  padding: .8rem 0;
+}
+
+.lesson-shell2__key-terms-definitions > div:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.lesson-shell2__key-terms-definitions dt {
+  color: var(--dict-ink);
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.lesson-shell2__key-terms-definitions dd {
+  color: var(--dict-body);
+  font-size: 1rem;
+  line-height: 1.5;
+  margin: .2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
 .lesson-shell2__lesson-vocabulary-links p {
   margin-top: .45rem;
 }
@@ -6458,9 +6486,37 @@ body:has(.lesson-shell2) {
   }
 }
 
+/* A phone's lesson area is short, so both choices sit side by side and the
+   decorative icons step aside; neither button is ever below the fold. */
 @media (max-width: 520px) {
+  .lesson-shell2__resume-prompt {
+    padding: .5rem;
+  }
+
+  .lesson-shell2__resume-modern-card {
+    gap: .7rem;
+    padding: .8rem;
+  }
+
+  .lesson-shell2__resume-modern-header {
+    justify-content: center;
+  }
+
+  .lesson-shell2__resume-modern-header h2 {
+    font-size: 1.15rem;
+  }
+
+  .lesson-shell2__resume-modern-icon,
+  .lesson-shell2__resume-modern-actions button svg {
+    display: none;
+  }
+
   .lesson-shell2__resume-modern-actions {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lesson-shell2__resume-modern-actions button {
+    padding: .4rem .5rem;
   }
 }
 
@@ -8897,6 +8953,17 @@ body:has(.lesson-shell2) {
 
 .lesson-shell2__spine[data-spine-state='collapsed'] .lesson-shell2__spine-badge {
   font-size: 24px;
+}
+
+/* Section pictures come from the student dashboard. As there, a section not
+   yet reached sits on a plain tint and the others keep their own color. */
+.lesson-shell2__spine [data-section-state] .lesson-shell2__spine-badge:has(> svg),
+.lesson-shell2[data-host-presentation='modern-wide'][data-map-presentation='overlay'] .lesson-shell2__side-panel--map .lesson-shell2__map-content h3 > .lesson-shell2__map-section-jump > span:first-child:has(> svg) {
+  box-shadow: none;
+}
+
+.lesson-shell2__spine [data-section-state='upcoming'] .lesson-shell2__spine-badge {
+  --snowline-badge-bg: var(--lesson-platform-surface-soft);
 }
 
 .lesson-shell2__spine-tick .lesson-shell2__spine-check {
@@ -11867,12 +11934,6 @@ html[data-learning-platform-theme='dark'] body:has(.lesson-shell2) {
     border-radius: 14px;
     gap: 8px;
     padding: 6px 15px;
-  }
-  /* Wide layouts leave through Learning home in the course directory. Match the
-     icon-button rule's specificity so the Exit icon stays hidden here. */
-  .lesson-shell2[data-host-presentation='modern-wide'][data-modern-control-presentation='true']
-    .lesson-shell2__modern-toolbar button[data-responsive-focus-key='exit']:has(.lesson-shell2__control-icon):not(.lesson-shell2__ask-nova) {
-    display: none;
   }
 }
 

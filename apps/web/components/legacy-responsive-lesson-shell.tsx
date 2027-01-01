@@ -34,7 +34,7 @@ import {
 import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
-import {LEARNING_SECTIONS} from '@/lib/learning-platform-sample-data';
+import {LessonSectionBadge} from '@/components/student-snowline-art';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import {
   rememberLegacyAudibleVolume,
@@ -628,11 +628,6 @@ function LessonNarrationControl({
 }
 
 const ignoreMapOpenChange = () => {};
-
-/** The picture a section carries in the lesson directory, or its number. */
-export function lessonSectionSymbol(code: string, order: number) {
-  return LEARNING_SECTIONS.find((step) => step.code === code)?.emoji ?? order;
-}
 
 export function LegacyResponsiveLessonShell({
   activeTool,
@@ -2124,7 +2119,6 @@ export function LegacyResponsiveLessonShell({
           <ol id={sectionListId} ref={sectionListRef}>
             {sections.map((section) => {
               const title = (spanish && spanishLessonTitle(section.title)) || section.title;
-              const symbol = LEARNING_SECTIONS.find(step => step.code === section.code)?.emoji;
               return <li key={section.code}>
               <button
                 aria-current={section.state === 'current' ? 'step' : undefined}
@@ -2138,7 +2132,7 @@ export function LegacyResponsiveLessonShell({
                   aria-hidden="true"
                   className="lesson-shell2__spine-tick"
                 >
-                  <span className="lesson-shell2__spine-badge">{symbol ?? section.code}</span>
+                  <LessonSectionBadge className="lesson-shell2__spine-badge" code={section.code} fallback={section.code} />
                   {section.state === 'complete' && <Check className="lesson-shell2__spine-check" size={16} />}
                 </span>
                 <span className="lesson-shell2__spine-name">
@@ -2545,7 +2539,7 @@ export function LegacyResponsiveLessonShell({
           className="lesson-shell2__platform-logo"
           height={44}
           priority
-          src="/brand/help-math-logo-a1.png"
+          src="/brand/help-math-icon-a1.png"
           width={44}
         />
         <span>HELP <strong>Math</strong></span>
@@ -3339,7 +3333,9 @@ export function LegacyResponsiveLessonShell({
           >
             {spanish ? 'Ayuda' : 'Help'}
           </button>}
-          <button
+          {/* Learning home in the section directory is the way out. Exit remains
+              only for a shell that has no directory to carry that link. */}
+          {sectionSpineAvailable ? null : <button
             aria-controls={exitPromptId}
             aria-expanded={exitPromptOpen}
             aria-haspopup="dialog"
@@ -3352,7 +3348,7 @@ export function LegacyResponsiveLessonShell({
           >
             {modernWide && <X aria-hidden="true" className="lesson-shell2__control-icon" size={21} />}
             {spanish ? 'Salir' : 'Exit'}
-          </button>
+          </button>}
           <button
             data-lesson-nav="modern-header-back"
             data-responsive-focus-key="header-back"

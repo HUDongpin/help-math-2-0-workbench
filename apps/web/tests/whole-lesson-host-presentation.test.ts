@@ -301,6 +301,10 @@ test('only the measured G3 L2 pages declare a focus area', () => {
       ),
       'course-g03-l02-gs-002',
       'course-g03-l02-gs-003',
+      'course-g03-l02-ir-001-87689b4b',
+      'course-g03-l02-fq-001',
+      'course-g03-l02-fq-002',
+      'course-g03-l02-fq-003',
       ...Array.from(
         {length: 7},
         (_, index) => `course-g03-l02-ts-${String(index + 2).padStart(3, '0')}`,
@@ -308,7 +312,7 @@ test('only the measured G3 L2 pages declare a focus area', () => {
     ].sort(),
   );
   // Every page of a section shares one rectangle, so text keeps one size.
-  for (const section of ['RW', 'VB', 'IN', 'TI', 'GS', 'TS']) {
+  for (const section of ['IR', 'RW', 'VB', 'IN', 'TI', 'GS', 'TS', 'FQ']) {
     const areas = new Set(
       focused
         .filter((page) => page.sectionCode === section)
@@ -316,6 +320,8 @@ test('only the measured G3 L2 pages declare a focus area', () => {
     );
     assert.equal(areas.size, 1, section);
   }
+  // Every page of the lesson now has a measured focus area.
+  assert.equal(focused.length, descriptor.pages.length);
   for (const page of focused) {
     // Each declared area must be acceptable to the plane calculation.
     wholeLessonContentPlane({

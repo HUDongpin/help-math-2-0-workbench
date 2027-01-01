@@ -2,7 +2,8 @@
 
 Peter chose this design (Option A1) on 2027-01-01. The local
 app uses it as `apps/web/public/brand/help-math-logo-a1.png` and
-`apps/web/app/icon.svg`. If the artwork changes, give the PNG a new file name:
+`apps/web/app/icon.svg`. The home and lesson headers use the small icon,
+`apps/web/public/brand/help-math-icon-a1.png`. If the artwork changes, give the PNG a new file name:
 image caches keep showing the old picture when a name is reused.
 
 Each hand is one continuous outline (`hand-path.txt`), so no finger joints show.

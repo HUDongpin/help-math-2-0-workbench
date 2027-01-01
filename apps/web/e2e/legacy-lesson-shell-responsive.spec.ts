@@ -399,20 +399,13 @@ for (const locale of ['en', 'es'] as const) {
     expect(stage.y + stage.height).toBeLessThanOrEqual(bar.y + 1);
     expect(bar.x + bar.width).toBeLessThanOrEqual(845);
     await expectControlsReachableByVerticalScroll(page, [
-      'map', 'exit', 'key-terms', 'calculator', 'replay', 'pause', 'previous', 'next',
+      'map', 'key-terms', 'calculator', 'replay', 'pause', 'previous', 'next',
     ].map(key => liveControl(page, key)));
     await expect(toolbar.locator('[data-responsive-focus-key="help"]')).toHaveCount(0);
-    await expect(liveControl(page, 'exit')).toHaveAccessibleName(locale === 'es' ? 'Salir' : 'Exit');
+    await expect(liveControl(page, 'exit')).toHaveCount(0);
+    await expect(root.locator('.lesson-shell2__spine [data-lesson-nav="learning-home"]')).toBeVisible();
     await exerciseMapOverlay(page);
     await exerciseSpineCalculator(page);
-    const exit = liveControl(page, 'exit');
-    await exit.click();
-    const dialog = root.locator('.lesson-shell2__exit-prompt--modern');
-    await expect(dialog).toBeVisible();
-    await expect(root.locator('.lesson-shell2__exit-source-image, .lesson-shell2__exit-source-hit')).toHaveCount(0);
-    await dialog.locator('[data-exit-choice="stay"]').click();
-    await expect(dialog).toHaveCount(0);
-    await expect(exit).toBeFocused();
     await expectNoHorizontalOverflow(page);
     await expectNoRuntimeIssues(page, issues);
   });
@@ -864,92 +857,6 @@ test.describe('G4 L3 touch number line', () => {
           panel.contains(document.activeElement);
       })).toBe(true);
       await expect(fields.first()).toHaveText(es ? '-8 a -15' : '-8 to -15');
-
-      // On a long exercise the document may be scrolled well past the drawing.
-      // The confirmation and both choices must be usable without another scroll.
-      const exit = host.locator('[data-exit-trigger="modern-accessible-control"]:visible');
-      await exit.tap();
-      const dialog = host.locator('.lesson-shell2__exit-prompt--modern');
-      const stay = dialog.locator('[data-exit-choice="stay"]');
-      await expect(stay).toBeFocused();
-      await expect(host.locator('.lesson-shell2__exit-source-image, .lesson-shell2__exit-source-hit')).toHaveCount(0);
-      const decision = await dialog.evaluate(node => {
-        const box = node.getBoundingClientRect();
-        const choices = Array.from(node.querySelectorAll('button'), button => {
-          const rect = button.getBoundingClientRect();
-          const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-          return {key: button.dataset.exitChoice, x, y, hit: button.contains(document.elementFromPoint(x, y)),
-            visible: rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 &&
-              rect.right <= innerWidth && rect.height >= 44 && rect.width >= 44};
-        });
-        return {covers: box.top === 0 && box.left === 0 && box.bottom >= innerHeight &&
-          box.right >= document.documentElement.clientWidth, choices};
-      });
-      await testInfo.attach('phone-exit', {body: JSON.stringify(decision), contentType: 'application/json'});
-      expect(decision.covers).toBe(true);
-      expect(decision.choices.map(item => item.key)).toEqual(['exit', 'stay']);
-      expect(decision.choices.every(item => item.visible && item.hit)).toBe(true);
-      const cancel = decision.choices[1]!;
-      await page.touchscreen.tap(cancel.x, cancel.y);
-      await expect(dialog).toHaveCount(0);
-      await expect(exit).toBeFocused();
-      await expect(host).toHaveAttribute('data-current-animation-id', id);
-      await expect(fields.first()).toHaveText(es ? '-8 a -15' : '-8 to -15');
-
-      // Stay must restore a usable trigger even when the toolbar moves during rotation.
-      // Check the actual hit targets before any locator can scroll them back into view.
-      const rotatedExit = async (width: 320 | 568, open: boolean) => {
-        if (open) await expect(stay).toBeFocused();
-        else {
-          await expect(dialog).toHaveCount(0);
-          await expect(exit).toBeFocused();
-        }
-        const sample = await host.evaluate(async (root, opened) => {
-          await document.fonts.ready;
-          for (let i = 0; i < 3; i++) await new Promise<void>(done => requestAnimationFrame(() => done()));
-          const header = root.querySelector('[data-lesson-platform-header]')!.getBoundingClientRect();
-          const selector = opened ? '.lesson-shell2__exit-prompt--modern [data-exit-choice]'
-            : '[data-exit-trigger="modern-accessible-control"]';
-          const targets = [...root.querySelectorAll<HTMLButtonElement>(selector)]
-            .filter(button => button.getClientRects().length).map(button => {
-              const r = button.getBoundingClientRect();
-              const points = [[.5, .5], [.2, .2], [.8, .2], [.2, .8], [.8, .8]] as const;
-              const hit = points.every(([u, v]) => button.contains(
-                document.elementFromPoint(r.left + u * r.width, r.top + v * r.height),
-              ));
-              return {key: button.dataset.exitChoice ?? button.dataset.exitTrigger,
-                x: r.left + r.width / 2, y: r.top + r.height / 2, top: r.top, bottom: r.bottom,
-                focused: button === document.activeElement, hit,
-                visible: !button.disabled && r.width >= 44 && r.height >= 44 &&
-                  r.top >= (opened ? 0 : header.bottom) && r.bottom <= innerHeight &&
-                  r.left >= 0 && r.right <= innerWidth};
-            });
-          return {viewport: [innerWidth, innerHeight], headerBottom: header.bottom, scrollY, targets};
-        }, open);
-        await testInfo.attach('exit-' + width + (open ? '-open' : '-return'),
-          {body: JSON.stringify(sample), contentType: 'application/json'});
-        expect(sample.viewport).toEqual(width === 320 ? [320, 568] : [568, 320]);
-        expect(sample.targets.map(t => t.key)).toEqual(open ? ['exit', 'stay'] : ['modern-accessible-control']);
-        expect(sample.targets.every(t => t.visible && t.hit), JSON.stringify(sample)).toBe(true);
-        const focused = sample.targets[open ? 1 : 0]!;
-        expect(focused.focused).toBe(true);
-        await expect(host).toHaveAttribute('data-current-animation-id', id);
-        await expect(fields).toHaveText([es ? '-8 a -15' : '-8 to -15', '-8', '—']);
-        return focused;
-      };
-
-      await exit.tap();
-      await expect(stay).toBeFocused();
-      await page.setViewportSize({width: 568, height: 320});
-      const landscapeStay = await rotatedExit(568, true);
-      await page.touchscreen.tap(landscapeStay.x, landscapeStay.y);
-      const returned = await rotatedExit(568, false);
-      await page.touchscreen.tap(returned.x, returned.y);
-      await expect(stay).toBeFocused();
-      await page.setViewportSize({width: 320, height: 568});
-      await rotatedExit(320, true);
-      await page.keyboard.press('Escape');
-      await rotatedExit(320, false);
     });
 
     test(`IN006 keeps live jumps and the next question on the drawing in ${locale}`, async ({baseURL, page}, testInfo) => {

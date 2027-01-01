@@ -25,11 +25,11 @@ import {
 import {LegacyResumePrompt} from '@/components/legacy-resume-prompt';
 import {
   LegacyResponsiveLessonShell,
-  lessonSectionSymbol,
   type LegacyLessonShellVisualSkin,
   type LessonShellSection,
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
+import {LessonSectionBadge} from '@/components/student-snowline-art';
 import {useLearningEventRecorder} from '@/hooks/use-learning-event-recorder';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
@@ -805,7 +805,7 @@ export function G4L3WholeLessonPlayer({
             onClick={() => selectPage(section.firstActiveAnimationId)}
             type="button"
           >
-            <span aria-hidden="true">{lessonSectionSymbol(section.code, section.order)}</span>
+            <LessonSectionBadge code={section.code} fallback={section.order} />
             <span lang={spanish && spanishLessonTitle(label.text) ? 'es' : label.sourceLanguage}>{(spanish && spanishLessonTitle(label.text)) || label.text}</span>
           </button>
           <span className="lesson-shell2__map-section-count" data-complete={sectionComplete ? 'true' : 'false'}>

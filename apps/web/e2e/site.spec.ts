@@ -205,7 +205,7 @@ test('All Lessons exposes the eight page-complete lessons and opens Grade 5 Less
   await expect(page.locator('[data-current-page="1"]')).toBeVisible();
 
   const platformHeader = page.locator('[data-lesson-platform-header="true"]');
-  await expect(platformHeader.locator('img[src*="help-math-logo-a1.png"]')).toBeVisible();
+  await expect(platformHeader.locator('img[src*="help-math-icon-a1.png"]')).toBeVisible();
   await expect(platformHeader.locator('.lesson-shell2__audience-switch')).toHaveCount(0);
   await expect(platformHeader.getByRole('button', {name: /Switch to (dark|light) theme/})).toBeVisible();
   expect(await platformHeader.innerText()).not.toContain('Number Lines');
@@ -348,7 +348,7 @@ test('learning workspace uses the supplied HELP Math 2.0 logo and hides the mark
   request,
 }) => {
   const issues = monitorRuntimeIssues(page);
-  const logoAsset = await request.get('/brand/help-math-logo-a1.png');
+  const logoAsset = await request.get('/brand/help-math-icon-a1.png');
   expect(logoAsset.status()).toBe(200);
   expect(logoAsset.headers()['content-type']).toContain('image/png');
   expect((await logoAsset.body()).byteLength).toBeGreaterThan(100);
@@ -368,7 +368,7 @@ test('learning workspace uses the supplied HELP Math 2.0 logo and hides the mark
 
   const workspaceLogo = workspaceBrand.locator('img');
   await expect(workspaceLogo).toBeVisible();
-  await expect(workspaceLogo).toHaveAttribute('src', /help-math-logo-a1\.png/);
+  await expect(workspaceLogo).toHaveAttribute('src', /help-math-icon-a1\.png/);
   await expect
     .poll(() =>
       workspaceLogo.evaluate(

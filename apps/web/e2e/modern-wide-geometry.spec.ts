@@ -72,9 +72,7 @@ async function expectSnowlineLayout(page: Page, names: string[], mobile: boolean
   await expect(spine.locator('.lesson-shell2__spine-mark')).toBeVisible();
   await expect(spine.locator('.lesson-shell2__spine-toggle')).toBeVisible({visible: !mobile});
   await expect(buttons).toHaveCount(names.length);
-  await expect(buttons.locator('.lesson-shell2__spine-badge')).toHaveText([
-    '👋', '🌍', '💬', '💡', '✏️', '🎲', '📋', '🏆',
-  ]);
+  await expect(buttons.locator('.lesson-shell2__spine-badge > svg')).toHaveCount(names.length);
   await expect(buttons.locator('.lesson-shell2__spine-name')).toHaveText(names);
   await expect(toolbar.locator('[data-progress-scope="section"]').getByRole('slider')).toHaveCount(1);
   for (const key of keys) {
@@ -199,20 +197,11 @@ test.describe('widescreen presentation geometry', () => {
             '.lesson-shell2__legacy-tools', '.lesson-shell2__legacy-hit',
             '.lesson-shell2__media-hits', '[data-responsive-focus-surface="legacy"]',
           ].join(', '))).toHaveCount(0);
-          if (viewport.width >= 1280) {
-            // Wide layouts put the return link in the course directory.
-            const home = host.locator('.lesson-shell2__spine [data-lesson-nav="learning-home"]');
-            await expect(home).toBeVisible();
-            await expect(home).toHaveAttribute('href', locale === 'es' ? '/es' : '/');
-            await expect(toolbar.locator('[data-exit-trigger="modern-accessible-control"]')).toBeHidden();
-          } else {
-            await toolbar.locator('[data-exit-trigger="modern-accessible-control"]').click();
-            const prompt = host.locator('.lesson-shell2__exit-prompt--modern');
-            await expect(prompt).toBeVisible();
-            await expect(prompt).toHaveAttribute('data-source-asset-status', 'not-supplied');
-            await prompt.locator('[data-exit-choice="stay"]').click();
-            await expect(prompt).toHaveCount(0);
-          }
+          // Learning home in the course directory is the one way out.
+          const home = host.locator('.lesson-shell2__spine [data-lesson-nav="learning-home"]');
+          await expect(home).toBeVisible();
+          await expect(home).toHaveAttribute('href', locale === 'es' ? '/es' : '/');
+          await expect(toolbar.locator('[data-exit-trigger]')).toHaveCount(0);
         }
       });
     }

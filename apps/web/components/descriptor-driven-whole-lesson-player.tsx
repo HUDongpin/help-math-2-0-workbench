@@ -21,11 +21,16 @@ import type {LegacyCalculatorEvidence} from '@/components/legacy-calculator';
 import {LegacyKeyTermsBrowser} from '@/components/legacy-key-terms-browser';
 import {
   LegacyResponsiveLessonShell,
-  lessonSectionSymbol,
   type LegacyLessonShellVisualSkin,
   type LessonShellSection,
   type LessonShellTool,
 } from '@/components/legacy-responsive-lesson-shell';
+import {
+  firstPagePerWord,
+  keyTermDefinition,
+  lessonKeyTerms,
+} from '@/lib/lesson-key-terms';
+import {LessonSectionBadge} from '@/components/student-snowline-art';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import {
   DEFAULT_WHOLE_LESSON_HOST_PRESENTATION,
@@ -523,7 +528,7 @@ export function DescriptorDrivenWholeLessonPlayer({
             onClick={() => selectPage(pageSessionId(firstSectionPage))}
             type="button"
           >
-            <span aria-hidden="true">{lessonSectionSymbol(section.code, section.order)}</span>
+            <LessonSectionBadge code={section.code} fallback={section.order} />
             <span lang={spanish && spanishLessonTitle(label.text) ? 'es' : label.sourceLanguage}>{(spanish && spanishLessonTitle(label.text)) || label.text}</span>
           </button>
           <span className="lesson-shell2__map-section-count" data-complete={sectionReviewed ? 'true' : 'false'}>
@@ -570,7 +575,7 @@ export function DescriptorDrivenWholeLessonPlayer({
 
   const vocabularyPages = pagesBySection.VB ?? [];
   const vocabularyPageList = <ol>
-    {vocabularyPages.map((page) => {
+    {firstPagePerWord(vocabularyPages, progress.locale).map((page) => {
       const label = page.labels[progress.locale];
       const available = page.rendererAvailability.kind === 'registered';
       const pageId = pageSessionId(page);
@@ -587,31 +592,16 @@ export function DescriptorDrivenWholeLessonPlayer({
       </li>;
     })}
   </ol>;
-  const keyTermsPanel = descriptor.schemaVersion === 2
-    ? <div
-        className="lesson-shell2__key-terms"
-        data-key-terms-authority="canonical-grade-four-master-xml"
-      >
-        <p>{spanish
-          ? 'Este puente privado usa únicamente las tres definiciones bilingües exactas solicitadas por VB003.'
-          : 'This private bridge uses only the three exact bilingual definitions requested by VB003.'}</p>
-        <dl>
-          {descriptor.glossary.map((entry) => <div key={entry.id}>
-            <dt>{entry.labels[progress.locale]}</dt>
-            <dd>{entry.definitions[progress.locale]}</dd>
-          </div>)}
-        </dl>
-        <small>{spanish
-          ? 'Fuente ligada por SHA-256: ELKTSG4.xml.'
-          : 'Source bound by SHA-256: ELKTEG4.xml.'}</small>
-        <details>
-          <summary>{spanish
-            ? 'Ver las páginas de Palabras importantes de la lección'
-            : 'View lesson Important Words pages'}</summary>
-          {vocabularyPageList}
-        </details>
-      </div>
-    : shellImplementation
+  const keyTerms = descriptor.schemaVersion === 2
+    ? lessonKeyTerms(descriptor.glossary, progress.locale)
+    : [];
+  const vocabularyPageDetails = vocabularyPages.length
+    ? <details className="lesson-shell2__lesson-vocabulary-links">
+        <summary>{spanish ? 'Páginas de vocabulario' : 'Vocabulary pages'}</summary>
+        {vocabularyPageList}
+      </details>
+    : null;
+  const keyTermsPanel = shellImplementation
     ? <div
         className="lesson-shell2__key-terms"
         data-key-terms-shell-candidate="source-static-master-dependency"
@@ -620,26 +610,30 @@ export function DescriptorDrivenWholeLessonPlayer({
           key={`${progress.locale}:${shellImplementation.sourceSwfSha256}`}
           locale={progress.locale}
           shellCandidate={shellImplementation}
+          showEvidenceNotes={reviewerMode}
         />
-        <details>
-          <summary>{spanish
-            ? 'Ver las páginas de Palabras importantes de la lección'
-            : 'View lesson Important Words pages'}</summary>
-          <p>{spanish
-            ? 'Estas páginas de Palabras importantes conservan el orden exacto del XML y siguen separadas del glosario maestro candidato.'
-            : 'These Important Words pages preserve exact XML order and remain separate from the master glossary candidate.'}</p>
-          {vocabularyPageList}
-        </details>
+        {vocabularyPageDetails}
       </div>
-    : <div className="lesson-shell2__key-terms">
-        <p>{spanish
-          ? 'Estas páginas de Palabras importantes conservan el orden exacto del XML. No son el glosario Key Terms declarado por la lección.'
-          : 'These Important Words pages preserve exact XML order. They are not the lesson-declared Key Terms glossary.'}</p>
-        {vocabularyPageList}
-        <small>{spanish
-          ? 'L4KTE01.xml y L4KTS01.xml faltan; no se carga ni se inventa un sustituto.'
-          : 'L4KTE01.xml and L4KTS01.xml are missing; no substitute is loaded or invented.'}</small>
-      </div>;
+    : keyTerms.length
+      ? <div className="lesson-shell2__key-terms" data-key-terms-content="definitions">
+          <dl className="lesson-shell2__key-terms-definitions">
+            {keyTerms.map(({id, term, definition}) => <div key={id}>
+              <dt>{term}</dt>
+              <dd>{definition}</dd>
+            </div>)}
+          </dl>
+          {vocabularyPageDetails}
+        </div>
+      : <div className="lesson-shell2__key-terms" data-key-terms-content="pages">
+          <p>{vocabularyPages.length
+            ? (spanish
+                ? 'Elige una palabra para abrir su página.'
+                : 'Choose a word to open its page.')
+            : (spanish
+                ? 'Esta lección no tiene términos clave.'
+                : 'This lesson has no key terms.')}</p>
+          {vocabularyPages.length ? vocabularyPageList : null}
+        </div>;
 
   const sectionLabel = currentSection.labels[progress.locale];
   const pageHeading = <div>
@@ -759,7 +753,7 @@ export function DescriptorDrivenWholeLessonPlayer({
           <h2 id={`${descriptor.course.domIdPrefix}-glossary-title`}>
             {activeGlossaryEntry.labels[progress.locale]}
           </h2>
-          <p>{activeGlossaryEntry.definitions[progress.locale]}</p>
+          <p>{keyTermDefinition(activeGlossaryEntry, progress.locale)}</p>
           <button autoFocus onClick={closeGlossary} type="button">
             {spanish ? 'Cerrar y continuar' : 'Close and continue'}
           </button>

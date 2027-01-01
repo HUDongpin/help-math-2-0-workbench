@@ -355,7 +355,40 @@ const PRACTICE_TEST_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set(
   ),
 );
 
+/**
+ * The 3 Final Quiz pages were measured the same way on 2027-01-01. Together
+ * they draw only inside x 42..779 and y 81..486. The shared rectangle is
+ * that union plus 4 px.
+ */
+const FINAL_QUIZ_FOCUS_AREA = Object.freeze({
+  left: 38,
+  top: 77,
+  width: 746,
+  height: 414,
+});
+const FINAL_QUIZ_FOCUS_AREA_PAGES: ReadonlySet<string> = new Set([
+  'course-g03-l02-fq-001',
+  'course-g03-l02-fq-002',
+  'course-g03-l02-fq-003',
+]);
+
+/**
+ * The single Introduction page was measured the same way on 2027-01-01. It
+ * draws only inside x 83..765 and y 98..432. The rectangle is that area
+ * plus 4 px.
+ */
+const INTRODUCTION_FOCUS_AREA = Object.freeze({
+  left: 79,
+  top: 94,
+  width: 691,
+  height: 343,
+});
+const INTRODUCTION_FOCUS_AREA_PAGE = 'course-g03-l02-ir-001-87689b4b';
+
 function g3L2PageFocusArea(animationId: string) {
+  if (animationId === INTRODUCTION_FOCUS_AREA_PAGE) {
+    return INTRODUCTION_FOCUS_AREA;
+  }
   if (YOUR_WORLD_FOCUS_AREA_PAGES.has(animationId)) {
     return YOUR_WORLD_FOCUS_AREA;
   }
@@ -373,6 +406,9 @@ function g3L2PageFocusArea(animationId: string) {
   }
   if (PRACTICE_TEST_FOCUS_AREA_PAGES.has(animationId)) {
     return PRACTICE_TEST_FOCUS_AREA;
+  }
+  if (FINAL_QUIZ_FOCUS_AREA_PAGES.has(animationId)) {
+    return FINAL_QUIZ_FOCUS_AREA;
   }
   return undefined;
 }
