@@ -8958,7 +8958,7 @@ body:has(.lesson-shell2) {
 /* Section pictures come from the student dashboard. As there, a section not
    yet reached sits on a plain tint and the others keep their own color. */
 .lesson-shell2__spine [data-section-state] .lesson-shell2__spine-badge:has(> svg),
-.lesson-shell2[data-host-presentation='modern-wide'][data-map-presentation='overlay'] .lesson-shell2__side-panel--map .lesson-shell2__map-content h3 > .lesson-shell2__map-section-jump > span:first-child:has(> svg) {
+.lesson-shell2[data-host-presentation='modern-wide'][data-map-presentation='overlay'] .lesson-shell2__side-panel--map .lesson-shell2__map-content h3 > .lesson-shell2__map-section-jump[data-section-code] > span:first-child:has(> svg) {
   box-shadow: none;
 }
 
