@@ -1015,7 +1015,8 @@ export function LegacyResponsiveLessonShell({
   const spineCalculatorCloseRef = useRef<HTMLButtonElement>(null);
   const spineCalculatorPanelRef = useRef<HTMLElement>(null);
   const shellRef = useRef<HTMLElement>(null);
-  const fullscreen = useTeachingFullscreen(shellRef, modernWide);
+  const fullscreenEnabled = modernWide && !visualSkin.activityLabel;
+  const fullscreen = useTeachingFullscreen(shellRef, fullscreenEnabled);
   const platformHeaderRef = useRef<HTMLElement>(null);
   const legacyStageRef = useRef<HTMLDivElement>(null);
   const exitTriggerRef = useRef<HTMLButtonElement>(null);
@@ -2668,7 +2669,7 @@ export function LegacyResponsiveLessonShell({
         className="lesson-shell2__learning-column"
         inert={supportModalOpen || tutorPanelModal ? true : undefined}
       >
-        {modernWide && !visualSkin.activityLabel && (fullscreen.active || (!stageOverlayBlocksControls && !supportOpen && !tutorVisible)) && (
+        {fullscreenEnabled && (fullscreen.active || (!stageOverlayBlocksControls && !supportOpen && !tutorVisible)) && (
           <TeachingFullscreenButton
             active={fullscreen.active}
             spanish={spanish}

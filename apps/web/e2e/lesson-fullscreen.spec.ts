@@ -135,7 +135,7 @@ for (const [lesson, locale, width, height, api] of [
 
 test.describe('Touch input in teaching mode', () => {
   test.use({isMobile: true, hasTouch: true, viewport: {width: 390, height: 844}});
-  test('keeps the selected jump and point when entering, rotating and leaving', async ({page}) => {
+  test('keeps the selected jump and point when entering, rotating and leaving', async ({page, browserName}) => {
     await page.emulateMedia({reducedMotion: 'reduce'});
     await page.goto('/courses/4/3?mode=focus');
     const host = page.locator('main.lesson-shell2');
@@ -155,11 +155,15 @@ test.describe('Touch input in teaching mode', () => {
     await expect(point).toHaveText('-6');
     // Rotate the emulated device. Chromium disallows resizing a native
     // fullscreen OS window via Browser.setWindowBounds.
-    const device = await page.context().newCDPSession(page);
-    await device.send('Emulation.setDeviceMetricsOverride', {
-      mobile: true, width: 844, height: 390, deviceScaleFactor: 1,
-      screenOrientation: {type: 'landscapePrimary', angle: 90},
-    });
+    if (browserName === 'chromium') {
+      const device = await page.context().newCDPSession(page);
+      await device.send('Emulation.setDeviceMetricsOverride', {
+        mobile: true, width: 844, height: 390, deviceScaleFactor: 1,
+        screenOrientation: {type: 'landscapePrimary', angle: 90},
+      });
+    } else {
+      await page.setViewportSize({width: 844, height: 390});
+    }
     await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([844, 390]);
     await expect(point).toHaveText('-6');
     await expect(host).toHaveAttribute('data-controls-visible', 'false', {timeout: 6000});
@@ -174,6 +178,47 @@ test.describe('Touch input in teaching mode', () => {
 // The public 1,751-page fixture does not serve upper grades. Run this case
 // against the combined localhost build from scripts/g678-release-local.mjs.
 if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
+  for (const mode of ['native', 'viewport'] as const) {
+    test(`G6–G8 keeps the open glossary visible across ${mode} fullscreen`, async ({page}) => {
+      await page.emulateMedia({reducedMotion: 'reduce'});
+      if (mode === 'viewport') {
+        await page.addInitScript(() => {
+          Object.defineProperty(Element.prototype, 'requestFullscreen', {value: undefined});
+        });
+      }
+      await page.goto('/courses/shared/nms002/3?mode=focus');
+      const host = page.locator('main.lesson-shell2');
+      const toggle = host.locator('[data-responsive-focus-key="fullscreen"]');
+      await host.locator('[data-hfr-page="shared-nms002-l03-p001"]').waitFor();
+      await host.locator('[data-responsive-focus-key="map"]').click();
+      await host.locator('.lesson-shell2__side-panel--map button[data-animation-id="shared-nms002-l03-p005"]').click();
+      const stage = host.locator('[data-hfr-page="shared-nms002-l03-p005"]');
+      await expect(stage.locator('canvas[data-canvas-status="ready"]').first()).toBeVisible();
+      await stage.locator('[data-hfr-glossary-entry="fraction"]').click();
+
+      const selector = '[role="dialog"][data-glossary-entry-id="fraction"]';
+      const dialog = page.locator(selector);
+      const expectHost = async (fullscreen: boolean) => {
+        await expect(host).toHaveAttribute('data-teaching-fullscreen', String(fullscreen));
+        await expect.poll(() => host.evaluate(node => document.fullscreenElement === node))
+          .toBe(fullscreen && mode === 'native');
+        await expect(dialog).toHaveCount(1);
+        const parent = fullscreen ? 'main.lesson-shell2' : 'body';
+        await expect(page.locator(`${parent} > ${selector}`)).toBeVisible();
+        await expect(dialog.getByRole('button')).toBeFocused();
+      };
+      await expectHost(false);
+      // The open dialog covers the toggle. Use the keyboard to activate it.
+      await toggle.press('Enter');
+      await expectHost(true);
+      if (mode === 'native') await page.evaluate(() => document.exitFullscreen());
+      else await toggle.press('Enter');
+      await expectHost(false);
+      await dialog.getByRole('button').click();
+      await expect(dialog).toHaveCount(0);
+    });
+  }
+
   test('G6–G8 retains the running renderer and paused tick across fullscreen', async ({page}) => {
     await page.emulateMedia({reducedMotion: 'no-preference'});
     await page.goto('/courses/shared/nms002/1?mode=focus');

@@ -7,6 +7,8 @@ const toggleSelector = '[data-responsive-focus-key="fullscreen"]';
 export function useTeachingFullscreen(rootRef: RefObject<HTMLElement | null>, enabled: boolean) {
   const [open, setOpen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
+  // Re-enabling the same mounted player must require a new user gesture.
+  if (!enabled && open) setOpen(false);
   const active = enabled && open;
   const origin = useRef<{left: number; top: number} | null>(null);
   const hideTimer = useRef<number | undefined>(undefined);
