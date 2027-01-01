@@ -1087,7 +1087,7 @@ export const enContent = {
           "This draft describes proposed terms for the website and its eight runnable current-JavaScript lessons: G3 L2; G4 L3, L5, L10, and L11; and G5 L3 through L5. Until owner and legal approval is documented and a final version is published, it does not form a contract, bind a visitor, or grant a license.",
       },
       effectiveDateLabel: "Last updated",
-      effectiveDate: "August 23, 2026",
+      effectiveDate: "January 1, 2027",
       reviewNotice:
         "DRAFT — Owner and legal review required before publication. The governing entity, jurisdiction, contact address, vendor terms, child-user terms, and any showcase-specific license must be confirmed. Until those approvals are documented, this draft is review information only: it does not form a contract, bind a visitor, or grant a license. These terms do not guarantee FERPA, COPPA, or other regulatory compliance.",
       sections: [

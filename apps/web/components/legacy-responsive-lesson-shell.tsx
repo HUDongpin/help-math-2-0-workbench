@@ -3314,7 +3314,7 @@ export function LegacyResponsiveLessonShell({
                 aria-label={spanish ? 'Preguntar a Nova' : 'Ask Nova'}
                 className="lesson-shell2__ask-nova"
                 data-responsive-focus-key="ask-nova"
-                data-tutor-brand-origin="mais-mvp-orbit-adaptation"
+                data-tutor-brand-origin="help-math-nova-star"
                 onClick={toggleTutor}
                 ref={tutorTriggerRef}
                 type="button"

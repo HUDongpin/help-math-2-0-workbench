@@ -1087,7 +1087,7 @@ export const esContent = {
           "Este borrador describe los términos propuestos para el sitio y sus ocho lecciones funcionales en JavaScript actual: G3 L2; G4 L3, L5, L10 y L11; y G5 L3 a L5. Hasta que queden documentadas la aprobación del titular y la revisión legal y se publique una versión final, no constituye contrato, no obliga a quien lo visita ni concede licencia.",
       },
       effectiveDateLabel: "Última actualización",
-      effectiveDate: "23 de agosto de 2026",
+      effectiveDate: "1 de enero de 2027",
       reviewNotice:
         "BORRADOR — Requiere revisión del titular y asesoría legal antes de publicarse. Deben confirmarse la entidad responsable, jurisdicción, dirección de contacto, términos de proveedores, condiciones para menores y cualquier licencia específica. Hasta documentar esas aprobaciones, este borrador solo sirve como información para revisión: no constituye contrato, no obliga a quien lo visita ni concede licencia. No garantiza el cumplimiento de FERPA, COPPA u otra normativa.",
       sections: [
