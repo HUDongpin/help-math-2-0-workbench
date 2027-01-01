@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     ".next-current-js-candidate-qa/**",
+    ".next-g678-compiled-local-qa/**",
     ".next-local-reference-diagnostic/**",
     ".next-*-package*/**",
     "candidate-assets/flash-assets/**",
