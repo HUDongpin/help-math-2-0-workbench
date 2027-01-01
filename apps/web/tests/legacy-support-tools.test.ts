@@ -1094,8 +1094,8 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
       }),
       frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
       nova: {
-        askNova: async () => null, busy: false, conversation: [], error: '',
-        hintsOnly: false,
+        answered: false, askNova: async () => null, busy: false, conversation: [], error: '',
+        explained: false, hintsOnly: false,
         lastContext: null, lastModel: null, retryQuestion: null,
       },
     }));
@@ -1107,6 +1107,40 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
     assert.match(panel, /class="lesson-shell2__nova-send" disabled=""/);
     assert.doesNotMatch(panel, /lesson-shell2__nova-(?:attach|context|mic|info-content)/);
   }
+});
+
+test('Nova offers to explain the answer once the question is answered', () => {
+  const buttons = (locale: 'en' | 'es', state: {answered: boolean; explained: boolean; asked: boolean}) => {
+    const context = tutorPageContext({
+      releaseId: 'texas-pilot-place3', grade: 3, lesson: 1,
+      sectionCode: 'TI', sectionTitle: 'Question', animationId: 'question-1',
+      globalPageOrdinal: 2, activePageCount: 48, pageTitle: 'Place value',
+      pageTitleEnglish: 'Place value', pageTitleSpanish: 'Valor posicional', locale,
+    });
+    const panel = renderToStaticMarkup(createElement(LessonNovaTutor, {
+      capabilities: {schemaVersion: 1, text: true, speechToDraft: false, currentLessonFrame: false},
+      context, frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
+      nova: {
+        answered: state.answered, askNova: async () => null, busy: false, error: '',
+        conversation: state.asked ? [
+          {role: 'user', text: 'Help', assessment: true}, {role: 'assistant', text: 'Look at the 8.', assessment: true},
+        ] : [],
+        explained: state.explained, hintsOnly: !state.answered,
+        lastContext: state.asked ? context : null, lastModel: null, retryQuestion: null,
+      },
+    }));
+    const taps = panel.match(/data-nova-taps="[^"]*"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
+    return [...taps.matchAll(/<button[^>]*>([^<]*)</g)].map(([, text]) => text);
+  };
+  const open = {answered: false, explained: false, asked: false};
+  assert.deepEqual(buttons('en', open), ['Give me a hint', 'What does this word mean?']);
+  const answered = ['Explain the answer', 'What does this word mean?', 'Show me another example'];
+  assert.deepEqual(buttons('en', {...open, answered: true}), answered);
+  assert.equal(buttons('es', {...open, answered: true})[0], 'Explica la respuesta');
+  // A hint given before the answer does not hide the new button.
+  assert.deepEqual(buttons('en', {answered: true, explained: false, asked: true}), answered);
+  assert.equal(buttons('en', {answered: true, explained: true, asked: true})[1], 'Explain it another way');
+  assert.equal(buttons('en', {...open, asked: true})[1], 'Explain it another way');
 });
 
 test('playback control exposes matching Play and Pause actions and icons', async () => {

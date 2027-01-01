@@ -276,6 +276,8 @@ export function useNovaConversation({
   const [lastModel, setLastModel] = useState<NovaTutorModel | null>(null);
   // The page of the latest answer, which may not be the page now on screen.
   const [lastContext, setLastContext] = useState<TutorPageContext | null>(null);
+  // Whether that answer came after the learner had answered the question.
+  const [explained, setExplained] = useState(false);
   const [shownScope, setShownScope] = useState(scope);
   const conversationRef = useRef<NovaConversationEntry[]>([]);
   const busyRef = useRef(false);
@@ -290,6 +292,7 @@ export function useNovaConversation({
     setFailed(null);
     setLastModel(null);
     setLastContext(null);
+    setExplained(false);
   }
 
   useEffect(() => () => {
@@ -395,6 +398,7 @@ export function useNovaConversation({
       setConversation(conversationRef.current);
       setLastModel(payload.model);
       setLastContext(context);
+      setExplained(answered);
       onProviderConfirmed?.(payload.model);
       onAnswered?.();
       return true;
@@ -425,7 +429,7 @@ export function useNovaConversation({
     : null;
 
   const hintsOnly = Boolean(context?.assessment && !answered);
-  return {askNova, busy, conversation, error, hintsOnly, lastContext, lastModel, retryQuestion};
+  return {answered, askNova, busy, conversation, error, explained, hintsOnly, lastContext, lastModel, retryQuestion};
 }
 
 export type NovaConversation = ReturnType<typeof useNovaConversation>;
@@ -1022,8 +1026,11 @@ export function LessonNovaTutor({
   const [lastQuestion, lastAnswer] = nova.conversation.slice(-2);
   // Replies belong to an answer given on this page. Any other page starts anew.
   const answeredHere = lastAnswer?.role === 'assistant' && nova.lastContext !== null &&
-    tutorPlacementKey(nova.lastContext) === placementKey;
+    tutorPlacementKey(nova.lastContext) === placementKey &&
+    // After a hint, a newly answered question offers its explanation first.
+    (!nova.answered || nova.explained);
   const questionsToTap = nova.busy || nova.error ? null : <NovaQuestionsToTap
+    answered={nova.answered}
     assessment={nova.hintsOnly}
     // A tap must not wipe out words the learner has typed.
     disabled={Boolean(draft) || framePreparing || speech.listening}

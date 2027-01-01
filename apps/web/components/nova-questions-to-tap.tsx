@@ -6,6 +6,7 @@ type Tap = {readonly text: string; readonly draft?: string};
 
 /** Ready questions for a page, or short replies to an answer on that page. */
 export function NovaQuestionsToTap({
+  answered,
   assessment,
   disabled,
   kind,
@@ -14,6 +15,8 @@ export function NovaQuestionsToTap({
   onDraft,
   onSend,
 }: {
+  /** The question on this page is answered, so a hint is no longer useful. */
+  answered: boolean;
   assessment: boolean;
   disabled: boolean;
   kind: 'starters' | 'replies';
@@ -37,9 +40,11 @@ export function NovaQuestionsToTap({
         ...(twoLanguages ? [{text: lastQuestion === other ? back : other}] : []),
       ]
     : [
-        {text: es ? 'Dame una pista' : 'Give me a hint'},
+        {text: answered
+          ? (es ? 'Explica la respuesta' : 'Explain the answer')
+          : (es ? 'Dame una pista' : 'Give me a hint')},
         // A quiz page offers help with words, never an explanation to copy.
-        ...(assessment ? [] : [{text: es ? 'Explica esta página' : 'Explain this page'}]),
+        ...(assessment || answered ? [] : [{text: es ? 'Explica esta página' : 'Explain this page'}]),
         {
           text: es ? '¿Qué significa esta palabra?' : 'What does this word mean?',
           // The student adds the word, then sends.
