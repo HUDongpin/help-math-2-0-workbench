@@ -5,6 +5,7 @@ export function spokenMath(text: string, spanish: boolean): string {
   return text
     .replace(/(^|[\s(])[−-](?=\d)/gu, `$1${say('negative ', 'menos ')}`)
     .replace(/(^|[\s(])\+(?=\d)/gu, `$1${say('positive ', 'más ')}`)
+    .replace(/ cm³/gu, say(' cubic centimeters', ' centímetros cúbicos'))
     .replace(/ m²/gu, say(' square meters', ' metros cuadrados'))
     .replace(/(\d+)([²³⁴⁵])/gu, (_, base: string, power: string) =>
       `${base} ${say('to the power of', 'elevado a la')} ${powers[power]}`)
@@ -14,6 +15,8 @@ export function spokenMath(text: string, spanish: boolean): string {
     .replace(/(\d) m\b/gu, `$1 ${say('meters', 'metros')}`)
     .replace(/(\d)%/gu, `$1 ${say('percent', 'por ciento')}`)
     .replace(/(\d)x\b/gu, `$1 x`)
+    .replace(/\?\/(\d+)/gu, say('blank over $1', 'espacio en blanco sobre $1'))
+    .replace(/(\d+)\/(\d+)/gu, say('$1 over $2', '$1 sobre $2'))
     .replace(/\(\?, /gu, say('blank, ', 'espacio en blanco, '))
     .replace(/× \?/gu, `× ${say('what number?', '¿qué número?')}`)
     .replace(/ × /gu, say(' times ', ' por '))

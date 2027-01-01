@@ -8,6 +8,7 @@ type Pair = readonly [english: string, spanish: string];
 export type PracticePicture =
   | Readonly<{kind: 'array'; rows: number; columns: number; alt: Pair}>
   | Readonly<{kind: 'rectangle'; width: number; height: number; unit: string; alt: Pair}>
+  | Readonly<{kind: 'angle'; whole: number; part: number; alt: Pair}>
   | Readonly<{kind: 'point'; x: number; y: number; alt: Pair}>;
 
 export type BankProblem = Readonly<{
@@ -24,7 +25,8 @@ export type BankProblem = Readonly<{
 }>;
 export type PracticeProblem = StoryProblem | BankProblem;
 
-const minus = (value: number) => String(value).replace('-', '−');
+/** 48352 → 48,352, and a real minus sign. */
+const show = (value: number) => value.toLocaleString('en-US').replace('-', '−');
 const superscript: Readonly<Record<number, string>> = {2: '²', 3: '³', 4: '⁴', 5: '⁵'};
 
 type Draft = Omit<BankProblem, 'id' | 'skill' | 'title' | 'choices' | 'unit'> &
@@ -44,6 +46,11 @@ function template<Row extends readonly number[]>(
 }
 type Two = readonly [number, number];
 type Three = readonly [number, number, number];
+type Four = readonly [number, number, number, number];
+const PLACES: Readonly<Record<number, Pair>> = {
+  1: ['tens', 'decenas'], 2: ['hundreds', 'centenas'],
+  3: ['thousands', 'unidades de millar'], 4: ['ten thousands', 'decenas de millar'],
+};
 
 const grade3 = [
   template<Two>('equal-groups', ['Equal groups', 'Grupos iguales'],
@@ -76,17 +83,20 @@ const grade3 = [
       hint: ['Look at the ones. Do you need to open a ten?', 'Mira las unidades. ¿Necesitas descomponer una decena?'],
       explanation: [`Take away the stickers it sold: ${x} − ${y} = ${x - y}.`, `Quita las estampas vendidas: ${x} − ${y} = ${x - y}.`],
     })),
-  template<readonly [number]>('place-value', ['What is it worth?', '¿Cuánto vale?'],
-    [[352], [471], [286], [935], [164], [728], [593], [847], [619], [382], [745], [231]],
-    number => {
-      const digit = Math.floor(number / 10) % 10;
+  template<Two>('place-value', ['What is it worth?', '¿Cuánto vale?'],
+    [[48352, 3], [27641, 2], [63915, 4], [91734, 3], [38206, 4], [74589, 2], [60847, 1], [52963, 4], [19478, 3], [86325, 2], [40716, 2], [97153, 4]],
+    (number, zeros) => {
+      const worth = 10 ** zeros;
+      const digit = Math.floor(number / worth) % 10;
+      const [place, lugar] = PLACES[zeros]!;
       return {
-        prompt: [`Look at the number ${number}. How much is the digit ${digit} worth?`,
-          `Mira el número ${number}. ¿Cuánto vale el dígito ${digit}?`],
-        answer: digit * 10, wrong: [digit, digit * 100],
-        hint: ['Is the digit in the ones, tens or hundreds place?', '¿El dígito está en las unidades, las decenas o las centenas?'],
-        explanation: [`The ${digit} is in the tens place: ${digit} × 10 = ${digit * 10}.`,
-          `El ${digit} está en las decenas: ${digit} × 10 = ${digit * 10}.`],
+        prompt: [`Look at the number ${show(number)}. How much is the digit ${digit} worth?`,
+          `Mira el número ${show(number)}. ¿Cuánto vale el dígito ${digit}?`],
+        answer: digit * worth, wrong: [digit * worth / 10, digit * worth * 10],
+        hint: [`Start at the right: ones, tens, hundreds, and so on. Which place has the ${digit}?`,
+          `Empieza por la derecha: unidades, decenas, centenas y así sucesivamente. ¿En qué lugar está el ${digit}?`],
+        explanation: [`The ${digit} is in the ${place} place: ${digit} × ${show(worth)} = ${show(digit * worth)}.`,
+          `El ${digit} está en las ${lugar}: ${digit} × ${show(worth)} = ${show(digit * worth)}.`],
       };
     }),
 ];
@@ -130,6 +140,21 @@ const grade4 = [
           `Multiplica cada parte y suma: ${boxes} × ${tens} = ${boxes * tens}, ${boxes} × ${ones} = ${boxes * ones}, ${boxes * tens} + ${boxes * ones} = ${boxes * pencils}.`],
       };
     }),
+  template<Two>('angle-parts', ['Two angles in one', 'Dos ángulos en uno'],
+    [[90, 35], [120, 45], [75, 30], [90, 62], [140, 85], [110, 70], [65, 25], [150, 90], [90, 18], [130, 55], [85, 40], [160, 75]],
+    (whole, part) => ({
+      prompt: [`A line splits an angle of ${whole}° into two smaller angles. One is ${part}°. How big is the other?`,
+        `Una línea divide un ángulo de ${whole}° en dos ángulos más pequeños. Uno mide ${part}°. ¿Cuánto mide el otro?`],
+      answer: whole - part, wrong: [whole + part, 180 - part], unit: '°',
+      hint: ['The two small angles together make the big angle.', 'Los dos ángulos pequeños juntos forman el ángulo grande.'],
+      explanation: [`Take the part you know away from the whole: ${whole} − ${part} = ${whole - part}.`,
+        `Resta del total la parte que conoces: ${whole} − ${part} = ${whole - part}.`],
+      picture: {kind: 'angle', whole, part,
+        alt: [`An angle of ${whole}° split into two parts. One part is ${part}°.`, `Un ángulo de ${whole}° dividido en dos partes. Una parte mide ${part}°.`]},
+    })),
+];
+
+const grade5 = [
   template<Two>('coordinate-point', ['Find the point', 'Busca el punto'],
     [[3, 5], [6, 2], [4, 7], [2, 6], [7, 3], [5, 1], [1, 4], [8, 5], [3, 8], [6, 4], [2, 7], [5, 3]],
     (x, y) => ({
@@ -140,16 +165,58 @@ const grade4 = [
       picture: {kind: 'point', x, y,
         alt: [`A point on a grid, ${x} steps right and ${y} steps up from zero.`, `Un punto en una cuadrícula, ${x} pasos a la derecha y ${y} hacia arriba desde cero.`]},
     })),
+  template<Four>('add-fractions', ['Adding fractions', 'Suma de fracciones'],
+    [[1, 2, 1, 4], [1, 3, 1, 6], [1, 2, 3, 8], [2, 3, 1, 6], [1, 4, 3, 8], [1, 2, 2, 5], [2, 3, 1, 4], [1, 2, 3, 10], [1, 5, 3, 10], [3, 5, 1, 4], [1, 6, 3, 4], [2, 5, 1, 3]],
+    (a, b, c, d) => {
+      let same = Math.max(b, d);
+      while (same % b || same % d) same += Math.max(b, d);
+      const first = a * same / b;
+      const second = c * same / d;
+      const changed = [[a, b, first], [c, d, second]].filter(([, bottom]) => bottom !== same)
+        .map(([top, bottom, next]) => `${top}/${bottom} = ${next}/${same}`);
+      return {
+        prompt: [`${a}/${b} + ${c}/${d} = ?/${same}. Which number is missing?`, `${a}/${b} + ${c}/${d} = ?/${same}. ¿Qué número falta?`],
+        answer: first + second, wrong: [a + c, b + d],
+        hint: [`First write both fractions with the denominator ${same}.`, `Primero escribe las dos fracciones con el denominador ${same}.`],
+        explanation: [`Use the same denominator: ${changed.join(' and ')}. Then add the numerators: ${first} + ${second} = ${first + second}.`,
+          `Usa el mismo denominador: ${changed.join(' y ')}. Luego suma los numeradores: ${first} + ${second} = ${first + second}.`],
+      };
+    }),
+  // Lengths are in hundredths of a meter, so the sums stay exact.
+  template<Two>('add-decimals', ['Two ribbons', 'Dos cintas'],
+    [[240, 135], [350, 128], [460, 275], [520, 314], [180, 145], [630, 252], [710, 165], [390, 226], [850, 142], [270, 153], [940, 381], [560, 217]],
+    (x, y) => ({
+      prompt: [`One ribbon is ${x / 100} m long. Another is ${y / 100} m long. How long are they together?`,
+        `Una cinta mide ${x / 100} m de largo. Otra mide ${y / 100} m. ¿Cuánto miden juntas?`],
+      answer: (x + y) / 100, wrong: [(x / 10 + y) / 100, (x - y) / 100], unit: ' m',
+      hint: [`Line up the decimal points. You can write ${x / 100} as ${(x / 100).toFixed(2)}.`,
+        `Alinea los puntos decimales. Puedes escribir ${x / 100} como ${(x / 100).toFixed(2)}.`],
+      explanation: [`Add tenths to tenths and hundredths to hundredths: ${(x / 100).toFixed(2)} + ${y / 100} = ${(x + y) / 100}.`,
+        `Suma décimas con décimas y centésimas con centésimas: ${(x / 100).toFixed(2)} + ${y / 100} = ${(x + y) / 100}.`],
+    })),
+  template<Three>('volume', ['Fill the box', 'Llena la caja'],
+    [[4, 3, 2], [5, 3, 3], [6, 4, 2], [3, 3, 4], [5, 4, 3], [7, 3, 5], [8, 3, 2], [6, 5, 3], [10, 2, 4], [4, 4, 5], [9, 3, 2], [7, 4, 3]],
+    (length, width, height) => {
+      const layer = length * width;
+      return {
+        prompt: [`A box is ${length} cm long, ${width} cm wide and ${height} cm high. What is its volume?`,
+          `Una caja mide ${length} cm de largo, ${width} cm de ancho y ${height} cm de alto. ¿Cuál es su volumen?`],
+        answer: layer * height, wrong: [layer, length + width + height], unit: ' cm³',
+        hint: ['Find how many cubes cover the bottom. Then count the layers.', 'Busca cuántos cubos cubren el fondo. Luego cuenta las capas.'],
+        explanation: [`One layer has ${length} × ${width} = ${layer} cubes. With ${height} layers: ${layer} × ${height} = ${layer * height}.`,
+          `Una capa tiene ${length} × ${width} = ${layer} cubos. Con ${height} capas: ${layer} × ${height} = ${layer * height}.`],
+      };
+    }),
 ];
 
-const grade5 = [
+const grades6to8 = [
   template<Two>('powers', ['Powers', 'Potencias'],
     [[5, 2], [3, 3], [4, 2], [2, 4], [6, 2], [10, 3], [7, 2], [2, 5], [8, 2], [5, 3], [9, 2], [10, 2]],
     (base, exponent) => ({
       prompt: [`What is the value of ${base}${superscript[exponent]}?`, `¿Cuál es el valor de ${base}${superscript[exponent]}?`],
       answer: base ** exponent, wrong: [base * exponent, base + exponent],
       hint: [`The small ${exponent} tells how many times ${base} is a factor.`, `El ${exponent} pequeño indica cuántas veces ${base} es factor.`],
-      explanation: [`Multiply: ${Array(exponent).fill(base).join(' × ')} = ${base ** exponent}.`, `Multiplica: ${Array(exponent).fill(base).join(' × ')} = ${base ** exponent}.`],
+      explanation: [`Multiply: ${Array(exponent).fill(base).join(' × ')} = ${show(base ** exponent)}.`, `Multiplica: ${Array(exponent).fill(base).join(' × ')} = ${show(base ** exponent)}.`],
     })),
   template<Three>('prime-factors', ['The missing prime', 'El primo que falta'],
     [[2, 2, 3], [2, 3, 5], [2, 2, 5], [3, 3, 2], [2, 5, 7], [2, 2, 7], [3, 5, 2], [2, 3, 7], [3, 3, 5], [2, 5, 5], [2, 2, 11], [3, 2, 13]],
@@ -166,7 +233,7 @@ const grade5 = [
         `Hay −${start} °C. La temperatura baja ${fall} °C. ¿Cuál es la nueva temperatura?`],
       answer: -(start + fall), wrong: [start + fall, fall - start], unit: ' °C',
       hint: ['Falling means moving farther below zero.', 'Bajar significa alejarse más por debajo de cero.'],
-      explanation: [`Move down from −${start}: −${start} − ${fall} = ${minus(-(start + fall))}.`, `Baja desde −${start}: −${start} − ${fall} = ${minus(-(start + fall))}.`],
+      explanation: [`Move down from −${start}: −${start} − ${fall} = ${show(-(start + fall))}.`, `Baja desde −${start}: −${start} − ${fall} = ${show(-(start + fall))}.`],
     })),
   template<Two>('distance-across-zero', ['The fish and the bird', 'El pez y el ave'],
     [[3, 5], [4, 6], [2, 7], [5, 8], [6, 4], [3, 9], [7, 5], [2, 5], [4, 9], [8, 3], [5, 6], [6, 9]],
@@ -178,9 +245,6 @@ const grade5 = [
       explanation: [`It is ${down} m to the surface and ${up} m more: ${down} + ${up} = ${down + up}.`,
         `Hay ${down} m hasta la superficie y ${up} m más: ${down} + ${up} = ${down + up}.`],
     })),
-];
-
-const grades6to8 = [
   template<Two>('percent-of', ['The sports club', 'El club deportivo'],
     [[25, 40], [10, 60], [80, 30], [20, 45], [75, 20], [5, 80], [30, 50], [25, 60], [40, 35], [15, 60], [60, 25], [10, 90]],
     (percent, total) => {
@@ -190,8 +254,8 @@ const grades6to8 = [
           `Un club tiene ${total} estudiantes. El ${percent}% juega al fútbol. ¿Cuántos estudiantes son?`],
         answer: part, wrong: [total - part, percent],
         hint: [`${percent}% means ${percent} out of every 100.`, `El ${percent}% significa ${percent} de cada 100.`],
-        explanation: [`Multiply, then divide by 100: ${percent} × ${total} = ${percent * total}, ${percent * total} ÷ 100 = ${part}.`,
-          `Multiplica y luego divide entre 100: ${percent} × ${total} = ${percent * total}, ${percent * total} ÷ 100 = ${part}.`],
+        explanation: [`Multiply, then divide by 100: ${percent} × ${total} = ${show(percent * total)}, ${show(percent * total)} ÷ 100 = ${part}.`,
+          `Multiplica y luego divide entre 100: ${percent} × ${total} = ${show(percent * total)}, ${show(percent * total)} ÷ 100 = ${part}.`],
       };
     }),
   template<Three>('two-step-equation', ['Find x', 'Busca x'],
@@ -260,5 +324,5 @@ export const problemTitle = (problem: PracticeProblem): Pair =>
 
 export function answerText(problem: PracticeProblem, value: number) {
   const sign = isStory(problem) && problem.skill !== 'distance-to-zero' && value > 0 ? '+' : '';
-  return sign + minus(value) + (isStory(problem) ? PRACTICE_SCENES[problem.scene].unit : problem.unit);
+  return sign + show(value) + (isStory(problem) ? PRACTICE_SCENES[problem.scene].unit : problem.unit);
 }

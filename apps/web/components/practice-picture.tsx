@@ -4,7 +4,8 @@ import type {PracticePicture as Picture} from '@/lib/practice-bank';
 export function PracticePicture({className, es, picture}: {className: string; es: boolean; picture: Picture}) {
   return <svg aria-label={picture.alt[es ? 1 : 0]} className={className} role="img" viewBox="0 0 620 470">
     {picture.kind === 'array' ? <ArrayDots {...picture} />
-      : picture.kind === 'rectangle' ? <LabelledRectangle {...picture} /> : <GridPoint {...picture} />}
+      : picture.kind === 'rectangle' ? <LabelledRectangle {...picture} />
+        : picture.kind === 'angle' ? <SplitAngle {...picture} /> : <GridPoint {...picture} />}
   </svg>;
 }
 
@@ -38,5 +39,25 @@ function GridPoint({x, y}: Extract<Picture, {kind: 'point'}>) {
       {value > 0 && <text dominantBaseline="middle" textAnchor="end" x={-13} y={-at(value)}>{value}</text>}
     </g>)}
     <circle cx={at(x)} cy={-at(y)} fill="var(--cta)" r="11" stroke="var(--card)" strokeWidth="3" />
+  </g>;
+}
+
+function SplitAngle({whole, part}: Extract<Picture, {kind: 'angle'}>) {
+  const at = (degrees: number, radius: number) => {
+    const turn = degrees * Math.PI / 180;
+    return `${Math.round(radius * Math.cos(turn))} ${Math.round(-radius * Math.sin(turn))}`;
+  };
+  const [partX, partY] = at(part / 2, 165).split(' ');
+  const [restX, restY] = at((whole + part) / 2, 165).split(' ');
+  // Wide angles open to the left, so their corner moves toward the middle.
+  return <g fill="none" fontSize="30" fontWeight="650" strokeLinecap="round" strokeWidth="5"
+    transform={`translate(${whole > 90 ? 310 : 170} 385)`}>
+    <path d={`M0 0L${at(0, 110)}A110 110 0 0 0 ${at(part, 110)}Z`} fill="var(--blue-soft)" />
+    <path d={`M${at(0, 110)}A110 110 0 0 0 ${at(whole, 110)}`} stroke="var(--cta)" />
+    <path d={`M${at(0, 280)}L0 0L${at(whole, 280)}M0 0L${at(part, 280)}`} stroke="var(--ink)" />
+    <g dominantBaseline="middle" fill="var(--ink)" textAnchor="middle">
+      <text x={partX} y={partY}>{part}°</text>
+      <text x={restX} y={restY}>?</text>
+    </g>
   </g>;
 }
