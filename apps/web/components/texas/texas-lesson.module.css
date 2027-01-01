@@ -12,7 +12,7 @@
   position:relative!important;inset:auto!important;aspect-ratio:auto!important;
   height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;
   width:100%!important;max-width:100%!important;transform:none!important;translate:none!important;
-  background:white!important;box-sizing:border-box;
+  box-sizing:border-box;
 }
 .host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__legacy-stage) {
   container-type:inline-size; border:1px solid #d8e5f4; border-radius:20px;
@@ -50,6 +50,20 @@
   padding:clamp(14px,2.5cqw,25px); margin:0 auto;width:100%;min-width:0;max-width:930px;
   text-align:left; color:var(--tx-ink);background:#fff;font:500 16px/1.45 "Avenir Next", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color-scheme:light;word-break:normal;overflow-wrap:break-word;border-radius:18px;
+}
+/* Dark theme: the activities keep their light artwork, so soften the whole page
+   with one tint instead of leaving a bright white area in the dark frame. */
+.host :global(.lesson-shell2[data-theme='dark']) {--tx-soften:#dbe3ef;}
+:global(html[data-learning-platform-theme='dark']) .host {--tx-soften:#dbe3ef;}
+.host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__legacy-stage),
+.host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__stage) {
+  background:var(--tx-soften,#fff)!important;
+}
+.host :global(.lesson-shell2[data-host-presentation='modern-wide'] .lesson-shell2__stage) {border-radius:19px;}
+.activity {position:relative;isolation:isolate;}
+.activity::after {
+  content:"";position:absolute;inset:0;z-index:100;border-radius:inherit;pointer-events:none;
+  background:var(--tx-soften,transparent);mix-blend-mode:multiply;
 }
 .activity * { box-sizing:border-box; }
 .activity button,.directory button,.end button { cursor:pointer; font-family:inherit; }
