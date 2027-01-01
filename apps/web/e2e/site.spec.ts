@@ -326,7 +326,7 @@ test('designer tools are explicit and remain outside the ordinary learning works
   await page.getByRole('button', {name: 'Student', exact: true}).click();
   await navigation.getByRole('button', {name: /My words/}).click();
   await expect(page.getByText('Grade 5 · Lesson 4 — Number Lines', {exact: true})).toBeVisible();
-  await expect(page.getByRole('button', {name: 'Coordinate Grid. No Spanish in the source', exact: true})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Coordinate Grid. English only for now', exact: true})).toBeVisible();
   expectNoRuntimeIssues(issues);
 });
 
@@ -404,7 +404,7 @@ test('Spanish home localizes content and never duplicates the /es route prefix',
   await navigation.getByRole('button', {name: /Mis palabras/}).click();
   await expect(page.getByText('8 palabras de tu lección actual', {exact: true})).toBeVisible();
   await expect(page.getByText('Grade 5 · Lesson 4 — Number Lines', {exact: true})).toHaveCount(0);
-  await expect(page.getByRole('button', {name: 'Coordinate Grid. Sin español en la fuente', exact: true})).toHaveCount(0);
+  await expect(page.getByRole('button', {name: 'Coordinate Grid. Solo en inglés por ahora', exact: true})).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Docente', exact: true})).toBeVisible();
 
   await navigation.getByRole('button', {name: 'Lecciones 73', exact: true}).click();
