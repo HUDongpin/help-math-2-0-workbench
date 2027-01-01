@@ -7,6 +7,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
+import {clearQuizRecords} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -785,6 +786,7 @@ export function G4L3WholeLessonPlayer({
       ? '¿Reiniciar la lección y borrar el progreso guardado en este navegador?'
       : 'Restart the lesson and clear progress saved in this browser?');
     if (!confirmed) return;
+    clearQuizRecords(G4_L3_LESSON.pages.map(page => page.animationId));
     const nextProgress = createInitialG4L3WholeLessonProgress(progress.language);
     recordLearningEvent({
       type: 'lesson.initialized',

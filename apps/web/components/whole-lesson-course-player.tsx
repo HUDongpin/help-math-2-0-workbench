@@ -1,6 +1,8 @@
 import {DescriptorDrivenWholeLessonPlayer} from '@/components/descriptor-driven-whole-lesson-player';
 import {G4L3WholeLessonPlayer} from '@/components/g4-l3-whole-lesson-player';
+import {RememberLesson} from '@/components/remember-lesson';
 import type {PublicAuthStatus} from '@/lib/auth-session';
+import {lastLessonFor} from '@/lib/last-lesson';
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
@@ -42,8 +44,9 @@ export function WholeLessonCoursePlayer({
   reviewerMode?: boolean;
   strictCompleteMemberCount: number;
 }) {
+  const remember = <RememberLesson lesson={lastLessonFor(registration)} />;
   if (registration.player.kind === 'preserved-custom') {
-    return <G4L3WholeLessonPlayer
+    return <>{remember}<G4L3WholeLessonPlayer
       authStatus={authStatus}
       candidateMode={candidateMode}
       learningEventsEnabled={learningEventsEnabled}
@@ -53,10 +56,10 @@ export function WholeLessonCoursePlayer({
       releasePublished={releasePublished}
       reviewerMode={reviewerMode}
       strictCompleteMemberCount={strictCompleteMemberCount}
-    />;
+    /></>;
   }
 
-  return <DescriptorDrivenWholeLessonPlayer
+  return <>{remember}<DescriptorDrivenWholeLessonPlayer
     audioEnabled={audioEnabled}
     authStatus={authStatus}
     candidateMode={candidateMode}
@@ -70,5 +73,5 @@ export function WholeLessonCoursePlayer({
     releasePublished={releasePublished}
     reviewerMode={reviewerMode}
     strictCompleteMemberCount={strictCompleteMemberCount}
-  />;
+  /></>;
 }

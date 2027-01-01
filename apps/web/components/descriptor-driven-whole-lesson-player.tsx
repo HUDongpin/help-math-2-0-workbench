@@ -9,6 +9,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
+import {clearQuizRecords} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -511,6 +512,7 @@ export function DescriptorDrivenWholeLessonPlayer({
       ? '¿Reiniciar el recorrido y borrar el progreso guardado en este navegador?'
       : 'Restart the tour and clear progress saved in this browser?');
     if (!confirmed) return;
+    clearQuizRecords(descriptor.pages.map(page => page.animationId));
     setProgress(createInitialWholeLessonSessionProgress(
       descriptor,
       progress.locale,

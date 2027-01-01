@@ -9,6 +9,8 @@ import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 
 import type {PublicAuthStatus} from '@/lib/auth-session';
+import {RememberLesson} from '@/components/remember-lesson';
+import {lastLessonFor} from '@/lib/last-lesson';
 import {OpeningPreloads} from './opening-preloads';
 import {G678SourceLessonPlayer, DescriptorDrivenWholeLessonPlayer} from './course-players';
 import {openingAssetQuery, openingPlayerName, openingResources, openingScripts} from '@/lib/g678-opening-resources';
@@ -72,6 +74,7 @@ export async function G678RegisteredCoursePlayer({
     data-g678-current-js-experience={publicCurrentJsExperience ? 'true' : undefined}
     data-g678-grade-mapping-status={publicCurrentJsExperience ? 'pending' : undefined}
   >
+    {publicCurrentJsExperience && <RememberLesson lesson={lastLessonFor({descriptor: withSpanishG678Titles(descriptor)})} />}
     {directImages && images.map(({href}) =>
       <link key={href} rel="preload" as="image" href={href} fetchPriority="high" />)}
     {opening.length > 0 && <OpeningPreloads
@@ -87,7 +90,8 @@ export async function G678RegisteredCoursePlayer({
       candidateMode={!releasePublished}
       descriptor={withSpanishG678Titles(descriptor)}
       hostPresentation="modern-wide"
-      initialPlacementId={first.placementId ?? first.animationId}
+      // Without a starting page the player opens the student's saved page.
+      initialPlacementId={publicCurrentJsExperience ? undefined : first.placementId ?? first.animationId}
       locale={locale}
       reviewerMode={false}
       releasePublished={releasePublished}

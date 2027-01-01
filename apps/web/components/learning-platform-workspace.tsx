@@ -28,11 +28,12 @@ import {
   ThermometerSnowflake,
 } from 'lucide-react';
 import Image from 'next/image';
+import {useSearchParams} from 'next/navigation';
 import {useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 
 import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {StudentPractice, useDailyMath} from '@/components/student-practice';
-import {SnowlineHome} from '@/components/student-snowline';
+import {SnowlineHome, type HomeLesson, type HomeQuiz} from '@/components/student-snowline';
 import {SnowlineArt} from '@/components/student-snowline-art';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
@@ -47,15 +48,15 @@ import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
 } from '@/lib/nova-capabilities';
+import {type G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import {
-  G4_L3_WHOLE_LESSON_STORAGE_KEY,
-  parseG4L3WholeLessonProgress,
-  type G4L3WholeLessonProgress,
-} from '@/lib/g4-l3-whole-lesson';
-import {
-  G4_L3_LESSON,
-  type G4L3Locale,
-} from '@/lib/g4-l3-lesson-navigation';
+  gradeLessonKey,
+  readLastLesson,
+  readLessonProgress,
+  sharedLessonKey,
+  type LastLesson,
+  type LessonProgress,
+} from '@/lib/last-lesson';
 import {
   HELP_MATH_1_CURRICULUM_SCOPE,
   HELP_MATH_1_GRADE_FILTERS,
@@ -73,24 +74,64 @@ import {
   type LearningWordSample,
 } from '@/lib/learning-platform-sample-data';
 import type {PracticeMode} from '@/lib/student-practice';
+import {
+  workspaceSearch,
+  workspaceView,
+  type WorkspaceRole as Role,
+  type WorkspaceScreen as Screen,
+  type WorkspaceView,
+} from '@/lib/workspace-view';
+import {readQuizRecord} from '@helpmath/demos/quiz-record';
 
 import styles from './learning-platform-workspace.module.css';
 
-type Role = 'student' | 'teacher';
-type Screen = 'today' | 'practice' | 'words' | 'lessons' | 'studio' | 'class' | 'prep' | 'notes';
 type Theme = 'light' | 'dark';
 
 const THEME_STORAGE_KEY = 'helpmath:learning-workspace-theme:v1';
 
-function readProgress(locale: G4L3Locale): G4L3WholeLessonProgress {
-  try {
-    return parseG4L3WholeLessonProgress(
-      window.localStorage.getItem(G4_L3_WHOLE_LESSON_STORAGE_KEY),
-      locale,
-    );
-  } catch {
-    return parseG4L3WholeLessonProgress(null, locale);
+interface CurrentLesson extends HomeLesson {
+  readonly group: string;
+}
+
+/** Title and link always come from the lessons this site has open now. */
+function findOpenLesson(
+  key: string,
+  availableLessons: readonly AvailableLearningLesson[],
+  sharedLessons: readonly SharedLessonCard[],
+  spanish: boolean,
+): CurrentLesson | null {
+  const lesson = availableLessons.find(item => gradeLessonKey(item.grade, item.lesson) === key);
+  if (lesson) {
+    return {
+      group: `${spanish ? 'Grado' : 'Grade'} ${lesson.grade}`,
+      href: lesson.href,
+      number: lessonDisplay(lesson.grade, lesson.lesson).number ?? lesson.lesson,
+      title: (spanish && (lesson.titleSpanish ?? spanishLessonTitle(lesson.titleEnglish))) || lesson.titleEnglish,
+    };
   }
+  const shared = sharedLessons.find(item => sharedLessonKey(item.moduleCode, item.lesson) === key);
+  if (!shared) return null;
+  const language = spanish ? 'es' : 'en';
+  return {
+    group: SHARED_MODULE_TITLES[shared.moduleCode]?.[language] ?? (spanish ? 'Grados 6 a 8' : 'Grades 6–8'),
+    href: shared.href,
+    number: shared.lesson,
+    title: shared.title[language],
+  };
+}
+
+/** The newest Final Quiz in this lesson. A restarted lesson has not visited it yet. */
+function readQuiz(lesson: LastLesson, progress: LessonProgress): HomeQuiz | null {
+  const quizPages = lesson.sections.find(section => section.code === 'FQ')?.pages ?? [];
+  if (!quizPages.some(page => progress.visited.has(page))) return null;
+  const latest = lesson.quizIds.map(readQuizRecord).filter(record => record !== null)
+    .sort((left, right) => right.at - left.at)[0];
+  if (!latest) return null;
+  const {attempt, finished} = latest;
+  return {
+    finished,
+    open: attempt && attempt.answered > 0 && attempt.answered < attempt.total ? attempt : undefined,
+  };
 }
 
 function readThemePreference(): Theme | null {
@@ -181,7 +222,7 @@ function WordCard({
         <span lang={spanish && spanishWord ? 'es' : 'en'}>{primary}</span>.
         {' '}{secondary
           ? <>{spanish ? 'inglés' : 'Spanish'}: <span lang={spanish ? 'en' : 'es'}>{secondary}</span></>
-          : (spanish ? 'Sin español en la fuente' : 'No Spanish in the source')}
+          : (spanish ? 'Solo en inglés por ahora' : 'English only for now')}
       </span>
       <span className={styles.wordCardInner}>
         <span aria-hidden="true" className={styles.wordTop}>
@@ -194,7 +235,7 @@ function WordCard({
         {flipped && example && <span className={styles.example} id={labelId + '-example'}>{example[spanish ? 2 : 1]}</span>}
         <small aria-hidden="true">{secondary
           ? (flipped ? (spanish ? 'Ver en español' : 'See English') : (spanish ? 'Ver en inglés' : 'See Spanish'))
-          : (spanish ? 'La fuente no tiene español' : 'No Spanish in the source')}</small>
+          : (spanish ? 'Solo en inglés por ahora' : 'English only for now')}</small>
       </span>
     </button>
   );
@@ -203,20 +244,32 @@ function WordCard({
 function WordsScreen({
   designerToolsVisible,
   flippedWords,
+  lastLesson,
+  lesson,
   locale,
   onFlipWord,
 }: {
   designerToolsVisible: boolean;
   flippedWords: ReadonlySet<string>;
+  lastLesson: LastLesson | null;
+  lesson: CurrentLesson | null;
   locale: G4L3Locale;
   onFlipWord: (key: string) => void;
 }) {
   const spanish = locale === 'es';
+  // Grade 4 Lesson 3 has its own cards with examples. Other lessons use the
+  // titles of their Important Words pages.
+  const hasExamples = !lesson || lastLesson?.key === gradeLessonKey(4, 3);
+  const words: readonly LearningWordSample[] = hasExamples ? WORDS_G4_L3
+    : (lastLesson?.words ?? []).map(word => ({...word, emoji: 'Aa'}));
   const currentLessonGroup = {
-    emoji: '🌡️',
-    label: spanish ? 'Grado 4 · Lección 3 — Números negativos' : 'Grade 4 · Lesson 3 — Negative Numbers',
-    note: spanish ? 'Las ocho palabras de tu lección actual' : 'The eight words from your current lesson',
-    words: WORDS_G4_L3,
+    emoji: '📖',
+    label: lesson ? `${lesson.group} · ${spanish ? 'Lección' : 'Lesson'} ${lesson.number} — ${lesson.title}`
+      : spanish ? 'Grado 4 · Lección 3 — Números negativos' : 'Grade 4 · Lesson 3 — Negative Numbers',
+    note: words.length === 1
+      ? (spanish ? 'Una palabra de tu lección actual' : 'One word from your current lesson')
+      : spanish ? `${words.length} palabras de tu lección actual` : `${words.length} words from your current lesson`,
+    words,
   };
   const groups = designerToolsVisible
     ? [
@@ -235,7 +288,14 @@ function WordsScreen({
       <h1 id="words-title">{spanish ? 'Mis palabras' : 'My words'}</h1>
       <p>{designerToolsVisible
         ? (spanish ? 'El español solo aparece cuando la fuente lo contiene.' : 'Spanish appears only when the source contains it.')
-        : <><span>{currentLessonGroup.note}</span> · {spanish ? 'Toca una tarjeta para ver el término en inglés y un ejemplo.' : 'Flip a card for the Spanish term and an example.'}</>}</p>
+        : words.length === 0
+          ? (spanish ? 'Esta lección todavía no tiene tarjetas. Aprende sus palabras dentro de la lección.' : 'This lesson has no word cards yet. Learn its words inside the lesson.')
+          : <><span>{currentLessonGroup.note}</span>{words.some(word => word.es) && ' · '}{!words.some(word => word.es) ? null : hasExamples
+            ? (spanish ? 'Toca una tarjeta para ver el término en inglés y un ejemplo.' : 'Flip a card for the Spanish term and an example.')
+            : (spanish ? 'Toca una tarjeta para ver el término en inglés.' : 'Flip a card to see the Spanish term.')}</>}</p>
+      {lesson && words.length === 0 && <Link className={styles.secondaryButton} href={lesson.href}>
+        {spanish ? 'Ir a mi lección' : 'Go to my lesson'}
+      </Link>}
     </div>
     <div className={styles.wordGroups}>
       {groups.map((group) => <section className={styles.wordGroup} key={group.label}>
@@ -419,51 +479,42 @@ function DesignNotesScreen({
   </section>;
 }
 
+const NO_SHARED_LESSONS: readonly SharedLessonCard[] = [];
+
 export function LearningPlatformWorkspace({
-  activeLesson,
   authStatus,
   availableLessons,
   designerToolsVisible,
-  initialRole,
-  initialScreen,
-  initialPracticeMode = 'stories',
   locale,
   migrationStatusAvailable,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
-  sharedLessons = [],
+  sharedLessons = NO_SHARED_LESSONS,
+  starterLesson,
   texasStudy = false,
 }: {
-  activeLesson: AvailableLearningLesson | null;
   authStatus: PublicAuthStatus;
   availableLessons: readonly AvailableLearningLesson[];
   designerToolsVisible: boolean;
-  initialRole: Role;
-  initialScreen: Screen;
-  initialPracticeMode?: PracticeMode;
   locale: G4L3Locale;
   migrationStatusAvailable: boolean;
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
   sharedLessons?: readonly SharedLessonCard[];
+  /** What home shows before a student opens a lesson in this browser. */
+  starterLesson: LastLesson | null;
   texasStudy?: boolean;
 }) {
   const spanish = locale === 'es';
-  const g4L3 = availableLessons.find(lesson =>
-    lesson.grade === 4 && lesson.lesson === 3 &&
-    lesson.releaseId === G4_L3_LESSON.releaseId,
-  );
-  const [activity, setActivity] = useState<PracticeMode>(initialPracticeMode);
   const daily = useDailyMath();
   const trial = useTrialDemo();
-  const [role, setRole] = useState<Role>(trial?.role ?? initialRole);
-  const [screen, setScreen] = useState<Screen>(
-    trial?.role && trial.role !== initialRole && initialScreen !== 'lessons'
-      ? trial.role === 'teacher' ? 'studio' : 'today'
-      : initialScreen,
-  );
+  const viewOptions = {designer: designerToolsVisible, trialRole: trial?.role};
+  const view = workspaceView(useSearchParams(), viewOptions);
+  const {activity, role, screen} = view;
   const [theme, setTheme] = useState<Theme>('light');
-  const [browserProgress, setBrowserProgress] = useState<G4L3WholeLessonProgress | null>(null);
+  const [lastLesson, setLastLesson] = useState(starterLesson);
+  const [progress, setProgress] = useState<LessonProgress | null>(null);
+  const [quiz, setQuiz] = useState<HomeQuiz | null>(null);
   const [flippedWords, setFlippedWords] = useState<Set<string>>(() => new Set());
   const workspaceRef = useRef<HTMLElement>(null);
 
@@ -489,7 +540,16 @@ export function LearningPlatformWorkspace({
   }, []);
 
   useEffect(() => {
-    const refresh = () => setBrowserProgress(readProgress(locale));
+    const refresh = () => {
+      const saved = readLastLesson();
+      const next = saved && findOpenLesson(saved.key, availableLessons, sharedLessons, false)
+        ? saved : starterLesson;
+      if (!next) return;
+      const nextProgress = readLessonProgress(next);
+      setLastLesson(next);
+      setProgress(nextProgress);
+      setQuiz(readQuiz(next, nextProgress));
+    };
     refresh();
     window.addEventListener('focus', refresh);
     window.addEventListener('storage', refresh);
@@ -497,7 +557,8 @@ export function LearningPlatformWorkspace({
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', refresh);
     };
-  }, [locale]);
+  }, [availableLessons, sharedLessons, starterLesson]);
+  const currentLesson = lastLesson && findOpenLesson(lastLesson.key, availableLessons, sharedLessons, spanish);
 
   const focusWorkspace = () => {
     const focusOwner = document.activeElement;
@@ -510,9 +571,15 @@ export function LearningPlatformWorkspace({
       }
     });
   };
+  // Each screen has its own address, so Back, Forward and Refresh keep the place.
+  const show = (next: Partial<WorkspaceView>) => {
+    const search = workspaceSearch({...view, ...next}, viewOptions);
+    if (search !== window.location.search) {
+      window.history.pushState(null, '', `${window.location.pathname}${search}`);
+    }
+  };
   const changeRole = (next: Role) => {
-    setRole(next);
-    setScreen(next === 'student' ? 'today' : 'studio');
+    show({role: next, screen: next === 'student' ? 'today' : 'studio'});
     focusWorkspace();
   };
   const changeTheme = () => {
@@ -522,22 +589,15 @@ export function LearningPlatformWorkspace({
     storeThemePreference(next);
   };
   const openScreen = (next: Screen) => {
-    setScreen(next);
+    show({screen: next});
     focusWorkspace();
   };
   const openPractice = (mode: PracticeMode) => {
-    setActivity(mode);
-    openScreen('practice');
+    show({activity: mode, screen: 'practice'});
+    focusWorkspace();
   };
   const flipWord = (key: string) => setFlippedWords((current) => toggleSet(current, key));
-  const localeParameters = new URLSearchParams();
-  if (role !== 'student' || screen !== 'today') {
-    if (!trial?.role || screen !== 'lessons') localeParameters.set('role', role);
-    localeParameters.set('screen', screen);
-  }
-  if (screen === 'practice' && activity !== 'stories') localeParameters.set('activity', activity);
-  if (designerToolsVisible) localeParameters.set('view', 'designer');
-  const localeHref = localeParameters.size ? `/?${localeParameters}` : '/';
+  const localeHref = `/${workspaceSearch(view, viewOptions)}`;
 
   const studentNav = [
     {screen: 'practice' as const, Icon: PencilLine, en: 'Practice', es: 'Practicar'},
@@ -645,8 +705,8 @@ export function LearningPlatformWorkspace({
               <button aria-current={screen === 'today' ? 'page' : undefined} onClick={() => openScreen('today')} type="button">
                 <House size={20} aria-hidden="true" />{spanish ? 'Hoy' : 'Today'}
               </button>
-              {activeLesson
-                ? <Link href={activeLesson.href}><BookOpen size={20} aria-hidden="true" />{spanish ? 'Mi lección' : 'My lesson'}</Link>
+              {currentLesson
+                ? <Link href={currentLesson.href}><BookOpen size={20} aria-hidden="true" />{spanish ? 'Mi lección' : 'My lesson'}</Link>
                 : <span aria-disabled="true" title={spanish ? 'Lección no disponible' : 'Lesson unavailable'}>
                     <LockKeyhole size={20} aria-hidden="true" />{spanish ? 'Mi lección' : 'My lesson'}
                   </span>}
@@ -676,7 +736,6 @@ export function LearningPlatformWorkspace({
             daily={daily}
             demo={trial?.role === 'student'}
             guest={Boolean(trial && !trial.role)}
-            href={g4L3?.href ?? null}
             locale={locale}
             nova={novaCourseHref && novaCapabilities.text
               ? <Link id="learning-help" href={novaCourseHref}>
@@ -687,11 +746,14 @@ export function LearningPlatformWorkspace({
             onLessons={() => openScreen('lessons')}
             onPractice={openPractice}
             onWords={() => openScreen('words')}
-            progress={browserProgress}
+            lastLesson={lastLesson}
+            lesson={currentLesson}
+            progress={progress}
+            quiz={quiz}
           />}
           {screen === 'practice' && <StudentPractice daily={daily} locale={locale}
-            mode={activity} onMode={setActivity} onWords={() => openScreen('words')} />}
-          {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
+            mode={activity} onMode={mode => show({activity: mode})} onWords={() => openScreen('words')} />}
+          {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} flippedWords={flippedWords} lastLesson={lastLesson} lesson={currentLesson} locale={locale} onFlipWord={flipWord} /> : null}
           {screen === 'lessons' ? <LessonsScreen availableLessons={availableLessons} locale={locale} sharedLessons={sharedLessons} /> : null}
           {role === 'teacher' && <>
             <div hidden={screen !== 'class' && screen !== 'studio'}>
