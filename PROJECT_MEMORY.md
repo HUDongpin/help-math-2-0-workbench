@@ -26,3 +26,19 @@ targets, duplicate controls and automatic maps even on HTTP 200. Verify
 false/invalid flags and stale props too. Never skip the modern assertions
 because the observed layout is legacy. For a frozen run, keep its source and
 evidence intact and apply the fix to the next compatible development revision.
+
+## Grade 5 Lesson 1 · Place Value / Valor posicional — 2027-01-01
+
+Use **Place Value** in English and **Valor posicional** in Spanish for Grade 5
+Lesson 1 across student and teacher views, My Lesson, previews, accessible
+labels, reports and Nova. Resolve the title through [`lessonDisplay(5, 1)`](apps/web/lib/lesson-display.ts).
+Keep Grade 5 Lesson 2 as **Percents / Porcentajes**. Other grades and modules
+may share the historical title, so apply this rule only to Grade 5 Lesson 1.
+
+The source XML says “Working with Decimals and Percents”. The opening says
+“Place Value: Your World”. The English and Spanish narration on page 6 asks
+how place value helps learners read, write and round whole numbers and decimals.
+Preserve the original XML and audio, all 82 placements, `g05-l01`, the release ID,
+`/courses/5/1` and `/es/courses/5/1`, and the existing progress key.
+Check both languages and [the original lesson binding](apps/web/tests/g5-l1-page-only-course-descriptor.test.ts)
+when changing course labels.

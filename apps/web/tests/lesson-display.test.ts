@@ -26,3 +26,9 @@ test('bilingual names use the source identity even when both G3 XML titles say M
   }
   assert.deepEqual(lessonDisplay(5, 8), {number: 8});
 });
+
+test('Grade 5 uses Place Value for lesson 1 and keeps Percents as lesson 2', () => {
+  assert.deepEqual(lessonDisplay(5, 1), {number: 1, en: 'Place Value', es: 'Valor posicional'});
+  assert.deepEqual(lessonDisplay(5, 2), {number: 2});
+  assert.equal(LESSON_CATALOG_SAMPLE.find(row => row.grade === 5 && row.lesson === 2)?.title, 'Percents');
+});

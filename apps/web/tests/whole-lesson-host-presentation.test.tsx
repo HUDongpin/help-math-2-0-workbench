@@ -85,7 +85,9 @@ test('all 29 elementary registrations render modern controls in both languages, 
         assertModern(html, where);
         const title = html.match(/class="lesson-shell2__spine-mark">[^<]*<span lang="(en|es)">([^<]+)<\/span>/u);
         assert.equal(title?.[1], locale, where);
-        const english: string = course.grade === 3 && course.lesson === 9 ? 'Geometry' : descriptor.course.labels.en.text;
+        const english: string = course.grade === 3 && course.lesson === 9 ? 'Geometry'
+          : course.grade === 5 && course.lesson === 1 ? 'Place Value'
+          : descriptor.course.labels.en.text;
         const expected: string | undefined = locale === 'es' ? spanishLessonTitle(english) : english;
         const number = course.grade === 3 && course.lesson >= 8 ? course.lesson - 1
           : course.grade === 5 && course.lesson === 13 ? 9 : course.lesson;

@@ -71,8 +71,8 @@ test('G3 L9 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/3/9?mode=focus',
     lesson: 9,
     releaseId: 'lesson-g03-l09-measurement-page-only',
-    titleEnglish: 'Measurement',
-    titleSpanish: null,
+    titleEnglish: 'Geometry',
+    titleSpanish: 'Geometría',
   });
   const production = availableLearningLessons({NODE_ENV: 'production'});
   assert.equal(production.some(({grade, lesson: lessonNumber}) => grade === 3 && lessonNumber === 9), false);

@@ -18,6 +18,8 @@ test('G5 L1 is a complete 82-placement page-only descriptor with source order', 
   assert.equal(descriptor.descriptorId, 'g5-l1-formal-page-only-course-v1');
   assert.equal(descriptor.course.grade, 5);
   assert.equal(descriptor.course.lesson, 1);
+  assert.equal(descriptor.course.labels.en.text, 'Working with Decimals and Percents');
+  assert.equal(descriptor.persistence.storageKey, 'helpmath:g5-l1:page-only-current-js:v1');
   assert.equal(descriptor.course.activePageCount, 82);
   assert.equal(descriptor.course.courseShellCount, 0);
   assert.equal(descriptor.course.expectedReleaseMemberCount, 82);
@@ -61,8 +63,8 @@ test('G5 L1 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/5/1?mode=focus',
     lesson: 1,
     releaseId: 'lesson-g05-l01-working-with-decimals-and-percents-page-only',
-    titleEnglish: 'Working with Decimals and Percents',
-    titleSpanish: null,
+    titleEnglish: 'Place Value',
+    titleSpanish: 'Valor posicional',
   });
   assert.equal(availableLearningLessons({NODE_ENV: 'production'}).some(({grade, lesson}) => grade === 5 && lesson === 1), false);
 });
