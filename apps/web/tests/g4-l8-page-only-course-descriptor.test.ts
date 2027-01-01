@@ -61,6 +61,7 @@ test('G4 L8 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/4/8?mode=focus',
     lesson: 8,
     releaseId: 'lesson-g04-l08-mathematical-expressions-page-only',
+    storageKey: 'helpmath:g4-l8:page-only-current-js:v1',
     titleEnglish: 'Mathematical Expressions',
     titleSpanish: null,
   });

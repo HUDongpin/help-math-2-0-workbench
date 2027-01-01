@@ -65,6 +65,7 @@ test('G5 L13 is surfaced by the modern All Lessons availability projection', () 
     href: '/courses/5/13?mode=focus',
     lesson: 13,
     releaseId: 'lesson-g05-l13-geometry-page-only',
+    storageKey: 'helpmath:g5-l13:page-only-current-js:v1',
     titleEnglish: 'Geometry',
     titleSpanish: 'Geometría',
   });

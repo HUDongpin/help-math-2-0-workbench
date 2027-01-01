@@ -12050,3 +12050,49 @@ main.lesson-shell2[data-host-presentation='modern-wide'][data-teaching-fullscree
     left: auto;
   }
 }
+
+/* Upright phones: playback in one row, everyday tools in the next, and the
+   other tools behind “More”. Full screen keeps its own layout. */
+.lesson-shell2 .lesson-shell2__modern-toolbar > button.lesson-shell2__more-tools {
+  display: none !important;
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .lesson-shell2[data-host-presentation='modern-wide'][data-teaching-fullscreen='false'][data-modern-control-presentation='true'] .lesson-shell2__modern-toolbar[data-more-tools] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    & > * {
+      width: 100%;
+      min-width: 0;
+      grid-column: auto;
+      grid-row: auto;
+      justify-self: center;
+    }
+    & > .lesson-shell2__modern-completion {
+      order: -2;
+      grid-column: 1 / -1;
+    }
+    & > :is([data-responsive-focus-key='previous'], [data-responsive-focus-key='pause'], [data-responsive-focus-key='next'], [data-responsive-focus-key='replay']) {
+      order: -1;
+      width: 48px;
+      align-self: center;
+    }
+    & > [data-responsive-focus-key='pause'] {
+      width: 58px;
+    }
+    & > :is(.lesson-shell2__volume-control, .lesson-shell2__ask-nova, [data-responsive-focus-key='map'], [data-responsive-focus-key='study-support'], [data-responsive-focus-key='exit'], .lesson-shell2__more-tools) {
+      order: 1;
+    }
+    & > :is([data-responsive-focus-key='help'], [data-modern-language-switch], [data-responsive-focus-key='key-terms']) {
+      order: 2;
+    }
+    & > button.lesson-shell2__more-tools {
+      display: flex !important;
+      font: inherit;
+      font-weight: 700;
+    }
+    &[data-more-tools='closed'] > :is([data-responsive-focus-key='help'], [data-responsive-focus-key='key-terms'], [data-modern-language-switch]) {
+      display: none !important;
+    }
+  }
+}

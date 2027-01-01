@@ -6,9 +6,10 @@ import {useRef, useState, type ReactNode} from 'react';
 import {Link} from '@/i18n/navigation';
 import type {QuizAttempt, QuizScore} from '@helpmath/demos/quiz-record';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
+import {practiceSet, problemTitle, type PracticeGrade} from '@/lib/practice-bank';
 import {gradeLessonKey, type LastLesson, type LessonProgress} from '@/lib/last-lesson';
 import {LEARNING_SECTIONS, WORDS_G4_L3} from '@/lib/learning-platform-sample-data';
-import {dailyProblem, PRACTICE_SCENES, type PracticeMode} from '@/lib/student-practice';
+import {dailyProblem, type PracticeMode} from '@/lib/student-practice';
 
 import type {useDailyMath} from './student-practice';
 import {SnowlineArt, SnowlineBadge} from './student-snowline-art';
@@ -48,7 +49,7 @@ function lessonSteps(lesson: LastLesson | null) {
 type Panel = number | 'stickers' | 'progress';
 
 export function SnowlineHome({
-  daily, demo, guest, lastLesson, lesson, locale, nova, onLessons, onPractice, onWords, progress, quiz,
+  daily, demo, guest, lastLesson, lesson, locale, nova, onLessons, onPractice, onWords, practiceGrade, progress, quiz,
 }: {
   daily: ReturnType<typeof useDailyMath>;
   demo: boolean;
@@ -60,6 +61,7 @@ export function SnowlineHome({
   onLessons: () => void;
   onPractice: (mode: PracticeMode) => void;
   onWords: () => void;
+  practiceGrade: PracticeGrade;
   progress: LessonProgress | null;
   quiz: HomeQuiz | null;
 }) {
@@ -89,9 +91,9 @@ export function SnowlineHome({
   ].filter(Boolean).join(' · ');
   const selected = typeof panel === 'number' ? steps[panel] : null;
   const stickers = steps.filter(step => step.done).length;
-  const dateScene = daily.day === undefined ? null : PRACTICE_SCENES[dailyProblem(daily.day).scene];
+  const dailyTitle = daily.day === undefined ? null : problemTitle(dailyProblem(daily.day, practiceSet(practiceGrade)));
   const pageText = t(`Page ${page} of ${total}`, `Página ${page} de ${total}`);
-  const progressText = t(`${reviewed.size} of ${total} pages reviewed`, `${reviewed.size} de ${total} páginas repasadas`);
+  const progressText = t(`${reviewed.size} of ${total} pages watched`, `${reviewed.size} de ${total} páginas vistas`);
   const resumeText = page > 1 ? t('Continue my lesson', 'Continuar mi lección') : t('Start my lesson', 'Comenzar mi lección');
   const greeting = guest ? t('Let’s explore!', '¡A explorar!') : demo
     ? t('Hi, Maria!', '¡Hola, María!') : page > 1 ? t('Welcome back!', '¡Hola de nuevo!') : t('Let’s learn!', '¡A aprender!');
@@ -146,13 +148,13 @@ export function SnowlineHome({
         <h2 id="path-title">{t('My lesson path', 'Mi recorrido')}</h2>
         <div className={styles.progress}>
           <span>{progressText}</span>
-          <progress value={reviewed.size} max={total} aria-label={t('Pages reviewed on this browser', 'Páginas repasadas en este navegador')} />
+          <progress value={reviewed.size} max={total} aria-label={t('Pages watched in this browser', 'Páginas vistas en este navegador')} />
         </div>
       </div>
       <ol className={styles.path}>
         {steps.map(step => {
           const status = step.active ? t('Current step', 'Paso actual') :
-            step.done ? t('Reviewed', 'Repasado') : step.count ? t('In progress', 'En curso') : t('Not reviewed', 'Sin repasar');
+            step.done ? t('Done', 'Terminado') : step.count ? t('In progress', 'En curso') : t('Not started', 'Sin empezar');
           return <li key={step.code} data-reviewed={step.done} data-current={step.active}>
             <button type="button" aria-current={step.active ? 'step' : undefined}
               aria-haspopup="dialog" onClick={() => open(step.index)}
@@ -176,7 +178,7 @@ export function SnowlineHome({
         <SnowlineArt name="practice" className={styles.mini} />
         <span><strong>{t('Daily challenge', 'Reto diario')}</strong>
           <small>{daily.solved ? t('Solved today · Review', 'Resuelto hoy · Repasar')
-            : dateScene ? dateScene.title[es ? 1 : 0] : t('Try a math story', 'Prueba un problema')}</small></span>
+            : dailyTitle ? dailyTitle[es ? 1 : 0] : t('Try a math story', 'Prueba un problema')}</small></span>
         {daily.solved ? <CircleCheck aria-hidden="true" size={22} /> : <ChevronRight aria-hidden="true" size={19} />}
       </button>
       <button type="button" className={styles.words} onClick={onWords}>
@@ -216,7 +218,7 @@ export function SnowlineHome({
               <strong>{t('Step', 'Paso')} {selected.order} · {selected.pages.length === 1
                 ? t('Page', 'Página') : t('Pages', 'Páginas')} {selected.firstPage}
                 {selected.pages.length > 1 && `–${selected.firstPage + selected.pages.length - 1}`}</strong>
-              <p>{selected.count} / {selected.pages.length} {t('reviewed', 'repasadas')}</p>
+              <p>{selected.count} / {selected.pages.length} {t('pages watched', 'páginas vistas')}</p>
               {selected.code === 'FQ' && quizText && <p>{quizText}</p>}
             </div>
           </div>
@@ -226,7 +228,7 @@ export function SnowlineHome({
             {start}
           </div>
         </> : panel === 'stickers' ? <>
-          <p>{t('Review every page in a step to earn its sticker.', 'Repasa todas las páginas de un paso para ganar su estampa.')}</p>
+          <p>{t('Watch every page in a step to earn its sticker. In the final quiz, answer every question.', 'Mira todas las páginas de un paso para ganar su estampa. En el examen final, contesta todas las preguntas.')}</p>
           <div className={styles.album}>
             {steps.map(step => <div key={step.code} data-earned={step.done}>
               <SnowlineBadge index={step.badge} className={styles.badge} />
@@ -235,7 +237,8 @@ export function SnowlineHome({
             </div>)}
           </div>
         </> : <>
-          <p>{t('Pages reviewed in each step on this browser.', 'Páginas repasadas en cada paso en este navegador.')}</p>
+          <p>{t('Pages watched in each step. Your quiz score is shown separately.', 'Páginas vistas en cada paso. El resultado del examen aparece aparte.')}</p>
+          {quizText && <p><strong>{t('Final quiz', 'Examen final')}:</strong> {quizText}</p>}
           <div className={styles.detailList}>
             {steps.map(step => <div key={step.code}>
               <span>{step.label[es ? 1 : 0]}</span>

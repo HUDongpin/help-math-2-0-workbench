@@ -146,8 +146,8 @@ export function localPracticeDay(now: Date): number {
   return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000;
 }
 
-export function dailyProblem(day: number) {
-  return STORY_PROBLEMS[((day % STORY_PROBLEMS.length) + STORY_PROBLEMS.length) % STORY_PROBLEMS.length]!;
+export function dailyProblem<Problem>(day: number, set: readonly Problem[]): Problem {
+  return set[((day % set.length) + set.length) % set.length]!;
 }
 
 export type DailyStreak = Readonly<{lastDay: number; days: number}>;
@@ -169,16 +169,4 @@ export function readDailyStreak(value: string | null, today: number): DailyStrea
 export function solveDailyChallenge(previous: DailyStreak | null, today: number): DailyStreak {
   if (previous?.lastDay === today) return previous;
   return {lastDay: today, days: previous?.lastDay === today - 1 ? previous.days + 1 : 1};
-}
-
-/** One transparent follow-up rule. No model, learner profile or history is inferred. */
-export function followUpProblem(problem: StoryProblem, neededHelp: boolean): StoryProblem {
-  const candidates = STORY_PROBLEMS.filter(candidate => candidate.scene !== problem.scene);
-  const start = STORY_PROBLEMS.indexOf(problem) + 1;
-  const order = [...STORY_PROBLEMS.slice(start), ...STORY_PROBLEMS.slice(0, start)];
-  if (neededHelp) {
-    return order.find(candidate => candidate.skill === problem.skill && candidate.scene !== problem.scene)!;
-  }
-  return order.find(candidate => candidate.level === problem.level % 3 + 1 && candidate.scene !== problem.scene)
-    ?? candidates[0]!;
 }

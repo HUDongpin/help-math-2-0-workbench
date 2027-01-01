@@ -94,6 +94,7 @@ test('G3 L6 is surfaced by the same modern All Lessons availability projection',
     href: '/courses/3/6?mode=focus',
     lesson: 6,
     releaseId: 'lesson-g03-l06-decimals-money-page-only',
+    storageKey: 'helpmath:g3-l6:page-only-current-js:v1',
     titleEnglish: 'Decimals & Money',
     titleSpanish: null,
   });

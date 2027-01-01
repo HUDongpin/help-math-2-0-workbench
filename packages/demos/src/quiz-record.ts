@@ -78,9 +78,38 @@ function writeQuizRecord(animationId: string, record: Omit<QuizRecord, 'version'
   }
 }
 
+// Quizzes on screen now, and quizzes finished during this visit. The second
+// set keeps the result when the browser blocks storage.
+const openQuizzes = new Map<string, number>();
+const finishedQuizzes = new Set<string>();
+const FINISHED_EVENT = 'helpmath:quiz-finished';
+
+/** True while a quiz is on screen and the student has never answered all of it. */
+export function quizNeedsAnswers(animationId: string): boolean {
+  return openQuizzes.has(animationId) && !finishedQuizzes.has(animationId) && !readQuizRecord(animationId)?.finished;
+}
+
+/** Calls back when the student answers the last question of this quiz. */
+export function useQuizFinished(animationId: string, onFinished: () => void) {
+  const latest = useRef(onFinished);
+  useEffect(() => {
+    latest.current = onFinished;
+  }, [onFinished]);
+  useEffect(() => {
+    const finish = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === animationId) latest.current();
+    };
+    window.addEventListener(FINISHED_EVENT, finish);
+    return () => window.removeEventListener(FINISHED_EVENT, finish);
+  }, [animationId]);
+}
+
 /** Restarting a lesson clears its quiz answers and scores too. */
 export function clearQuizRecords(animationIds: readonly string[]) {
-  for (const id of animationIds) writeQuizRecord(id, {});
+  for (const id of animationIds) {
+    finishedQuizzes.delete(id);
+    writeQuizRecord(id, {});
+  }
 }
 
 /** For quizzes whose own program keeps the answers: store only a finished score. */
@@ -149,6 +178,17 @@ export function useSavedQuiz<State, Action extends QuizAction>(
     send({restart: seed});
   }, [attemptKey, seed]);
 
+  const id = quiz.animationId;
+  useEffect(() => {
+    if (!enabled) return;
+    openQuizzes.set(id, (openQuizzes.get(id) ?? 0) + 1);
+    return () => {
+      const left = openQuizzes.get(id)! - 1;
+      if (left > 0) openQuizzes.set(id, left);
+      else openQuizzes.delete(id);
+    };
+  }, [enabled, id]);
+
   const {actions, state, seed: sessionSeed} = session;
   useEffect(() => {
     if (!enabled) return;
@@ -161,6 +201,10 @@ export function useSavedQuiz<State, Action extends QuizAction>(
       attempt,
       finished: attempt && answered === total ? {correct, total} : before?.finished,
     });
+    if (attempt && answered === total) {
+      finishedQuizzes.add(quiz.animationId);
+      window.dispatchEvent(new CustomEvent(FINISHED_EVENT, {detail: quiz.animationId}));
+    }
   }, [actions, enabled, quiz, replay, sessionSeed, state]);
 
   return [

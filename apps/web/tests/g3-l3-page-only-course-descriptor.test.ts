@@ -70,6 +70,7 @@ test('G3 L3 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/3/3?mode=focus',
     lesson: 3,
     releaseId: 'lesson-g03-l03-multiplication-page-only',
+    storageKey: 'helpmath:g3-l3:page-only-current-js:v1',
     titleEnglish: 'Multiplication',
     titleSpanish: null,
   });

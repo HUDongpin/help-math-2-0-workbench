@@ -71,6 +71,7 @@ test('G4 L1 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/4/1?mode=focus',
     lesson: 1,
     releaseId: 'lesson-g04-l01-place-value-page-only',
+    storageKey: 'helpmath:g4-l1:page-only-current-js:v1',
     titleEnglish: 'Place Value',
     titleSpanish: null,
   });

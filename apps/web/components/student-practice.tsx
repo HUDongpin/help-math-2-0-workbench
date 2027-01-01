@@ -6,17 +6,24 @@ import {
 } from 'lucide-react';
 import {useEffect, useRef, useState} from 'react';
 
+import {PracticePicture} from '@/components/practice-picture';
+import {ReadAloud} from '@/components/read-aloud';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import {
-  dailyProblem, followUpProblem, localPracticeDay, PRACTICE_SCENES, readDailyStreak,
-  solveDailyChallenge, STORY_PROBLEMS, type DailyStreak, type PracticeMode, type StoryProblem,
+  answerText, isStory, nextProblem, PRACTICE_GRADES, practiceSet, problemTitle,
+  type PracticeGrade, type PracticeProblem,
+} from '@/lib/practice-bank';
+import {
+  dailyProblem, localPracticeDay, PRACTICE_SCENES, readDailyStreak,
+  solveDailyChallenge, type DailyStreak, type PracticeMode,
 } from '@/lib/student-practice';
 
 import styles from './student-practice.module.css';
 
 const STREAK_KEY = 'helpmath:daily-math-streak:v1';
-const ACTIVITY_KEY = 'helpmath:practice-tab:v1';
-const lineTargets = [-6, 4, -2, 7, -9, 0];
+// Each grade keeps its own answers in this tab.
+const activityKey = (grade: PracticeGrade) => `helpmath:practice-tab:v2:${grade}`;
+const lineTargets = [-6, 4, -2, 7, -9, 0, 3, -5, 8, -1, 6, -7, 2, -10, 5, -3, 9, -4, 1, -8, 10];
 
 function localStreak(day: number) {
   try {
@@ -81,13 +88,13 @@ export function useDailyMath() {
 }
 
 type Attempt = {id: string; choice: number | null; hint: boolean; neededHelp: boolean};
-function fresh(problem: StoryProblem): Attempt {
+function fresh(problem: PracticeProblem): Attempt {
   return {id: problem.id, choice: null, hint: false, neededHelp: false};
 }
-function knownProblem(id: string | undefined) {
-  return STORY_PROBLEMS.find(item => item.id === id) ?? STORY_PROBLEMS[0]!;
+function knownProblem(id: string | undefined, set: readonly PracticeProblem[]) {
+  return set.find(item => item.id === id) ?? set[0]!;
 }
-function restoreAttempt(problem: StoryProblem, value?: Partial<Attempt>): Attempt {
+function restoreAttempt(problem: PracticeProblem, value?: Partial<Attempt>): Attempt {
   if (!value || value.id !== problem.id) return fresh(problem);
   return {
     id: problem.id,
@@ -96,27 +103,32 @@ function restoreAttempt(problem: StoryProblem, value?: Partial<Attempt>): Attemp
     neededHelp: value.neededHelp === true,
   };
 }
-function initialWork(day: number) {
+type LineWork = {index: number; value: number; checked: boolean; side?: 'left' | 'right'};
+function initialWork(day: number, set: readonly PracticeProblem[]) {
   return {
     day,
-    stories: fresh(STORY_PROBLEMS[0]!),
-    daily: fresh(dailyProblem(day)),
-    line: {index: 0, value: 0, checked: false},
+    stories: fresh(set[0]!),
+    daily: fresh(dailyProblem(day, set)),
+    line: {index: 0, value: 0, checked: false} as LineWork,
   };
 }
 type Work = ReturnType<typeof initialWork>;
 
-function restoreWork(day: number): Work {
-  const work = initialWork(day);
+function restoreWork(day: number, grade: PracticeGrade): Work {
+  const set = practiceSet(grade);
+  const work = initialWork(day, set);
   try {
-    const saved = JSON.parse(sessionStorage.getItem(ACTIVITY_KEY) ?? 'null');
+    const saved = JSON.parse(sessionStorage.getItem(activityKey(grade)) ?? 'null');
     if (saved?.day !== day) return work;
-    work.stories = restoreAttempt(knownProblem(saved.stories?.id), saved.stories);
-    work.daily = restoreAttempt(dailyProblem(day), saved.daily);
+    work.stories = restoreAttempt(knownProblem(saved.stories?.id, set), saved.stories);
+    work.daily = restoreAttempt(dailyProblem(day, set), saved.daily);
     const line = saved.line;
     if (Number.isInteger(line?.index) && line.index >= 0 && line.index < lineTargets.length &&
       Number.isInteger(line.value) && Math.abs(line.value) <= 10) {
-      work.line = {index: line.index, value: line.value, checked: line.checked === true};
+      work.line = {
+        index: line.index, value: line.value, checked: line.checked === true,
+        side: line.side === 'left' || line.side === 'right' ? line.side : undefined,
+      };
     }
   } catch {
     // Fresh practice is available without storage.
@@ -127,12 +139,9 @@ function restoreWork(day: number): Work {
 function numberText(n: number) {
   return String(n).replace('-', '−');
 }
-function answerText(problem: StoryProblem, n: number) {
-  const sign = problem.skill !== 'distance-to-zero' && n > 0 ? '+' : '';
-  return sign + numberText(n) + PRACTICE_SCENES[problem.scene].unit;
-}
 
-function tryAgain(item: StoryProblem, choice: number, es: boolean) {
+function tryAgain(item: PracticeProblem, choice: number, es: boolean) {
+  if (!isStory(item)) return item.hint[es ? 1 : 0];
   if (item.skill === 'distance-to-zero') {
     return es ? 'Busca la distancia hasta cero. Cuenta los espacios entre las marcas.'
       : 'Find the distance to zero. Count the spaces between the marks.';
@@ -150,6 +159,8 @@ function tryAgain(item: StoryProblem, choice: number, es: boolean) {
 }
 
 type PracticeProps = {
+  grade: PracticeGrade;
+  onGrade: (grade: PracticeGrade) => void;
   locale: G4L3Locale;
   mode: PracticeMode;
   daily: ReturnType<typeof useDailyMath>;
@@ -162,21 +173,23 @@ export function StudentPractice(props: PracticeProps) {
   return <section className={styles.practice} aria-labelledby="practice-title" data-workspace-screen="practice">
     {daily.day === undefined
       ? <h1 id="practice-title">{locale === 'es' ? 'Práctica' : 'Practice'}</h1>
-      : <PracticeActivities {...props} day={daily.day} key={daily.day} />}
+      : <PracticeActivities {...props} day={daily.day} key={`${daily.day}:${props.grade}`} />}
   </section>;
 }
 
-function PracticeActivities({locale, mode, daily, onMode, onWords, day}: PracticeProps & {day: number}) {
+function PracticeActivities({grade, locale, mode, daily, onGrade, onMode, onWords, day}: PracticeProps & {day: number}) {
   const es = locale === 'es';
   const t = (en: string, spanish: string) => es ? spanish : en;
   // Mounted only once the browser's local calendar day is known. The current
   // tab can switch language without putting a learner's answers in the URL.
-  const [work, setWork] = useState(() => restoreWork(day));
+  const [work, setWork] = useState(() => restoreWork(day, grade));
   const heading = useRef<HTMLHeadingElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
   const attempt = mode === 'daily' ? work.daily : work.stories;
-  const item = knownProblem(attempt.id);
-  const picture = PRACTICE_SCENES[item.scene];
+  const set = practiceSet(grade);
+  const item = knownProblem(attempt.id, set);
+  const scene = isStory(item) ? item.scene : null;
+  const picture = isStory(item) ? null : item.picture;
   const correct = attempt.choice === item.answer;
   const answered = attempt.choice !== null;
   const line = work.line;
@@ -191,7 +204,7 @@ function PracticeActivities({locale, mode, daily, onMode, onWords, day}: Practic
   function save(next: Work) {
     setWork(next);
     try {
-      sessionStorage.setItem(ACTIVITY_KEY, JSON.stringify(next));
+      sessionStorage.setItem(activityKey(grade), JSON.stringify(next));
     } catch {
       // Navigation and feedback keep working in the current view.
     }
@@ -215,7 +228,7 @@ function PracticeActivities({locale, mode, daily, onMode, onWords, day}: Practic
     updateAttempt({choice, neededHelp: attempt.neededHelp || choice !== item.answer, hint: false});
     revealFeedback();
   }
-  function nextStory(next: StoryProblem) {
+  function nextStory(next: PracticeProblem) {
     save({...work, stories: fresh(next)});
     changeMode('stories');
   }
@@ -226,7 +239,13 @@ function PracticeActivities({locale, mode, daily, onMode, onWords, day}: Practic
   return <>
     <div className={styles.heading}>
       <div>
-        <p className={styles.kicker}>{t('Grade 4 · Negative numbers', 'Grado 4 · Números negativos')}</p>
+        <label className={styles.grade}>{t('Practice for', 'Práctica para')}
+          <select onChange={event => onGrade(Number(event.target.value) as PracticeGrade)} value={grade}>
+            {PRACTICE_GRADES.map(value => <option key={value} value={value}>
+              {value === 6 ? t('Grades 6–8', 'Grados 6 a 8') : `${t('Grade', 'Grado')} ${value}`}
+            </option>)}
+          </select>
+        </label>
         <h1 ref={heading} tabIndex={-1} id="practice-title">
           {onLine ? t(`Where does ${numberText(target)} go?`, `¿Dónde va ${numberText(target)}?`)
             : mode === 'daily' ? t('Daily math challenge', 'Reto diario de matemáticas')
@@ -249,8 +268,9 @@ function PracticeActivities({locale, mode, daily, onMode, onWords, day}: Practic
         changeMode('line');
       }}
       feedbackRef={feedback} /> :
-      <div className={styles.story} data-practice-story={item.id}>
-        <div role="img" aria-label={picture.alt[es ? 1 : 0]} className={styles.illustration} data-scene={item.scene} />
+      <div className={styles.story} data-practice-story={item.id} data-plain={!scene && !picture}>
+        {scene && <div role="img" aria-label={PRACTICE_SCENES[scene].alt[es ? 1 : 0]} className={styles.illustration} data-scene={scene} />}
+        {picture && <PracticePicture className={styles.illustration} es={es} picture={picture} />}
         <div className={styles.prompt}>
           <span className={styles.tag}>
             {mode === 'daily' ? <CalendarCheck size={18} aria-hidden="true" /> : <Compass size={18} aria-hidden="true" />}
@@ -258,8 +278,10 @@ function PracticeActivities({locale, mode, daily, onMode, onWords, day}: Practic
               ? daily.solved ? t('Solved today', 'Resuelto hoy') : t('Today’s challenge', 'Reto de hoy')
               : t('Story problem', 'Problema en contexto')}
           </span>
-          <h2>{picture.title[es ? 1 : 0]}</h2>
+          <h2>{problemTitle(item)[es ? 1 : 0]}</h2>
           <p id="story-prompt">{item.prompt[es ? 1 : 0]}</p>
+          <ReadAloud className={styles.listen} key={item.id} label={t('Listen', 'Escuchar')} language={es ? 'es' : 'en'}
+            text={`${item.prompt[es ? 1 : 0]} ${item.choices.map(choice => `${answerText(item, choice)}.`).join(' ')}`} />
           <div className={styles.choices} role="group" aria-labelledby="story-prompt">
             {item.choices.map(choice => {
               const selected = choice === attempt.choice;
@@ -304,22 +326,42 @@ function PracticeActivities({locale, mode, daily, onMode, onWords, day}: Practic
         <BookOpen aria-hidden="true" size={20} />{t('Open my word bank', 'Abrir mi banco de palabras')}
       </button>
       {onLine
-        ? <p>{numberText(target)} {target === 0
-          ? t('is the boundary between positive and negative numbers.', 'separa los números positivos y negativos.')
-          : t('is to the ____ of zero.', 'está a la ____ del cero.')}</p>
+        ? target === 0
+          ? <p>{t('0 is the boundary between positive and negative numbers.', 'El 0 separa los números positivos y negativos.')}</p>
+          : <LineSentence es={es} side={line.side} target={target} onSide={side => save({...work, line: {...line, side}})} />
         : correct ? <button className={styles.primary} type="button"
-          onClick={() => nextStory(followUpProblem(item, attempt.neededHelp))}>
+          onClick={() => nextStory(nextProblem(set, item, attempt.neededHelp))}>
           <Sparkles aria-hidden="true" size={19} />{attempt.neededHelp
             ? t('Practice the same skill', 'Practicar la misma habilidad')
             : t('Try another story', 'Probar otro problema')}
           <ArrowRight aria-hidden="true" size={19} />
         </button>
           : mode === 'stories' ? <button type="button" className={styles.link}
-            onClick={() => nextStory(STORY_PROBLEMS[(STORY_PROBLEMS.indexOf(item) + 1) % STORY_PROBLEMS.length]!)}>
+            onClick={() => nextStory(set[(set.indexOf(item) + 1) % set.length]!)}>
             {t('Next story', 'Otro problema')}<ArrowRight aria-hidden="true" size={19} />
           </button> : <p>{t('A new problem every day.', 'Un problema nuevo cada día.')}</p>}
     </div>
   </>;
+}
+
+/** “−6 is to the (left / right) of zero.” */
+function LineSentence({es, side, target, onSide}: {
+  es: boolean;
+  side: LineWork['side'];
+  target: number;
+  onSide: (side: 'left' | 'right') => void;
+}) {
+  const answer = target < 0 ? 'left' : 'right';
+  const names = {left: es ? 'izquierda' : 'left', right: es ? 'derecha' : 'right'};
+  return <div className={styles.sentence} role="group" aria-label={es ? 'Completa la oración' : 'Complete the sentence'}>
+    <span>{numberText(target)} {es ? 'está a la' : 'is to the'}</span>
+    {(['left', 'right'] as const).map(value => <button aria-pressed={side === value} key={value} type="button"
+      data-state={side === value ? value === answer ? 'correct' : 'retry' : undefined} onClick={() => onSide(value)}>
+      {names[value]}{side === value && (value === answer ? <Check aria-hidden="true" size={16} /> : <RotateCcw aria-hidden="true" size={15} />)}
+    </button>)}
+    <span>{es ? 'del cero.' : 'of zero.'}</span>
+    <strong role="status">{side && (side === answer ? (es ? '¡Correcto!' : 'Correct!') : (es ? 'Inténtalo de nuevo.' : 'Try again.'))}</strong>
+  </div>;
 }
 
 function NumberLine({es, line, target, onMove, onCheck, onNext, feedbackRef}: {
