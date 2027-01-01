@@ -223,7 +223,10 @@ function evaluate(tokens: readonly Token[], angle: AngleUnit): number {
     if (next?.kind !== 'operator' || next.operator !== '^') return base;
     position += 1;
     const exponent = signed();
-    return base === 0 && exponent === 0 ? Number.NaN : real(base ** exponent);
+    // In JavaScript NaN ** 0 is 1, which would hide an earlier error.
+    if (!Number.isFinite(base) || !Number.isFinite(exponent) ||
+        (base === 0 && exponent === 0)) return Number.NaN;
+    return real(base ** exponent);
   }
 
   function signed(): number {
@@ -262,10 +265,14 @@ function evaluate(tokens: readonly Token[], angle: AngleUnit): number {
       if (token?.kind !== 'operator' ||
           (token.operator !== '+' && token.operator !== '-')) return value;
       position += 1;
-      const start = position;
+      const sign = tokens[position];
+      const start = sign?.kind === 'negate' ||
+        (sign?.kind === 'operator' && sign.operator === '-')
+        ? position + 1
+        : position;
       let right = product();
       const last = tokens[position - 1];
-      // As in basic mode, 200 + 10% adds 10% of 200.
+      // As in basic mode, 200 + 10% adds 10% of 200, and 200 + −10% takes it off.
       if (last?.kind === 'postfix' && last.name === 'percent' &&
           tokens.slice(start, position - 1).every(({kind}) =>
             kind === 'char' || kind === 'value')) right *= value;
