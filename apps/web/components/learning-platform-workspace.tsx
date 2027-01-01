@@ -42,6 +42,7 @@ import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-clas
 import {TeacherClassPicker} from '@/components/teacher-class-picker';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
+import {g4L3WordExample} from '@/lib/g4-l3-words';
 import {lessonDisplay} from '@/lib/lesson-display';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
@@ -189,19 +190,6 @@ function toggleSet<T>(source: ReadonlySet<T>, value: T): Set<T> {
   return next;
 }
 
-// Short practice examples accompany the existing bilingual terms. The original
-// glossary and missing translations are left untouched.
-const wordExamples = [
-  ['↔', 'The marks on a number line are equally spaced.', 'Las marcas de la recta numérica están a la misma distancia.'],
-  ['−2', 'Start at 0. Move two steps left to reach −2.', 'Desde 0, da dos pasos a la izquierda hasta −2.'],
-  ['+3', 'Three degrees above zero is +3 °C.', 'Tres grados sobre cero son +3 °C.'],
-  ['−3', 'The submarine is 3 m below the surface.', 'El submarino está 3 m por debajo de la superficie.'],
-  ['0', 'Zero is neither positive nor negative.', 'El cero no es positivo ni negativo.'],
-  ['+4', 'Four steps right from zero give you +4.', 'Cuatro pasos a la derecha del cero te llevan a +4.'],
-  ['−6', 'Six steps left from zero give you −6.', 'Seis pasos a la izquierda del cero te llevan a −6.'],
-  ['−2, 0, 2', 'Add two each time. What comes next?', 'Suma dos cada vez. ¿Qué número sigue?'],
-] as const;
-
 function WordCard({
   englishOnly,
   flipped,
@@ -216,7 +204,7 @@ function WordCard({
   word: LearningWordSample;
 }) {
   const labelId = useId();
-  const example = wordExamples[WORDS_G4_L3.findIndex(entry => entry === word)];
+  const example = g4L3WordExample(word);
   const spanishWord = !englishOnly && word.es?.trim() ? word.es : null;
   const primary = spanish && spanishWord ? spanishWord : word.en;
   const secondary = spanishWord ? (spanish ? word.en : spanishWord) : null;
@@ -715,7 +703,8 @@ export function LearningPlatformWorkspace({
       Icon: LibraryBig,
       en: 'Lessons',
       es: 'Lecciones',
-      tail: String(HELP_MATH_1_CURRICULUM_SCOPE.structuredMathLessonCount),
+      // The same cards the lessons screen lists: Grades 3–5 plus the shared Grades 6–8.
+      tail: String(LESSON_CATALOG_SAMPLE.length + sharedLessons.length),
     },
   ];
   const teacherNav = [
