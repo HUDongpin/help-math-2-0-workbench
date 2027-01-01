@@ -4,7 +4,7 @@ Date: 2027-01-01. Prepared by Claude for Peter. Progress updated the same evenin
 
 ## Progress
 
-Six of the 15 items are done, five are partly done and four are not started. The work is only on this Mac. Nothing is released.
+Eight of the 15 items are done, three are partly done and four are not started. The work is only on this Mac. Nothing is released.
 
 "Saved" means committed on this Mac. "Not saved yet" means the change is in the project folder but not committed.
 
@@ -17,10 +17,10 @@ Six of the 15 items are done, five are partly done and four are not started. The
 | 5. Repeated messages | **Done** | One waiting or error message, in the chat. A "Try again" button sends the same question. Saved. | Nothing |
 | 6. Questions to tap | **Done** | Four questions to tap on each page, two on quizzes, and three short replies after each answer. Saved. | Watch real students use it |
 | 7. Face and voice | **Partly** | A new logo, Nova the Star, has a smiling face. It is on the button and in the header. Saved. | The face beside answers, poses, and "Read to me" |
-| 8. Simpler question box | **Partly** | A "Show Nova Tutor this page" button. The box now stays at the bottom. Saved. | The "+" is still there. Return to send, larger microphone, cursor |
+| 8. Simpler question box | **Done** | The box stays at the bottom, starts at one line and grows. Return sends, and Shift + Return adds a line. "Show Nova Tutor this page" replaces the "+". The microphone is larger. On a desktop, the cursor is ready in the box. Saved. | Nothing |
 | 9. Phone layout | Not started | | All of it |
 | 10. Desktop space | Not started | | All of it |
-| 11. Easier to scan | **Partly** | Answers have a gray background, and steps are numbered. Saved. | Larger text, step cards, a coloured box for the tutor's question |
+| 11. Easier to scan | **Done** | Larger text (17 pixels). Each numbered step is a card. The question for the student is in a yellow "Your turn" box. Nova Tutor is told to keep most answers under 80 words. Saved. | Check with real AI answers. Later: small pictures, such as a number line |
 | 12. Today page card | Not started | | All of it |
 | 13. When AI chat is off | Not started | | All of it |
 | 14. Teacher console | **Partly** | A demo list, "Needs help", shows questions that students choose to send. Saved. | The full page, real data and privacy rules |
@@ -30,7 +30,7 @@ Six of the 15 items are done, five are partly done and four are not started. The
 
 **New, not in the first review:** "Ask my teacher", a demo button under the latest answer. Saved.
 
-**Suggested next step:** finish item 8, the simpler question box: let Return send, remove the "+" and make the microphone larger.
+**Suggested next step:** item 9, keeping the lesson visible on a phone. Long answers still cover most of the lesson there.
 
 The rest of this file is the first review. Its "Now" and "What happens" notes, and its pictures, show the screen **before** these changes.
 
@@ -143,7 +143,7 @@ After each answer, offer two or three short replies, such as "I get it", "Explai
 
 ### 8. Make the question box simpler
 
-*Status: Partly done.*
+*Status: Done.*
 
 **Now:**
 
@@ -174,7 +174,7 @@ After each answer, offer two or three short replies, such as "I get it", "Explai
 
 ### 11. Make answers easier to scan
 
-*Status: Partly done.*
+*Status: Done.*
 
 **Now:** Every answer is a plain text block with small text (about 15.5 pixels).
 

@@ -5646,10 +5646,10 @@ body:has(.lesson-shell2) {
   background: var(--lesson-nova-reply);
   border-radius: 14px 14px 14px 3px;
   flex: none;
-  font-size: .97rem;
+  font-size: 1.0625rem;
   line-height: 1.5;
   max-width: 100%;
-  padding: .7rem .85rem;
+  padding: .75rem .85rem;
 }
 
 .lesson-shell2__nova-message[data-nova-message-role='user'] {
@@ -5688,6 +5688,53 @@ body:has(.lesson-shell2) {
 
 .lesson-shell2__nova-markdown strong {
   color: inherit;
+}
+
+/* In the chat, each step is a card with its number beside it. */
+.lesson-shell2__nova-message .lesson-shell2__nova-markdown { gap: .65rem; }
+
+.lesson-shell2__nova-message .lesson-shell2__nova-markdown > ol {
+  gap: .45rem;
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.lesson-shell2__nova-message .lesson-shell2__nova-markdown > ol > li {
+  background: var(--lesson-platform-surface);
+  border-radius: 12px;
+  min-height: 2.9rem;
+  padding: .65rem .75rem .65rem 2.9rem;
+  position: relative;
+}
+
+.lesson-shell2__nova-message .lesson-shell2__nova-markdown > ol > li::before {
+  background: #2058d9;
+  border-radius: 999px;
+  color: #fff;
+  content: counter(list-item);
+  font-size: .95rem;
+  font-weight: 700;
+  height: 1.7rem;
+  inset-inline-start: .6rem;
+  line-height: 1.7rem;
+  position: absolute;
+  text-align: center;
+  top: .6rem;
+  width: 1.7rem;
+}
+
+.lesson-shell2__nova-your-turn {
+  background: #fff3c4;
+  border: 1px solid #e3b93c;
+  border-radius: 12px;
+  color: #3a2a00;
+  padding: .65rem .8rem;
+}
+
+.lesson-shell2__nova-your-turn > strong {
+  display: block;
+  font-size: .9rem;
+  font-weight: 750;
 }
 
 .lesson-shell2__nova-markdown code {

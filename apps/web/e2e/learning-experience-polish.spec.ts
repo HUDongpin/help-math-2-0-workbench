@@ -678,7 +678,11 @@ $$-4 < -1$$`,
   await expect(reply.locator('ul li')).toHaveCount(2);
   await expect(reply.locator('ul')).toHaveCSS('list-style-type', 'disc');
   await expect(reply.locator('ol li')).toHaveCount(2);
-  await expect(reply.locator('ol')).toHaveCSS('list-style-type', 'decimal');
+  // Each step is a card that shows its own number.
+  expect(await reply.locator('ol > li').first().evaluate((step) => {
+    const number = getComputedStyle(step, '::before');
+    return [number.content, number.width !== 'auto' && parseFloat(number.width) > 20];
+  })).toEqual(['counter(list-item)', true]);
   await expect(reply.locator('.katex')).toHaveCount(2);
   await expect(reply.locator('.katex-display')).toHaveCount(1);
   await expect(reply.locator('.lesson-shell2__nova-markdown'))

@@ -990,7 +990,12 @@ export function LessonNovaTutor({
                 : (spanish ? 'Tú:' : 'You:')}</span>
               {' '}
               {entry.role === 'assistant'
-                ? <NovaMarkdown text={entry.text} />
+                ? <NovaMarkdown
+                    text={entry.text}
+                    yourTurn={index === nova.conversation.length - 1
+                      ? (spanish ? 'Te toca' : 'Your turn')
+                      : undefined}
+                  />
                 : <span>{entry.text}</span>}
             </div>)}
         {answeredHere && questionsToTap}
