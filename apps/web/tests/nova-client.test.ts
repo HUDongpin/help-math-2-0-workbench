@@ -275,9 +275,8 @@ describe('Nova client request boundaries', () => {
     );
     assert.match(styles, /--lesson-nova-inline-space: clamp\(16px, 1\.8vw, 28px\)/);
     assert.match(styles, /--lesson-nova-panel-track: 27\.1875rem/);
-    assert.match(styles, /\.lesson-shell2__nova-orbit-halo/);
-    assert.match(styles, /\.lesson-shell2__nova-orbit-ring/);
-    assert.match(styles, /\.lesson-shell2__nova-orbit-core/);
+    assert.match(styles, /\.lesson-shell2__nova-mark \{/);
+    assert.doesNotMatch(styles, /lesson-shell2__nova-orbit-(?:halo|ring|core)/);
     assert.match(styles, /\.lesson-shell2__nova-main \{[\s\S]*padding-inline: var\(--lesson-nova-inline-space\)/);
     assert.doesNotMatch(styles, /lesson-shell2__nova-tabs|lesson-shell2__nova-tab-panel/);
     assert.doesNotMatch(styles, /lesson-shell2__nova-chips/);

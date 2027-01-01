@@ -1768,7 +1768,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(muteX).toBeLessThan(askNovaX);
     await expect(launcher).toHaveAttribute(
       'data-tutor-brand-origin',
-      'mais-mvp-orbit-adaptation',
+      'help-math-nova-star',
     );
     await expect(launcher.locator('.lesson-shell2__nova-orbit')).toBeVisible();
     await expect(launcher.getByText('Nova Tutor', {exact: true})).toBeVisible();

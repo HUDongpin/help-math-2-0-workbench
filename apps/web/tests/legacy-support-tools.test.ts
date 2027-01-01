@@ -994,7 +994,7 @@ test('Focus modern-wide omits the separate Read it destination', async () => {
   assert.doesNotMatch(styles, /M4%205h7v14H4zm9%200h7v14h-7z/);
 });
 
-test('Focus toolbar keeps Replay, Volume, and the MAIS-derived Nova brand in DOM order', async () => {
+test('Focus toolbar keeps Replay, Volume, and the Nova brand in DOM order', async () => {
   const [shell, tutor, styles] = await Promise.all([
     readFile(
       new URL('../components/legacy-responsive-lesson-shell.tsx', import.meta.url),
@@ -1005,7 +1005,7 @@ test('Focus toolbar keeps Replay, Volume, and the MAIS-derived Nova brand in DOM
   ]);
   const replayIndex = shell.indexOf('{modernWide ? replayControl : null}');
   const volumeIndex = shell.indexOf('{volumeControl}', replayIndex);
-  const novaIndex = shell.indexOf('data-tutor-brand-origin="mais-mvp-orbit-adaptation"');
+  const novaIndex = shell.indexOf('data-tutor-brand-origin="help-math-nova-star"');
   assert.ok(replayIndex >= 0);
   assert.ok(volumeIndex > replayIndex);
   assert.ok(novaIndex > volumeIndex);
@@ -1014,7 +1014,7 @@ test('Focus toolbar keeps Replay, Volume, and the MAIS-derived Nova brand in DOM
   assert.match(shell, /aria-label=\{spanish \? 'Preguntar a Nova' : 'Ask Nova'\}/);
   assert.match(shell, /<NovaTutorBrand \/>/);
   assert.match(tutor, /export function NovaTutorBrand\(\)/);
-  assert.match(tutor, /lesson-shell2__nova-orbit-halo/);
+  assert.match(tutor, /<svg className="lesson-shell2__nova-mark"/);
   assert.match(tutor, /lesson-shell2__nova-brand-name">Nova Tutor/);
   assert.match(
     styles,
