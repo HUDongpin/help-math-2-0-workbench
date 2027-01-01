@@ -700,6 +700,7 @@ export function LegacyResponsiveLessonShell({
   status,
   totalPages,
   tutorContext,
+  tutorPageAnswered,
   tutorSkillLevel,
   visualLanguage = locale,
   visualSkin,
@@ -779,6 +780,8 @@ export function LegacyResponsiveLessonShell({
   tutorContext?: TutorPageContext;
   /** How sure HELP Math is about the skill on this page, for Nova's support. */
   tutorSkillLevel?: NovaSkillLevel;
+  /** This scored question is answered and its explanation is on the page. */
+  tutorPageAnswered?: boolean;
   /** Language of the selected drawing, independent of the controls. */
   visualLanguage?: 'en' | 'es';
   visualSkin: LegacyLessonShellVisualSkin;
@@ -1212,6 +1215,7 @@ export function LegacyResponsiveLessonShell({
     context: tutorContext,
     locale,
     mode: novaTutorMode,
+    answered: tutorPageAnswered,
     onAnswered: onTutorAnswered,
     onProviderConfirmed: setConfirmedTutorProvider,
     readPageText: readNovaPageText,

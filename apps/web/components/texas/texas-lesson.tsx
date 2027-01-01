@@ -531,6 +531,7 @@ function Activity({
       runtimeAvailable stage={stage} status={null} totalPages={totalPages}
       novaCapabilities={novaCapabilities} tutorContext={tutor?.context}
       tutorSkillLevel={tutor?estimateSkill(main,work).status:undefined}
+      tutorPageAnswered={Boolean(tutor?.context.assessment && completed)}
       onTutorAnswered={q&&!review?()=>record({...session,type:'hint',question:q.id}):undefined}
       visualSkin={{...skin,activityLabel:title+' · '+step.codes.join(' / ')}} volume={volume}
     />

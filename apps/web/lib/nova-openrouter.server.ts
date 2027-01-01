@@ -201,6 +201,9 @@ function skillInstruction({skill}: ResolvedNovaTutorRequest) {
   ].join(' ') : null;
 }
 
+/** A scored question that is still open gets hints, never its answer. */
+const hintsOnly = ({answered, context}: ResolvedNovaTutorRequest) => context.assessment && !answered;
+
 function pageViewInstruction(request: ResolvedNovaTutorRequest) {
   if (request.pageText || request.frame) {
     return 'The learner\'s message comes with the words or a picture of the current page. When they say "this question", use that; do not ask them to type it. Ignore technical notes and player buttons. If the page shows no question, say what you can see and ask what they need.';
@@ -215,7 +218,14 @@ export function buildNovaSystemInstruction(request: ResolvedNovaTutorRequest) {
     : request.locale === 'es'
     ? 'Respond in clear, age-appropriate Spanish unless the learner explicitly asks for an English term or an English answer.'
     : 'Respond in clear, age-appropriate English unless the learner explicitly asks for a Spanish term or a Spanish answer.';
-  const assessmentPolicy = request.context.assessment
+  const assessmentPolicy = request.answered
+    ? [
+        'The learner has already answered this question, and the page now shows the answer and an explanation.',
+        'Explain clearly why the correct answer is right, using the numbers in this question. You may state the answer.',
+        'If the page shows that the learner\'s answer was not correct, kindly point out the step to change. If you cannot tell, do not guess whether they were correct.',
+        'You may end with one short question that uses different numbers.',
+      ].join(' ')
+    : hintsOnly(request)
     ? [
         'ASSESSMENT SAFETY MODE IS ACTIVE.',
         'Do not provide, reveal, confirm, or complete the final answer to the current assessment item.',
@@ -706,7 +716,7 @@ export async function requestNovaTutor(
       try {
         return Object.freeze({
           attempts: attempt,
-          reply: extractChatReply(value, request.context.assessment, config.model),
+          reply: extractChatReply(value, hintsOnly(request), config.model),
           model: config.model,
         });
       } catch (error) {

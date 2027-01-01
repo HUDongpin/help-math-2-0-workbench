@@ -3,7 +3,7 @@ import {afterEach, test} from 'node:test';
 
 import {POST} from '../app/api/nova/route';
 import {resolveTexasNovaCapabilities} from '../lib/nova-capabilities.server';
-import {buildNovaChatCompletionsPayload, NOVA_OPENROUTER_MODEL} from '../lib/nova-openrouter.server';
+import {buildNovaChatCompletionsPayload, NOVA_OPENROUTER_MODEL, requestNovaTutor} from '../lib/nova-openrouter.server';
 import {NovaTutorRequestResolutionError, resolveNovaTutorRequest} from '../lib/nova-request-resolver.server';
 import {novaSkillLevels, novaTutorRequestSchema} from '../lib/nova-request-schema';
 import {resetRequestBudgetsForTests} from '../lib/request-budget.server';
@@ -68,6 +68,27 @@ test('Nova is told the skill and how much support to give, and nothing else abou
     texts.add(system);
   }
   assert.equal(texts.size, novaSkillLevels.length);
+});
+
+test('once a question is answered Nova may explain it, and only then', async () => {
+  for (const id of [step.questions[0].id, step.retest!.id, step.fresh![0].id]) {
+    assert.match(await systemText(body(id)), /ASSESSMENT SAFETY MODE IS ACTIVE/);
+    const after = await systemText(body(id, 'en', {answered: true}));
+    assert.doesNotMatch(after, /ASSESSMENT SAFETY MODE|Do not provide, reveal/);
+    assert.match(after, /already answered this question/);
+  }
+  // A reply that states the answer is blocked before, and allowed after.
+  const reply = async () => Response.json({model: NOVA_OPENROUTER_MODEL, choices: [
+    {message: {role: 'assistant', content: 'The answer is 8,000, because the 8 is in the thousands place.'}, finish_reason: 'stop'}]});
+  const ask = async (extra: object) => requestNovaTutor(await resolveBody(body(undefined, 'en', extra)), {fetchImpl: reply});
+  await assert.rejects(ask({}), /invalid-response/);
+  assert.match((await ask({answered: true})).reply, /8,000/);
+  // An example is not a question, and no other lesson reports answers.
+  await refuses(resolveBody(body(step.id, 'en', {answered: true})), 'canonical-mismatch');
+  const good = body(), g4 = {...good, skillLevel: undefined, answered: true,
+    context: {...good.context, releaseId: 'lesson-g04-l03-negative-numbers', grade: 4, lesson: 3}};
+  await refuses(resolveBody(g4), 'canonical-mismatch');
+  assert.equal(novaTutorRequestSchema.safeParse({...good, answered: false}).success, false);
 });
 
 test('a changed page, a missing level, a picture or another path is refused', async () => {

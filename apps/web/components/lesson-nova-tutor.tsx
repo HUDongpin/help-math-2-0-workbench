@@ -248,6 +248,7 @@ export function useNovaConversation({
   context,
   locale,
   mode,
+  answered = false,
   onAnswered,
   onProviderConfirmed,
   readPageText,
@@ -257,6 +258,8 @@ export function useNovaConversation({
   context: TutorPageContext | undefined;
   locale: 'en' | 'es';
   mode: NovaTutorMode;
+  /** The scored question on this page is answered, so Nova may explain it. */
+  answered?: boolean;
   /** Nova has answered on the page where the question was asked. */
   onAnswered?: () => void;
   onProviderConfirmed?: (model: NovaTutorModel) => void;
@@ -335,6 +338,7 @@ export function useNovaConversation({
           history,
           context,
           ...(skillLevel ? {skillLevel} : {}),
+          ...(answered ? {answered} : {}),
           // Only words HELP Math already shows; never what a learner typed.
           ...(pageText ? {pageText} : {}),
           // Preserve the historical typed-text wire shape. Only a transcript
@@ -410,7 +414,7 @@ export function useNovaConversation({
         setBusy(false);
       }
     }
-  }, [context, locale, mode, onAnswered, onProviderConfirmed, readPageText, skillLevel]);
+  }, [answered, context, locale, mode, onAnswered, onProviderConfirmed, readPageText, skillLevel]);
 
   // Offer a retry only on the page where the question was asked, so a quiz
   // question is never sent again from a page without the hint-only rule.
@@ -420,7 +424,8 @@ export function useNovaConversation({
     ? failed.message
     : null;
 
-  return {askNova, busy, conversation, error, lastContext, lastModel, retryQuestion};
+  const hintsOnly = Boolean(context?.assessment && !answered);
+  return {askNova, busy, conversation, error, hintsOnly, lastContext, lastModel, retryQuestion};
 }
 
 export type NovaConversation = ReturnType<typeof useNovaConversation>;
@@ -1019,7 +1024,7 @@ export function LessonNovaTutor({
   const answeredHere = lastAnswer?.role === 'assistant' && nova.lastContext !== null &&
     tutorPlacementKey(nova.lastContext) === placementKey;
   const questionsToTap = nova.busy || nova.error ? null : <NovaQuestionsToTap
-    assessment={context.assessment}
+    assessment={nova.hintsOnly}
     // A tap must not wipe out words the learner has typed.
     disabled={Boolean(draft) || framePreparing || speech.listening}
     kind={answeredHere ? 'replies' : 'starters'}

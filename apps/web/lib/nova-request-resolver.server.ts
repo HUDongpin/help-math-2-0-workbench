@@ -53,6 +53,8 @@ export interface ResolvedNovaTutorRequest {
   readonly context: ResolvedNovaTutorPageContext;
   readonly pageText?: string;
   /** Texas lessons only: the skill on this page and how sure HELP Math is. */
+  /** The scored question is answered, so Nova may explain it in full. */
+  readonly answered?: true;
   readonly skill?: Readonly<{code: string; unit: string; level: NovaSkillLevel}>;
   readonly frame?: NormalizedNovaTutorFrame;
 }
@@ -121,6 +123,7 @@ function resolveTexasNovaRequest(
   const page = topic && texasTutorPage(topic, request.context.animationId, request.locale);
   if (
     !page || !request.skillLevel ||
+    (request.answered && !page.context.assessment) ||
     !transportContextMatchesCanonical(request.context, page.context)
   ) return resolutionFailure('canonical-mismatch');
   if (request.frame) return resolutionFailure('frame-not-available');
@@ -147,6 +150,7 @@ function resolveTexasNovaRequest(
       sectionTitleSpanish: page.sections[1],
       sectionTitleUsesEnglishFallback: false,
     }),
+    ...(request.answered ? {answered: true as const} : {}),
     skill: Object.freeze({code: page.skill, unit: page.unit, level: request.skillLevel}),
     ...(request.pageText ? {pageText: request.pageText} : {}),
   });
@@ -168,8 +172,9 @@ export async function resolveNovaTutorRequest(
   if (request.context.releaseId.startsWith(TEXAS_RELEASE_PREFIX)) {
     return resolveTexasNovaRequest(request, environment, englishOnly, texasPilot);
   }
-  // No other lesson has a mastery estimate, so a level there is made up.
-  if (request.skillLevel) return resolutionFailure('canonical-mismatch');
+  // No other lesson has a mastery estimate or reports an answer, so either
+  // one there is made up.
+  if (request.skillLevel || request.answered) return resolutionFailure('canonical-mismatch');
   const policyEntry = findNovaTutorCoursePolicy(request.context);
   if (!policyEntry) return resolutionFailure('canonical-mismatch');
 

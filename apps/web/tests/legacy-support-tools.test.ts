@@ -1095,6 +1095,7 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
       frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
       nova: {
         askNova: async () => null, busy: false, conversation: [], error: '',
+        hintsOnly: false,
         lastContext: null, lastModel: null, retryQuestion: null,
       },
     }));

@@ -159,6 +159,9 @@ export const novaTutorRequestSchema = z
     context: novaLessonContextSchema,
     // Texas lessons only. The server works out which skill from the page.
     skillLevel: z.enum(novaSkillLevels).optional(),
+    // Texas scored pages only: the page already shows the answer and its
+    // explanation. The browser reports this, so it is not proof of an answer.
+    answered: z.literal(true).optional(),
     // Words shown on the lesson page, read by the browser and never trusted.
     pageText: z.string().trim().max(NOVA_REQUEST_LIMITS.pageTextCharacters).optional(),
     frame: novaFrameSchema.optional(),
