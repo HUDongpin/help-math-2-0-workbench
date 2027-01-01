@@ -93,6 +93,7 @@ The independent reviewer is never the agent that built the pages.
 - Third use of the same mechanism: move it into the shared component.
 - No numbered copies of a tool. Change the tool and keep its history.
 - Keep at least 80 candidates ready for the next night.
+- Propose each train's list with `python3 work/typography-g38-20261229/trains/propose.py` (one family, whole lessons, a reserve of the same family). It checks each page's files against the candidate record and the counting checkout and notes pages that need attention. It is light and never writes in the counting checkout.
 
 Check each page's words, math signs, timing, glossary targets and audio against the original file. Never edit original Flash files, audio or earlier evidence.
 
@@ -115,9 +116,16 @@ Approved by Peter on 2027-01-01 (details and limits in `NOW.md`):
 - One local Git commit in the counting checkout after each train. No push.
 - "Pause at the next boundary" as the normal stop.
 
+Writers, named by Peter on 2027-01-01:
+
+- Codex is the main night writer. Claude is the second writer. Both work on the train.
+- Only one writes in the counting checkout at a time. The line "Counting checkout writer now" in `NOW.md` says who. Codex holds it by default.
+- The line changes only at a step boundary. Whoever takes it first checks that no job of the other is running there, then writes the line with the time.
+- The one not holding the line prepares the next train's pages in the main checkout, does the train's one review (never of its own writing) and keeps `NOW.md` and the morning line.
+
 Still Peter's word, never assumed:
 
-- Who the single night writer is, and any change of writer.
+- Any writer other than these two, or a change of the main writer.
 - Push, deployment or release.
 - Any machine limit above the ones in `NOW.md`.
 - Resuming after Peter has said to stop.

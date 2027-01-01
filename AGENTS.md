@@ -60,8 +60,12 @@ plan and for the local rules to follow it. The plan is
   boundary" as the normal stop. The earlier build stop conditions stay (swap
   growth over 4 GiB, startup disk under 10 GB, 20 GB free to start). Push,
   deployment, release and any higher machine limit are not approved.
-- The night writer must be named by Peter. Until then nobody writes in the
-  counting checkout. `NOW.md` records the writer and the approvals in force.
+- Peter named the writers on 2027-01-01 at about 23:15 Taipei: Codex is the
+  main night writer and Claude is the second writer; both work on the train.
+  Only one of them writes in the counting checkout at a time. The line
+  "Counting checkout writer now" in `NOW.md` says who; it changes only at a
+  step boundary, and Codex holds it by default. The second writer prepares
+  pages, reviews work it did not write and keeps `NOW.md`.
 
 ## Owner Decision: Lesson-Batch Delivery and Staged Acceptance — 2026-10-23
 
