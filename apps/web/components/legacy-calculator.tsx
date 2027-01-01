@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 import {
   G4_L3_LEGACY_CALCULATOR_KEY_BOUNDS,
@@ -555,6 +555,13 @@ export function LegacyCalculator({
   const scientificDisplay = scientificCalculatorDisplay(scientificState);
   const display = scientific ? scientificDisplay.main : state.display;
   const degrees = scientificState.angle === 'deg';
+  const displayRef = useRef<HTMLOutputElement>(null);
+
+  // A long expression wraps past the screen; keep its newest digit in view.
+  useEffect(() => {
+    const output = displayRef.current;
+    if (scientific && output) output.scrollTop = output.scrollHeight;
+  }, [display, scientific]);
 
   function dispatchScientific(action: ScientificCalculatorAction) {
     setScientificState((current) => reduceScientificCalculator(current, action));
@@ -738,6 +745,7 @@ export function LegacyCalculator({
           aria-label={spanish ? 'Pantalla de la calculadora' : 'Calculator display'}
           aria-live="polite"
           className="lesson-shell2__calculator-display"
+          ref={displayRef}
           title={display}
         >
           {display}

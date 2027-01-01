@@ -86,6 +86,9 @@ test('powers, roots, logarithms and the other functions', () => {
     'log 1000)=': '3', 'ln e )=': '1', 'abs 3-8)=': '5',
     'sqrt -4)=': 'Error', 'log 0)=': 'Error', '1/0=': 'Error',
     '1/(1/0)=': 'Error', '2.5!=': 'Error', '0^0=': 'Error',
+    // Factorial uses the shown number, not its hidden binary noise.
+    '(.1+.2)*10=!=': '6', '10* sin 30)=!=': '120', '((.1+.2)*10)!=': '6',
+    '170.5!=': 'Error', '171!=': 'Error', '-3=!=': 'Error',
   });
 });
 

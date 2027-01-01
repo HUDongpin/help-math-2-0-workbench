@@ -165,7 +165,10 @@ function applyFunction(
   }
 }
 
-function factorial(x: number): number {
+function factorial(value: number): number {
+  // Use the number the learner sees: (0.1 + 0.2) × 10 is shown as 3, but is
+  // stored with binary noise.
+  const x = roundForDisplay(value);
   if (!Number.isInteger(x) || x < 0 || x > 170) return Number.NaN;
   let product = 1;
   for (let factor = 2; factor <= x; factor += 1) product *= factor;
