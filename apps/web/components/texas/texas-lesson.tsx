@@ -103,6 +103,7 @@ export function LessonSession(props: SessionProps) {
   }
   if(!step) {
     const score=pilotStats(topic.steps,progress);
+    const garden=topic.steps.find(s=>s.unit==='4-07' && s.codes.includes('4.5D'));
     const nextCard=study?.siblings[study.siblings.findIndex(c=>c.id===study.card.id)+1];
     const pending=topic.steps.filter(s=>progress.work[s.id]?.guidedRevision);
     const following=adjacentTopic(props.pilot,topic);
@@ -132,8 +133,8 @@ export function LessonSession(props: SessionProps) {
           </> : es?'Entregaste las comprobaciones independientes. Explica tu razonamiento a tu docente.':
             'Your independent checks are saved. Share your reasoning with your teacher.'}
         </p>}
-        {topic.id==='geometry' && <GardenTransfer locale={locale} response={progress.work[topic.steps[1].id]?.garden}
-          submit={values=>props.record({type:'garden',topic:topic.id,step:topic.steps[1].id,values})}/>}
+        {garden && <GardenTransfer locale={locale} response={progress.work[garden.id]?.garden}
+          submit={values=>props.record({type:'garden',topic:topic.id,step:garden.id,values})}/>}
         {(topic.id==='products4'||topic.id==='decimals4')&&<p>
           <Link prefetch={false} className={styles.again} data-continue-404 href={galaxyHref('patterns4')}>
             {es?'4-04 · Problemas de varios pasos y patrones':'4-04 · Multi-step problems and patterns'} <ArrowRight size={18} aria-hidden="true"/>

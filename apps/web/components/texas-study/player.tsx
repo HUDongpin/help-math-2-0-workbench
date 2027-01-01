@@ -80,16 +80,21 @@ function Practice({lesson,locale,requestedPage}:{
   const [state,setState]=useState<'ready'|'checking'|'retry'>('ready');
   const pending=useRef<AbortController|null>(null);
   useEffect(()=>{
+    const cancelPending=()=>{
+      const controller=pending.current;
+      pending.current=null;
+      controller?.abort();
+    };
     const refresh=(e:StorageEvent)=>{
       if(e.key===null||e.key===key){
-        pending.current?.abort();
+        cancelPending();
         latest.current=restore(lesson,read(key));
         setSaved(latest.current);
         setState('ready');
       }
     };
     window.addEventListener('storage',refresh);
-    return ()=>{window.removeEventListener('storage',refresh);pending.current?.abort();};
+    return ()=>{window.removeEventListener('storage',refresh);cancelPending();};
   },[lesson,key]);
   const {pilot,topic}=renderData(lesson,saved.feedback);
   async function record(action:PilotAction){
@@ -99,23 +104,37 @@ function Practice({lesson,locale,requestedPage}:{
       const controller=new AbortController();
       pending.current=controller;
       setState('checking');
-      const timeout=setTimeout(()=>controller.abort(),15000);
+      const timeout=setTimeout(()=>{
+        if(pending.current!==controller)return;
+        pending.current=null;
+        controller.abort();
+        setState('retry');
+      },15000);
       try{
         const data=await fetch('/api/texas/check',{method:'POST',headers:{'Content-Type':'application/json'},
           signal:controller.signal,body:JSON.stringify({step:lesson.card.id,revision:lesson.card.revision,
             question:action.question,response:action.type==='submit'?action.values:action.choice})});
         if(!data.ok)throw new Error('Practice feedback unavailable');
         const result:StudyFeedback=await data.json();
+        // A storage refresh can replace this request while its body is being read.
+        if(pending.current!==controller || controller.signal.aborted)return;
         if(typeof result.correct!=='boolean'||((result.correct||action.type==='submit')&&
           (!Array.isArray(result.why)||result.why.length!==2||!result.why.every(x=>typeof x==='string'))))throw new Error('Missing feedback');
         if(result.correct||action.type==='submit'){
           feedback={...feedback,[action.question]:{...result,choice:action.type==='answer'?action.choice:undefined}};
         }
         setState('ready');
-      }catch{setState('retry');return;}
-      finally{pending.current=null;clearTimeout(timeout);}
+      }catch(error){
+        if(pending.current!==controller)return;
+        const aborted=controller.signal.aborted || (error instanceof Error && error.name==='AbortError');
+        setState(aborted?'ready':'retry');
+        return;
+      }finally{
+        clearTimeout(timeout);
+        if(pending.current===controller)pending.current=null;
+      }
     }
-    const {pilot:source,current}=renderData(lesson,latest.current.feedback);
+    const {pilot:source,current}=renderData(lesson,feedback);
     const progress=recordPilot(source,latest.current.progress,action);
     if(progress===latest.current.progress)return;
     const next={progress,feedback,done:stepDone(current,progress)};

@@ -191,8 +191,24 @@ try {
   await submit(first, wrong, false, at('[data-choice="' + wrong + '"]'));
   await at('[data-feedback="retry"]').waitFor();
   assert(await next.isDisabled());
-  await at('[data-texas-hint]').click();
-  assert((await at('[data-feedback]').innerText()).includes(first.hint[1]));
+  // Hold one check while the other tab updates the same lesson. The storage
+  // refresh must win even when the original request subsequently rejects.
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await other.locator('[data-texas-hint]').waitFor();
+  const held = Promise.withResolvers();
+  await page.route(checkURL, route => held.resolve(route), {times: 1});
+  await at('[data-choice="' + answers[0] + '"]').click();
+  await page.getByText('Comprobando…', {exact: true}).waitFor();
+  const route = await held.promise;
+  await other.locator('[data-texas-hint]').click();
+  await at('[data-feedback]').filter({hasText:first.hint[1]}).waitFor();
+  await route.abort();
+  await other.close();
+  await at('[data-choice="' + answers[0] + '"]:enabled').waitFor();
+  assert.equal(await page.getByText(/No se pudo comprobar/).count(), 0);
+  assert(await next.isDisabled());
+  mark('A second tab cancelled the pending check without a retry banner or stale credit');
   await at('[data-texas-language]').click();
   await activity(first, 'en');
   await page.reload();
