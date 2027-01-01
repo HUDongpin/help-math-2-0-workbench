@@ -70,6 +70,7 @@ test('G3 L1 is surfaced by the same modern All Lessons availability projection',
     href: '/courses/3/1?mode=focus',
     lesson: 1,
     releaseId: 'lesson-g03-l01-place-value-page-only',
+    storageKey: 'helpmath:g3-l1:page-only-current-js:v1',
     titleEnglish: 'Place Value',
     titleSpanish: null,
   });

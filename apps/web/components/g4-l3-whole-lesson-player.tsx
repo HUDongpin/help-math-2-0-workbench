@@ -7,6 +7,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
+import {clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -610,6 +611,8 @@ export function G4L3WholeLessonPlayer({
   // thing that fills the progress strip.
   const completeCurrentPage = useCallback(() => {
     const completionAnimationId = progress.currentAnimationId;
+    // The Final Quiz counts when its questions are answered, not when it appears.
+    if (quizNeedsAnswers(completionAnimationId)) return;
     if (!hydrated || resumeDecision !== 'resolved') {
       pendingPageCompletionRef.current = completionAnimationId;
       return;
@@ -629,6 +632,8 @@ export function G4L3WholeLessonPlayer({
     setProgress((value) => completeG4L3Page(value, completionAnimationId));
   }, [beginLearningLifecycle, hydrated, progress,
     recordLearningEvent, resumeDecision]);
+
+  useQuizFinished(currentAnimationId, completeCurrentPage);
 
   useEffect(() => {
     if (!hydrated || resumeDecision !== 'resolved') return;
@@ -785,6 +790,7 @@ export function G4L3WholeLessonPlayer({
       ? '¿Reiniciar la lección y borrar el progreso guardado en este navegador?'
       : 'Restart the lesson and clear progress saved in this browser?');
     if (!confirmed) return;
+    clearQuizRecords(G4_L3_LESSON.pages.map(page => page.animationId));
     const nextProgress = createInitialG4L3WholeLessonProgress(progress.language);
     recordLearningEvent({
       type: 'lesson.initialized',

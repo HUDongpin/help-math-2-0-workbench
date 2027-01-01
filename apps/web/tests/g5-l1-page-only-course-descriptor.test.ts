@@ -63,6 +63,7 @@ test('G5 L1 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/5/1?mode=focus',
     lesson: 1,
     releaseId: 'lesson-g05-l01-working-with-decimals-and-percents-page-only',
+    storageKey: 'helpmath:g5-l1:page-only-current-js:v1',
     titleEnglish: 'Place Value',
     titleSpanish: 'Valor posicional',
   });

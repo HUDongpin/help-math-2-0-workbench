@@ -31,7 +31,9 @@ import {
   reduceG5L5Fq003,
   reduceG5L5Ts007,
   reduceG5L5Vb012,
+  type G5L5Fq003Action,
   type G5L5Fq003Option,
+  type G5L5Fq003State,
   type G5L5VerticalSlicePageKind,
 } from "./g5-l5-four-page-product-vertical-slice-state";
 import {
@@ -54,8 +56,11 @@ import {
   reduceG5L5Fq002,
   reduceG5L5Ts008,
   reduceG5L5Vb013,
+  type G5L5Fq002Action,
   type G5L5Fq002Option,
+  type G5L5Fq002State,
 } from "./g5-l5-three-page-product-calibration-state";
+import {useSavedQuiz, type SavedQuiz} from "./quiz-record";
 import {FAIL_CLOSED_LESSON_HOST_DEFAULTS} from "./lesson-host-contract";
 import {
   createSourceStaticCanvasCandidate,
@@ -584,6 +589,29 @@ function MultiSectionRenderer({
   </SliceRoot>;
 }
 
+const FQ003_QUIZ: SavedQuiz<G5L5Fq003State, G5L5Fq003Action> = {
+  animationId: "course-g05-l05-fq-003",
+  answers: ["answer"],
+  create: () => G5_L5_FQ003_INITIAL_STATE,
+  reduce: reduceG5L5Fq003,
+  progress: (state) => ({
+    answered: state.responses.length,
+    correct: getG5L5Fq003CorrectCount(state),
+    total: G5_L5_FQ003_CORRECT_OPTIONS.length,
+  }),
+};
+const FQ002_QUIZ: SavedQuiz<G5L5Fq002State, G5L5Fq002Action> = {
+  animationId: "course-g05-l05-fq-002",
+  answers: ["answer"],
+  create: createG5L5Fq002InitialState,
+  reduce: reduceG5L5Fq002,
+  progress: ({questionOrder, responses, score}) => ({
+    answered: responses.length,
+    correct: score,
+    total: questionOrder.length,
+  }),
+};
+
 function FinalQuizRenderer({
   candidate,
   metadata,
@@ -593,17 +621,17 @@ function FinalQuizRenderer({
   metadata: G5L5PrivateCandidateMetadata;
   props: AnimationRendererProps;
 }>) {
-  const [state, dispatch] = useReducer(
-    reduceG5L5Fq003,
-    G5_L5_FQ003_INITIAL_STATE,
-  );
+  const [state, dispatch] = useSavedQuiz(FQ003_QUIZ, {
+    enabled: !hasCaptureIdentity(props),
+    replay: props.replay,
+    seed: props.seed,
+  });
   useEffect(() => {if (props.paused) props.onLessonHostRequest?.({type:"stop-audio"});}, [props.paused, props.onLessonHostRequest]);
   const resultRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const reviewFocusPendingRef = useRef(false);
   useEffect(() => {
     reviewFocusPendingRef.current = false;
-    dispatch({type: "reset"});
   }, [props.replay, props.seed]);
   useEffect(() => {
     if (state.mode === "review" && reviewFocusPendingRef.current) {
@@ -1067,18 +1095,17 @@ function Fq002CalibrationRenderer({
   metadata: G5L5PrivateCandidateMetadata;
   props: AnimationRendererProps;
 }>) {
-  const [state, dispatch] = useReducer(
-    reduceG5L5Fq002,
-    props.seed,
-    createG5L5Fq002InitialState,
-  );
+  const [state, dispatch] = useSavedQuiz(FQ002_QUIZ, {
+    enabled: !hasCaptureIdentity(props),
+    replay: props.replay,
+    seed: props.seed,
+  });
   useEffect(() => {if (props.paused) props.onLessonHostRequest?.({type:"stop-audio"});}, [props.paused, props.onLessonHostRequest]);
   const resultRef = useRef<HTMLDivElement>(null);
   const reviewRef = useRef<HTMLDivElement>(null);
   const reviewFocusPendingRef = useRef(false);
   useEffect(() => {
     reviewFocusPendingRef.current = false;
-    dispatch({type: "reset", seed: props.seed});
   }, [props.replay, props.seed]);
   useEffect(() => {
     if (state.mode === "review" && reviewFocusPendingRef.current) {
