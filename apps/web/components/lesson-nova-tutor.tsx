@@ -143,16 +143,25 @@ function frameMatchesContext(
 }
 
 /**
- * Provider-neutral Nova identity adapted from the concentric-orbit mark in
- * MAIS-MVP's AITutorButton. The mark carries no provider claim; HELP Math's
- * server contract independently remains locked to GPT-5.6 Luna.
+ * Provider-neutral Nova identity: Nova the Star, chosen by the Owner on
+ * 2027-01-01. The blue circle keeps the star clear on both the pale and the
+ * purple states of the Nova Tutor button. The mark carries no provider claim; HELP Math's server contract independently remains
+ * locked to GPT-5.6 Luna. Source: design/brand/nova-tutor-logo-20270101.
  */
 export function NovaTutorBrand() {
   return <span aria-hidden="true" className="lesson-shell2__nova-brand">
     <span className="lesson-shell2__nova-orbit">
-      <span className="lesson-shell2__nova-orbit-halo" />
-      <span className="lesson-shell2__nova-orbit-ring" />
-      <span className="lesson-shell2__nova-orbit-core" />
+      <svg className="lesson-shell2__nova-mark" focusable="false" viewBox="0 0 64 64">
+        <circle className="lesson-shell2__nova-mark-disc" cx="32" cy="32" fill="#1768d4" r="32" />
+        <g transform="rotate(-8 32 33)">
+          <path d="M32.00 14.00L39.17 24.13L51.02 27.82L43.60 37.77L43.76 50.18L32.00 46.20L20.24 50.18L20.40 37.77L12.98 27.82L24.83 24.13Z" fill="#f8cb4b" stroke="#f8cb4b" strokeLinejoin="round" strokeWidth="9" />
+          <ellipse cx="26" cy="32" fill="#14213d" rx="2.7" ry="3.7" />
+          <ellipse cx="38" cy="32" fill="#14213d" rx="2.7" ry="3.7" />
+          <ellipse cx="21.6" cy="38.2" fill="#ef6a5b" rx="2.7" ry="1.9" />
+          <ellipse cx="42.4" cy="38.2" fill="#ef6a5b" rx="2.7" ry="1.9" />
+          <path d="M26.8 38.6Q32 44 37.2 38.6" fill="none" stroke="#14213d" strokeLinecap="round" strokeWidth="2.6" />
+        </g>
+      </svg>
     </span>
     <span className="lesson-shell2__nova-brand-name">Nova Tutor</span>
   </span>;
