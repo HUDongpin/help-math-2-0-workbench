@@ -28,16 +28,20 @@ import {
 import {Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
 
 import {useSpanishSupport} from '@/hooks/use-spanish-support';
-import {useTeacherWorkspace} from '@/hooks/use-teacher-workspace';
+import {useTeacherClass} from '@/hooks/use-teacher-class';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
-import {
-  NOVA_CONTROL_SAMPLE,
-  TEACHER_ATTENTION_SAMPLE as checkIns,
-} from '@/lib/learning-platform-sample-data';
+import {NOVA_CONTROL_SAMPLE} from '@/lib/learning-platform-sample-data';
 import {saveSpanishSupport} from '@/lib/spanish-support';
-import {TEACHER_CLASS as roster, type ClassStudent} from '@/lib/teacher-class-sample';
+import type {CheckIn, ClassStudent, TeacherClass, TeachingAid} from '@/lib/teacher-class-sample';
 import {masteryLevel, percent, summarizeClass} from '@/lib/teacher-class-summary';
-import {keepLastCheckIn, readLastCheckIn, toggleTeacherWorkspace} from '@/lib/teacher-workspace-state';
+import type {TeacherLesson} from '@/lib/teacher-lesson';
+import {
+  keepLastCheckIn,
+  NOVA_DEFAULT,
+  readLastCheckIn,
+  saveClassChoices,
+  toggled,
+} from '@/lib/teacher-workspace-state';
 
 import {SchoolClassImport} from './school-class-import';
 import {TeacherHelpRequests} from './teacher-help-requests';
@@ -45,64 +49,18 @@ import {TeacherStudioHero} from './teacher-studio-hero';
 import studio from './teacher-studio.module.css';
 import styles from './teacher-class-board.module.css';
 
-const classSummary = summarizeClass(roster);
-
 const levels = {
   starting: ['Starting', 'Inicial'],
   developing: ['Developing', 'En progreso'],
   strong: ['Strong', 'Sólido'],
 } as const;
 
-const skills = {
-  en: ['Number line', 'Negative numbers', 'Zero', 'Patterns', 'Word problems'],
-  es: ['Recta numérica', 'Números negativos', 'Cero', 'Patrones', 'Problemas verbales'],
-};
-
-// These teaching prompts belong to the four fictional classroom examples only.
-const prompts = {
-  'Hugo S.': {
-    why: [
-      'Counted up on five negative-number problems.',
-      'Contó hacia arriba en cinco ejercicios de números negativos.',
-    ],
-    action: ['Use a thermometer', 'Usar un termómetro'],
-    question: [
-      'Start at zero. The temperature drops three degrees. Where should the red line stop?',
-      'Empieza en cero. La temperatura baja tres grados. ¿Dónde debe terminar la línea roja?',
-    ],
-  },
-  'Diego M.': {
-    why: [
-      'Asked Nova Tutor about “below” four times in Spanish.',
-      'Preguntó a Nova Tutor cuatro veces en español qué significa “below”.',
-    ],
-    action: ['Practice “below / bajo”', 'Practicar “below / bajo”'],
-    question: [
-      'Point to a number below zero. How would you say “below zero” in Spanish?',
-      'Señala un número bajo cero. ¿Cómo dirías “bajo cero” en inglés?',
-    ],
-  },
-  'Farah K.': {
-    why: ['Stopped twice on pages with a lot of text.', 'Se detuvo dos veces en páginas con mucho texto.'],
-    action: ['Try “Read it”', 'Probar “Léemelo”'],
-    question: [
-      'Listen to the question once. What changed about the temperature?',
-      'Escucha la pregunta una vez. ¿Qué cambió en la temperatura?',
-    ],
-  },
-  'Grace W.': {
-    why: ['No change in mastery after six attempts.', 'El dominio no ha cambiado tras seis intentos.'],
-    action: ['Revisit “Play It”', 'Volver a “Juégalo”'],
-    question: [
-      'Look at 3, 1, −1. What comes next? Show the jump on a number line.',
-      'Observa 3, 1, −1. ¿Qué número sigue? Muestra el salto en la recta numérica.',
-    ],
-  },
-} satisfies Record<(typeof checkIns)[number]['name'], Record<'why' | 'action' | 'question', [string, string]>>;
+type ClassResults = NonNullable<TeacherClass['results']>;
 
 function Avatar({name}: {name: string}) {
+  const {students} = useTeacherClass().current;
   return (
-    <span className={styles.avatar} aria-hidden="true" data-color={roster.findIndex((s) => s.name === name) % 8}>
+    <span className={styles.avatar} aria-hidden="true" data-color={students.indexOf(name) % 8}>
       {name
         .split(' ')
         .map((part) => part[0])
@@ -145,7 +103,8 @@ function Dialog({
 
 export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
   const [open, setOpen] = useState(false);
-  const {nova} = useTeacherWorkspace();
+  const {choices, current} = useTeacherClass();
+  const nova = choices.nova ?? NOVA_DEFAULT;
   const spanishOn = useSpanishSupport();
   const [saveFailed, setSaveFailed] = useState(false);
   const es = locale === 'es';
@@ -159,8 +118,8 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
         <Dialog title={title} close={() => setOpen(false)} label={es ? 'Cerrar' : 'Close'}>
           <p>
             {es
-              ? 'El apoyo en español funciona en este navegador. Los controles marcados “Vista previa” guardan tu elección, pero todavía no cambian Nova Tutor.'
-              : 'Spanish language support works in this browser. Controls marked “Preview” remember your choice but do not change Nova Tutor yet.'}
+              ? `El apoyo en español se aplica a todas las clases en este navegador. Los controles marcados “Vista previa” guardan tu elección para ${current.period[1]}, pero todavía no cambian Nova Tutor.`
+              : `Spanish language support applies to every class in this browser. Controls marked “Preview” remember your choice for ${current.period[0]} but do not change Nova Tutor yet.`}
           </p>
           {NOVA_CONTROL_SAMPLE.map((control, j) => {
             // Nova Tutor's Spanish replies cannot outlast the class setting.
@@ -173,7 +132,7 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
                   className={styles.toggle}
                   aria-pressed={on}
                   disabled={followsSpanish}
-                  onClick={() => toggleTeacherWorkspace('nova', control.title[0])}
+                  onClick={() => saveClassChoices(current.id, {nova: toggled(nova, control.title[0])})}
                 >
                   <span>
                     {control.title[es ? 1 : 0]}{' '}
@@ -223,7 +182,9 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
   );
 }
 
-function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
+function Summary({es, results, compact = false}: {es: boolean; results: ClassResults; compact?: boolean}) {
+  const {checkIns, focus, skills, students} = results;
+  const classSummary = summarizeClass(students, focus);
   const cards = [
     {
       icon: UsersRound,
@@ -257,9 +218,9 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
     {
       icon: Target,
       label: es ? 'Dominio de la clase' : 'Class mastery',
-      value: percent(classSummary.negativeNumbers),
-      detail: es ? 'Números negativos · Ejemplo' : 'Negative numbers · Sample',
-      graphic: <div className={styles.meter} style={{'--value': percent(classSummary.negativeNumbers)} as CSSProperties} />,
+      value: percent(classSummary.focusMastery),
+      detail: `${skills[es ? 'es' : 'en'][focus]} · ${es ? 'Ejemplo' : 'Sample'}`,
+      graphic: <div className={styles.meter} style={{'--value': percent(classSummary.focusMastery)} as CSSProperties} />,
     },
     {
       icon: Sparkles,
@@ -317,15 +278,18 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
 
 function Mastery({
   locale,
+  results,
   showStudent,
 }: {
   locale: G4L3Locale;
+  results: ClassResults;
   showStudent: (student: ClassStudent) => void;
 }) {
+  const {checkIns, skills, students: roster} = results;
   const es = locale === 'es';
   const [filtered, setFiltered] = useState(false);
   const [sort, setSort] = useState<{column: number; ascending: boolean} | null>(null);
-  const [topic, setTopic] = useState(1);
+  const [topic, setTopic] = useState(results.focus);
   const columns = [es ? 'Estudiante' : 'Student', ...skills[locale]];
   const rows = roster.filter((s) => !filtered || checkIns.some((item) => item.name === s.name));
   if (sort) {
@@ -465,31 +429,28 @@ function Mastery({
   );
 }
 
-// Hugo's and Diego's pictures contain the answer to their own question.
-const hiddenAnswers: readonly string[] = ['Hugo S.', 'Diego M.'];
-
-function TeachingAid({name, es, answer}: {name: CheckInName; es: boolean; answer: boolean}) {
-  if (name === 'Diego M.')
+function TeachingPicture({aid, es, answer}: {aid: TeachingAid; es: boolean; answer: boolean}) {
+  if (aid.kind === 'words')
     return (
       <span>
         <Languages aria-hidden="true" />
-        below
+        {aid.en}
         <br />↓<br />
-        {answer ? 'bajo' : '?'}
+        {answer ? aid.es : '?'}
       </span>
     );
-  if (name === 'Farah K.')
+  if (aid.kind === 'listen')
     return (
       <span>
         <Volume2 aria-hidden="true" />
         {es ? 'Léemelo' : 'Read it'}
       </span>
     );
-  if (name === 'Grace W.')
+  if (aid.kind === 'text')
     return (
       <span>
         <Shapes aria-hidden="true" />
-        3, 1, −1, ?
+        {answer ? aid.answer : aid.text}
       </span>
     );
   return (
@@ -527,18 +488,16 @@ function TeachingAid({name, es, answer}: {name: CheckInName; es: boolean; answer
   );
 }
 
-type CheckInName = (typeof checkIns)[number]['name'];
-
-function TeachingPrompt({name, locale}: {name: CheckInName; locale: G4L3Locale}) {
+function TeachingPrompt({item, locale}: {item: CheckIn; locale: G4L3Locale}) {
   const es = locale === 'es';
   const [answer, setAnswer] = useState(false);
   return (
     <div className={styles.prompt}>
-      <TeachingAid name={name} es={es} answer={answer} />
+      <TeachingPicture aid={item.aid} es={es} answer={answer} />
       <div>
-        <strong lang={locale}>{prompts[name].question[es ? 1 : 0]}</strong>
-        <p lang={es ? 'en' : 'es'}>{prompts[name].question[es ? 0 : 1]}</p>
-        {hiddenAnswers.includes(name) && (
+        <strong lang={locale}>{item.question[es ? 1 : 0]}</strong>
+        <p lang={es ? 'en' : 'es'}>{item.question[es ? 0 : 1]}</p>
+        {item.aid.kind !== 'listen' && (
           <button type="button" className={styles.answer} aria-pressed={answer} onClick={() => setAnswer(!answer)}>
             {answer ? (es ? 'Ocultar respuesta' : 'Hide answer') : es ? 'Mostrar respuesta' : 'Show answer'}
           </button>
@@ -553,12 +512,7 @@ function reviewLabel(es: boolean, done: boolean) {
   return es ? 'Marcar revisado' : 'Mark reviewed';
 }
 
-const topics = {
-  'Hugo S.': {icon: Thermometer, en: 'Negative numbers', es: 'Números negativos'},
-  'Diego M.': {icon: Languages, en: 'Vocabulary', es: 'Vocabulario'},
-  'Farah K.': {icon: Volume2, en: 'Reading support', es: 'Apoyo de lectura'},
-  'Grace W.': {icon: Shapes, en: 'Patterns', es: 'Patrones'},
-};
+const icons = {thermometer: Thermometer, language: Languages, listen: Volume2, shapes: Shapes};
 
 type ClassroomProps = {
   locale: G4L3Locale;
@@ -566,40 +520,40 @@ type ClassroomProps = {
   onMastery: () => void;
 };
 
-function TeacherStudio({
+function CheckIns({
+  current,
+  results,
   locale,
-  onPlan,
   onMastery,
   reviewed,
   toggleReview,
   showStudent,
-}: ClassroomProps & {
+}: Omit<ClassroomProps, 'onPlan'> & {
+  current: TeacherClass;
+  results: ClassResults;
   reviewed: readonly string[];
-  toggleReview: (name: CheckInName) => void;
+  toggleReview: (name: string) => void;
   showStudent: (student: ClassStudent) => void;
 }) {
-  const [selected, setSelected] = useState(readLastCheckIn);
+  const {checkIns, students} = results;
+  const [selected, setSelected] = useState(() => readLastCheckIn(current.id));
   const es = locale === 'es';
-  const {name} = checkIns[selected];
-  const detail = roster.find((student) => student.name === name);
-  const active = prompts[name];
-  const Icon = topics[name].icon;
+  const active = checkIns[selected] ?? checkIns[0];
+  const {name} = active;
+  const detail = students.find((student) => student.name === name);
+  const Icon = icons[active.icon];
   const lang = es ? 1 : 0;
   const done = reviewed.includes(name);
   const suggestion = useRef<HTMLElement>(null);
   function choose(index: number) {
-    keepLastCheckIn(index);
+    keepLastCheckIn(current.id, index);
     setSelected(index);
     if (window.matchMedia('(max-width:760px)').matches) {
       suggestion.current?.scrollIntoView({block: 'nearest'});
     }
   }
   return (
-    <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
-      <TeacherStudioHero locale={locale} onPlan={onPlan} />
-      <Summary es={es} compact />
-      <SchoolClassImport locale={locale} />
-      <TeacherHelpRequests locale={locale} />
+    <>
       <div className={studio.title}>
         <h2>{es ? 'Seguimientos de hoy' : 'Today’s check-ins'}</h2>
         <span role="status">
@@ -623,7 +577,7 @@ function TeacherStudio({
                 <Avatar name={item.name} />
                 <span>
                   <strong>{item.name}</strong>
-                  <small>{topics[item.name][locale]}</small>
+                  <small>{item.topic[lang]}</small>
                 </span>
                 {complete ? (
                   <CircleCheck size={20} aria-label={es ? 'Revisado' : 'Reviewed'} />
@@ -640,7 +594,7 @@ function TeacherStudio({
           <div className={studio.line}>
             <div className={studio.kicker} aria-live="polite">
               <Icon size={18} aria-hidden="true" />
-              {name} &nbsp;·&nbsp; {topics[name][locale]}
+              {name} &nbsp;·&nbsp; {active.topic[lang]}
             </div>
             {detail && (
               <button type="button" aria-haspopup="dialog" onClick={() => showStudent(detail)}>
@@ -651,7 +605,7 @@ function TeacherStudio({
           </div>
           <h3>{active.action[lang]}</h3>
           <p>{active.why[lang]}</p>
-          <TeachingPrompt key={name} name={name} locale={locale} />
+          <TeachingPrompt key={name} item={active} locale={locale} />
           <div className={studio.line}>
             <button type="button" onClick={() => choose((selected + 1) % checkIns.length)}>
               {es ? 'Siguiente estudiante' : 'Next student'}
@@ -664,38 +618,83 @@ function TeacherStudio({
           </div>
         </article>
       </div>
-    </section>
+    </>
   );
 }
 
-export function TeacherClassScreen({
+function NoResults({current, es}: {current: TeacherClass; es: boolean}) {
+  return (
+    <div className={styles.empty}>
+      <h2>{es ? 'Aún sin resultados' : 'No results yet'}</h2>
+      <p>
+        {es
+          ? 'El dominio y los seguimientos aparecerán cuando los estudiantes empiecen una lección.'
+          : 'Mastery and check-ins will appear after students start a lesson.'}
+      </p>
+      <ul aria-label={es ? 'Estudiantes' : 'Students'}>
+        {current.students.map((name) => (
+          <li key={name}>
+            <Avatar name={name} />
+            <span>{name}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type ScreenProps = ClassroomProps & {lessons: readonly TeacherLesson[]; showStudio: boolean};
+
+/** The key gives each class its own filter, sorting and open student. */
+export function TeacherClassScreen(props: ScreenProps) {
+  const {current} = useTeacherClass();
+  return <ClassScreen key={current.id} {...props} />;
+}
+
+function ClassScreen({
+  lessons,
   locale,
   onPlan,
   onMastery,
   showStudio,
-}: ClassroomProps & {showStudio: boolean}) {
+}: ScreenProps) {
   const es = locale === 'es';
   const lang = es ? 1 : 0;
   const [notice, setNotice] = useState(false);
   const [student, setStudent] = useState<ClassStudent | null>(null);
-  const {reviewed} = useTeacherWorkspace();
+  const {choices, current} = useTeacherClass();
+  const {results} = current;
+  const checkIns = results?.checkIns ?? [];
+  const lesson = lessons.find(({key}) => key === current.lesson) ?? null;
+  const reviewed = (choices.reviewed ?? []).filter((name) => checkIns.some((item) => item.name === name));
   const [showNotes, setShowNotes] = useState(false);
   const note = checkIns.find((item) => item.name === student?.name);
   const done = Boolean(note && reviewed.includes(note.name));
-  function toggleReview(name: CheckInName) {
-    toggleTeacherWorkspace('reviewed', name);
+  function toggleReview(name: string) {
+    saveClassChoices(current.id, {reviewed: toggled(reviewed, name)});
   }
   return (
     <>
       <div hidden={!showStudio}>
-        <TeacherStudio
-          locale={locale}
-          onPlan={onPlan}
-          onMastery={onMastery}
-          reviewed={reviewed}
-          toggleReview={toggleReview}
-          showStudent={setStudent}
-        />
+        <section aria-labelledby="studio-title" className={studio.home} data-workspace-screen="studio">
+          <TeacherStudioHero current={current} lesson={lesson} locale={locale} onPlan={onPlan} />
+          {results && <Summary es={es} results={results} compact />}
+          <SchoolClassImport locale={locale} />
+          <TeacherHelpRequests locale={locale} />
+          {results ? (
+            <CheckIns
+              current={current}
+              results={results}
+              locale={locale}
+              onMastery={onMastery}
+              reviewed={reviewed}
+              toggleReview={toggleReview}
+              showStudent={setStudent}
+            />
+          ) : (
+            <NoResults current={current} es={es} />
+          )}
+        </section>
       </div>
       <div hidden={showStudio}>
         <section aria-labelledby="class-title" data-workspace-screen="class" className={styles.board}>
@@ -703,19 +702,28 @@ export function TeacherClassScreen({
             <div>
               <h1 id="class-title">{es ? 'Panel de clase' : 'Class board'}</h1>
               <p>
-                {es
-                  ? `Grado 4  ·  Período 2  ·  ${classSummary.students} estudiantes  ·  ${classSummary.englishLearners} aprendices de inglés`
-                  : `Grade 4  ·  Period 2  ·  ${classSummary.students} students  ·  ${classSummary.englishLearners} English learners`}
+                {[
+                  `${es ? 'Grado' : 'Grade'} ${current.grade}`,
+                  current.period[lang],
+                  `${current.students.length} ${es ? 'estudiantes' : 'students'}`,
+                  ...(results
+                    ? [`${results.students.filter((s) => s.englishLearner).length} ${es ? 'aprendices de inglés' : 'English learners'}`]
+                    : []),
+                ].join('  ·  ')}
               </p>
             </div>
             <div className={styles.actions} data-teacher-actions>
-              <button type="button" onClick={() => setNotice(!notice)}>
-                <FileDown aria-hidden="true" />
-                {es ? 'Vista previa del IEP' : 'Preview IEP export'}
-              </button>
+              {results && (
+                <button type="button" onClick={() => setNotice(!notice)}>
+                  <FileDown aria-hidden="true" />
+                  {es ? 'Vista previa del IEP' : 'Preview IEP export'}
+                </button>
+              )}
               <button type="button" className={styles.primary} onClick={onPlan}>
                 <CalendarDays aria-hidden="true" />
-                {es ? 'Planificar mañana' : 'Plan tomorrow'}
+                {current.lesson
+                  ? (es ? 'Planificar el próximo día' : 'Plan next school day')
+                  : (es ? 'Planificar la primera lección' : 'Plan first lesson')}
                 <ArrowRight aria-hidden="true" />
               </button>
             </div>
@@ -727,7 +735,8 @@ export function TeacherClassScreen({
                 : 'Preview only: no IEP file was created.'}
             </p>
           )}
-          <Summary es={es} />
+          {results ? <>
+          <Summary es={es} results={results} />
           <div className={styles.tabs}>
             <button type="button" aria-current={!showNotes} onClick={() => setShowNotes(false)}>
               {es ? 'Dominio por habilidad' : 'Skill mastery'}
@@ -737,19 +746,19 @@ export function TeacherClassScreen({
             </button>
           </div>
           <div className={styles.panels} data-show-notes={showNotes}>
-            <Mastery locale={locale} showStudent={setStudent} />
+            <Mastery locale={locale} results={results} showStudent={setStudent} />
             <article className={styles.attention}>
               <h2>
                 {es ? 'Seguimientos de hoy' : 'Today’s check-ins'}
                 <span>{checkIns.length}</span>
               </h2>
               <div className={styles.list} data-teacher-attention>
-                {checkIns.map(({name}) => (
+                {checkIns.map(({action, name, why}) => (
                   <div key={name}>
                     <button
                       type="button"
                       aria-haspopup="dialog"
-                      onClick={() => setStudent(roster.find((s) => s.name === name) ?? null)}
+                      onClick={() => setStudent(results.students.find((s) => s.name === name) ?? null)}
                     >
                       <Avatar name={name} />
                       <span>
@@ -759,10 +768,10 @@ export function TeacherClassScreen({
                             <CircleCheck aria-label={es ? 'Revisado' : 'Reviewed'} size={16} />
                           )}
                         </strong>
-                        {prompts[name].why[lang]}
+                        {why[lang]}
                         <small>
                           <ArrowRight aria-hidden="true" size={15} />
-                          {prompts[name].action[lang]}
+                          {action[lang]}
                         </small>
                       </span>
                       <ChevronRight size={16} aria-hidden="true" />
@@ -781,6 +790,7 @@ export function TeacherClassScreen({
               </div>
             </article>
           </div>
+          </> : <NoResults current={current} es={es} />}
         </section>
       </div>
       <p className={styles.disclaimer}>
@@ -788,7 +798,7 @@ export function TeacherClassScreen({
           ? 'Clase de demostración con estudiantes y resultados ficticios.'
           : 'Demo class with sample students and results.'}
       </p>
-      {student && (
+      {results && student && (
         <Dialog
           title={
             <>
@@ -804,7 +814,7 @@ export function TeacherClassScreen({
           <div className={styles.scores}>
             {student.values.map((v, n) => (
               <span key={n} className={grade(v)}>
-                {skills[locale][n]}
+                {results.skills[locale][n]}
                 <b>{percent(v)}</b>
                 <small>{levels[masteryLevel(v)][lang]}</small>
               </span>
@@ -812,9 +822,9 @@ export function TeacherClassScreen({
           </div>
           {note ? (
             <>
-              <h3>{prompts[note.name].action[lang]}</h3>
+              <h3>{note.action[lang]}</h3>
               <p>{note.why[lang]}</p>
-              <TeachingPrompt name={note.name} locale={locale} />
+              <TeachingPrompt item={note} locale={locale} />
               <div className={styles.row}>
                 <button
                   type="button"

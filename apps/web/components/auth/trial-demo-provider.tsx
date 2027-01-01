@@ -6,8 +6,8 @@ import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {Link, usePathname} from '@/i18n/navigation';
 import type {AppLocale} from '@/i18n/routing';
 import {
+  clearSchoolClasses,
   findSchoolUser,
-  SCHOOL_CLASSES_STORAGE_KEY,
   SCHOOL_USER_STORAGE_KEY,
   schoolPlatform,
   schoolUserKey,
@@ -86,10 +86,9 @@ function TrialPage({children, course, locale, visit, onAccountChange}: PageProps
 
   function changeAccount(next: DemoRole | null, nextUser: SchoolUser | null = null) {
     signedIn.current = Boolean(next);
+    clearSchoolClasses();
     onAccountChange(next, nextUser);
     try {
-      // Shared computers: nothing from the last person's school stays behind.
-      storage?.removeItem(SCHOOL_CLASSES_STORAGE_KEY);
       if (nextUser) storage?.setItem(SCHOOL_USER_STORAGE_KEY, schoolUserKey(nextUser));
       else storage?.removeItem(SCHOOL_USER_STORAGE_KEY);
       if (next) storage?.setItem(ROLE_KEY, next);

@@ -45,13 +45,18 @@ test('each teaching step has a bilingual lesson title separate from its objectiv
   }
 });
 
-test('Texas is opt-in and local, separate from live identity, trial and LRS',()=>{
+test('Texas is opt-in and local, separate from live identity and LRS',()=>{
   const env={HELP_MATH_TEXAS_PILOT:'1'};
   assert.equal(texasEnabled({},'localhost'),false);
   for(const host of ['127.0.0.1:4359','localhost','[::1]:3090'])assert(texasEnabled(env,host));
   for(const host of [null,'example.org','localhost.example.org','127.0.0.1:4359.example.org'])assert(!texasEnabled(env,host));
   for(const extra of [{VERCEL:'1'},{VERCEL_ENV:'preview'},{LRS_ENABLED:'true'},
-    {CLERK_LOCAL_AUTH_ENABLED:'true'},{HELP_MATH_TRIAL_DEMO:'1'}])assert(!texasEnabled({...env,...extra},'localhost'));
+    {CLERK_LOCAL_AUTH_ENABLED:'true'}])assert(!texasEnabled({...env,...extra},'localhost'));
+  // One local demo can show Texas and the practice sign-in together.
+  const demo={...env,HELP_MATH_TRIAL_DEMO:'1'};
+  assert(texasEnabled(demo,'localhost'));
+  assert(!texasEnabled(demo,'example.org'));
+  assert(!texasEnabled({...demo,VERCEL:'1'},'localhost'));
 });
 
 const sketches:Record<string,number[]>={"4.6A":[2,1,2,3,5,1],"4.7A":[0,90],"4.7C":[0,0,4,3,0,37],"4.7D":[0,0,0,125],"4.7E":[0,49,128],"4.6B":[3,0,3,4,0,2,6,2]};

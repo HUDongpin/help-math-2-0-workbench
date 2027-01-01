@@ -48,19 +48,25 @@ export function findSchoolUser(key: string | null): SchoolUser | null {
 
 export type SchoolClass = Readonly<{
   id: string;
+  grade: number;
   name: readonly [english: string, spanish: string];
+  period: readonly [english: string, spanish: string];
   students: readonly string[];
 }>;
 
-/** Separate from the class board's Period 2, which already has sample results. */
+/** Separate from the sample classes, which already have results. */
 export const SCHOOL_CLASSES: readonly SchoolClass[] = [
   {
     id: 'period-3',
+    grade: 4,
+    period: ['Period 3', 'Período 3'],
     name: ['Grade 4 Math, Period 3', 'Matemáticas de 4.º grado, período 3'],
     students: ['Alma V.', 'Ben T.', 'Chloe N.', 'Elena F.', 'Omar H.', 'Ruby K.'],
   },
   {
     id: 'period-5',
+    grade: 5,
+    period: ['Period 5', 'Período 5'],
     name: ['Grade 5 Math, Period 5', 'Matemáticas de 5.º grado, período 5'],
     students: ['Ivy C.', 'Jonah P.', 'Luz G.', 'Marcus D.', 'Nadia S.'],
   },
@@ -78,18 +84,44 @@ export function parseSchoolClasses(raw: string | null): readonly string[] {
   }
 }
 
-export function readSchoolClasses() {
+const classListeners = new Set<() => void>();
+/** Used when this browser refuses storage: the list lasts until the page closes. */
+let classMemory: string | null = null;
+
+/** The raw value, so a component can tell when the list has changed. */
+export function readSchoolClassesRaw() {
   try {
-    return parseSchoolClasses(window.sessionStorage.getItem(SCHOOL_CLASSES_STORAGE_KEY));
+    return classMemory ?? window.sessionStorage.getItem(SCHOOL_CLASSES_STORAGE_KEY);
   } catch {
-    return [];
+    return classMemory;
   }
 }
 
+export function subscribeSchoolClasses(listener: () => void) {
+  classListeners.add(listener);
+  return () => {
+    classListeners.delete(listener);
+  };
+}
+
 export function saveSchoolClasses(ids: readonly string[]) {
+  const raw = JSON.stringify(ids);
   try {
-    window.sessionStorage.setItem(SCHOOL_CLASSES_STORAGE_KEY, JSON.stringify(ids));
+    window.sessionStorage.setItem(SCHOOL_CLASSES_STORAGE_KEY, raw);
+    classMemory = null;
   } catch {
-    // The list still works until the page closes.
+    classMemory = raw;
   }
+  classListeners.forEach((listener) => listener());
+}
+
+/** Shared computers: nothing from the last person's school stays behind. */
+export function clearSchoolClasses() {
+  classMemory = null;
+  try {
+    window.sessionStorage.removeItem(SCHOOL_CLASSES_STORAGE_KEY);
+  } catch {
+    // Nothing was stored.
+  }
+  classListeners.forEach((listener) => listener());
 }

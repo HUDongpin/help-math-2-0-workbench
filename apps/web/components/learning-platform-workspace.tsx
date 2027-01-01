@@ -40,6 +40,7 @@ import {StudentPractice, useDailyMath} from '@/components/student-practice';
 import {SnowlineHome} from '@/components/student-snowline';
 import {SnowlineArt} from '@/components/student-snowline-art';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
+import {TeacherClassPicker} from '@/components/teacher-class-picker';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {TexasEntry, TexasStudio} from '@/components/texas/texas-studio';
 import {KnowledgeGalaxy} from '@/components/texas/knowledge-galaxy';
@@ -80,6 +81,7 @@ import {
   type LearningWordSample,
 } from '@/lib/learning-platform-sample-data';
 import type {PracticeMode} from '@/lib/student-practice';
+import type {TeacherLesson} from '@/lib/teacher-lesson';
 
 import styles from './learning-platform-workspace.module.css';
 
@@ -576,6 +578,7 @@ export function LearningPlatformWorkspace({
   migrationStatusAvailable,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
+  teacherLessons = [],
 }: {
   activeLesson: AvailableLearningLesson | null;
   allLessons: readonly LearningLessonCard[];
@@ -592,6 +595,7 @@ export function LearningPlatformWorkspace({
   migrationStatusAvailable: boolean;
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
+  teacherLessons?: readonly TeacherLesson[];
 }) {
   const spanish = locale === 'es';
   const g4L3 = availableLessons.find(lesson =>
@@ -701,7 +705,7 @@ export function LearningPlatformWorkspace({
   };
   const localeParameters = new URLSearchParams();
   if (role !== 'student' || screen !== 'today') {
-    if (!trial?.role || screen !== 'lessons') localeParameters.set('role', role);
+    localeParameters.set('role', role);
     localeParameters.set('screen', screen);
   }
   if (screen === 'practice' && activity !== 'stories') localeParameters.set('activity', activity);
@@ -729,9 +733,7 @@ export function LearningPlatformWorkspace({
     {screen: 'studio' as const, en: 'Today', es: 'Hoy'},
     {screen: 'class' as const, en: 'Skill mastery', es: 'Dominio por habilidad'},
     {screen: 'prep' as const, en: 'Lesson prep', es: 'Preparación'},
-    ...(trial?.role === 'teacher'
-      ? [{screen: 'lessons' as const, en: 'All lessons', es: 'Todas las lecciones'}]
-      : []),
+    {screen: 'lessons' as const, en: 'All lessons', es: 'Todas las lecciones'},
   ];
   const brand = (
     <Link aria-label={spanish ? 'Inicio de HELP Math' : 'HELP Math home'} className={styles.workspaceBrand} href="/">
@@ -887,11 +889,14 @@ export function LearningPlatformWorkspace({
           {screen === 'words' ? <WordsScreen designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} flippedWords={flippedWords} locale={locale} onFlipWord={flipWord} /> : null}
           {screen === 'lessons' ? <LessonsScreen allLessons={allLessons} availableLessons={availableLessons} designerToolsVisible={designerToolsVisible} englishOnly={englishOnly && !spanish} initialPractice={initialSkillPractice} locale={locale} /> : null}
           {role === 'teacher' && <>
+            <div hidden={screen !== 'class' && screen !== 'studio' && screen !== 'prep'}>
+              <TeacherClassPicker locale={locale} />
+            </div>
             <div hidden={screen !== 'class' && screen !== 'studio'}>
-              <TeacherClassScreen locale={locale} showStudio={screen === 'studio'}
+              <TeacherClassScreen lessons={teacherLessons} locale={locale} showStudio={screen === 'studio'}
                 onMastery={() => openScreen('class')} onPlan={() => openScreen('prep')} />
             </div>
-            <div hidden={screen !== 'prep'}><TeacherPrepScreen locale={locale} /></div>
+            <div hidden={screen !== 'prep'}><TeacherPrepScreen lessons={teacherLessons} locale={locale} /></div>
           </>}
           {designerToolsVisible && screen === 'notes' ? <DesignNotesScreen locale={locale} migrationStatusAvailable={migrationStatusAvailable} /> : null}
         </main>

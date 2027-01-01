@@ -1,64 +1,71 @@
 import {z} from 'zod';
 
-import {LEARNING_SECTIONS, NOVA_CONTROL_SAMPLE, TEACHER_ATTENTION_SAMPLE, WORDS_G4_L3} from './learning-platform-sample-data';
+import {NOVA_CONTROL_SAMPLE} from './learning-platform-sample-data';
 
 /**
  * The demo teacher's own choices, kept in this browser so they survive a
  * change of screen or language and a reload. Nothing is sent to a server.
  * A real version belongs in the teacher's account.
  */
-export const TEACHER_WORKSPACE_STORAGE_KEY = 'helpmath:teacher-workspace-demo:v1';
+export const TEACHER_WORKSPACE_STORAGE_KEY = 'helpmath:teacher-workspace-demo:v2';
 
-export type TeacherWorkspace = Readonly<{
-  /** Names of the sample students whose check-in is reviewed. */
-  reviewed: readonly string[];
-  /** Section codes in the lesson plan. */
-  steps: readonly string[];
-  /** English words to pre-teach. */
-  words: readonly string[];
+const text = z.string().min(1).max(80);
+const list = z.array(text).max(60);
+const planSchema = z.object({steps: list, words: list}).partial();
+const classSchema = z.object({
+  /** Names of students whose check-in is reviewed. */
+  reviewed: list,
   /** Nova Tutor preview controls that are on, by English title. */
-  nova: readonly string[];
-}>;
-
-const known = {
-  reviewed: TEACHER_ATTENTION_SAMPLE.map(({name}) => name as string),
-  steps: LEARNING_SECTIONS.map(({code}) => code as string),
-  words: WORDS_G4_L3.map(({en}) => en as string),
-  nova: NOVA_CONTROL_SAMPLE.map(({title}) => title[0] as string),
-};
-
-export const TEACHER_WORKSPACE_DEFAULT: TeacherWorkspace = {
-  reviewed: [],
-  steps: ['VB', 'IN', 'TI'],
-  words: ['Number Line', 'Positive Numbers', 'Negative Numbers'],
-  nova: NOVA_CONTROL_SAMPLE.filter(({enabled}) => enabled).map(({title}) => title[0]),
-};
-
-const saved = z.object({
-  reviewed: z.array(z.string()),
-  steps: z.array(z.string()),
-  words: z.array(z.string()),
-  nova: z.array(z.string()),
+  nova: list,
+  /** The lesson being planned, such as "4-3", and its date. */
+  lesson: text,
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Steps and words chosen for each lesson. */
+  plans: z.record(text, planSchema),
 }).partial();
+const savedSchema = z.object({
+  classId: text.optional(),
+  classes: z.record(text, classSchema),
+});
 
-/** Unknown and repeated entries are dropped; anything unreadable is the default. */
+export type TeacherPlan = z.infer<typeof planSchema>;
+export type TeacherClassChoices = z.infer<typeof classSchema>;
+export type TeacherWorkspace = z.infer<typeof savedSchema>;
+
+export const TEACHER_WORKSPACE_DEFAULT: TeacherWorkspace = {classes: {}};
+export const NOVA_DEFAULT: readonly string[] =
+  NOVA_CONTROL_SAMPLE.filter(({enabled}) => enabled).map(({title}) => title[0]);
+
+/** Anything unreadable is the default instead of a broken page. */
 export function parseTeacherWorkspace(raw: string | null): TeacherWorkspace {
   if (raw === null) return TEACHER_WORKSPACE_DEFAULT;
-  let value: unknown;
   try {
-    value = JSON.parse(raw);
+    const parsed = savedSchema.safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : TEACHER_WORKSPACE_DEFAULT;
   } catch {
     return TEACHER_WORKSPACE_DEFAULT;
   }
-  const parsed = saved.safeParse(value);
-  if (!parsed.success) return TEACHER_WORKSPACE_DEFAULT;
-  const keep = (key: keyof TeacherWorkspace) => {
-    const entries = parsed.data[key];
-    return entries
-      ? known[key].filter((entry) => entries.includes(entry))
-      : TEACHER_WORKSPACE_DEFAULT[key];
-  };
-  return {reviewed: keep('reviewed'), steps: keep('steps'), words: keep('words'), nova: keep('nova')};
+}
+
+/** Adds the entry, or removes it when it is already there. */
+export const toggled = (entries: readonly string[], entry: string) =>
+  entries.includes(entry) ? entries.filter((item) => item !== entry) : [...entries, entry];
+
+const isoDate = (date: Date) => [
+  date.getFullYear(),
+  String(date.getMonth() + 1).padStart(2, '0'),
+  String(date.getDate()).padStart(2, '0'),
+].join('-');
+
+export const today = () => isoDate(new Date());
+
+/** The next weekday after the date. School holidays are not known here. */
+export function nextSchoolDay(date: string) {
+  const [year, month, day] = date.split('-').map(Number);
+  const next = new Date(year, month - 1, day);
+  do next.setDate(next.getDate() + 1);
+  while (next.getDay() === 0 || next.getDay() === 6);
+  return isoDate(next);
 }
 
 const listeners = new Set<() => void>();
@@ -94,14 +101,8 @@ export function subscribeTeacherWorkspace(listener: () => void) {
   };
 }
 
-/** Adds the entry to one list, or removes it when it is already there. */
-export function toggleTeacherWorkspace(key: keyof TeacherWorkspace, entry: string) {
-  const current = readTeacherWorkspace();
-  const entries = current[key];
-  const raw = JSON.stringify({
-    ...current,
-    [key]: entries.includes(entry) ? entries.filter((item) => item !== entry) : [...entries, entry],
-  });
+function write(next: TeacherWorkspace) {
+  const raw = JSON.stringify(next);
   try {
     window.localStorage.setItem(TEACHER_WORKSPACE_STORAGE_KEY, raw);
     memory = null;
@@ -111,10 +112,23 @@ export function toggleTeacherWorkspace(key: keyof TeacherWorkspace, entry: strin
   listeners.forEach((listener) => listener());
 }
 
+export const selectTeacherClass = (classId: string) => write({...readTeacherWorkspace(), classId});
+
+export function saveClassChoices(classId: string, change: TeacherClassChoices) {
+  const current = readTeacherWorkspace();
+  write({...current, classes: {...current.classes, [classId]: {...current.classes[classId], ...change}}});
+}
+
+export function savePlan(classId: string, lesson: string, change: TeacherPlan) {
+  const plans = readTeacherWorkspace().classes[classId]?.plans ?? {};
+  saveClassChoices(classId, {plans: {...plans, [lesson]: {...plans[lesson], ...change}}});
+}
+
 // The Texas version remounts the console on every screen change, so the open
 // check-in is remembered here. It starts at the first student after a reload.
-let lastCheckIn = 0;
-export const readLastCheckIn = () => lastCheckIn;
-export function keepLastCheckIn(index: number) {
-  lastCheckIn = index;
+let lastCheckIn = {classId: '', index: 0};
+export const readLastCheckIn = (classId: string) =>
+  lastCheckIn.classId === classId ? lastCheckIn.index : 0;
+export function keepLastCheckIn(classId: string, index: number) {
+  lastCheckIn = {classId, index};
 }

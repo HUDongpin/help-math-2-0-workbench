@@ -1,0 +1,57 @@
+import {LEARNING_SECTIONS, WORDS_G4_L3} from './learning-platform-sample-data';
+import type {AvailableLearningLesson} from './learning-lesson-availability.server';
+import {lessonDisplay} from './lesson-display';
+import {SAMPLE_CLASSES} from './teacher-class-sample';
+import type {TeacherLesson} from './teacher-lesson';
+import {wholeLessonCourseRegistrations} from './whole-lesson-course-registry';
+
+const sectionNames = new Map(LEARNING_SECTIONS.map(({code, en, es}) => [code as string, {en, es}]));
+
+/** Words come from the lesson's own Important Words pages, never from a guess. */
+function wordsFrom(pages: readonly Readonly<{
+  sectionCode: string;
+  labels: Readonly<Record<'en' | 'es', Readonly<{text: string; usesEnglishFallback: boolean}>>>;
+}>[]) {
+  const words = new Map<string, string | null>();
+  for (const {labels, sectionCode} of pages) {
+    const en = labels.en.text.trim();
+    if (sectionCode !== 'VB' || /practice|^page \d+$|^question \d+$/iu.test(en)) continue;
+    const es = labels.es.usesEnglishFallback ? null : labels.es.text.trim();
+    words.set(en, words.get(en) ?? es);
+  }
+  return [...words].map(([en, es]) => ({en, es}));
+}
+
+/**
+ * Lessons a teacher can plan: the ones that can be opened, plus the lessons
+ * the sample classes are on.
+ */
+export function teacherLessons(available: readonly AvailableLearningLesson[]): readonly TeacherLesson[] {
+  return wholeLessonCourseRegistrations().flatMap(({descriptor}) => {
+    const {grade, lesson, moduleCode} = descriptor.course;
+    if (moduleCode) return [];
+    const open = available.find((item) =>
+      !item.moduleCode && item.grade === grade && item.lesson === lesson);
+    const key = `${grade}-${lesson}`;
+    if (!open && !SAMPLE_CLASSES.some((item) => item.lesson === key)) return [];
+    const display = lessonDisplay(grade, lesson);
+    const {en, es} = descriptor.course.labels;
+    return [{
+      key,
+      grade,
+      number: display.number,
+      title: display.en ?? en.text,
+      titleSpanish: display.es ?? (es.usesEnglishFallback ? null : es.text),
+      href: open?.href ?? null,
+      sections: descriptor.sections.map(({activePageCount, code, labels}) => ({
+        code,
+        en: sectionNames.get(code)?.en ?? labels.en.text,
+        es: sectionNames.get(code)?.es ?? labels.es.text,
+        pages: activePageCount,
+      })),
+      words: key === '4-3'
+        ? WORDS_G4_L3.filter((word) => !word.en.includes('Practice')).map((word) => ({en: word.en, es: word.es}))
+        : wordsFrom(descriptor.pages),
+    }];
+  }).sort((left, right) => left.grade - right.grade || (left.number ?? 0) - (right.number ?? 0));
+}

@@ -892,3 +892,33 @@
     width: 70%;
   }
 }
+
+.empty {
+  padding: 22px clamp(16px, 1.65vw, 28px);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+}
+.empty h2 {
+  font: 500 1.6rem/1.16 var(--teacher-heading);
+  letter-spacing: -0.035em;
+}
+.empty p {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.empty ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.empty li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+}

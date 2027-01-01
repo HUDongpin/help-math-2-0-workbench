@@ -1,24 +1,39 @@
 import {ArrowRight, CalendarDays} from 'lucide-react';
 
-import {G4_L3_LESSON, type G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
+import type {TeacherClass} from '@/lib/teacher-class-sample';
+import type {TeacherLesson} from '@/lib/teacher-lesson';
 
 import styles from './teacher-studio-hero.module.css';
 
-export function TeacherStudioHero({locale, onPlan}: {locale: G4L3Locale; onPlan: () => void}) {
+export function TeacherStudioHero({current, lesson, locale, onPlan}: {
+  current: TeacherClass;
+  lesson: TeacherLesson | null;
+  locale: 'en' | 'es';
+  onPlan: () => void;
+}) {
   const es = locale === 'es';
+  const lang = es ? 1 : 0;
+  const place = [
+    `${es ? 'Grado' : 'Grade'} ${current.grade}`,
+    current.period[lang],
+    ...(lesson ? [`${es ? 'Lección' : 'Lesson'} ${lesson.number}`] : []),
+  ].join(' \u00a0 · \u00a0 ');
+  const title = lesson && (es && lesson.titleSpanish ? lesson.titleSpanish : lesson.title);
   return (
     <div className={styles.hero}>
       <div className={styles.copy}>
-        <div className={styles.kicker}>
-          {es
-            ? 'Grado 4 \u00a0 · \u00a0 Período 2 \u00a0 · \u00a0 Lección 3'
-            : 'Grade 4 \u00a0 · \u00a0 Period 2 \u00a0 · \u00a0 Lesson 3'}
-        </div>
-        <h1 id="studio-title" lang="en" className={styles.title}>{G4_L3_LESSON.titleEnglish}</h1>
-        <p>{es ? '¿Cómo representarías tres grados bajo cero?' : 'How would you show three degrees below zero?'}</p>
+        <div className={styles.kicker}>{place}</div>
+        <h1 id="studio-title" lang={title ? (es && lesson?.titleSpanish ? 'es' : 'en') : undefined} className={styles.title}>
+          {title ?? (es ? 'Lista para empezar' : 'Ready to start')}
+        </h1>
+        <p>{current.results?.question[lang] ?? (es
+          ? 'Esta clase aún no tiene resultados. Elige su primera lección.'
+          : 'This class has no results yet. Choose its first lesson.')}</p>
         <button type="button" onClick={onPlan}>
           <CalendarDays size={18} strokeWidth={1.9} aria-hidden="true" />
-          {es ? 'Planificar mañana' : 'Plan tomorrow'}
+          {current.lesson
+            ? (es ? 'Planificar el próximo día' : 'Plan next school day')
+            : (es ? 'Planificar la primera lección' : 'Plan first lesson')}
           <ArrowRight size={18} strokeWidth={1.9} aria-hidden="true" />
         </button>
       </div>

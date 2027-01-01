@@ -51,6 +51,7 @@ import {
   tutorPageContext,
   type NovaTutorMode,
 } from '@/lib/tutor-integration';
+import {lessonPreviewHref} from '@/lib/teacher-lesson';
 import {
   G4_L3_WHOLE_LESSON_STORAGE_KEY,
   completeG4L3Page,
@@ -153,6 +154,7 @@ export function G4L3WholeLessonPlayer({
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
+  previewSection,
   releasePublished,
   reviewerMode = false,
   strictCompleteMemberCount,
@@ -163,6 +165,7 @@ export function G4L3WholeLessonPlayer({
   locale: G4L3Locale;
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
+  previewSection?: string;
   releasePublished: boolean;
   reviewerMode?: boolean;
   strictCompleteMemberCount: number;
@@ -438,7 +441,7 @@ export function G4L3WholeLessonPlayer({
   useEffect(() => {
     let active = true;
     let serialized: string | null = null;
-    try {
+    if (!previewSection) try {
       serialized = window.localStorage.getItem(
         G4_L3_WHOLE_LESSON_STORAGE_KEY,
       );
@@ -450,8 +453,14 @@ export function G4L3WholeLessonPlayer({
       serialized,
       locale,
     );
-    const storedProgress = candidate ??
+    const savedProgress = candidate ??
       parseG4L3WholeLessonProgress(serialized, locale);
+    const previewPage = previewSection && G4_L3_LESSON.pages.find(
+      (page) => page.sectionCode === previewSection,
+    );
+    const storedProgress = previewPage
+      ? visitG4L3Page(savedProgress, previewPage.animationId)
+      : savedProgress;
     queueMicrotask(() => {
       if (!active) return;
       if (candidate) {
@@ -470,10 +479,10 @@ export function G4L3WholeLessonPlayer({
     return () => {
       active = false;
     };
-  }, [locale]);
+  }, [locale, previewSection]);
 
   useEffect(() => {
-    if (!hydrated || resumeDecision !== 'resolved') return;
+    if (!hydrated || previewSection || resumeDecision !== 'resolved') return;
     try {
       window.localStorage.setItem(
         G4_L3_WHOLE_LESSON_STORAGE_KEY,
@@ -483,7 +492,7 @@ export function G4L3WholeLessonPlayer({
       // Persistence is optional; never block lesson navigation when local
       // storage is disabled or full.
     }
-  }, [hydrated, progress, resumeDecision]);
+  }, [hydrated, previewSection, progress, resumeDecision]);
 
   useEffect(() => {
     if (!hydrated || resumeDecision !== 'resolved') return;
@@ -742,7 +751,8 @@ export function G4L3WholeLessonPlayer({
     finishResumeDecision(resumeCandidate, false);
   };
 
-  const learningHomeHref = spanish ? '/es' : '/';
+  const learningHomeHref = (spanish ? '/es' : '/')
+    + (previewSection ? '?role=teacher&screen=prep' : '');
   const returnToPreviousLocation = () => {
     const transition = takeLegacyLessonHistory(
       lessonNavigationHistoryRef.current,
@@ -1087,7 +1097,10 @@ export function G4L3WholeLessonPlayer({
           title: currentSectionLabel,
         },
       }}
-      courseHref={G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.href}
+      courseHref={previewSection
+        ? lessonPreviewHref(G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.href, previewSection)
+        : G4_L3_WHOLE_LESSON_PLAYER_DESCRIPTOR.course.href}
+      teacherPreview={Boolean(previewSection)}
       currentAnimationId={currentPage.animationId}
       currentPage={currentPage.globalPageOrdinal}
       finishedNotice={lessonFinished

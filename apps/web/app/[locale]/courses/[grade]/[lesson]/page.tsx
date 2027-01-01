@@ -99,10 +99,11 @@ export default async function CoursePage({
     mode?: string | string[];
     view?: string | string[];
     moduleCode?: string | string[];
+    preview?: string | string[];
   }>;
 }) {
   const {locale, grade, lesson, moduleCode: rawModuleCode} = await params;
-  const {mode, view, moduleCode: queryModuleCode} = await searchParams;
+  const {mode, preview, view, moduleCode: queryModuleCode} = await searchParams;
   const novaTutorMode = resolveNovaTutorMode(mode);
   const designerView = isMigrationStatusAvailable()
     && isMigrationStatusDesignerViewRequested(view);
@@ -226,6 +227,9 @@ export default async function CoursePage({
       locale={locale}
       novaCapabilities={novaCapabilities}
       novaTutorMode={novaTutorMode}
+      previewSection={courseRegistration.descriptor.sections.find(
+        ({code}) => code === firstQueryValue(preview),
+      )?.code}
       registration={courseRegistration}
       releasePublished={releasePublished}
       strictCompleteMemberCount={releaseView.strictCompleteMemberCount}

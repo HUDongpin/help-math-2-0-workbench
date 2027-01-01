@@ -438,7 +438,7 @@ test('workspace language links preserve learner and teacher role state', async (
   await english.click();
   await expect(page).toHaveURL(/\/?role=teacher&screen=prep&view=designer$/);
   await expect(page.getByRole('button', {name: 'Teacher', exact: true})).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('heading', {level: 1, name: 'Grade 4, Lesson 3 — Negative Numbers'})).toBeVisible();
+  await expect(page.getByRole('heading', {level: 1, name: 'Negative Numbers', exact: true})).toBeVisible();
 
   await expectDocument(page, '/', 'en');
   await page.getByRole('button', {name: 'Practice', exact: true}).click();
@@ -549,8 +549,8 @@ test('workspace tools work without turning preview controls into real records', 
   await navigation.getByRole('button', {name: 'Skill mastery', exact: true}).click();
   await page.getByRole('button', {name: 'Preview IEP export', exact: true}).click();
   await expect(page.getByText('Preview only: no IEP file was created.', {exact: true})).toBeVisible();
-  await page.getByRole('button', {name: 'Plan tomorrow', exact: true}).click();
-  await expect(page.getByRole('heading', {level: 1, name: 'Grade 4, Lesson 3 — Negative Numbers'})).toBeVisible();
+  await page.getByRole('button', {name: 'Plan next school day', exact: true}).click();
+  await expect(page.getByRole('heading', {level: 1, name: 'Negative Numbers', exact: true})).toBeVisible();
   const assignment = page.getByRole('button', {name: 'Assign to Period 2', exact: true});
   await assignment.click();
   await expect(page.getByRole('button', {name: 'Assignment ready', exact: true})).toHaveAttribute('aria-pressed', 'true');

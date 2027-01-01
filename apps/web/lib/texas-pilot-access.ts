@@ -14,11 +14,11 @@ export function pilotHost(headers: Pick<Headers, 'get'>) {
 }
 
 // A local preview is separate from the public course and identity policies.
+// It may run with the practice sign-in, which has the same local-only limits.
 export function texasEnabled(
   env: Readonly<Record<string,string|undefined>>,
   host: string | null,
 ) {
   return env.HELP_MATH_TEXAS_PILOT === '1' && !env.VERCEL && !env.VERCEL_ENV &&
-    env.CLERK_LOCAL_AUTH_ENABLED !== 'true' && env.HELP_MATH_TRIAL_DEMO !== '1' &&
-    env.LRS_ENABLED !== 'true' && LOCAL_HOST.test(host ?? '');
+    env.CLERK_LOCAL_AUTH_ENABLED !== 'true' && env.LRS_ENABLED !== 'true' && LOCAL_HOST.test(host ?? '');
 }

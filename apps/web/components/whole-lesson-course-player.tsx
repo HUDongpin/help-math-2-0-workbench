@@ -18,6 +18,7 @@ export function WholeLessonCoursePlayer({
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
+  previewSection,
   registration,
   releasePublished,
   reviewerMode = false,
@@ -31,6 +32,8 @@ export function WholeLessonCoursePlayer({
   locale: 'en' | 'es';
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
+  /** A teacher preview: start at this step and save nothing. */
+  previewSection?: string;
   registration: WholeLessonCourseRegistration;
   releasePublished: boolean;
   reviewerMode?: boolean;
@@ -40,10 +43,11 @@ export function WholeLessonCoursePlayer({
     return <G4L3WholeLessonPlayer
       authStatus={authStatus}
       candidateMode={candidateMode}
-      learningEventsEnabled={learningEventsEnabled}
+      learningEventsEnabled={learningEventsEnabled && !previewSection}
       locale={locale}
       novaCapabilities={novaCapabilities}
       novaTutorMode={novaTutorMode}
+      previewSection={previewSection}
       releasePublished={releasePublished}
       reviewerMode={reviewerMode}
       strictCompleteMemberCount={strictCompleteMemberCount}
@@ -59,6 +63,7 @@ export function WholeLessonCoursePlayer({
     locale={locale}
     novaCapabilities={novaCapabilities}
     novaTutorMode={novaTutorMode}
+    previewSection={previewSection}
     releasePublished={releasePublished}
     reviewerMode={reviewerMode}
     strictCompleteMemberCount={strictCompleteMemberCount}

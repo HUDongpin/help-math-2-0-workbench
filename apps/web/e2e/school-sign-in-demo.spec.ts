@@ -33,7 +33,7 @@ for (const {name, source} of platforms) {
     await classes.getByRole('button', {name: `Import from ${source}`}).click();
     await classes.getByRole('checkbox', {name: /Period 5/u}).uncheck();
     await classes.getByRole('button', {name: 'Import classes'}).click();
-    await expect(classes.getByRole('status')).toHaveText('Classes imported: 1.');
+    await expect(classes.getByRole('status')).toHaveText('Classes imported: 1. Choose one in the Class menu.');
     await expect(classes.getByRole('listitem')).toHaveCount(1);
 
     await page.reload();
@@ -50,6 +50,27 @@ for (const {name, source} of platforms) {
     expect(outside).toEqual([]);
   });
 }
+
+test('an imported class appears in the class picker without invented results', async ({page}) => {
+  await page.goto('/?role=teacher&screen=studio');
+  await signIn(page, 'Google', /M\. Rivera/u);
+  await page.getByRole('button', {name: 'Import from Google Classroom'}).click();
+  await page.getByRole('button', {name: 'Import classes'}).click();
+  const picker = page.getByRole('combobox', {name: 'Class', exact: true});
+  await picker.selectOption({label: 'Grade 4 Math, Period 3'});
+  const home = page.locator('[data-workspace-screen="studio"]');
+  await expect(home.getByRole('heading', {name: 'No results yet'})).toBeVisible();
+  await expect(home.getByText('Alma V.', {exact: true})).toBeVisible();
+  await home.getByRole('button', {name: 'Plan first lesson'}).click();
+  await expect(page.getByRole('button', {name: 'Assign to Period 3'})).toBeVisible();
+  // `npm run dev:demo` shows Texas beside the practice sign-in.
+  if (process.env.HELP_MATH_TEXAS_PILOT === '1') {
+    await expect(page.locator('[data-texas-nav="studio"]')).toBeVisible();
+  }
+  await page.getByRole('button', {name: 'Sign out'}).click();
+  await page.goto('/?role=teacher');
+  await expect(picker.getByRole('option')).toHaveCount(2);
+});
 
 test('an edited saved role cannot override the school record', async ({page}) => {
   await page.goto('/');

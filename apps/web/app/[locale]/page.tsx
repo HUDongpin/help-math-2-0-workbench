@@ -27,6 +27,7 @@ import {
   isModernWideShellEnabled,
   resolveWholeLessonHostPresentation,
 } from '@/lib/whole-lesson-host-presentation';
+import {teacherLessons} from '@/lib/teacher-lessons.server';
 import {findWholeLessonCourseRegistration} from '@/lib/whole-lesson-course-registry';
 
 type WorkspaceQuery = Record<string, string | string[] | undefined>;
@@ -52,7 +53,7 @@ function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean, te
     : 'student' as const;
   const requested = first(query.screen);
   const allowed = role === 'teacher'
-    ? designerToolsVisible ? ['studio', 'class', 'prep', 'notes'] as const : ['studio', 'class', 'prep'] as const
+    ? designerToolsVisible ? ['studio', 'class', 'prep', 'lessons', 'notes'] as const : ['studio', 'class', 'prep', 'lessons'] as const
     : designerToolsVisible ? ['today', 'practice', 'words', 'lessons', 'notes'] as const : ['today', 'practice', 'words', 'lessons'] as const;
   const screen = texas && role === 'teacher' && requested === 'texas' ? 'texas' as const
     : texas && role === 'student' && requested === 'galaxy' ? 'galaxy' as const
@@ -174,6 +175,7 @@ export default async function Home({
     key={`${locale}:${state.role}:${state.screen}:${activity}:${designerToolsVisible ? 'designer' : 'learner'}`}
     locale={locale}
     migrationStatusAvailable={migrationStatusAvailable}
+    teacherLessons={teacherLessons(legacyAvailableLessons)}
     novaCapabilities={novaCapabilities}
     novaCourseHref={novaCourseHref}
   />;

@@ -916,7 +916,7 @@ test('header Back uses lesson visit history before browser fallback and stays di
     assert.match(player, /takeLegacyLessonHistory\(\s*lessonNavigationHistoryRef\.current/);
     assert.match(player, /navigateToPage\(transition\.previousAnimationId, false\)/);
     assert.match(player, /if \(window\.history\.length > 1\) \{\s*window\.history\.back\(\);/);
-    assert.match(player, /const learningHomeHref = spanish \? '\/es' : '\/'/);
+    assert.match(player, /const learningHomeHref = \(spanish \? '\/es' : '\/'\)/);
     assert.match(player, /window\.location\.assign\(learningHomeHref\)/);
     assert.match(player, /const exitToLearningHome = \(\) => window\.location\.assign\(learningHomeHref\)/);
     assert.match(player, /onExit=\{exitToLearningHome\}/);

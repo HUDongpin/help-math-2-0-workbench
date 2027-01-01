@@ -507,7 +507,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   assert.match(shellSource, /id="main-content"[\s\S]*?tabIndex=\{-1\}/);
   assert.match(
     shellSource,
-    /const learningHomeLabel = spanish[\s\S]*?'Inicio de aprendizaje'[\s\S]*?'Learning home'/,
+    /const learningHomeLabel = teacherPreview[\s\S]*?: spanish[\s\S]*?'Inicio de aprendizaje'[\s\S]*?'Learning home'/,
   );
   assert.match(
     shellSource,
@@ -637,7 +637,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   }
 
   for (const player of [playerSource, descriptorPlayerSource]) {
-    assert.match(player, /const learningHomeHref = spanish \? '\/es' : '\/'/);
+    assert.match(player, /const learningHomeHref = \(spanish \? '\/es' : '\/'\)/);
     assert.match(player, /window\.location\.assign\(learningHomeHref\)/);
     assert.match(player, /const exitToLearningHome = \(\) => window\.location\.assign\(learningHomeHref\)/);
     assert.match(player, /onExit=\{exitToLearningHome\}/);

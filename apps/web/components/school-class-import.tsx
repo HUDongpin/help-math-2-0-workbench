@@ -3,8 +3,8 @@
 import {Download, Trash2} from 'lucide-react';
 import {useState} from 'react';
 
+import {useImportedClassIds} from '@/hooks/use-teacher-class';
 import {
-  readSchoolClasses,
   saveSchoolClasses,
   SCHOOL_CLASSES,
   schoolPlatform,
@@ -18,14 +18,13 @@ import styles from './school-class-import.module.css';
 
 function ClassImport({es, user}: {es: boolean; user: SchoolUser}) {
   const {id: platform, classSource} = schoolPlatform(user.platform);
-  const [imported, setImported] = useState(readSchoolClasses);
+  const imported = useImportedClassIds();
   const [chosen, setChosen] = useState<readonly string[] | null>(null);
   const [message, setMessage] = useState('');
   const available = SCHOOL_CLASSES.filter(({id}) => !imported.includes(id));
   const lang = es ? 1 : 0;
 
   function change(next: readonly string[], text: string) {
-    setImported(next);
     saveSchoolClasses(next);
     setChosen(null);
     setMessage(text);
@@ -82,7 +81,9 @@ function ClassImport({es, user}: {es: boolean; user: SchoolUser}) {
             <div className={help.buttons}>
               <button className={help.primary} disabled={!chosen.length} type="button" onClick={() => change(
                 [...imported, ...chosen],
-                es ? `Clases importadas: ${chosen.length}.` : `Classes imported: ${chosen.length}.`,
+                es
+                  ? `Clases importadas: ${chosen.length}. Elige una en el menú Clase.`
+                  : `Classes imported: ${chosen.length}. Choose one in the Class menu.`,
               )}>{es ? 'Importar clases' : 'Import classes'}</button>
               <button className={help.plain} type="button" onClick={() => setChosen(null)}>
                 {es ? 'Cancelar' : 'Cancel'}

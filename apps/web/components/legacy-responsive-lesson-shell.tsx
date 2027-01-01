@@ -641,6 +641,7 @@ export function LegacyResponsiveLessonShell({
   completionPercent,
   courseContext,
   courseHref,
+  teacherPreview = false,
   currentAnimationId,
   currentPage,
   disclosure,
@@ -712,6 +713,8 @@ export function LegacyResponsiveLessonShell({
   completionPercent: number;
   courseContext: LessonShellCourseContext;
   courseHref: string;
+  /** A teacher's preview returns to lesson prep, not the student's home. */
+  teacherPreview?: boolean;
   currentAnimationId: string;
   currentPage: number;
   disclosure?: ReactNode;
@@ -2014,7 +2017,9 @@ export function LegacyResponsiveLessonShell({
   });
 
   const sectionListId = `${idPrefix}-lesson-sections`;
-  const learningHomeLabel = spanish
+  const learningHomeLabel = teacherPreview
+    ? (spanish ? 'Volver a la preparación' : 'Back to lesson prep')
+    : spanish
     ? 'Inicio de aprendizaje'
     : 'Learning home';
   const calculatorLabel = spanish ? 'Calculadora' : 'Calculator';
@@ -2024,7 +2029,7 @@ export function LegacyResponsiveLessonShell({
       data-learning-home-placement={placement}
       data-lesson-nav="learning-home"
       data-responsive-focus-key="learning-home"
-      href="/"
+      href={teacherPreview ? '/?role=teacher&screen=prep' : '/'}
       title={learningHomeLabel}
     >
       <span
