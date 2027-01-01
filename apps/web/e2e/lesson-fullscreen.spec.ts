@@ -1,0 +1,199 @@
+import {expect, test, type Locator} from '@playwright/test';
+
+// G4 L3 uses the cropped teaching band. G5 L4 registers the full 4:3 plane.
+async function expectTeachingArea(plane: Locator, height: number) {
+  await expect(plane).toBeInViewport({ratio: 0.99});
+  await expect.poll(() => plane.evaluate((element, authoredHeight) => {
+    const rect = element.getBoundingClientRect();
+    const maxWidth = Math.min(innerWidth, innerHeight * 800 / authoredHeight);
+    const drawing = element.querySelector('canvas[data-render-state="ready"]')?.getBoundingClientRect();
+    return !!drawing && Math.abs(drawing.width - rect.width) < 2 &&
+      Math.abs(drawing.left - rect.left) < 2 && rect.width >= maxWidth - 2 &&
+      Math.abs(rect.height - rect.width * authoredHeight / 800) < 2 &&
+      rect.left >= -1 && rect.top >= -1 &&
+      rect.right <= innerWidth + 1 && rect.bottom <= innerHeight + 1;
+  }, height)).toBe(true);
+}
+
+const languages = {
+  'en-US': {prefix: '', enter: 'Full screen', exit: 'Exit full screen'},
+  'zh-CN': {prefix: '', enter: '全屏教学', exit: '退出全屏'},
+  'es-ES': {prefix: '/es', enter: 'Pantalla completa', exit: 'Salir de pantalla completa'},
+};
+
+for (const [lesson, locale, width, height, api] of [
+  ['4/3', 'en-US', 1440, 900, 'native'],
+  ['4/3', 'zh-CN', 390, 844, 'denied'],
+  ['4/3', 'es-ES', 320, 568, 'missing'],
+  ['5/4', 'en-US', 390, 844, 'missing'],
+  ['5/4', 'zh-CN', 1280, 720, 'native'],
+  ['5/4', 'es-ES', 820, 1180, 'denied'],
+] as const) {
+  test.describe(`Fullscreen ${lesson} ${locale} ${width}×${height} ${api}`, () => {
+    const touch = width <= 820;
+    test.use({locale, viewport: {width, height}, hasTouch: touch, isMobile: touch});
+
+    test('keeps the teaching plane, playback and navigation intact', async ({page}) => {
+      test.setTimeout(90_000);
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/api/learning-events', route => route.fulfill({status: 204}));
+      await page.emulateMedia({reducedMotion: 'no-preference'});
+      if (api !== 'native') {
+        await page.addInitScript(mode => {
+          Object.defineProperty(Element.prototype, 'requestFullscreen', {
+            value: mode === 'missing' ? undefined : async () => {
+              throw new DOMException('Fullscreen denied', 'NotAllowedError');
+            },
+          });
+        }, api);
+      }
+
+      const labels = languages[locale];
+      const response = await page.goto(`${labels.prefix}/courses/${lesson}?mode=focus`, {
+        waitUntil: 'domcontentloaded',
+      });
+      expect(response?.status()).toBe(200);
+      const player = page.locator('[data-lesson-player][data-hydrated="true"]');
+      const host = player.locator('main.lesson-shell2');
+      const stage = host.locator('.runtime-stage');
+      const plane = host.locator('.lesson-shell2__legacy-stage');
+      const spine = host.locator('.lesson-shell2__spine');
+      const key = (name: string) => host.locator(`[data-responsive-focus-key="${name}"]`);
+      const press = async (button: Locator) => {
+        // A page can take longer to load than the toolbar's idle timeout.
+        // Reveal the controls with a real gesture before using them again.
+        if (await host.getAttribute('data-controls-visible') === 'false') {
+          if (touch) await page.touchscreen.tap(8, 8);
+          else await page.mouse.move(8, 8);
+          await expect(host).toHaveAttribute('data-controls-visible', 'true');
+        }
+        if (touch) await button.tap();
+        else await button.click();
+      };
+      const toggle = key('fullscreen');
+      const nativeActive = () => page.evaluate(() => document.fullscreenElement !== null);
+      await expect(host).toHaveAttribute('data-host-presentation', 'modern-wide');
+      await expect(host).toHaveAttribute('lang', labels.prefix ? 'es' : 'en');
+      await expect(spine).toBeVisible();
+      await expect(toggle).toHaveAccessibleName(labels.enter);
+      await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 45_000});
+      await expect(stage.locator('canvas').first()).toHaveAttribute('data-render-state', 'ready');
+      const frame = async () => Number(await stage.getAttribute('data-flash-frame'));
+      const first = await frame();
+      await expect.poll(frame).toBeGreaterThan(first);
+      await press(key('pause'));
+      await expect(host.locator('.runtime-shell')).toHaveAttribute('data-runtime-paused', 'true');
+      const held = await frame();
+      const original = await stage.elementHandle();
+      const checkContinuity = async () => {
+        expect(await stage.evaluate((node, before) => node === before, original)).toBe(true);
+        await expect(key('pause')).toHaveAttribute('data-playback-action', 'play');
+        expect(await frame()).toBe(held);
+      };
+
+      await press(toggle);
+      await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+      await expect.poll(nativeActive).toBe(api === 'native');
+      await expect(toggle).toHaveAccessibleName(labels.exit);
+      await expect(spine).toBeHidden();
+      await expect(host.locator('[data-lesson-platform-header]')).toBeHidden();
+      await expectTeachingArea(plane, lesson === '4/3' ? 415 : 600);
+      if (touch) {
+        await page.setViewportSize({width: height, height: width});
+        await expectTeachingArea(plane, lesson === '4/3' ? 415 : 600);
+      }
+      await checkContinuity();
+      if (api === 'denied') await page.keyboard.press('Escape');
+      else await press(toggle);
+      await expect(host).not.toHaveAttribute('data-teaching-fullscreen', 'true');
+      await expect.poll(nativeActive).toBe(false);
+      await expect(toggle).toHaveAccessibleName(labels.enter);
+      await expect(spine).toBeVisible();
+      await checkContinuity();
+
+      await press(toggle);
+      await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+      await press(key('pause'));
+      await expect.poll(frame).toBeGreaterThan(held);
+      for (const [direction, ordinal] of [['next', '2'], ['previous', '1']] as const) {
+        await press(key(direction));
+        await expect(player).toHaveAttribute('data-current-page', ordinal);
+        await expect(stage).toHaveAttribute('data-animation-id', (await player.getAttribute('data-current-animation-id'))!);
+        await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 30_000});
+        await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+      }
+      // A browser or operating-system exit must update the same control.
+      if (api === 'native') await page.evaluate(() => document.exitFullscreen());
+      else await press(toggle);
+      await expect(toggle).toHaveAccessibleName(labels.enter);
+      await expect(spine).toBeVisible();
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test.describe('Touch input in teaching mode', () => {
+  test.use({isMobile: true, hasTouch: true, viewport: {width: 390, height: 844}});
+  test('keeps the selected jump and point when entering, rotating and leaving', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.goto('/courses/4/3?mode=focus');
+    const host = page.locator('main.lesson-shell2');
+    const toggle = host.locator('[data-responsive-focus-key="fullscreen"]');
+    await page.locator('[data-lesson-player][data-hydrated="true"]').waitFor();
+    await host.locator('[data-responsive-focus-key="map"]').tap();
+    await host.locator('button[data-animation-id="course-g04-l03-in-006"]').tap();
+    const form = host.locator('.course-g04-l03-in-006-mobile-controls:visible');
+    const jump = form.locator('[data-in006-focus-control="jump-5"]');
+    const point = form.locator('.course-g04-l03-in-006-mobile-summary strong').nth(1);
+    await expect(point).toHaveText('-11');
+    await jump.tap();
+    await toggle.tap();
+    await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+    await expect(jump).toHaveAttribute('aria-pressed', 'true');
+    await form.locator('[data-in006-focus-control="place"]').tap();
+    await expect(point).toHaveText('-6');
+    // Rotate the emulated device. Chromium disallows resizing a native
+    // fullscreen OS window via Browser.setWindowBounds.
+    const device = await page.context().newCDPSession(page);
+    await device.send('Emulation.setDeviceMetricsOverride', {
+      mobile: true, width: 844, height: 390, deviceScaleFactor: 1,
+      screenOrientation: {type: 'landscapePrimary', angle: 90},
+    });
+    await expect.poll(() => page.evaluate(() => [innerWidth, innerHeight])).toEqual([844, 390]);
+    await expect(point).toHaveText('-6');
+    await expect(host).toHaveAttribute('data-controls-visible', 'false', {timeout: 6000});
+    await page.touchscreen.tap(8, 8);
+    await expect(host).toHaveAttribute('data-controls-visible', 'true');
+    await toggle.tap();
+    await expect(host).toHaveAttribute('data-teaching-fullscreen', 'false');
+    await expect(point).toHaveText('-6');
+  });
+});
+
+// The public 1,751-page fixture does not serve upper grades. Run this case
+// against the combined localhost build from scripts/g678-release-local.mjs.
+if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
+  test('G6–G8 retains the running renderer and paused tick across fullscreen', async ({page}) => {
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    await page.goto('/courses/shared/nms002/1?mode=focus');
+    const host = page.locator('main.lesson-shell2');
+    const stage = host.locator('[data-hfr-page="shared-nms002-l01-p001"]');
+    const toggle = host.locator('[data-responsive-focus-key="fullscreen"]');
+    const ticks = async () => Number(await stage.getAttribute('data-hfr-tick-count'));
+    await expect(stage.locator('canvas[data-canvas-status="ready"]').first()).toBeVisible();
+    await expect.poll(ticks).toBeGreaterThan(1);
+    const original = await stage.elementHandle();
+    const start = await ticks();
+    await toggle.click();
+    await expect(host).toHaveAttribute('data-teaching-fullscreen', 'true');
+    await expect.poll(ticks).toBeGreaterThan(start);
+    await host.locator('[data-responsive-focus-key="pause"]').click();
+    await expect(stage).toHaveAttribute('data-hfr-running', 'false');
+    const held = await ticks();
+    await toggle.click();
+    await expect(host).toHaveAttribute('data-teaching-fullscreen', 'false');
+    expect(await stage.evaluate((node, old) => old === node, original)).toBe(true);
+    expect(await ticks()).toBe(held);
+  });
+}

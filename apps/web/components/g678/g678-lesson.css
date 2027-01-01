@@ -227,7 +227,10 @@ html:has([data-hfr-page]) {
   width: 100%;
 }
 
-[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'][data-hfr-native-presentation='true'] .hfr-canvas-plane > .faithful-stage {
+/* Use the lesson's authored ratio on every canvas. Deriving layout from
+   the rounded backing pixels feeds a size change back into ResizeObserver
+   when WebKit switches between the classroom and fullscreen. */
+[data-source-grade-scope='G6-G8-shared'] .runtime-shell[data-runtime-clock='renderer'] .hfr-canvas-plane > .faithful-stage {
   aspect-ratio: var(--flash-stage-aspect, 800 / 600);
   display: block;
   height: auto;
