@@ -688,7 +688,8 @@ export function G4L3WholeLessonPlayer({
 
   const replayCurrentPage = () => {
     // The page mounts again, which would otherwise bring the answers back.
-    clearQuizAttempt(currentPage.animationId);
+    // A teacher preview leaves the student's saved answers alone.
+    if (!previewSection) clearQuizAttempt(currentPage.animationId);
     setProgress((value) => recordG4L3Replay(value, currentPage.animationId));
     setRuntimeEpoch((value) => value + 1);
     resetPageInteractionHost();

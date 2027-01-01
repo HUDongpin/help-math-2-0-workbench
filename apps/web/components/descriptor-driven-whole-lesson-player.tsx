@@ -471,7 +471,8 @@ export function DescriptorDrivenWholeLessonPlayer({
   const replayCurrentPage = () => {
     if (!runtimeAvailable) return;
     // The page mounts again, which would otherwise bring the answers back.
-    clearQuizAttempt(currentPage.animationId);
+    // A teacher preview leaves the student's saved answers alone.
+    if (!previewSection) clearQuizAttempt(currentPage.animationId);
     setProgress((value) =>
       recordWholeLessonReplay(value, descriptor, currentPageSessionId)
     );
