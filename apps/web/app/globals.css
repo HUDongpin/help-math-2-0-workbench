@@ -10507,7 +10507,7 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
 .lesson-shell2[data-host-presentation='modern-wide']
   .lesson-shell2__spine-header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px 4px;
   padding: 4px 0 15px 10px;
@@ -10519,13 +10519,17 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  background: transparent;
-  color: var(--lesson-platform-muted);
+  background: var(--lesson-platform-surface);
+  border: 1px solid var(--lesson-platform-hair);
+  color: var(--lesson-platform-blue-strong);
+  font-size: .82rem;
+  font-weight: 700;
+  gap: .1rem;
   min-height: 44px;
   min-width: 44px;
-  width: 44px;
-  border-radius: 12px;
-  padding: 0;
+  width: auto;
+  border-radius: 999px;
+  padding: .4rem .55rem .4rem .3rem;
 }
 
 .lesson-shell2[data-host-presentation='modern-wide']
@@ -10536,7 +10540,10 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
 }
 
 .lesson-shell2__spine-toggle svg {
+  fill: currentcolor;
   flex: none;
+  height: 1.15rem;
+  width: 1.15rem;
   transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
 }
 

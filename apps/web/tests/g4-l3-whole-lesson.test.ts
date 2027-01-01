@@ -104,7 +104,7 @@ test('long section names wrap and the mobile directory reveals the current tab w
   assert.match(labels, /overflow-wrap: anywhere;/);
   assert.match(labels, /white-space: normal;/);
   assert.doesNotMatch(labels, /text-overflow:\s*ellipsis|overflow:\s*hidden/);
-  assert.match(styles, /\.lesson-shell2__spine-header \{[^}]*grid-template-columns: minmax\(0, 1fr\) 44px;/);
+  assert.match(styles, /\.lesson-shell2__spine-header \{[^}]*grid-template-columns: minmax\(0, 1fr\) auto;/);
   assert.match(styles, /\.lesson-shell2__spine ol \{[^}]*flex-direction: row;[^}]*overflow-x: auto;/);
   assert.match(styles, /\.lesson-shell2__spine li button \{[^}]*max-width: 100%;[^}]*min-height: 46px;/);
   const reveal = shell.match(/const list = sectionListRef\.current;([\s\S]*?)return \(\) => resize\?\.disconnect\(\);/)?.[1];
@@ -544,7 +544,7 @@ test('source-bound Exit prompt preserves the shell visual and replaces legacy ne
   assert.match(shellSource, /Mostrar nombres de secciones/);
   assert.match(shellSource, /Ocultar nombres de secciones/);
   assert.match(shellSource, /aria-controls=\{sectionListId\}\s+aria-expanded=\{!spineCollapsed\}/);
-  assert.match(shellSource, /data-responsive-focus-key="section-spine-toggle"[^<]*<PanelLeftClose aria-hidden="true"/);
+  assert.match(shellSource, /data-responsive-focus-key="section-spine-toggle"[^<]*<svg aria-hidden="true"[\s\S]*?'Show'[\s\S]*?'Hide'/);
   assert.match(shellSource, /setSpineCollapsed\(\(collapsed\) => !collapsed\)/);
   assert.match(
     shellSource,

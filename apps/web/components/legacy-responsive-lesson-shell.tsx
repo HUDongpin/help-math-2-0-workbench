@@ -2,7 +2,7 @@
 
 import {
   AudioLines, Check, ChevronLeft, ChevronRight, List as ListIcon,
-  Moon, PanelLeftClose, Pause, Play, RotateCcw, Sun, Volume1, Volume2, VolumeX, X,
+  Moon, Pause, Play, RotateCcw, Sun, Volume1, Volume2, VolumeX, X,
 } from 'lucide-react';
 import Image from 'next/image';
 import type {CSSProperties, ReactNode} from 'react';
@@ -2110,7 +2110,12 @@ export function LegacyResponsiveLessonShell({
                 : (spanish ? 'Ocultar directorio' : 'Hide directory')}
               type="button"
             >
-              <PanelLeftClose aria-hidden="true" size={20} />
+              <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24">
+                <path d="m14.5 5-6.5 7 6.5 7 1.5-1.4-5.2-5.6 5.2-5.6L14.5 5Z" />
+              </svg>
+              <span>{spineCollapsed
+                ? (spanish ? 'Mostrar' : 'Show')
+                : (spanish ? 'Ocultar' : 'Hide')}</span>
             </button>
             <p className="lesson-shell2__spine-mark" lang={courseTitle.sourceLanguage}>
               {courseTitle.text}

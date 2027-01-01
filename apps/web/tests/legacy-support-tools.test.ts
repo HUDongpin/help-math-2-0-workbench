@@ -1151,7 +1151,7 @@ test('Snowline media and map icons preserve the labelled actions and responsive 
   assert.ok(lucide);
   for (const icon of [
     'AudioLines', 'Check', 'ChevronLeft', 'ChevronRight',
-    'List as ListIcon', 'PanelLeftClose', 'Pause', 'Play', 'RotateCcw', 'Volume1', 'Volume2', 'VolumeX',
+    'List as ListIcon', 'Pause', 'Play', 'RotateCcw', 'Volume1', 'Volume2', 'VolumeX',
   ]) {
     assert.ok(lucide.includes(icon), icon);
   }
