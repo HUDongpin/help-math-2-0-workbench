@@ -9,7 +9,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
-import {clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
+import {clearQuizAttempt, clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -470,6 +470,8 @@ export function DescriptorDrivenWholeLessonPlayer({
 
   const replayCurrentPage = () => {
     if (!runtimeAvailable) return;
+    // The page mounts again, which would otherwise bring the answers back.
+    clearQuizAttempt(currentPage.animationId);
     setProgress((value) =>
       recordWholeLessonReplay(value, descriptor, currentPageSessionId)
     );

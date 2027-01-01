@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import {AVM1, ASArray} from '../src/hfr/avm';
 import {finishedFinalQuizScore, isFinalQuizPage} from '../src/hfr/final-quiz-score';
-import {clearQuizRecords, parseQuizRecord, readQuizRecord, recordFinishedQuiz, startQuiz, type SavedQuiz} from '../src/quiz-record';
+import {clearQuizAttempt, clearQuizRecords, parseQuizRecord, readQuizRecord, recordFinishedQuiz, startQuiz, type SavedQuiz} from '../src/quiz-record';
 import {createCourseG04L03Fq002InteractionState, reduceCourseG04L03Fq002Interaction} from '../src/timelines/course-g04-l03-fq-002-quiz-interaction';
 
 type State = ReturnType<typeof createCourseG04L03Fq002InteractionState>;
@@ -62,6 +62,16 @@ test('scores are stored in this browser and cleared with the lesson', t => {
   recordFinishedQuiz('b', {correct: 11, total: 10});
   assert.deepEqual(readQuizRecord('a')?.finished, {correct: 7, total: 10});
   assert.equal(readQuizRecord('b'), null);
+  // Replay in the lesson controls drops the answers and keeps the last score.
+  const {attempt} = answer(4);
+  saved.set('helpmath:quiz:v1:a', JSON.stringify({version: 1, at: 1, attempt, finished: {correct: 7, total: 10}}));
+  saved.set('helpmath:quiz:v1:c', JSON.stringify({version: 1, at: 1, attempt}));
+  clearQuizAttempt('a');
+  clearQuizAttempt('b');
+  clearQuizAttempt('c');
+  assert.equal(readQuizRecord('a')?.attempt, undefined);
+  assert.deepEqual(readQuizRecord('a')?.finished, {correct: 7, total: 10});
+  assert.equal(readQuizRecord('c'), null);
   clearQuizRecords(['a', 'b']);
   assert.equal(saved.size, 0);
 });

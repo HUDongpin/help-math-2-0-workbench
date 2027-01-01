@@ -7,7 +7,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
-import {clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
+import {clearQuizAttempt, clearQuizRecords, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -687,6 +687,8 @@ export function G4L3WholeLessonPlayer({
   };
 
   const replayCurrentPage = () => {
+    // The page mounts again, which would otherwise bring the answers back.
+    clearQuizAttempt(currentPage.animationId);
     setProgress((value) => recordG4L3Replay(value, currentPage.animationId));
     setRuntimeEpoch((value) => value + 1);
     resetPageInteractionHost();

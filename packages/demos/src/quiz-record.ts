@@ -112,6 +112,12 @@ export function clearQuizRecords(animationIds: readonly string[]) {
   }
 }
 
+/** The lesson's Replay starts a quiz again. The last finished score stays. */
+export function clearQuizAttempt(animationId: string) {
+  const record = readQuizRecord(animationId);
+  if (record?.attempt) writeQuizRecord(animationId, {finished: record.finished});
+}
+
 /** For quizzes whose own program keeps the answers: store only a finished score. */
 export function recordFinishedQuiz(animationId: string, score: QuizScore) {
   if (isScore(score)) writeQuizRecord(animationId, {finished: score});
