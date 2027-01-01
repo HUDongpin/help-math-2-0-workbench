@@ -4341,6 +4341,12 @@ body:has(.lesson-shell2) {
   outline-offset: 2px;
 }
 
+/* This panel stays white in the dark theme, so its scrollbars and native
+   controls must not inherit the page's dark color scheme. */
+.lesson-shell2[data-active-tool='calculator'] .lesson-shell2__side-panel--tool {
+  color-scheme: light;
+}
+
 /* Dictionary. One quiet sheet shared by every Key Terms panel: the word and its
    definition carry the design; color is kept for the things you can press. */
 .lesson-shell2[data-active-tool='key-terms'] .lesson-shell2__side-panel--tool,
