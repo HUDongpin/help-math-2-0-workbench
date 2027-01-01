@@ -398,7 +398,7 @@ function Activity({
           setMapOpen(false);
           setTool(activeTool==='key-terms'?null:'key-terms');
         }}>
-        <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Palabras clave')}
+        <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Términos clave')}
       </button>
       <Link prefetch={false} data-texas-language locale={es?'en':'es'} href={currentHref}
         aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>
@@ -533,7 +533,9 @@ function Activity({
       keyTermsPanel={<dl className={styles.terms} data-texas-words={code}>
         {step.terms.map(([term,definition])=><div key={term[0]}>
           <dt lang={locale}>{term[i]}</dt><dd lang={locale}>{definition[i]}</dd>
-          <dt lang={es?'en':'es'}>{term[1-i]}</dt><dd lang={es?'en':'es'}>{definition[1-i]}</dd>
+          <dd lang={es?'en':'es'} className={styles.translation}>
+            <small>{es?'English':'Español'}</small><b>{term[1-i]}</b><span>{definition[1-i]}</span>
+          </dd>
         </div>)}
       </dl>}
       sections={study?study.siblings.map((c,n)=>({
