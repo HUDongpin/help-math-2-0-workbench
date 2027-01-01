@@ -213,7 +213,7 @@ function expectBoundedJpegFrame(request: NovaMockRequest) {
 
 async function attachCurrentLessonFrame(panel: Locator) {
   const attach = panel.getByRole('button', {
-    name: 'Attach current lesson frame',
+    name: 'Show Nova Tutor this page',
     exact: true,
   });
   await expect(attach).toBeVisible();
@@ -923,7 +923,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     }
   });
 
-  test('Exit and Learning home return to the locale home without clearing progress', async ({page}) => {
+  test('Learning home returns to the locale home without clearing progress', async ({page}) => {
     test.setTimeout(60_000);
     await page.setViewportSize({width: 844, height: 390});
     await page.goto('/', {waitUntil: 'domcontentloaded'});
@@ -2003,7 +2003,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await dialog.getByRole('button', {name: 'Dictate a draft for Nova Tutor'}).click();
     await expect(question).toHaveValue('Which city is colder?');
     await expect(send).toBeDisabled();
-    await question.press('Control+Enter');
+    await question.press('Enter');
     await dialog.getByRole('button', {name: 'Stop listening and review transcript'}).click();
     await expect(question).toBeEditable();
     await expect(send).toBeEnabled();
@@ -2221,6 +2221,27 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(history(2)).not.toContain('assessment');
   });
 
+  test('Nova question box takes the cursor, grows, and sends on Return', async ({page}) => {
+    const requests = await mockNovaApi(page);
+    await openLesson(page, {width: 1920, height: 1080});
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).press('Enter');
+    const question = page.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
+    await expect(question).toBeFocused();
+    await expect(question).toHaveValue('');
+    const height = async () => (await question.boundingBox())!.height;
+    const oneLine = await height();
+    await page.keyboard.type('What is zero?');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('And one?');
+    expect(requests).toHaveLength(0);
+    expect(await height()).toBeGreaterThan(oneLine + 15);
+    await page.keyboard.press('Enter');
+    expect((await waitForNovaRequest(requests, 1)).message).toBe('What is zero?\nAnd one?');
+    await expect(question).toHaveValue('');
+    expect(await height()).toBe(oneLine);
+    expect(requests).toHaveLength(1);
+  });
+
   test('Nova gives students questions and replies to tap', async ({page}) => {
     const requests = await mockNovaApi(page);
     await openLesson(page, {width: 1920, height: 1080});
@@ -2312,39 +2333,25 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       const content = element.querySelector<HTMLElement>(
         '.lesson-shell2__nova-main',
       )!;
-      const attach = element.querySelector<HTMLElement>('.lesson-shell2__nova-attach')!;
       const mic = element.querySelector<HTMLElement>('.lesson-shell2__nova-mic')!;
       const draft = element.querySelector<HTMLElement>('textarea')!;
       const actions = element.querySelector<HTMLElement>('.lesson-shell2__nova-input-actions')!;
-      const attachIcon = attach.querySelector<SVGElement>('svg')!;
-      const micIcon = mic.querySelector<SVGElement>('svg')!;
       const panelBox = element.getBoundingClientRect();
-      const attachBox = attach.getBoundingClientRect();
       const micBox = mic.getBoundingClientRect();
       const draftBox = draft.getBoundingClientRect();
       const actionsBox = actions.getBoundingClientRect();
-      const attachIconBox = attachIcon.getBoundingClientRect();
-      const micIconBox = micIcon.getBoundingClientRect();
       return {
-        attachBeforeMic: attachBox.right <= micBox.left,
-        buttonsSameSize:
-          Math.abs(attachBox.width - micBox.width) <= 1 &&
-          Math.abs(attachBox.height - micBox.height) <= 1,
+        draftHeight: draftBox.height,
         draftAboveActions: draftBox.bottom <= actionsBox.top,
-        iconsSameSize:
-          Math.abs(attachIconBox.width - micIconBox.width) <= 1 &&
-          Math.abs(attachIconBox.height - micIconBox.height) <= 1,
-        minimumTarget: Math.min(attachBox.width, attachBox.height, micBox.width, micBox.height),
+        microphone: Math.min(micBox.width, micBox.height),
         contentPaddingLeft: Number.parseFloat(getComputedStyle(content).paddingLeft),
         contentPaddingRight: Number.parseFloat(getComputedStyle(content).paddingRight),
         insideViewport: panelBox.left >= 0 && panelBox.right <= innerWidth,
       };
     });
-    expect(geometry.attachBeforeMic).toBe(true);
-    expect(geometry.buttonsSameSize).toBe(true);
+    expect(geometry.draftHeight).toBeLessThan(44);
     expect(geometry.draftAboveActions).toBe(true);
-    expect(geometry.iconsSameSize).toBe(true);
-    expect(geometry.minimumTarget).toBeGreaterThanOrEqual(44);
+    expect(geometry.microphone).toBeGreaterThanOrEqual(56);
     expect(geometry.contentPaddingLeft).toBeGreaterThanOrEqual(16);
     expect(geometry.contentPaddingRight).toBeGreaterThanOrEqual(16);
     expect(geometry.insideViewport).toBe(true);
@@ -2352,10 +2359,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       .toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth + 1));
 
     await expect(panel.locator('input[type="file"]')).toHaveCount(0);
-    await expect(panel.getByRole('button', {
-      name: 'Attach current lesson frame',
-      exact: true,
-    })).toBeDisabled();
+    await expect(panel.getByRole('button', {name: 'Show Nova Tutor this page'})).toHaveCount(0);
     await expect(panel).toHaveAttribute(
       'data-tutor-frame-sharing',
       'current-frame-not-attached',
@@ -2371,8 +2375,6 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       spine.getBoundingClientRect().width / document.documentElement.clientWidth,
     )).toBeGreaterThan(.9);
     const compact = await panel.evaluate((element) => {
-      const attach = element.querySelector<HTMLElement>('.lesson-shell2__nova-attach')!
-        .getBoundingClientRect();
       const mic = element.querySelector<HTMLElement>('.lesson-shell2__nova-mic')!
         .getBoundingClientRect();
       const draft = element.querySelector<HTMLElement>('textarea')!
@@ -2380,22 +2382,14 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       const actions = element.querySelector<HTMLElement>('.lesson-shell2__nova-input-actions')!
         .getBoundingClientRect();
       return {
-        attachBeforeMic: attach.right <= mic.left,
-        buttonsSameSize:
-          Math.abs(attach.width - mic.width) <= 1 &&
-          Math.abs(attach.height - mic.height) <= 1,
         draftAboveActions: draft.bottom <= actions.top,
-        attachInside: attach.left >= 0 && attach.right <= innerWidth,
         micInside: mic.left >= 0 && mic.right <= innerWidth,
         draftInside: draft.left >= 0 && draft.right <= innerWidth,
         documentWidth: document.documentElement.scrollWidth,
         viewportWidth: document.documentElement.clientWidth,
       };
     });
-    expect(compact.attachBeforeMic).toBe(true);
-    expect(compact.buttonsSameSize).toBe(true);
     expect(compact.draftAboveActions).toBe(true);
-    expect(compact.attachInside).toBe(true);
     expect(compact.micInside).toBe(true);
     expect(compact.draftInside).toBe(true);
     expect(compact.documentWidth).toBeLessThanOrEqual(compact.viewportWidth + 1);
@@ -2674,13 +2668,11 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
 
     const question = dialog.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
     const attach = dialog.getByRole('button', {
-      name: 'Attach current lesson frame',
+      name: 'Show Nova Tutor this page',
     });
     const send = dialog.getByRole('button', {name: 'Send question to Nova Tutor'});
     await question.fill('A local keyboard-order check');
     await question.focus();
-    await page.keyboard.press('Tab');
-    await expect(attach).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(lastControl).toBeFocused();
     await page.keyboard.press('Tab');

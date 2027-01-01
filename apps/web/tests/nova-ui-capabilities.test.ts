@@ -81,7 +81,7 @@ describe('Nova client capability gates', () => {
     assert.match(shell, /const dismissTutor = useCallback\(\(\) => \{[\s\S]*setTutorSnapshotMode\(null\);[\s\S]*setTutorSnapshot\(null\);/);
     assert.match(shell, /return \(\) => \{[\s\S]*cancelled = true;[\s\S]*cancelAnimationFrame\(animationFrame\)/);
     assert.match(tutor, /frameMatchesContext\(frameSnapshot, context\)/);
-    assert.match(tutor, /Attach current lesson frame/);
+    assert.match(tutor, /Show Nova Tutor this page/);
     assert.doesNotMatch(tutor, /type="file"|readLocalImage|getUserMedia|mediaDevices/);
   });
 

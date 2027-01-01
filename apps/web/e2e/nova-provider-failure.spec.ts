@@ -106,7 +106,7 @@ test('FULL_STACK_FAKE_UPSTREAM retains a frame across failure and an explicit re
 
   const panel = await openFramePage(page);
   const attach = panel.getByRole('button', {
-    name: 'Attach current lesson frame',
+    name: 'Show Nova Tutor this page',
     exact: true,
   });
   await expect(attach).toBeEnabled({timeout: 20_000});

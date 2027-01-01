@@ -9,6 +9,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -126,12 +127,6 @@ class NovaClientError extends Error {
 function MicrophoneIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24">
     <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11Z" />
-  </svg>;
-}
-
-function PlusIcon() {
-  return <svg aria-hidden="true" viewBox="0 0 24 24">
-    <path d="M11 5a1 1 0 0 1 2 0v6h6a1 1 0 1 1 0 2h-6v6a1 1 0 1 1-2 0v-6H5a1 1 0 1 1 0-2h6V5Z" />
   </svg>;
 }
 
@@ -797,6 +792,22 @@ export function LessonNovaTutor({
     onNotice: setNotice,
   });
 
+  // Beside the lesson, a learner with a mouse can type at once. On a touch
+  // screen this would open the keyboard over the questions to tap.
+  useEffect(() => {
+    if (!modal && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      inputRef.current?.focus({preventScroll: true});
+    }
+  }, [modal]);
+
+  // The box starts at one line and grows with the draft, up to its CSS limit.
+  useLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = 'auto';
+    input.style.height = `${input.scrollHeight}px`;
+  }, [question]);
+
   // A disabled or removed button cannot retain keyboard focus in the sheet.
   const keepKeyboardFocus = useCallback(() => {
     if (panelRef.current?.querySelector('button:focus-visible')) {
@@ -1049,6 +1060,7 @@ export function LessonNovaTutor({
           {spanish ? 'Escribe una pregunta para Nova Tutor' : 'Type a question for Nova Tutor'}
         </label>
         <textarea
+          enterKeyHint="send"
           id={`${instanceId}-nova-question`}
           maxLength={1200}
           onChange={(event) => {
@@ -1058,36 +1070,19 @@ export function LessonNovaTutor({
             setNotice('');
           }}
           onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing || event.key !== 'Enter' || (!event.metaKey && !event.ctrlKey)) return;
+            // Return sends; Shift + Return starts a new line.
+            if (event.nativeEvent.isComposing || event.key !== 'Enter' || event.shiftKey) return;
             event.preventDefault();
-            void sendQuestion(question);
+            if (!event.repeat) void sendQuestion(question);
           }}
           placeholder={spanish ? 'Pregunta sobre esta página…' : 'Ask about this page…'}
           readOnly={speech.listening}
           ref={inputRef}
-          rows={3}
+          rows={1}
           value={question}
         />
         <div className="lesson-shell2__nova-input-actions">
           <div className="lesson-shell2__nova-input-tools">
-            {capabilities.currentLessonFrame
-              ? <button
-                  aria-label={spanish
-                    ? 'Adjuntar el fotograma actual de la lección'
-                    : 'Attach current lesson frame'}
-                  className="lesson-shell2__nova-attach"
-                  disabled={nova.busy || framePreparing || !currentFrameSnapshot}
-                  onClick={() => void attachCurrentLessonFrame()}
-                  title={currentFrameSnapshot
-                    ? (spanish
-                        ? 'Adjuntar solo el fotograma que ya muestra la lección'
-                        : 'Attach only the frame already shown in this lesson')
-                    : (spanish
-                        ? 'El fotograma actual aún no está disponible'
-                        : 'The current lesson frame is not available yet')}
-                  type="button"
-                ><PlusIcon /></button>
-              : null}
             {capabilities.speechToDraft
               ? <>
                   <button

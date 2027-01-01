@@ -202,6 +202,7 @@ test.describe('widescreen presentation geometry', () => {
           await expect(home).toBeVisible();
           await expect(home).toHaveAttribute('href', locale === 'es' ? '/es' : '/');
           await expect(toolbar.locator('[data-exit-trigger]')).toHaveCount(0);
+          await expect(toolbar.locator('[data-modern-language-switch="true"]')).toBeVisible();
         }
       });
     }

@@ -393,7 +393,7 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       }
     });
     const attach = panel.getByRole('button', {
-      name: 'Attach current lesson frame',
+      name: 'Show Nova Tutor this page',
       exact: true,
     });
     await expect(attach).toBeEnabled({timeout: 20_000});
@@ -453,7 +453,7 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       }
     });
     const attachCurrentFrame = () => panel.getByRole('button', {
-      name: 'Attach current lesson frame',
+      name: 'Show Nova Tutor this page',
       exact: true,
     });
 

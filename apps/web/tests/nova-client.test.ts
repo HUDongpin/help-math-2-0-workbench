@@ -240,15 +240,15 @@ describe('Nova client request boundaries', () => {
     assert.match(source, /The current lesson frame cannot be shared/);
     assert.match(source, /No se puede compartir el fotograma actual/);
     assert.match(source, /response\.status === 429[\s\S]*NOVA_BUSY/);
-    assert.match(source, /className="lesson-shell2__nova-attach"/);
-    assert.match(source, /function PlusIcon/);
-    assert.match(source, /<textarea[\s\S]*rows=\{3\}/);
+    assert.match(source, /className="lesson-shell2__nova-show-page"/);
+    assert.doesNotMatch(source, /lesson-shell2__nova-attach|PlusIcon/);
+    assert.match(source, /<textarea[\s\S]*rows=\{1\}/);
     assert.match(source, /What have you tried\? I’ll help you find the next step\./);
     assert.match(source, /¿Qué has intentado\? Te ayudo con el siguiente paso\./);
     assert.doesNotMatch(source, /A connection is not claimed until a real response is received/);
     assert.doesNotMatch(source, /No se afirma una conexión hasta recibir una respuesta real/);
-    assert.match(source, /Attach current lesson frame/);
-    assert.match(source, /Adjuntar el fotograma actual de la lección/);
+    assert.match(source, /Show Nova Tutor this page/);
+    assert.match(source, /Mostrar esta página a Nova Tutor/);
     assert.match(source, /current-frame-not-attached/);
     assert.doesNotMatch(source, /local-not-sent|Local frame|Fotograma local/);
     assert.match(source, /releaseId: frame\.releaseId/);
@@ -267,7 +267,7 @@ describe('Nova client request boundaries', () => {
     );
     assert.match(
       source,
-      /className="lesson-shell2__nova-attach"[\s\S]*className="lesson-shell2__nova-mic"[\s\S]*className="lesson-shell2__nova-send"/,
+      /className="lesson-shell2__nova-show-page"[\s\S]*className="lesson-shell2__nova-mic"[\s\S]*className="lesson-shell2__nova-send"/,
     );
     assert.doesNotMatch(
       source,
@@ -280,11 +280,11 @@ describe('Nova client request boundaries', () => {
     assert.match(styles, /\.lesson-shell2__nova-main \{[\s\S]*padding-inline: var\(--lesson-nova-inline-space\)/);
     assert.doesNotMatch(styles, /lesson-shell2__nova-tabs|lesson-shell2__nova-tab-panel/);
     assert.doesNotMatch(styles, /lesson-shell2__nova-chips/);
-    assert.match(styles, /lesson-shell2__nova-input textarea \{[\s\S]*min-height: 4\.5rem/);
+    assert.match(styles, /lesson-shell2__nova-input textarea \{[\s\S]*min-height: 2\.25rem/);
     assert.match(styles, /lesson-shell2__nova-input-actions \{[\s\S]*display: flex/);
     assert.match(styles, /lesson-shell2__nova-input-tools \{[\s\S]*gap: \.5rem/);
-    assert.match(styles, /lesson-shell2__nova-mic,[\s\S]*lesson-shell2__nova-attach,[\s\S]*height: 44px;[\s\S]*width: 44px/);
-    assert.match(styles, /lesson-shell2__nova-attach svg \{[\s\S]*height: 24px;[\s\S]*width: 24px/);
+    assert.match(styles, /lesson-shell2__nova-mic \{[^}]*height: 56px;\s*width: 56px/);
+    assert.doesNotMatch(styles, /lesson-shell2__nova-attach/);
     assert.match(styles, /max\(var\(--lesson-nova-inline-space\), env\(safe-area-inset-right\)\)/);
     assert.match(client, /NOVA_FRAME_DECODE_TIMEOUT_MS = 8_000/);
     assert.match(client, /NOVA_FRAME_MAX_SOURCE_DIMENSION = 12_000/);

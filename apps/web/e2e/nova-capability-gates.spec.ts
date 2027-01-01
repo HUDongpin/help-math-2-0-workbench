@@ -112,7 +112,7 @@ test(`FULL_STACK_FAKE_UPSTREAM ${scenario} keeps UI and API fail-closed`, async 
     const panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel).toBeVisible();
     await expect(panel.getByRole('button', {
-      name: 'Attach current lesson frame',
+      name: 'Show Nova Tutor this page',
     })).toHaveCount(0);
     await expect(panel.locator('.lesson-shell2__nova-mic')).toHaveCount(0);
     await expect(page.locator('main.lesson-shell2'))
