@@ -121,3 +121,17 @@ deployment/current-js-controlled-preview/
 pkcs11.txt
 **/.env
 **/.env.*
+
+# Only the release builder and its pinned curriculum inputs are needed.
+!scripts/prepare-texas-release.mjs
+apps/web/public/texas-audio/
+apps/web/server-assets/texas-release/
+curriculum/*
+!curriculum/texas/
+curriculum/texas/*
+!curriculum/texas/pilot/
+curriculum/texas/pilot/*
+!curriculum/texas/pilot/runtime.json
+!curriculum/texas/pilot/paths.json
+!curriculum/texas/pilot/lesson-titles.json
+!curriculum/texas/pilot/audio/

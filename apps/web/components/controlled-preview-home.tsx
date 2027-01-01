@@ -1,3 +1,4 @@
+import {lessonDisplay} from '@/lib/lesson-display';
 import Link from 'next/link';
 import {ArrowRight, BookOpen} from 'lucide-react';
 
@@ -17,11 +18,15 @@ export function ControlledPreviewHome({locale, sharedLessons = []}: {
   const grades = [3, 4, 5].map(grade => ({
     id: `grade-${grade}`,
     label: `${spanish ? 'Grado' : 'Grade'} ${grade}`,
-    courses: CONTROLLED_PREVIEW_COURSES.filter(course => course.grade === grade).map(course => ({
-      ...course,
-      id: `${grade}/${course.lesson}`,
-      title: spanish ? spanishLessonTitle(course.title) ?? course.title : course.title,
-    })),
+    courses: CONTROLLED_PREVIEW_COURSES.filter(course => course.grade === grade).map(course => {
+      const display = lessonDisplay(grade, course.lesson);
+      return {
+        ...course,
+        id: `${grade}/${course.lesson}`,
+        displayNumber: display.number,
+        title: display[locale] ?? (spanish ? spanishLessonTitle(course.title) ?? course.title : course.title),
+      };
+    }),
   }));
   const modules = Object.entries(SHARED_MODULE_TITLES).map(([code, labels]) => ({
     id: code.toLowerCase(),
@@ -29,7 +34,7 @@ export function ControlledPreviewHome({locale, sharedLessons = []}: {
     courses: sharedLessons.filter(course => course.moduleCode === code).map(course => ({
       id: `shared/${code.toLowerCase()}/${course.lesson}`,
       href: course.href,
-      lesson: course.lesson,
+      displayNumber: course.lesson,
       title: course.title[locale],
       pageCount: course.activePageCount,
     })),
@@ -79,7 +84,7 @@ export function ControlledPreviewHome({locale, sharedLessons = []}: {
               {courses.map(course => <li key={course.id}>
                 <Link className={styles.courseLink} href={`${spanish ? '/es' : ''}${course.href}`} prefetch={false}
                   data-preview-course={course.id} data-page-count={course.pageCount}>
-                  <span className={styles.lessonNumber} aria-label={`${spanish ? 'Lección' : 'Lesson'} ${course.lesson}`}>{String(course.lesson).padStart(2, '0')}</span>
+                  <span className={styles.lessonNumber} aria-label={`${spanish ? 'Lección' : 'Lesson'} ${course.displayNumber}`}>{String(course.displayNumber).padStart(2, '0')}</span>
                   <span className={styles.courseName}><strong>{course.title}</strong><span>{course.pageCount} {spanish ? 'páginas' : 'pages'}</span></span>
                   <ArrowRight aria-hidden="true" size={19} />
                 </Link>

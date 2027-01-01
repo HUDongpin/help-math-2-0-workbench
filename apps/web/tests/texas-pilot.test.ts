@@ -12,6 +12,7 @@ import {
   type PilotData, type PilotQuestion,
 } from '../lib/texas-pilot';
 import {resolveByteRange} from '../lib/media-byte-range';
+import {sketches, fractionModels, timeDataModels, decimalModels, patternModels} from './texas-school-models';
 
 const folder=resolve(import.meta.dirname,'../../../curriculum/texas/pilot');
 const fromFile=(file:string)=>JSON.parse(readFileSync(resolve(folder,file),'utf8'));
@@ -21,6 +22,30 @@ const topics=pilot.topics;
 const steps=topics.flatMap(t=>t.steps);
 const questions=steps.flatMap(s=>s.questions);
 
+test('each teaching step has a bilingual lesson title separate from its objective and revision',()=>{
+  const titles:Record<string,unknown>=fromFile('lesson-titles.json');
+  const keys=steps.map(s=>s.codes.join('+'));
+  assert.deepEqual(Object.keys(titles).sort(),keys.sort());
+  assert.equal(keys.length,270);
+  assert(keys.includes('7.6F+7.12B'));
+  for(const topic of topics){
+    const seen=[new Set<string>(),new Set<string>()];
+    for(const step of topic.steps){
+      const key=step.codes.join('+');
+      assert(!Object.hasOwn(step,'lessonTitle'),key);
+      const pair=titles[key];
+      assert(Array.isArray(pair) && pair.length===2,key);
+      assert.notEqual(pair[0],pair[1],key);
+      for(const [i,text] of pair.entries()){
+        assert(typeof text==='string' && text===text.trim() && /\p{L}/u.test(text),key);
+        assert(!/TEKS|\d+\.\d+[A-Z]|[\r\n]/u.test(text),key);
+        assert(!seen[i].has(text),key);
+        seen[i].add(text);
+      }
+    }
+  }
+});
+
 test('Texas is opt-in and local, separate from live identity, trial and LRS',()=>{
   const env={HELP_MATH_TEXAS_PILOT:'1'};
   assert.equal(texasEnabled({},'localhost'),false);
@@ -29,16 +54,6 @@ test('Texas is opt-in and local, separate from live identity, trial and LRS',()=
   for(const extra of [{VERCEL:'1'},{VERCEL_ENV:'preview'},{LRS_ENABLED:'true'},
     {CLERK_LOCAL_AUTH_ENABLED:'true'},{HELP_MATH_TRIAL_DEMO:'1'}])assert(!texasEnabled({...env,...extra},'localhost'));
 });
-
-const sketches:Record<string,number[]>={"4.6A":[2,1,2,3,5,1],"4.7A":[0,90],"4.7C":[0,0,4,3,0,37],"4.7D":[0,0,0,125],"4.7E":[0,49,128],"4.6B":[3,0,3,4,0,2,6,2]};
-
-const fractionModels:Record<string,number[]>={"3.3C":[2,4,6,8,10,3],"3.3E":[1,2,3,4,1,2,3,4,1,2,3,4],"3.3D":[1,2,3,4,5,6,7,8],"3.3A":[6,31,5],"3.7A":[8,1,2,4,1,2,4],"3.3B":[8,5,5,8],"3.6E":[1,1,1],"3.3F":[3,3,6,15,4,4,0,1],"3.3G":[8,4,4,0,1],"3.3H":[1,2,3,1,2,3,4,5]};
-
-const timeDataModels:Record<string,number[]>={"3.7C":[585,610,625,610,0,1],"3.7D":[2,1,1,2,2,1],"3.7E":[2,1,2,1,300,1,2,1,2,4],"3.8A":[1,2,3,4,5,6,7,8,2,4,2,2,4,2,0,1],"3.8B":[2,8,6,4,14,10,0,1]};
-
-const decimalModels:Record<string,number[]>={"4.2E":[3,6,1073741823,63,0,0,0,1],"4.2G":[127,7,70,0,1],"4.3G":[60,65,60,65,5,0,1],"4.2H":[120,130,127,1,127,0,1],"4.2F":[1073741823,1023,0,0,1073741823,127,0,0,1073741823,8191,0,0,0,1],"4.4A":[3200,1,2,0,2432,10,10,12,3,3200,0,1]};
-
-const patternModels:Record<string,number[]>={"4.5A":[8,9,0,0,72,48,0,1],"4.5B":[3,0,2,1,2,3,4,10,5,8,11,14,32,0,1]};
 
 test('56 paths retain the original sixteen and match all 58 units in paths.json',()=>{
   assert.deepEqual(topics.slice(0,16).map(t=>[t.id,t.steps.length]),[['geometry',2],['data',4],['finance',13],['place3',4],['place4',5],['sums3',4],['groups3',6],['divide3',6],['measure3',5],['products4',6],['angles4',9],['fractions3',10],['time3',3],['charts3',2],['decimals4',6],['patterns4',2]]);

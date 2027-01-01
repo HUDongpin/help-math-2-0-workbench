@@ -1,3 +1,4 @@
+import {lessonDisplay} from './lesson-display';
 import {headers} from 'next/headers';
 
 import {getCatalog, isLessonReleasePublished} from './catalog';
@@ -67,16 +68,17 @@ export function availableLearningLessons(
         return [];
       }
 
+      const display = lessonDisplay(descriptor.course.grade, descriptor.course.lesson);
       return [Object.freeze({
         activePageCount: descriptor.course.activePageCount,
         grade: descriptor.course.grade,
         href: `${descriptor.course.href}?mode=focus`,
         lesson: descriptor.course.lesson,
         releaseId: descriptor.releaseId,
-        titleEnglish: descriptor.course.labels.en.text,
-        titleSpanish: descriptor.course.labels.es.usesEnglishFallback
+        titleEnglish: display.en ?? descriptor.course.labels.en.text,
+        titleSpanish: display.es ?? (descriptor.course.labels.es.usesEnglishFallback
           ? null
-          : descriptor.course.labels.es.text,
+          : descriptor.course.labels.es.text),
       })];
     },
   ).sort((left, right) =>
