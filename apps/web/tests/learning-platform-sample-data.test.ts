@@ -21,7 +21,7 @@ import {
 } from '../lib/learning-platform-sample-data';
 
 const SAMPLE_FIXTURE_SHA256 =
-  '85041a39169bd5401ab0c5f58982cac5aed12f19acf3b316ea2d23a9d3845323';
+  '3374e704889cc7710cf3f390a6bbf940bac6b8df889a80514186185a42e4b115';
 
 function sampleFixtureSha256() {
   const fixture = {

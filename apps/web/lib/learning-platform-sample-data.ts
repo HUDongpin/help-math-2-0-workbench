@@ -366,8 +366,8 @@ export const TEACHER_ATTENTION_SAMPLE = [
     name: "Diego M.",
     tone: "peach",
     why: [
-      "Asked Nova “what is below” four times in Spanish. The word, not the maths.",
-      "Le preguntó a Nova “qué es below” cuatro veces en español. Es la palabra, no la matemática.",
+      "Asked Nova Tutor “what is below” four times in Spanish. The word, not the maths.",
+      "Le preguntó a Nova Tutor “qué es below” cuatro veces en español. Es la palabra, no la matemática.",
     ],
     action: ["Pre-teach below / bajo", "Enseña antes below / bajo"],
   },
@@ -405,8 +405,8 @@ export const LEARNING_HELPER_SAMPLE = [
     emoji: "🔊",
     title: ["Read it to me", "Léemelo"],
     detail: [
-      "Nova reads the page out loud",
-      "Nova lee la página en voz alta",
+      "Nova Tutor reads the page out loud",
+      "Nova Tutor lee la página en voz alta",
     ],
     enabled: true,
   },
@@ -454,8 +454,8 @@ export const LEARNING_HELPER_SAMPLE = [
 export const NOVA_CONTROL_SAMPLE = [
   {
     title: [
-      "Nova available in this class",
-      "Nova disponible en esta clase",
+      "Nova Tutor available in this class",
+      "Nova Tutor disponible en esta clase",
     ],
     detail: [
       "Off in whole-class mode by default",
@@ -482,8 +482,8 @@ export const NOVA_CONTROL_SAMPLE = [
   {
     title: ["Spanish replies", "Respuestas en español"],
     detail: [
-      "Marked as Nova talking, never lesson content",
-      "Marcadas como habla de Nova, nunca contenido de la lección",
+      "Marked as Nova Tutor talking, never lesson content",
+      "Marcadas como habla de Nova Tutor, nunca contenido de la lección",
     ],
     enabled: true,
   },

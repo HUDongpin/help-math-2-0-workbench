@@ -103,7 +103,7 @@ export function TeacherPrepScreen({locale}: {locale: G4L3Locale}) {
           <span className={styles.name}>
             {section[locale]}
             {['TI', 'TS', 'FQ'].includes(section.code) &&
-              <small>{spanish ? 'Nova solo da pistas' : 'Nova gives hints only'}</small>}
+              <small>{spanish ? 'Nova Tutor solo da pistas' : 'Nova Tutor gives hints only'}</small>}
           </span>
           <small>{pageCount(section.pages)}</small>
           <Tick />

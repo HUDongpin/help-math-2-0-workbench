@@ -61,8 +61,8 @@ const prompts = {
   },
   'Diego M.': {
     why: [
-      'Asked Nova about “below” four times in Spanish.',
-      'Preguntó a Nova cuatro veces en español qué significa “below”.',
+      'Asked Nova Tutor about “below” four times in Spanish.',
+      'Preguntó a Nova Tutor cuatro veces en español qué significa “below”.',
     ],
     action: ['Practice “below / bajo”', 'Practicar “below / bajo”'],
     question: [
@@ -137,7 +137,7 @@ export function TeacherNovaControls({locale}: {locale: G4L3Locale}) {
   const spanishOn = useSpanishSupport();
   const [saveFailed, setSaveFailed] = useState(false);
   const es = locale === 'es';
-  const title = es ? 'Controles de Nova' : 'Nova controls';
+  const title = es ? 'Controles de Nova Tutor' : 'Nova Tutor controls';
   return (
     <>
       <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
@@ -250,7 +250,7 @@ function Summary({es, compact = false}: {es: boolean; compact?: boolean}) {
     },
     {
       icon: Sparkles,
-      label: es ? 'Preguntas a Nova' : 'Nova questions',
+      label: es ? 'Preguntas a Nova Tutor' : 'Nova Tutor questions',
       value: '37',
       detail: es ? 'Esta semana · 12 en español' : 'This week · 12 in Spanish',
       graphic: (

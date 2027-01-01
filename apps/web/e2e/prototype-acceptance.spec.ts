@@ -1077,7 +1077,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(await readPersistedLessonProgress(page)).toEqual(persistedBefore);
 
     const novaLauncher = page.getByRole('button', {
-      name: 'Ask Nova',
+      name: 'Ask Nova Tutor',
       exact: true,
     });
     await novaLauncher.click();
@@ -1111,7 +1111,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     expect(compactWithNova.columns).toHaveLength(2);
     expect(compactWithNova.documentWidth)
       .toBeLessThanOrEqual(compactWithNova.viewportWidth + 1);
-    await page.getByRole('button', {name: 'Close Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Close Nova Tutor', exact: true}).click();
     await expect(root).toHaveAttribute('data-tutor-open', 'false');
     expect(await readPersistedLessonProgress(page)).toEqual(persistedBefore);
 
@@ -1169,7 +1169,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'data-tutor-placement',
       'unavailable',
     );
-    await expect(page.getByRole('button', {name: 'Ask Nova', exact: true}))
+    await expect(page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}))
       .toHaveCount(0);
     await expect(page.locator('.lesson-shell2__learning-nav'))
       .toHaveAttribute('data-mode-switch-available', 'false');
@@ -1755,7 +1755,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     const closedStage = await stage.boundingBox();
     expect(closedStage).not.toBeNull();
 
-    const launcher = page.getByRole('button', {name: 'Ask Nova', exact: true});
+    const launcher = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
     await expect(launcher).toBeVisible();
     await expect(launcher).toHaveAttribute('aria-expanded', 'false');
 
@@ -1818,7 +1818,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     );
     await expect(panel.locator('.lesson-shell2__nova-message')).toHaveCount(0);
     await expect(panel.getByRole('heading', {name: 'Professor Nova'})).toHaveCount(0);
-    await expect(panel.getByRole('button', {name: 'Close Nova'})).toBeVisible();
+    await expect(panel.getByRole('button', {name: 'Close Nova Tutor'})).toBeVisible();
     await expect(panel.locator('.lesson-shell2__nova-chips')).toHaveCount(0);
     await expect(panel.getByText('Question starters', {exact: true})).toHaveCount(0);
     await expect(page.locator(
@@ -1847,9 +1847,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
 
     await attachCurrentLessonFrame(panel);
 
-    const question = panel.getByRole('textbox', {name: 'Type a question for Nova'});
+    const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
     await question.fill('Help me understand 4 - Step Plan.');
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     await expect(panel).toHaveAttribute('data-tutor-conversation-state', 'loading');
     const quickPrompt = await waitForNovaRequest(requests, 1);
     expect(quickPrompt.message).toBe('Help me understand 4 - Step Plan.');
@@ -1878,7 +1878,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     })).toHaveCount(0);
 
     await question.fill('Show me a similar temperature example.');
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const typed = await waitForNovaRequest(requests, 2);
     expect(typed.message).toBe('Show me a similar temperature example.');
     expect(typed.mode).toBe('focus');
@@ -1892,12 +1892,12 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       {exact: true},
     )).toBeVisible();
 
-    await panel.getByRole('button', {name: 'Dictate a draft for Nova'}).click();
+    await panel.getByRole('button', {name: 'Dictate a draft for Nova Tutor'}).click();
     await expect(question).toHaveValue('How does the number line help?');
     await expect(panel.locator('.lesson-shell2__nova-notice'))
       .toHaveText('Transcript added. Review it, then press Send.');
     expect(requests).toHaveLength(2);
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const voice = await waitForNovaRequest(requests, 3);
     expect(voice.message).toBe('How does the number line help?');
     expect(voice.mode).toBe('focus');
@@ -1908,20 +1908,20 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     )).toBeVisible();
 
     await question.fill('Please timeout.');
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const failed = await waitForNovaRequest(requests, 4);
     expect(failed.message).toBe('Please timeout.');
     await expect(panel).toHaveAttribute('data-tutor-conversation-state', 'error');
     await expect(panel.locator('.lesson-shell2__nova-notice'))
-      .toHaveText('Nova took too long. Please try again.');
+      .toHaveText('Nova Tutor took too long. Please try again.');
 
     await question.fill('Please simulate a firewall busy response.');
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const busy = await waitForNovaRequest(requests, 5);
     expect(busy.message).toBe('Please simulate a firewall busy response.');
     await expect(panel).toHaveAttribute('data-tutor-conversation-state', 'error');
     await expect(panel.locator('.lesson-shell2__nova-notice'))
-      .toHaveText('Nova is busy. Wait a moment and try again.');
+      .toHaveText('Nova Tutor is busy. Wait a moment and try again.');
 
     await launcher.click();
     await expect(page.locator(ROOT)).toHaveAttribute('data-tutor-open', 'false');
@@ -1932,10 +1932,10 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
   test('CLIENT_RENDER_MOCK busy state suppresses duplicate sends', async ({page}) => {
     const requests = await mockNovaApi(page, {delayMs: 600});
     await openLesson(page, {width: 1920, height: 1080});
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     const panel = page.locator('.lesson-shell2__nova-panel');
-    const question = panel.getByRole('textbox', {name: 'Type a question for Nova'});
-    const send = panel.getByRole('button', {name: 'Send question to Nova'});
+    const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
+    const send = panel.getByRole('button', {name: 'Send question to Nova Tutor'});
     await question.fill('Explain one number-line step.');
     await send.evaluate((button: HTMLButtonElement) => {
       button.click();
@@ -1973,7 +1973,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
 
     await goToPage34(page);
 
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     await expect(panel).toBeVisible();
     await expect(panel.locator('.lesson-shell2__nova-main')).toBeVisible();
     await expect(panel.getByRole('tab')).toHaveCount(0);
@@ -1987,9 +1987,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       `${BAR} [data-responsive-focus-key="pause"]`,
     )).toBeEnabled();
 
-    const question = panel.getByRole('textbox', {name: 'Type a question for Nova'});
+    const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
     await question.fill('Help me understand Number Line.');
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const request = await waitForNovaRequest(requests, 1);
     expect(request.message).toBe('Help me understand Number Line.');
     expect(request.mode).toBe('focus');
@@ -2008,7 +2008,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'data-runtime-paused',
       'false',
     );
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     await expect(root).toHaveAttribute('data-tutor-interaction-open', 'false');
   });
 
@@ -2028,7 +2028,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(page.locator('.lesson-shell2__learning-column'))
       .not.toHaveAttribute('inert', '');
 
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     const dialog = page.getByRole('dialog', {name: 'Nova Tutor support'});
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.lesson-shell2__nova-main')).toBeVisible();
@@ -2063,19 +2063,19 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(readableView).not.toContainText('current-JavaScript frame');
     await expect(readableView).not.toContainText('Flash-fidelity evidence');
 
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     const panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel.locator('.lesson-shell2__nova-main')).toBeVisible();
     await expect(panel.getByRole('tab')).toHaveCount(0);
     await expect(page.locator('.g4-l3-readable-view:visible')).toHaveCount(0);
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     await expect(page.locator('.g4-l3-readable-view:visible')).toHaveCount(1);
   });
 
   test('Nova context and frame track page navigation while the panel stays open', async ({page}) => {
     await openLesson(page, {width: 1920, height: 1080});
     await goToPage34(page);
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
 
     const panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel).toHaveAttribute('data-tutor-page-title-en', '4 - Step Plan');
@@ -2091,9 +2091,47 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       .toHaveAttribute('data-tutor-frame-snapshot', 'available');
   });
 
+  test('Nova keeps the chat after closing the panel and changing page', async ({page}) => {
+    const requests = await mockNovaApi(page, {delayMs: 600});
+    await openLesson(page, {width: 1920, height: 1080});
+    const open = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
+    const panel = page.locator('.lesson-shell2__nova-panel');
+    const messages = panel.locator('.lesson-shell2__nova-message');
+    const ask = async (text: string) => {
+      await panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'}).fill(text);
+      await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
+    };
+    await open.click();
+    await ask('What is zero?');
+    // Close while the answer is still on its way.
+    await panel.getByRole('button', {name: 'Close Nova Tutor'}).click();
+    await expect(panel).toHaveCount(0);
+    await page.getByRole('button', {name: 'Next page', exact: true}).click();
+    await open.click();
+    await expect(messages.filter({hasText: 'Mock Nova reply: What is zero?'})).toBeVisible();
+    await expect(messages).toHaveCount(2);
+
+    await page.locator('.lesson-shell2__spine button[data-section-code="FQ"]').click();
+    await expect(messages).toHaveCount(2);
+    await ask('Quiz question');
+    await expect(messages).toHaveCount(4);
+    await page.locator('.lesson-shell2__spine button[data-section-code="RW"]').click();
+    await ask('Back in the lesson');
+    await expect(messages).toHaveCount(6);
+
+    expect(requests).toHaveLength(3);
+    const history = (index: number) =>
+      JSON.stringify((requests[index] as {history?: unknown}).history);
+    expect(history(1)).toContain('What is zero?');
+    // A quiz question stays visible but is not sent from an ordinary page.
+    expect(history(2)).toContain('What is zero?');
+    expect(history(2)).not.toContain('Quiz question');
+    expect(history(2)).not.toContain('assessment');
+  });
+
   test('Nova keeps generous inline space and a compact attachment row on mobile', async ({page}) => {
     await openLesson(page, {width: 390, height: 844});
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     const panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel).toBeVisible();
 
@@ -2268,7 +2306,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     const pause = page.locator(
       `${BAR} [data-responsive-focus-key="pause"]`,
     );
-    const launcher = page.getByRole('button', {name: 'Ask Nova', exact: true});
+    const launcher = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
 
     await expect(runtime).toHaveAttribute('data-runtime-paused', 'false');
     await expect(pause).toBeEnabled();
@@ -2338,7 +2376,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
 
     const pause = page.locator(`${BAR} [data-responsive-focus-key="pause"]`);
     const novaLauncher = page.getByRole('button', {
-      name: 'Ask Nova',
+      name: 'Ask Nova Tutor',
       exact: true,
     });
     await expect(pause).toHaveAttribute('aria-pressed', 'false');
@@ -2384,7 +2422,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(page.locator('.lesson-shell2__nova-classroom-band'))
       .toHaveCount(0);
 
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     const panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel).toBeVisible();
     await expect(page.locator('.lesson-shell2__nova-classroom-band'))
@@ -2395,9 +2433,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'data-runtime-paused',
       'false',
     );
-    const question = panel.getByRole('textbox', {name: 'Type a question for Nova'});
+    const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
     await question.fill('Why is negative three below zero?');
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const typedRequest = await waitForNovaRequest(requests, 1);
     expect(typedRequest.message).toBe('Why is negative three below zero?');
     expect(typedRequest.mode).toBe('focus');
@@ -2411,9 +2449,9 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(panel).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
     await expect(root).toHaveAttribute('data-tutor-provider', 'openrouter');
     await expect(root).toHaveAttribute('data-tutor-model', 'openai/gpt-5.6-luna');
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     await expect(panel).toHaveCount(0);
-    await expect(page.getByRole('button', {name: 'Ask Nova', exact: true}))
+    await expect(page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}))
       .toBeFocused();
   });
 
@@ -2422,7 +2460,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await openLesson(page, {width: 1920, height: 1080});
     await goToPage34(page);
     await page.setViewportSize({width: 375, height: 812});
-    const launcher = page.getByRole('button', {name: 'Ask Nova', exact: true});
+    const launcher = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
     await launcher.click();
 
     const root = page.locator(ROOT);
@@ -2439,20 +2477,20 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
       'data-runtime-paused',
       'false',
     );
-    await expect(dialog.getByRole('button', {name: 'Close Nova'})).toBeFocused();
+    await expect(dialog.getByRole('button', {name: 'Close Nova Tutor'})).toBeFocused();
 
     const lastControl = dialog.getByRole('button', {
-      name: 'Dictate a draft for Nova',
+      name: 'Dictate a draft for Nova Tutor',
     });
     await lastControl.focus();
     await page.keyboard.press('Tab');
-    await expect(dialog.getByRole('button', {name: 'Close Nova'})).toBeFocused();
+    await expect(dialog.getByRole('button', {name: 'Close Nova Tutor'})).toBeFocused();
 
-    const question = dialog.getByRole('textbox', {name: 'Type a question for Nova'});
+    const question = dialog.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
     const attach = dialog.getByRole('button', {
       name: 'Attach current lesson frame',
     });
-    const send = dialog.getByRole('button', {name: 'Send question to Nova'});
+    const send = dialog.getByRole('button', {name: 'Send question to Nova Tutor'});
     await question.fill('A local keyboard-order check');
     await question.focus();
     await page.keyboard.press('Tab');
@@ -2462,7 +2500,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await page.keyboard.press('Tab');
     await expect(send).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(dialog.getByRole('button', {name: 'Close Nova'})).toBeFocused();
+    await expect(dialog.getByRole('button', {name: 'Close Nova Tutor'})).toBeFocused();
 
     const noHorizontalOverflow = await page.evaluate(() =>
       document.documentElement.scrollWidth <=
@@ -2534,7 +2572,7 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
           .toHaveAttribute('data-spine-collapsed', 'true');
       }
       if (scenario.open) {
-        await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+        await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
       }
       const accessibility = await new AxeBuilder({page})
         .include(ROOT)

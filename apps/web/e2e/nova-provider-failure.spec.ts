@@ -56,7 +56,7 @@ async function openFramePage(page: Page) {
       .toBeVisible();
   }
 
-  await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+  await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
   const panel = page.locator('.lesson-shell2__nova-panel');
   await expect(panel).toBeVisible();
   return panel;
@@ -117,13 +117,13 @@ test('FULL_STACK_FAKE_UPSTREAM retains a frame across failure and an explicit re
   );
   expect(apiRequests).toHaveLength(0);
 
-  const question = panel.getByRole('textbox', {name: 'Type a question for Nova'});
+  const question = panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'});
   await question.fill('Use the attached lesson frame and ask one check question.');
   const firstResponsePromise = page.waitForResponse((response) =>
     response.request().method() === 'POST' &&
     new URL(response.url()).pathname === '/api/nova'
   );
-  await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+  await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
   const firstResponse = await firstResponsePromise;
   expect(firstResponse.status()).toBe(502);
   const firstBody = await firstResponse.json() as {
@@ -133,7 +133,7 @@ test('FULL_STACK_FAKE_UPSTREAM retains a frame across failure and an explicit re
   expect(firstBody.error.code).toBe('NOVA_UNAVAILABLE');
   await expectFailedProviderAttempts(firstBody.requestId);
   await expect(panel.locator('.lesson-shell2__nova-notice')).toHaveText(
-    'Nova’s service is temporarily unavailable. Please try again.',
+    'Nova Tutor’s service is temporarily unavailable. Please try again.',
   );
   await expect(panel).toHaveAttribute(
     'data-tutor-frame-sharing',
@@ -150,7 +150,7 @@ test('FULL_STACK_FAKE_UPSTREAM retains a frame across failure and an explicit re
     response.request().method() === 'POST' &&
     new URL(response.url()).pathname === '/api/nova'
   );
-  await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+  await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
   const secondResponse = await secondResponsePromise;
   expect(secondResponse.status()).toBe(502);
   const secondBody = await secondResponse.json() as {

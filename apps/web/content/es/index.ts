@@ -36,7 +36,7 @@ export const esContent = {
       exploreLinks: [
         { label: "Inicio de aprendizaje", href: "/" },
         { label: "Lección Números negativos", href: "/courses/4/3?mode=focus" },
-        { label: "Aprender con Nova", href: "/courses/4/3?mode=focus" },
+        { label: "Aprender con Nova Tutor", href: "/courses/4/3?mode=focus" },
         { label: "Currículo y evidencia", href: "/curriculum" },
       ],
       helpLinks: [
@@ -786,7 +786,7 @@ export const esContent = {
         {
           id: "g4-l3-negative-numbers",
           title: "Grade 4 Lesson 3: Negative Numbers",
-          summary: "Avanza por ocho secciones, repite explicaciones visuales, pide ayuda apropiada para la edad a Nova y continúa desde el progreso guardado localmente.",
+          summary: "Avanza por ocho secciones, repite explicaciones visuales, pide ayuda apropiada para la edad a Nova Tutor y continúa desde el progreso guardado localmente.",
           conceptLabel: "Lección",
           concept: "Números negativos y la recta numérica",
           statusLabel: "Muestra ejecutable",
@@ -836,7 +836,7 @@ export const esContent = {
         {
           id: "g5-l4-number-lines",
           title: "Grade 5 Lesson 4: Number Lines",
-          summary: "Explora rectas numéricas en ocho secciones, utiliza los apoyos, pide a Nova ayuda apropiada para la edad y continúa desde el progreso guardado localmente.",
+          summary: "Explora rectas numéricas en ocho secciones, utiliza los apoyos, pide a Nova Tutor ayuda apropiada para la edad y continúa desde el progreso guardado localmente.",
           conceptLabel: "Lección",
           concept: "Rectas numéricas",
           statusLabel: "Lección funcional en JavaScript actual",
@@ -970,7 +970,7 @@ export const esContent = {
         eyebrow: "Borrador del aviso de privacidad",
         title: "Una experiencia educativa diseñada para saber menos sobre ti",
         summary:
-          "Puedes usar las ocho lecciones en JavaScript actual sin cuenta, nombre, correo electrónico, escuela, clase, pago ni perfil docente. Nova Tutor solo aparece en los cursos compatibles que HELP Math haya habilitado expresamente. Este aviso explica qué permanece en tu navegador, qué se envía al almacén de registros de aprendizaje y qué necesita Nova cuando confirmas una solicitud de ayuda.",
+          "Puedes usar las ocho lecciones en JavaScript actual sin cuenta, nombre, correo electrónico, escuela, clase, pago ni perfil docente. Nova Tutor solo aparece en los cursos compatibles que HELP Math haya habilitado expresamente. Este aviso explica qué permanece en tu navegador, qué se envía al almacén de registros de aprendizaje y qué necesita Nova Tutor cuando confirmas una solicitud de ayuda.",
       },
       effectiveDateLabel: "Última actualización",
       effectiveDate: "23 de agosto de 2026",
@@ -991,7 +991,7 @@ export const esContent = {
           paragraphs: [
             "La lección guarda en localStorage de tu dispositivo la página actual, las listas de páginas visitadas y completadas, el idioma de la interfaz, los recuentos de repeticiones y la barra de progreso derivada de ese estado. Así el mismo navegador puede continuar la lección, pero no es una cuenta ni un historial de progreso en la nube y puede desaparecer si borras los datos del navegador.",
             "Un UUID aleatorio de sesión para eventos y un contador de secuencia se guardan solo en sessionStorage durante la sesión de la pestaña actual. No son una cuenta nominal del estudiante y se eliminan cuando se borra ese almacenamiento de sesión.",
-            "Si la entrega de eventos no está disponible temporalmente, una bandeja de salida en localStorage puede conservar como máximo 200 eventos de formato cerrado. Los siete días son el periodo válido para reintentos: al volver a cargar la aplicación, los registros más antiguos se ignoran y se eliminan de localStorage. Si no vuelves a abrir la aplicación, sus bytes serializados pueden permanecer físicamente más de siete días hasta que el navegador o la persona usuaria borre los datos del sitio. La bandeja no guarda conversaciones de Nova, respuestas de texto libre, grabaciones de voz, fotos ni imágenes de la lección.",
+            "Si la entrega de eventos no está disponible temporalmente, una bandeja de salida en localStorage puede conservar como máximo 200 eventos de formato cerrado. Los siete días son el periodo válido para reintentos: al volver a cargar la aplicación, los registros más antiguos se ignoran y se eliminan de localStorage. Si no vuelves a abrir la aplicación, sus bytes serializados pueden permanecer físicamente más de siete días hasta que el navegador o la persona usuaria borre los datos del sitio. La bandeja no guarda conversaciones de Nova Tutor, respuestas de texto libre, grabaciones de voz, fotos ni imágenes de la lección.",
           ],
         },
         {
@@ -1011,10 +1011,10 @@ export const esContent = {
           id: "nova",
           title: "4. Nova Tutor y entrada por voz",
           paragraphs: [
-            "Cuando Nova Tutor está habilitado para el curso compatible actual y pides ayuda, HELP Math envía mediante su servidor del mismo origen la pregunta que confirmas, una parte acotada del historial de conversación de esta sesión del navegador y el contexto canónico y fiable del curso y la página actuales. El servidor envía esos datos a OpenRouter para solicitar el modelo exacto GPT-5.6 Luna. Que una lección sea funcional no significa automáticamente que Nova sea compatible con ella.",
-            "Solo se incluye una imagen de la lección cuando el contexto de imagen está habilitado por separado y eliges expresamente «Adjuntar el fotograma actual de la lección» para esa pregunta. En esta versión, Nova no acepta archivos de imagen locales, fotos de la cámara ni cámara o vídeo en directo. El adjunto se prepara únicamente a partir del fotograma de la lección que ya muestra el navegador.",
+            "Cuando Nova Tutor está habilitado para el curso compatible actual y pides ayuda, HELP Math envía mediante su servidor del mismo origen la pregunta que confirmas, una parte acotada del historial de conversación de esta sesión del navegador y el contexto canónico y fiable del curso y la página actuales. El servidor envía esos datos a OpenRouter para solicitar el modelo exacto GPT-5.6 Luna. Que una lección sea funcional no significa automáticamente que Nova Tutor sea compatible con ella.",
+            "Solo se incluye una imagen de la lección cuando el contexto de imagen está habilitado por separado y eliges expresamente «Adjuntar el fotograma actual de la lección» para esa pregunta. En esta versión, Nova Tutor no acepta archivos de imagen locales, fotos de la cámara ni cámara o vídeo en directo. El adjunto se prepara únicamente a partir del fotograma de la lección que ya muestra el navegador.",
             "La entrada por voz es opcional y se habilita por separado. El reconocimiento de voz coloca una transcripción en el borrador de la pregunta para que puedas revisarla o editarla; después debes confirmar el envío. HELP Math recibe la transcripción confirmada, no el audio original del micrófono. Sin embargo, tu navegador, sistema operativo o proveedor de reconocimiento de voz puede recibir y procesar el audio original según sus propios términos antes de devolver la transcripción.",
-            "HELP Math configura cada solicitud de Nova para exigir una ruta apta para retención cero de datos, rechazar la recopilación de datos por el proveedor y requerir compatibilidad con todos los parámetros enviados. Son solicitudes y requisitos de enrutamiento para OpenRouter y el proveedor del modelo enrutado, no una garantía absoluta de que ningún sistema externo procese o conserve metadatos de la solicitud o señales de seguridad. HELP Math no conserva intencionadamente la conversación de Nova en la aplicación. Evita decir o escribir información personal o sensible.",
+            "HELP Math configura cada solicitud de Nova Tutor para exigir una ruta apta para retención cero de datos, rechazar la recopilación de datos por el proveedor y requerir compatibilidad con todos los parámetros enviados. Son solicitudes y requisitos de enrutamiento para OpenRouter y el proveedor del modelo enrutado, no una garantía absoluta de que ningún sistema externo procese o conserve metadatos de la solicitud o señales de seguridad. HELP Math no conserva intencionadamente la conversación de Nova Tutor en la aplicación. Evita decir o escribir información personal o sensible.",
           ],
         },
         {
@@ -1054,7 +1054,7 @@ export const esContent = {
           id: "choices",
           title: "9. Tus opciones",
           paragraphs: [
-            "Puedes leer las páginas públicas sin iniciar la lección, usar Nova, activar el reconocimiento de voz opcional, adjuntar expresamente la imagen actual de la lección ni introducir nada en la página de contacto pausada. Los controles de datos del sitio del navegador pueden borrar el progreso y los eventos en espera de localStorage, los identificadores de sessionStorage y la cookie hm_lrs_anon_v1. Borrar la cookie restablece el identificador seudónimo de eventos futuros, pero borrar los datos del navegador no elimina los eventos ya entregados al LRS.",
+            "Puedes leer las páginas públicas sin iniciar la lección, usar Nova Tutor, activar el reconocimiento de voz opcional, adjuntar expresamente la imagen actual de la lección ni introducir nada en la página de contacto pausada. Los controles de datos del sitio del navegador pueden borrar el progreso y los eventos en espera de localStorage, los identificadores de sessionStorage y la cookie hm_lrs_anon_v1. Borrar la cookie restablece el identificador seudónimo de eventos futuros, pero borrar los datos del navegador no elimina los eventos ya entregados al LRS.",
             "El sitio no ofrece actualmente un canal para solicitar acceso, corrección o eliminación de un registro seudónimo. Si se habilita más adelante un canal autorizado para adultos, el aviso revisado deberá explicar cómo presentar la solicitud y cómo se comprobarán la identidad, la ley y los límites del sistema.",
           ],
         },
@@ -1070,7 +1070,7 @@ export const esContent = {
       contact: {
         title: "Canal de solicitudes de privacidad no disponible",
         body:
-          "La página de contacto solo muestra el estado de disponibilidad y no recopila ni envía solicitudes de privacidad. No introduzcas allí nombres de estudiantes, expedientes escolares, conversaciones con Nova ni otra información.",
+          "La página de contacto solo muestra el estado de disponibilidad y no recopila ni envía solicitudes de privacidad. No introduzcas allí nombres de estudiantes, expedientes escolares, conversaciones con Nova Tutor ni otra información.",
         action: { label: "Consultar disponibilidad de contacto", href: "/es/contact?topic=privacy" },
       },
     },
@@ -1113,15 +1113,15 @@ export const esContent = {
           title: "3. Progreso y eventos de aprendizaje",
           paragraphs: [
             "El progreso se guarda en el navegador actual y no constituye certificado, calificación, expediente escolar ni historial de cuenta entre dispositivos. Borrar los datos del navegador puede restablecerlo.",
-            "El sitio envía a un LRS de Learning Locker eventos xAPI seudónimos del ciclo de la lección, vistas y finalización de páginas y uso de herramientas de apoyo. El reproductor actual no emite resultados de ejercicios. Los eventos no incluyen nombres, correos, conversaciones con Nova, respuestas de texto libre, voz original, fotos ni imágenes de la lección. Consulta el Aviso de privacidad para conocer detalles y opciones.",
+            "El sitio envía a un LRS de Learning Locker eventos xAPI seudónimos del ciclo de la lección, vistas y finalización de páginas y uso de herramientas de apoyo. El reproductor actual no emite resultados de ejercicios. Los eventos no incluyen nombres, correos, conversaciones con Nova Tutor, respuestas de texto libre, voz original, fotos ni imágenes de la lección. Consulta el Aviso de privacidad para conocer detalles y opciones.",
           ],
         },
         {
           id: "nova",
           title: "4. Nova Tutor",
           paragraphs: [
-            "Nova Tutor solo está disponible en los cursos compatibles que HELP Math haya habilitado expresamente. Que una lección sea funcional no autoriza ni promete por sí solo el acceso a Nova. Cuando está disponible, Nova usa OpenRouter para solicitar el modelo exacto GPT-5.6 Luna y responder solicitudes de aprendizaje matemático. Las respuestas de IA pueden ser incompletas o incorrectas y no constituyen calificación oficial, diagnóstico, decisión de ubicación ni sustituyen a un docente o adulto de confianza.",
-            "Una solicitud confirmada puede incluir tu pregunta actual, una parte acotada del historial de conversación con Nova de esta sesión del navegador y el contexto canónico y fiable del curso y la página. Envía solo la información necesaria para la pregunta matemática. No envíes nombres, datos de contacto, expedientes, contraseñas, información médica ni otro material sensible.",
+            "Nova Tutor solo está disponible en los cursos compatibles que HELP Math haya habilitado expresamente. Que una lección sea funcional no autoriza ni promete por sí solo el acceso a Nova Tutor. Cuando está disponible, Nova Tutor usa OpenRouter para solicitar el modelo exacto GPT-5.6 Luna y responder solicitudes de aprendizaje matemático. Las respuestas de IA pueden ser incompletas o incorrectas y no constituyen calificación oficial, diagnóstico, decisión de ubicación ni sustituyen a un docente o adulto de confianza.",
+            "Una solicitud confirmada puede incluir tu pregunta actual, una parte acotada del historial de conversación con Nova Tutor de esta sesión del navegador y el contexto canónico y fiable del curso y la página. Envía solo la información necesaria para la pregunta matemática. No envíes nombres, datos de contacto, expedientes, contraseñas, información médica ni otro material sensible.",
             "Si el contexto de imagen está habilitado por separado, puedes elegir expresamente «Adjuntar el fotograma actual de la lección» para una pregunta. Esta versión no acepta archivos de imagen locales, fotos de la cámara ni cámara o vídeo en directo. Si la entrada por voz está habilitada por separado, el reconocimiento produce un borrador editable y no lo envía hasta que lo confirmas; HELP Math recibe la transcripción confirmada, no el audio original, aunque tu navegador, sistema operativo o proveedor de reconocimiento de voz puede procesar el audio del micrófono según sus propios términos.",
             "HELP Math solicita y exige una ruta de proveedor apta para retención cero de datos y rechaza la recopilación de datos del proveedor en cada solicitud, pero esos controles de enrutamiento de terceros no garantizan de forma absoluta que no se procesen o conserven metadatos de la solicitud o señales de seguridad. Consulta el Borrador del aviso de privacidad para conocer el flujo de datos propuesto y la puerta pendiente de revisión del titular y asesoría legal.",
           ],
@@ -1135,7 +1135,7 @@ export const esContent = {
           bullets: [
             "No interfieras con el sitio, eludas medidas de seguridad o acceso ni sobrecargues los servicios.",
             "No uses sistemas automatizados para extraer, copiar o redistribuir a gran escala el archivo o las demostraciones sin permiso escrito.",
-            "No cargues código malicioso, suplantes a alguien, investigues credenciales de proveedores ni uses Nova o cualquier futuro flujo de contacto para abuso, correo basura o actividades ilícitas.",
+            "No cargues código malicioso, suplantes a alguien, investigues credenciales de proveedores ni uses Nova Tutor o cualquier futuro flujo de contacto para abuso, correo basura o actividades ilícitas.",
             "No envíes expedientes, contraseñas, información identificativa ni otro material sensible de otra persona.",
           ],
         },

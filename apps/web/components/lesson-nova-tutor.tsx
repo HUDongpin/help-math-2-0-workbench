@@ -180,20 +180,20 @@ function novaErrorMessage(locale: 'en' | 'es', code: string) {
   switch (code) {
     case 'NOVA_NOT_CONFIGURED':
       return spanish
-        ? 'Nova no está configurado ahora. Pide ayuda a tu docente e inténtalo más tarde.'
-        : 'Nova is not configured right now. Ask your teacher for help and try again later.';
+        ? 'Nova Tutor no está configurado ahora. Pide ayuda a tu docente e inténtalo más tarde.'
+        : 'Nova Tutor is not configured right now. Ask your teacher for help and try again later.';
     case 'NOVA_TIMEOUT':
       return spanish
-        ? 'Nova tardó demasiado. Inténtalo de nuevo.'
-        : 'Nova took too long. Please try again.';
+        ? 'Nova Tutor tardó demasiado. Inténtalo de nuevo.'
+        : 'Nova Tutor took too long. Please try again.';
     case 'NOVA_BUSY':
       return spanish
-        ? 'Nova está ocupado. Espera un momento e inténtalo de nuevo.'
-        : 'Nova is busy. Wait a moment and try again.';
+        ? 'Nova Tutor está ocupado. Espera un momento e inténtalo de nuevo.'
+        : 'Nova Tutor is busy. Wait a moment and try again.';
     case 'NOVA_COURSE_NOT_AVAILABLE':
       return spanish
-        ? 'Nova no está disponible para esta lección. Sigue usando los apoyos de la página.'
-        : 'Nova is not available for this lesson. Keep using the supports on this page.';
+        ? 'Nova Tutor no está disponible para esta lección. Sigue usando los apoyos de la página.'
+        : 'Nova Tutor is not available for this lesson. Keep using the supports on this page.';
     case 'NOVA_FRAME_NOT_AVAILABLE':
       return spanish
         ? 'No se puede compartir el fotograma actual. Quita el fotograma y envía solo el texto.'
@@ -212,50 +212,65 @@ function novaErrorMessage(locale: 'en' | 'es', code: string) {
         : 'This session failed a security check. Refresh the page and try again.';
     case 'INVALID_RESPONSE':
       return spanish
-        ? 'La respuesta de Nova no se pudo leer de forma segura. Inténtalo de nuevo.'
-        : 'Nova’s reply could not be read safely. Please try again.';
+        ? 'La respuesta de Nova Tutor no se pudo leer de forma segura. Inténtalo de nuevo.'
+        : 'Nova Tutor’s reply could not be read safely. Please try again.';
     case 'NETWORK_ERROR':
       return spanish
-        ? 'No se pudo conectar con Nova. Revisa tu conexión e inténtalo de nuevo.'
-        : 'Could not connect to Nova. Check your connection and try again.';
+        ? 'No se pudo conectar con Nova Tutor. Revisa tu conexión e inténtalo de nuevo.'
+        : 'Could not connect to Nova Tutor. Check your connection and try again.';
     case 'NOVA_UNAVAILABLE':
       return spanish
-        ? 'El servicio de Nova no está disponible temporalmente. Inténtalo de nuevo.'
-        : 'Nova’s service is temporarily unavailable. Please try again.';
+        ? 'El servicio de Nova Tutor no está disponible temporalmente. Inténtalo de nuevo.'
+        : 'Nova Tutor’s service is temporarily unavailable. Please try again.';
     default:
       return spanish
-        ? 'Nova no pudo responder de forma segura. Inténtalo de nuevo.'
-        : 'Nova could not respond safely. Please try again.';
+        ? 'Nova Tutor no pudo responder de forma segura. Inténtalo de nuevo.'
+        : 'Nova Tutor could not respond safely. Please try again.';
   }
 }
 
-function useNovaConversation({
+/**
+ * The lesson shell owns this state, so closing the panel or changing page
+ * keeps the chat. It stays in memory only, and a new `scope` (another lesson,
+ * mode, language or account) starts an empty one.
+ */
+export function useNovaConversation({
   context,
   locale,
   mode,
   onProviderConfirmed,
+  scope,
 }: {
-  context: TutorPageContext;
+  context: TutorPageContext | undefined;
   locale: 'en' | 'es';
   mode: NovaTutorMode;
   onProviderConfirmed?: (model: NovaTutorModel) => void;
+  scope: string;
 }) {
   const [conversation, setConversation] = useState<NovaConversationEntry[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [lastModel, setLastModel] = useState<NovaTutorModel | null>(null);
+  const [shownScope, setShownScope] = useState(scope);
   const conversationRef = useRef<NovaConversationEntry[]>([]);
   const busyRef = useRef(false);
   const requestRef = useRef<AbortController | null>(null);
-  const mountedRef = useRef(true);
 
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      requestRef.current?.abort();
-    };
-  }, []);
+  // Clear during render, so one account never sees another account's chat.
+  if (shownScope !== scope) {
+    setShownScope(scope);
+    setConversation([]);
+    setBusy(false);
+    setError('');
+    setLastModel(null);
+  }
+
+  useEffect(() => () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    conversationRef.current = [];
+    busyRef.current = false;
+  }, [scope]);
 
   const askNova = useCallback(async (
     rawMessage: string,
@@ -263,15 +278,22 @@ function useNovaConversation({
     inputMethod: NovaTutorInputMethod = 'typed',
   ) => {
     const message = rawMessage.trim().slice(0, 1_200);
-    if (!message || busyRef.current) return false;
+    if (!context || !message || busyRef.current) return false;
 
     busyRef.current = true;
     setBusy(true);
     setError('');
     // Show the pending question immediately. Only completed exchanges belong
     // in subsequent requests, including when a learner retries a failed send.
-    const history = boundedNovaHistory(conversationRef.current);
-    const pending: NovaConversationEntry[] = [...conversationRef.current, {role: 'user', text: message}];
+    // Quiz questions stay on quiz pages: an ordinary page has no hint-only rule.
+    const history = boundedNovaHistory(context.assessment
+      ? conversationRef.current
+      : conversationRef.current.filter((entry) => !entry.assessment));
+    const assessment = context.assessment;
+    const pending: NovaConversationEntry[] = [
+      ...conversationRef.current,
+      {role: 'user', text: message, assessment},
+    ];
     setConversation(pending);
     const controller = new AbortController();
     requestRef.current = controller;
@@ -331,32 +353,37 @@ function useNovaConversation({
         throw new NovaClientError('INVALID_RESPONSE');
       }
 
-      if (mountedRef.current) {
-        conversationRef.current = [...pending, {role: 'assistant', text: payload.reply.trim()}];
-        setConversation(conversationRef.current);
-        setLastModel(payload.model);
-        onProviderConfirmed?.(payload.model);
-      }
+      // Null means the chat was cleared while waiting: restore nothing.
+      if (controller.signal.aborted) return null;
+      conversationRef.current = [
+        ...pending,
+        {role: 'assistant', text: payload.reply.trim(), assessment},
+      ];
+      setConversation(conversationRef.current);
+      setLastModel(payload.model);
+      onProviderConfirmed?.(payload.model);
       return true;
     } catch (caught) {
-      if (controller.signal.aborted) return false;
+      if (controller.signal.aborted) return null;
       const code = caught instanceof NovaClientError
         ? caught.code
         : 'NETWORK_ERROR';
-      if (mountedRef.current) {
-        setConversation(conversationRef.current);
-        setError(novaErrorMessage(locale, code));
-      }
+      setConversation(conversationRef.current);
+      setError(novaErrorMessage(locale, code));
       return false;
     } finally {
-      if (requestRef.current === controller) requestRef.current = null;
-      busyRef.current = false;
-      if (mountedRef.current) setBusy(false);
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   }, [context, locale, mode, onProviderConfirmed]);
 
   return {askNova, busy, conversation, error, lastModel};
 }
+
+export type NovaConversation = ReturnType<typeof useNovaConversation>;
 
 function useNovaSpeech({
   busy,
@@ -585,25 +612,22 @@ function useTutorPanelFocus(modal: boolean) {
   return {closeRef, panelRef};
 }
 
-function NovaPanelHeader({closeRef, locale, mode, onClose, page}: {
+function NovaPanelHeader({closeRef, locale, mode, onClose}: {
   closeRef: Ref<HTMLButtonElement>;
   locale: 'en' | 'es';
   mode: 'hints' | 'chat';
   onClose: () => void;
-  page: number;
 }) {
   const es = locale === 'es';
   return <header className="lesson-shell2__nova-panel-header">
-    <div>
+    <div data-nova-header-mode={mode}>
       <h2 aria-label="Nova Tutor"><NovaTutorBrand /></h2>
-      <p>
-        {mode === 'hints' ? (es ? 'Pistas' : 'Lesson hints') : (es ? 'Chat de IA' : 'AI chat')}
-        <span aria-hidden="true"> · </span>
-        <span className="lesson-shell2__nova-info-page">{es ? 'Página' : 'Page'} {page}</span>
-      </p>
+      {mode === 'hints'
+        ? <p>{es ? 'Pistas' : 'Lesson hints'}</p>
+        : <span className="lesson-shell2__nova-kind">{es ? 'IA' : 'AI'}</span>}
     </div>
     <button type="button" className="lesson-shell2__nova-close" ref={closeRef}
-      aria-label={es ? 'Cerrar Nova' : 'Close Nova'} onClick={onClose}>
+      aria-label={es ? 'Cerrar Nova Tutor' : 'Close Nova Tutor'} onClick={onClose}>
       <X aria-hidden="true" size={22} />
     </button>
   </header>;
@@ -648,8 +672,9 @@ export function NovaLessonHelp({
     id={id} ref={panelRef} role={modal ? 'dialog' : undefined} aria-modal={modal || undefined}
     aria-label={es ? 'Nova Tutor · Ayuda de la lección' : 'Nova Tutor · Lesson help'}
     aria-describedby={`${id}-title`}>
-    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="hints" onClose={onClose} page={page} />
+    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="hints" onClose={onClose} />
     <div className="lesson-shell2__nova-info-content">
+      <span className="sr-only lesson-shell2__nova-info-page">{es ? 'Página' : 'Page'} {page}</span>
       <span className="sr-only" id={`${id}-title`} lang={pageLanguage}>{pageTitle}</span>
       <div key={`${page}:${animationId}`}>
         {tips.map(([Icon, question, tip], i) => <details
@@ -675,8 +700,8 @@ export function NovaLessonHelp({
 }
 
 /**
- * Focus and Study Nova surface. Conversation is held only in React memory:
- * it is not persisted, and the browser sends voice transcripts rather than
+ * Focus and Study Nova surface. The lesson shell holds the conversation in
+ * React memory only: it is not persisted, and the browser sends voice transcripts rather than
  * application-recorded audio. A frame is sent only after explicit attachment.
  */
 export function LessonNovaTutor({
@@ -686,8 +711,8 @@ export function LessonNovaTutor({
   id,
   locale,
   modal = false,
+  nova,
   onClose,
-  onProviderConfirmed,
   placement = 'focus',
 }: {
   capabilities: NovaClientCapabilities;
@@ -696,8 +721,8 @@ export function LessonNovaTutor({
   id: string;
   locale: 'en' | 'es';
   modal?: boolean;
+  nova: NovaConversation;
   onClose: () => void;
-  onProviderConfirmed?: (model: NovaTutorModel) => void;
   placement?: 'focus' | 'study';
 }) {
   const spanish = locale === 'es';
@@ -711,13 +736,14 @@ export function LessonNovaTutor({
   const threadRef = useRef<HTMLDivElement>(null);
   const framePlacementRef = useRef(tutorPlacementKey(context));
   const placementKey = tutorPlacementKey(context);
+  const [shownPlacement, setShownPlacement] = useState(placementKey);
+  // The chat and draft follow the learner; a page picture never does.
+  if (shownPlacement !== placementKey) {
+    setShownPlacement(placementKey);
+    setAttachedFrame(null);
+    setNotice('');
+  }
   const contextLabel = tutorContextSummary(context);
-  const nova = useNovaConversation({
-    context,
-    locale,
-    mode: placement,
-    onProviderConfirmed,
-  });
   const currentFrameSnapshot = capabilities.currentLessonFrame &&
       frameMatchesContext(frameSnapshot, context)
     ? frameSnapshot
@@ -757,14 +783,14 @@ export function LessonNovaTutor({
     setNotice('');
     const frameForRequest = currentAttachedFrame ?? undefined;
     const succeeded = await nova.askNova(message, frameForRequest, inputMethod);
-    if (!succeeded && inputRef.current?.value === '') {
+    if (succeeded === false && inputRef.current?.value === '') {
       speech.restoreDraft(rawQuestion, inputMethod);
     }
     if (succeeded && frameForRequest) {
       setAttachedFrame(null);
       setNotice(spanish
-        ? 'Nova recibió el fotograma de esta pregunta; ya no está adjunto.'
-        : 'Nova received the lesson frame for this question; it is no longer attached.');
+        ? 'Nova Tutor recibió el fotograma de esta pregunta; ya no está adjunto.'
+        : 'Nova Tutor received the lesson frame for this question; it is no longer attached.');
     }
   }, [capabilities.speechToDraft, currentAttachedFrame, framePreparing, keepKeyboardFocus, nova, spanish, speech]);
 
@@ -817,13 +843,13 @@ export function LessonNovaTutor({
 
   const directReply = nova.lastModel === NOVA_DIRECT_OPENAI_MODEL;
   const statusDetail = nova.busy
-    ? (spanish ? 'Nova está pensando…' : 'Nova is thinking…')
+    ? (spanish ? 'Nova Tutor está pensando…' : 'Nova Tutor is thinking…')
     : nova.error
-      ? (spanish ? 'Nova no pudo responder.' : 'Nova could not respond.')
+      ? (spanish ? 'Nova Tutor no pudo responder.' : 'Nova Tutor could not respond.')
       : directReply
         ? (spanish ? 'Los mensajes recientes se envían a OpenAI.' : 'Recent messages are sent to OpenAI.')
         : nova.lastModel
-          ? `${NOVA_TUTOR_DISPLAY_NAME} · ${spanish ? 'solo en esta sesión' : 'this session only'}`
+          ? null
           : (spanish
               ? '¿Qué has intentado? Te ayudo con el siguiente paso.'
               : 'What have you tried? I’ll help you find the next step.');
@@ -857,8 +883,7 @@ export function LessonNovaTutor({
     ref={panelRef}
     role={modal ? 'dialog' : undefined}
   >
-    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="chat"
-      onClose={onClose} page={context.globalPageOrdinal} />
+    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="chat" onClose={onClose} />
     <span className="sr-only" id={`${instanceId}-page`}>{contextLabel}</span>
     <section
       aria-label={spanish ? 'Conversación con Nova Tutor' : 'Nova Tutor conversation'}
@@ -876,16 +901,11 @@ export function LessonNovaTutor({
               : 'welcome'}
         role="status"
       >
-        <span>{statusDetail}</span>
-        {context.assessment
-          ? <span>{spanish
-              ? 'En esta evaluación, Nova te dará pistas sin decirte la respuesta ni confirmarla.'
-              : 'In this assessment, Nova can give hints without giving or checking the answer.'}</span>
-          : null}
+        {statusDetail && <span>{statusDetail}</span>}
       </div>
 
       <div
-        aria-label={spanish ? 'Conversación de Nova' : 'Nova conversation'}
+        aria-label={spanish ? 'Mensajes' : 'Messages'}
         aria-live="polite"
         className="lesson-shell2__nova-thread"
         data-nova-thread-empty={nova.conversation.length === 0 && !nova.busy ? 'true' : 'false'}
@@ -897,9 +917,9 @@ export function LessonNovaTutor({
               data-nova-message-role={entry.role}
               key={`${entry.role}-${index}`}
             >
-              <strong>{entry.role === 'assistant'
-                ? 'Nova'
-                : (spanish ? 'Tú' : 'You')}</strong>
+              <span className="sr-only">{entry.role === 'assistant'
+                ? 'Nova Tutor:'
+                : (spanish ? 'Tú:' : 'You:')}</span>
               {' '}
               {entry.role === 'assistant'
                 ? <NovaMarkdown text={entry.text} />
@@ -907,7 +927,7 @@ export function LessonNovaTutor({
             </div>)}
         {nova.busy
           ? <div className="lesson-shell2__nova-message" data-nova-message-role="loading">
-              <strong>Nova</strong>{' '}
+              <span className="sr-only">Nova Tutor:</span>{' '}
               <span>{spanish ? 'Pensando en una pista útil…' : 'Thinking of a helpful next step…'}</span>
             </div>
           : null}
@@ -941,7 +961,7 @@ export function LessonNovaTutor({
         }}
       >
         <label className="sr-only" htmlFor={`${instanceId}-nova-question`}>
-          {spanish ? 'Escribe una pregunta para Nova' : 'Type a question for Nova'}
+          {spanish ? 'Escribe una pregunta para Nova Tutor' : 'Type a question for Nova Tutor'}
         </label>
         <textarea
           id={`${instanceId}-nova-question`}
@@ -990,7 +1010,7 @@ export function LessonNovaTutor({
                     aria-label={speech.availability === 'available'
                       ? speech.listening
                         ? (spanish ? 'Dejar de escuchar y revisar la transcripción' : 'Stop listening and review transcript')
-                        : (spanish ? 'Dictar un borrador para Nova' : 'Dictate a draft for Nova')
+                        : (spanish ? 'Dictar un borrador para Nova Tutor' : 'Dictate a draft for Nova Tutor')
                       : (spanish
                           ? 'El dictado no está disponible en este navegador'
                           : 'Dictation is unavailable in this browser')}
@@ -1013,7 +1033,7 @@ export function LessonNovaTutor({
               : null}
           </div>
           <button
-            aria-label={spanish ? 'Enviar pregunta a Nova' : 'Send question to Nova'}
+            aria-label={spanish ? 'Enviar pregunta a Nova Tutor' : 'Send question to Nova Tutor'}
             className="lesson-shell2__nova-send"
             disabled={nova.busy || framePreparing || speech.listening || !question.trim()}
             type="submit"
@@ -1033,28 +1053,22 @@ export function LessonNovaClassroomBand({
   frameSnapshot,
   id,
   locale,
+  nova,
   onClose,
-  onProviderConfirmed,
 }: {
   capabilities: NovaClientCapabilities;
   context: TutorPageContext;
   frameSnapshot: TutorFrameSnapshot | null;
   id: string;
   locale: 'en' | 'es';
+  nova: NovaConversation;
   onClose: () => void;
-  onProviderConfirmed?: (model: NovaTutorModel) => void;
 }) {
   const spanish = locale === 'es';
   const contextLabel = tutorContextSummary(context);
   const inputId = useId().replace(/:/gu, '');
   const [question, setQuestion] = useState('');
   const [speechNotice, setSpeechNotice] = useState('');
-  const nova = useNovaConversation({
-    context,
-    locale,
-    mode: 'classroom',
-    onProviderConfirmed,
-  });
   const updateSpeechDraft = useCallback((transcript: string) => {
     setQuestion(transcript);
   }, []);
@@ -1078,7 +1092,7 @@ export function LessonNovaClassroomBand({
     setQuestion('');
     setSpeechNotice('');
     const succeeded = await nova.askNova(message, undefined, inputMethod);
-    if (!succeeded) speech.restoreDraft(rawQuestion, inputMethod);
+    if (succeeded === false) speech.restoreDraft(rawQuestion, inputMethod);
   }, [capabilities.speechToDraft, nova, spanish, speech]);
   const currentFrameSnapshot = capabilities.currentLessonFrame &&
       frameMatchesContext(frameSnapshot, context)
@@ -1087,7 +1101,7 @@ export function LessonNovaClassroomBand({
   const latestUser = [...nova.conversation].reverse().find((entry) => entry.role === 'user');
   const latestAnswer = [...nova.conversation].reverse().find((entry) => entry.role === 'assistant');
   const answer = nova.busy
-    ? (spanish ? 'Nova está pensando…' : 'Nova is thinking…')
+    ? (spanish ? 'Nova Tutor está pensando…' : 'Nova Tutor is thinking…')
     : nova.error || latestAnswer?.text || speechNotice || (capabilities.speechToDraft
       ? (spanish
           ? 'Usa el micrófono o escribe una pregunta sobre esta página.'
@@ -1123,7 +1137,7 @@ export function LessonNovaClassroomBand({
             aria-label={speech.availability === 'available'
               ? speech.listening
                 ? (spanish ? 'Dejar de escuchar y revisar la transcripción' : 'Stop listening and review transcript')
-                : (spanish ? 'Dictar un borrador para Nova' : 'Dictate a draft for Nova')
+                : (spanish ? 'Dictar un borrador para Nova Tutor' : 'Dictate a draft for Nova Tutor')
               : (spanish
                   ? 'El dictado no está disponible en este navegador'
                   : 'Dictation is unavailable in this browser')}
@@ -1164,7 +1178,7 @@ export function LessonNovaClassroomBand({
             ? 'Aún no se registró una pregunta.'
             : 'No question recorded yet.')}</span></p>
         <p className="lesson-shell2__nova-classroom-answer">
-          <strong>{nova.lastModel ? `Nova · ${NOVA_TUTOR_DISPLAY_NAME}` : 'Nova'}</strong>
+          <strong>{nova.lastModel ? `Nova Tutor · ${NOVA_TUTOR_DISPLAY_NAME}` : 'Nova Tutor'}</strong>
           <span>{answer}</span>
         </p>
       </div>
@@ -1178,8 +1192,8 @@ export function LessonNovaClassroomBand({
       >
         <label className="sr-only" htmlFor={`${inputId}-classroom-question`}>
           {spanish
-            ? 'Escribe una pregunta del aula para Nova'
-            : 'Type a classroom question for Nova'}
+            ? 'Escribe una pregunta del aula para Nova Tutor'
+            : 'Type a classroom question for Nova Tutor'}
         </label>
         <input
           disabled={nova.busy}
@@ -1197,8 +1211,8 @@ export function LessonNovaClassroomBand({
         />
         <button
           aria-label={spanish
-            ? 'Enviar pregunta del aula a Nova'
-            : 'Send classroom question to Nova'}
+            ? 'Enviar pregunta del aula a Nova Tutor'
+            : 'Send classroom question to Nova Tutor'}
           className="lesson-shell2__nova-send"
           disabled={nova.busy || speech.listening || !question.trim()}
           type="submit"
@@ -1208,7 +1222,7 @@ export function LessonNovaClassroomBand({
       </form>
     </div>
     <button
-      aria-label={spanish ? 'Cerrar Nova' : 'Close Nova'}
+      aria-label={spanish ? 'Cerrar Nova Tutor' : 'Close Nova Tutor'}
       className="lesson-shell2__nova-classroom-close"
       onClick={onClose}
       type="button"

@@ -1011,7 +1011,7 @@ test('Focus toolbar keeps Replay, Volume, and the Nova brand in DOM order', asyn
   assert.ok(novaIndex > volumeIndex);
   assert.match(shell, /const tutorAvailable = modernWide && novaCapabilities\.text && Boolean\(tutorContext\)/);
   assert.match(shell, /\{tutorAvailable && tutorContext\s*\? <button\s+aria-controls=\{tutorPanelId\}\s+aria-expanded=\{tutorVisible\}[\s\S]*?data-responsive-focus-key="ask-nova"[\s\S]*?onClick=\{toggleTutor\}/);
-  assert.match(shell, /aria-label=\{spanish \? 'Preguntar a Nova' : 'Ask Nova'\}/);
+  assert.match(shell, /aria-label=\{spanish \? 'Preguntar a Nova Tutor' : 'Ask Nova Tutor'\}/);
   assert.match(shell, /<NovaTutorBrand \/>/);
   assert.match(tutor, /export function NovaTutorBrand\(\)/);
   assert.match(tutor, /<svg className="lesson-shell2__nova-mark"/);
@@ -1068,7 +1068,7 @@ test('the local hints panel stays distinct from a live Nova session in both lang
       assert.equal(panel.includes('aria-modal="true"'), modal);
       assert.match(panel, locale === 'es' ? /Pistas integradas · Chat de IA inactivo/ : /Built-in hints · AI chat is off/);
       assert.match(panel, locale === 'es' ? /No se envía nada a la IA/ : /Nothing is sent to an AI service/);
-      assert.match(panel, locale === 'es' ? /aria-label="Cerrar Nova"/ : /aria-label="Close Nova"/);
+      assert.match(panel, locale === 'es' ? /aria-label="Cerrar Nova Tutor"/ : /aria-label="Close Nova Tutor"/);
       assert.match(panel, /<h2 aria-label="Nova Tutor">/);
       assert.match(panel, /aria-describedby="lesson-help-title"/);
       assert.match(panel, /<span class="sr-only" id="lesson-help-title" lang="en">Situations with Negative Numbers: Temperature<\/span>/);
@@ -1093,6 +1093,9 @@ test('a text-only Nova panel offers a question without suggesting a microphone o
         pageTitle, pageTitleEnglish: pageTitle, pageTitleSpanish: null, locale,
       }),
       frameSnapshot: null, id: 'nova-panel', locale, onClose: () => {},
+      nova: {
+        askNova: async () => null, busy: false, conversation: [], error: '', lastModel: null,
+      },
     }));
     assert.match(panel, /data-tutor-provider="not-yet-confirmed"/);
     assert.match(panel, /data-tutor-frame-sharing="disabled"/);

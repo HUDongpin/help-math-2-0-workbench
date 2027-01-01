@@ -103,7 +103,7 @@ test(`FULL_STACK_FAKE_UPSTREAM ${scenario} keeps UI and API fail-closed`, async 
   const route = scenario === 'course-off' ? '/courses/5/4' : '/courses/4/3';
   const response = await page.goto(route, {waitUntil: 'domcontentloaded'});
   expect(response?.status()).toBe(200);
-  const askNova = page.getByRole('button', {name: 'Ask Nova', exact: true});
+  const askNova = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
   const beforeReceipts = receiptCount();
 
   if (scenario === 'media-off') {
@@ -150,7 +150,7 @@ test(`FULL_STACK_FAKE_UPSTREAM ${scenario} keeps UI and API fail-closed`, async 
   expect(receiptCount()).toBe(beforeReceipts);
 
   await page.goto('/', {waitUntil: 'domcontentloaded'});
-  const novaLink = page.getByRole('link', {name: 'Talk to Nova', exact: true});
+  const novaLink = page.getByRole('link', {name: 'Talk to Nova Tutor', exact: true});
   if (scenario === 'course-off' || scenario === 'media-off') {
     await expect(novaLink).toBeVisible();
     await expect(novaLink).toHaveAttribute('href', '/courses/4/3?mode=focus');

@@ -850,7 +850,7 @@ export function LearningPlatformWorkspace({
             nova={novaCourseHref && novaCapabilities.text
               ? <Link id="learning-help" href={novaCourseHref}>
                   <Sparkles aria-hidden="true" size={18} />
-                  {spanish ? 'Hablar con Nova' : 'Talk to Nova'}
+                  {spanish ? 'Hablar con Nova Tutor' : 'Talk to Nova Tutor'}
                   <ArrowRight aria-hidden="true" size={17} />
                 </Link> : null}
             onLessons={() => openScreen('lessons')}

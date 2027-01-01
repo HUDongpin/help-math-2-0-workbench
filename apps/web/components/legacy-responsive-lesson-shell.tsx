@@ -18,7 +18,7 @@ import {
 import type {
   AnimationRuntimeNarrationStatus,
 } from '@/components/animation-runtime';
-import {TrialAccount} from '@/components/auth/trial-demo';
+import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {
   LegacyCalculator,
   type LegacyCalculatorEvidence,
@@ -29,6 +29,7 @@ import {
   LessonNovaTutor,
   NovaLessonHelp,
   NovaTutorBrand,
+  useNovaConversation,
 } from '@/components/lesson-nova-tutor';
 import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {Link} from '@/i18n/navigation';
@@ -1152,6 +1153,18 @@ export function LegacyResponsiveLessonShell({
     setTheme(next);
     storeLessonPlatformTheme(next);
   };
+
+  const trialRole = useTrialDemo()?.role ?? 'none';
+  const novaScope = [
+    novaTutorMode, tutorReleaseId, locale, authStatus, trialRole,
+  ].join(':');
+  const novaConversation = useNovaConversation({
+    context: tutorContext,
+    locale,
+    mode: novaTutorMode,
+    onProviderConfirmed: setConfirmedTutorProvider,
+    scope: novaScope,
+  });
 
   useEffect(() => {
     if (
@@ -3216,7 +3229,7 @@ export function LegacyResponsiveLessonShell({
             ? <button
                 aria-controls={tutorPanelId}
                 aria-expanded={tutorVisible}
-                aria-label={spanish ? 'Preguntar a Nova' : 'Ask Nova'}
+                aria-label={spanish ? 'Preguntar a Nova Tutor' : 'Ask Nova Tutor'}
                 className="lesson-shell2__ask-nova lesson-shell2__nova-entry"
                 data-responsive-focus-key="ask-nova"
                 data-tutor-brand-origin="help-math-nova-star"
@@ -3425,11 +3438,11 @@ export function LegacyResponsiveLessonShell({
               context={tutorContext}
               frameSnapshot={activeTutorSnapshot}
               id={tutorPanelId}
-              key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+              key={novaScope}
               locale={locale}
               modal={tutorPanelModal}
+              nova={novaConversation}
               onClose={closeTutor}
-              onProviderConfirmed={setConfirmedTutorProvider}
               placement={novaTutorMode === 'study' ? 'study' : 'focus'}
             />
           </>
@@ -3441,10 +3454,10 @@ export function LegacyResponsiveLessonShell({
             context={tutorContext}
             frameSnapshot={activeTutorSnapshot}
             id={tutorPanelId}
-            key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+            key={novaScope}
             locale={locale}
+            nova={novaConversation}
             onClose={closeTutor}
-            onProviderConfirmed={setConfirmedTutorProvider}
           />
         : null}
 

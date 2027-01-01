@@ -5333,7 +5333,21 @@ body:has(.lesson-shell2) {
   line-height: 1.4;
 }
 
-.lesson-shell2__nova-info-page { white-space: nowrap; }
+.lesson-shell2__nova-panel-header > [data-nova-header-mode='chat'] {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+.lesson-shell2__nova-panel-header > [data-nova-header-mode='chat'] .lesson-shell2__nova-brand {
+  align-items: center;
+  min-height: 38px;
+}
+.lesson-shell2__nova-panel-header > [data-nova-header-mode='chat'] .lesson-shell2__nova-orbit { top: 0; }
+.lesson-shell2__nova-panel-header .lesson-shell2__nova-kind {
+  background: var(--lesson-platform-surface-soft);
+  color: var(--lesson-platform-blue-strong);
+  flex: none;
+}
 
 .lesson-shell2__nova-close,
 .lesson-shell2__nova-context-remove {
@@ -5403,6 +5417,8 @@ body:has(.lesson-shell2) {
   line-height: 1.5;
 }
 
+.lesson-shell2__nova-status:empty { display: none; }
+
 .lesson-shell2__nova-status[data-nova-status-state='welcome'] > span:first-child {
   color: var(--lesson-platform-ink);
   font-size: 1.05rem;
@@ -5425,7 +5441,8 @@ body:has(.lesson-shell2) {
 
 .lesson-shell2__nova-message {
   align-self: flex-start;
-  background: var(--lesson-platform-bg);
+  position: relative;
+  background: var(--lesson-nova-reply);
   border-radius: 14px 14px 14px 3px;
   flex: none;
   font-size: .97rem;
@@ -5441,18 +5458,11 @@ body:has(.lesson-shell2) {
   max-width: 94%;
 }
 
-.lesson-shell2__nova-message > strong {
-  color: var(--lesson-platform-blue-strong);
-  display: block;
-  margin-bottom: .2rem;
-}
-
 .lesson-shell2__nova-message[data-nova-message-role='user'] span { white-space: pre-wrap; }
 
 .lesson-shell2__nova-markdown {
   display: grid;
   gap: .5rem;
-  margin-top: .35rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -5464,8 +5474,12 @@ body:has(.lesson-shell2) {
 .lesson-shell2__nova-markdown :is(ul, ol) {
   display: grid;
   gap: .25rem;
-  padding-inline-start: 1.35rem;
+  padding-inline-start: 1.6rem;
 }
+
+/* The global reset hides list markers; tutoring steps need them. */
+.lesson-shell2__nova-markdown ol { list-style: decimal; }
+.lesson-shell2__nova-markdown ul { list-style: disc; }
 
 .lesson-shell2__nova-markdown li {
   padding-inline-start: .1rem;
@@ -10807,6 +10821,7 @@ body:has(.lesson-shell2[data-tutor-modal='true']) {
   --lesson-platform-bg: #f5f9ff;
   --lesson-platform-surface: #fff;
   --lesson-platform-surface-soft: #e9f2ff;
+  --lesson-nova-reply: #f0f0f0;
   --lesson-platform-ink: #142d54;
   --lesson-platform-muted: #4b6385;
   --lesson-platform-hair: #d8e4f3;
@@ -10828,6 +10843,7 @@ html[data-learning-platform-theme='dark'] .lesson-shell2 {
   --lesson-platform-bg: #0b172c;
   --lesson-platform-surface: #142642;
   --lesson-platform-surface-soft: #233e65;
+  --lesson-nova-reply: #444654;
   --lesson-platform-ink: #f1f6ff;
   --lesson-platform-muted: #b1c5e4;
   --lesson-platform-hair: #324866;

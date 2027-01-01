@@ -73,7 +73,11 @@ describe('Nova client capability gates', () => {
     assert.match(shell, /tutorStageFrameSnapshot\([\s\S]*tutorFramePlacement/);
     assert.match(shell, /tutorSnapshot\?\.releaseId === tutorFramePlacement\.releaseId/);
     assert.match(shell, /currentSnapshot\.globalPageOrdinal === nextSnapshot\.globalPageOrdinal/);
-    assert.match(shell, /key=\{`\$\{novaTutorMode\}:\$\{tutorContext\.releaseId\}:\$\{tutorContext\.globalPageOrdinal\}:\$\{tutorContext\.animationId\}`\}/);
+    // The chat follows the learner between pages; an attached picture never does.
+    assert.match(shell, /key=\{novaScope\}/);
+    assert.match(shell, /novaTutorMode, tutorReleaseId, locale, authStatus, trialRole,/);
+    assert.match(tutor, /shownPlacement !== placementKey\) \{[\s\S]{0,80}setAttachedFrame\(null\)/);
+    assert.match(tutor, /if \(shownScope !== scope\) \{[\s\S]{0,80}setConversation\(\[\]\)/);
     assert.match(shell, /const dismissTutor = useCallback\(\(\) => \{[\s\S]*setTutorSnapshotMode\(null\);[\s\S]*setTutorSnapshot\(null\);/);
     assert.match(shell, /return \(\) => \{[\s\S]*cancelled = true;[\s\S]*cancelAnimationFrame\(animationFrame\)/);
     assert.match(tutor, /frameMatchesContext\(frameSnapshot, context\)/);
@@ -81,10 +85,11 @@ describe('Nova client capability gates', () => {
     assert.doesNotMatch(tutor, /type="file"|readLocalImage|getUserMedia|mediaDevices/);
   });
 
-  it('keeps the localized conversation speaker label visually separated from its message', async () => {
+  it('keeps the localized conversation speaker labels for screen readers only', async () => {
     const tutor = await source('../components/lesson-nova-tutor.tsx');
 
-    assert.match(tutor, /\(spanish \? 'Tú' : 'You'\)\}<\/strong>\s*\{' '\}/);
+    assert.match(tutor, /<span className="sr-only">\{entry\.role === 'assistant'\s*\? 'Nova Tutor:'\s*: \(spanish \? 'Tú:' : 'You:'\)\}<\/span>\s*\{' '\}/);
+    assert.doesNotMatch(tutor, /<strong>Nova<\/strong>\{' '\}/);
   });
 
   it('records only allowlisted speech workflow status and locale without transcript text', async () => {

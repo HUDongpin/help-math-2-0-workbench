@@ -240,7 +240,7 @@ test('saved-position prompt leaves the lesson toolbar available', async ({page})
   const play = toolbar.locator('[data-responsive-focus-key="pause"]');
   const next = toolbar.locator('[data-lesson-nav="action-next"]');
   const replay = toolbar.locator('[data-responsive-focus-key="replay"]');
-  const nova = toolbar.getByRole('button', {name: 'Ask Nova', exact: true});
+  const nova = toolbar.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
   for (const control of [previous, play, next, replay, nova]) {
     await expect(control).toBeVisible();
     await expect(control).toBeEnabled();
@@ -256,7 +256,7 @@ test('Nova can be opened directly from an unresolved saved-position prompt', asy
   test.skip(!modernWideShellEnabled, 'Requires the modern-wide lesson shell.');
   await openSeededLesson(page, 'course-g04-l03-rw-003', {width: 1440, height: 900});
 
-  await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+  await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
   await expect(page.getByRole('dialog', {name: 'Continue your lesson?'}))
     .toHaveCount(0);
   await expect(page.locator('[data-resume-decision="resolved"]')).toBeVisible();
@@ -610,6 +610,9 @@ test('Nova replies render Markdown, a text diagram, and LaTeX without literal sy
 - Numbers **to the right** get bigger.
 - Negative temperatures include $-2^\\circ\\mathrm{C}$.
 
+1. Find 0.
+2. Move left.
+
 $$-4 < -1$$`,
       }),
       contentType: 'application/json',
@@ -618,16 +621,19 @@ $$-4 < -1$$`,
   });
   await openSeededLesson(page, 'course-g04-l03-vb-002');
   await continueLesson(page);
-  await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+  await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
   const panel = page.locator('.lesson-shell2__nova-panel');
-  await panel.getByRole('textbox', {name: 'Type a question for Nova'})
+  await panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'})
     .fill('Help me understand the number line.');
-  await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+  await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
 
   const reply = panel.locator('[data-nova-message-role="assistant"]');
   await expect(reply.locator('strong').filter({hasText: 'number line'})).toBeVisible();
   await expect(reply.locator('pre code.language-text')).toContainText('-3 -2 -1');
   await expect(reply.locator('ul li')).toHaveCount(2);
+  await expect(reply.locator('ul')).toHaveCSS('list-style-type', 'disc');
+  await expect(reply.locator('ol li')).toHaveCount(2);
+  await expect(reply.locator('ol')).toHaveCSS('list-style-type', 'decimal');
   await expect(reply.locator('.katex')).toHaveCount(2);
   await expect(reply.locator('.katex-display')).toHaveCount(1);
   await expect(reply.locator('.lesson-shell2__nova-markdown'))

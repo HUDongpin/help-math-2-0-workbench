@@ -215,10 +215,10 @@ describe('Nova client request boundaries', () => {
     assert.match(source, /fetch\('\/api\/nova'/);
     assert.match(source, /window\.SpeechRecognition/);
     assert.match(source, /prepareNovaFrame/);
-    assert.match(source, /mode: 'classroom'/);
+    assert.match(source, /data-tutor-placement="classroom/);
     assert.doesNotMatch(source, /quickChoices|Question starters|Inicios de pregunta/);
     assert.doesNotMatch(source, /Concept explanation|Step-by-step hint|Answer check/);
-    assert.match(source, /Nova can give hints without giving or checking the answer/);
+    assert.doesNotMatch(source, /Nova can give hints without giving or checking the answer/);
     assert.match(source, /className="lesson-shell2__nova-main"/);
     assert.match(source, /function NovaTutorBrand/);
     assert.match(source, /lesson-shell2__nova-orbit/);
@@ -235,8 +235,8 @@ describe('Nova client request boundaries', () => {
     assert.match(source, /aria-live="polite" className="lesson-shell2__nova-notice">\{notice\}/);
     assert.match(source, /NOVA_COURSE_NOT_AVAILABLE/);
     assert.match(source, /NOVA_FRAME_NOT_AVAILABLE/);
-    assert.match(source, /Nova is not available for this lesson/);
-    assert.match(source, /Nova no está disponible para esta lección/);
+    assert.match(source, /Nova Tutor is not available for this lesson/);
+    assert.match(source, /Nova Tutor no está disponible para esta lección/);
     assert.match(source, /The current lesson frame cannot be shared/);
     assert.match(source, /No se puede compartir el fotograma actual/);
     assert.match(source, /response\.status === 429[\s\S]*NOVA_BUSY/);

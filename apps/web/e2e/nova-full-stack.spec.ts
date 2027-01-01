@@ -188,7 +188,7 @@ async function openNovaPage(input: Readonly<{
     input.sectionCode,
   );
   const launcher = input.page.getByRole('button', {
-    name: input.locale === 'es' ? 'Preguntar a Nova' : 'Ask Nova',
+    name: input.locale === 'es' ? 'Preguntar a Nova Tutor' : 'Ask Nova Tutor',
     exact: true,
   });
   await expect(launcher).toBeVisible();
@@ -209,8 +209,8 @@ async function sendTextQuestion(input: Readonly<{
   const panel = await openNovaPage(input);
   const textbox = panel.getByRole('textbox', {
     name: input.locale === 'es'
-      ? 'Escribe una pregunta para Nova'
-      : 'Type a question for Nova',
+      ? 'Escribe una pregunta para Nova Tutor'
+      : 'Type a question for Nova Tutor',
   });
   await textbox.fill(input.prompt ??
     'What is the main math idea on this page? Explain it in two short sentences, then ask me one check question.');
@@ -220,8 +220,8 @@ async function sendTextQuestion(input: Readonly<{
   );
   await panel.getByRole('button', {
     name: input.locale === 'es'
-      ? 'Enviar pregunta a Nova'
-      : 'Send question to Nova',
+      ? 'Enviar pregunta a Nova Tutor'
+      : 'Send question to Nova Tutor',
   }).click();
   const response = await responsePromise;
   expect(response.status()).toBe(200);
@@ -404,13 +404,13 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
     );
     expect(apiRequests).toEqual([]);
 
-    await panel.getByRole('textbox', {name: 'Type a question for Nova'})
+    await panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'})
       .fill('Use the attached lesson frame. Describe one visible math feature in one sentence, then ask one check question.');
     const responsePromise = page.waitForResponse((response) =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/nova'
     );
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     expect(apiRequests).toHaveLength(1);
@@ -478,11 +478,11 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       'data-tutor-frame-sharing',
       'attached-for-next-request',
     );
-    await panel.getByRole('button', {name: 'Close Nova', exact: true}).click();
+    await panel.getByRole('button', {name: 'Close Nova Tutor', exact: true}).click();
     await expect(panel).toBeHidden();
     expect(apiRequests, 'Close must not send an attached frame').toEqual([]);
 
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel).toBeVisible();
     await expect(panel).toHaveAttribute(
@@ -494,11 +494,11 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       exact: true,
     })).toHaveCount(0);
 
-    await panel.getByRole('button', {name: 'Close Nova', exact: true}).click();
+    await panel.getByRole('button', {name: 'Close Nova Tutor', exact: true}).click();
     await page.getByRole('button', {name: 'Next page', exact: true}).click();
     await expect(page.locator('[data-current-page="35"]:visible').first())
       .toBeVisible();
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     panel = page.locator('.lesson-shell2__nova-panel');
     await expect(panel).toBeVisible();
     await expect(panel).toHaveAttribute(
@@ -512,13 +512,13 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       'attached-for-next-request',
     );
 
-    await panel.getByRole('textbox', {name: 'Type a question for Nova'})
+    await panel.getByRole('textbox', {name: 'Type a question for Nova Tutor'})
       .fill('Use the newly attached current lesson frame and ask one check question.');
     const responsePromise = page.waitForResponse((response) =>
       response.request().method() === 'POST' &&
       new URL(response.url()).pathname === '/api/nova'
     );
-    await panel.getByRole('button', {name: 'Send question to Nova'}).click();
+    await panel.getByRole('button', {name: 'Send question to Nova Tutor'}).click();
     const response = await responsePromise;
     expect(response.status()).toBe(200);
     expect(apiRequests).toHaveLength(1);
@@ -562,13 +562,13 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       });
       await panel.getByRole('button', {
         name: locale === 'es'
-          ? 'Dictar un borrador para Nova'
-          : 'Dictate a draft for Nova',
+          ? 'Dictar un borrador para Nova Tutor'
+          : 'Dictate a draft for Nova Tutor',
       }).click();
       const textbox = panel.getByRole('textbox', {
         name: locale === 'es'
-          ? 'Escribe una pregunta para Nova'
-          : 'Type a question for Nova',
+          ? 'Escribe una pregunta para Nova Tutor'
+          : 'Type a question for Nova Tutor',
       });
       await expect(textbox).toHaveValue(transcript);
       await expect(panel.locator('.lesson-shell2__nova-notice')).toContainText(
@@ -593,8 +593,8 @@ test.describe.serial('FULL_STACK_FAKE_UPSTREAM media confirmation', () => {
       );
       await panel.getByRole('button', {
         name: locale === 'es'
-          ? 'Enviar pregunta a Nova'
-          : 'Send question to Nova',
+          ? 'Enviar pregunta a Nova Tutor'
+          : 'Send question to Nova Tutor',
       }).click();
       const response = await responsePromise;
       expect(response.status()).toBe(200);

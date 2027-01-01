@@ -1205,8 +1205,8 @@ export function G4L3WholeLessonPlayer({
               : 'Current JavaScript MVP; this is not a strict-fidelity or public-release claim.'}
           </p>
           <p>{spanish
-            ? 'La barra de progreso permanece en este navegador. Los eventos de aprendizaje se sincronizan de forma seudónima con el LRS; no incluyen conversaciones de Nova, voz, fotos ni respuestas de texto libre.'
-            : 'The progress bar stays in this browser. Pseudonymous learning events sync to the LRS; they exclude Nova conversations, voice, photos, and free-text answers.'}</p>
+            ? 'La barra de progreso permanece en este navegador. Los eventos de aprendizaje se sincronizan de forma seudónima con el LRS; no incluyen conversaciones de Nova Tutor, voz, fotos ni respuestas de texto libre.'
+            : 'The progress bar stays in this browser. Pseudonymous learning events sync to the LRS; they exclude Nova Tutor conversations, voice, photos, and free-text answers.'}</p>
           <p data-learning-record-indicator={learningEventStatus}>{spanish
             ? `Registro de aprendizaje: ${
                 learningEventStatus === 'synced' ? 'sincronizado'

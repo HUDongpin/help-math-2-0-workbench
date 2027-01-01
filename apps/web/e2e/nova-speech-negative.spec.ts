@@ -196,16 +196,16 @@ async function speechHarnessState(page: Page): Promise<SpeechHarnessState> {
 function questionBox(panel: Locator, locale: Locale) {
   return panel.getByRole('textbox', {
     name: locale === 'es'
-      ? 'Escribe una pregunta para Nova'
-      : 'Type a question for Nova',
+      ? 'Escribe una pregunta para Nova Tutor'
+      : 'Type a question for Nova Tutor',
   });
 }
 
 function dictateButton(panel: Locator, locale: Locale) {
   return panel.getByRole('button', {
     name: locale === 'es'
-      ? 'Dictar un borrador para Nova'
-      : 'Dictate a draft for Nova',
+      ? 'Dictar un borrador para Nova Tutor'
+      : 'Dictate a draft for Nova Tutor',
     exact: true,
   });
 }
@@ -213,8 +213,8 @@ function dictateButton(panel: Locator, locale: Locale) {
 function sendButton(panel: Locator, locale: Locale) {
   return panel.getByRole('button', {
     name: locale === 'es'
-      ? 'Enviar pregunta a Nova'
-      : 'Send question to Nova',
+      ? 'Enviar pregunta a Nova Tutor'
+      : 'Send question to Nova Tutor',
     exact: true,
   });
 }
@@ -239,7 +239,7 @@ async function openNova(page: Page, locale: Locale) {
     '[data-lesson-player][data-hydrated="true"]',
   ).first()).toBeVisible();
   const launcher = page.getByRole('button', {
-    name: locale === 'es' ? 'Preguntar a Nova' : 'Ask Nova',
+    name: locale === 'es' ? 'Preguntar a Nova Tutor' : 'Ask Nova Tutor',
     exact: true,
   });
   await expect(launcher).toBeVisible();
@@ -475,7 +475,7 @@ test.describe('FULL_STACK_FAKE_UPSTREAM Nova speech negative and confirmation ma
       name: 'Stop listening and review transcript',
       exact: true,
     })).toBeVisible();
-    await panel.getByRole('button', {name: 'Close Nova', exact: true}).click();
+    await panel.getByRole('button', {name: 'Close Nova Tutor', exact: true}).click();
     await expect(panel).toBeHidden();
     await expect.poll(async () => (await speechHarnessState(page)).abortCalls)
       .toBe(1);
@@ -499,13 +499,13 @@ test.describe('FULL_STACK_FAKE_UPSTREAM Nova speech negative and confirmation ma
     expect(apiRequests).toHaveLength(0);
 
     await questionBox(panel, 'en').fill('');
-    await panel.getByRole('button', {name: 'Close Nova', exact: true}).click();
+    await panel.getByRole('button', {name: 'Close Nova Tutor', exact: true}).click();
     await expect(panel).toBeHidden();
     await settleBrowser(page);
     expect(apiRequests, 'cleared or closed drafts must never auto-send')
       .toHaveLength(0);
 
-    await page.getByRole('button', {name: 'Ask Nova', exact: true}).click();
+    await page.getByRole('button', {name: 'Ask Nova Tutor', exact: true}).click();
     const reopened = page.locator('.lesson-shell2__nova-panel');
     await expect(reopened).toBeVisible();
     await expect(questionBox(reopened, 'en')).toHaveValue('');

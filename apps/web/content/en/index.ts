@@ -36,7 +36,7 @@ export const enContent = {
       exploreLinks: [
         { label: "Learning home", href: "/" },
         { label: "Negative Numbers lesson", href: "/courses/4/3?mode=focus" },
-        { label: "Learn with Nova", href: "/courses/4/3?mode=focus" },
+        { label: "Learn with Nova Tutor", href: "/courses/4/3?mode=focus" },
         { label: "Curriculum and evidence", href: "/curriculum" },
       ],
       helpLinks: [
@@ -786,7 +786,7 @@ export const enContent = {
         {
           id: "g4-l3-negative-numbers",
           title: "Grade 4 Lesson 3: Negative Numbers",
-          summary: "Move through eight lesson sections, replay visual explanations, ask Nova for age-appropriate help, and continue from locally saved progress.",
+          summary: "Move through eight lesson sections, replay visual explanations, ask Nova Tutor for age-appropriate help, and continue from locally saved progress.",
           conceptLabel: "Lesson",
           concept: "Negative numbers and the number line",
           statusLabel: "Runnable showcase",
@@ -836,7 +836,7 @@ export const enContent = {
         {
           id: "g5-l4-number-lines",
           title: "Grade 5 Lesson 4: Number Lines",
-          summary: "Explore number lines across eight lesson sections, use the support tools, ask Nova for age-appropriate help, and continue from locally saved progress.",
+          summary: "Explore number lines across eight lesson sections, use the support tools, ask Nova Tutor for age-appropriate help, and continue from locally saved progress.",
           conceptLabel: "Lesson",
           concept: "Number lines",
           statusLabel: "Runnable current-JavaScript lesson",
@@ -970,7 +970,7 @@ export const enContent = {
         eyebrow: "Draft privacy notice",
         title: "A learning preview designed to know less about you",
         summary:
-          "You can use the eight current-JavaScript lessons without an account, name, email address, school, class, payment, or teacher profile. Nova Tutor appears only for supported courses that HELP Math has explicitly enabled. This notice explains what stays in your browser, what is sent to the learning record store, and what Nova needs when you confirm a request for help.",
+          "You can use the eight current-JavaScript lessons without an account, name, email address, school, class, payment, or teacher profile. Nova Tutor appears only for supported courses that HELP Math has explicitly enabled. This notice explains what stays in your browser, what is sent to the learning record store, and what Nova Tutor needs when you confirm a request for help.",
       },
       effectiveDateLabel: "Last updated",
       effectiveDate: "August 23, 2026",
@@ -991,7 +991,7 @@ export const enContent = {
           paragraphs: [
             "The lesson saves the current page, visited- and completed-page lists, interface locale, replay counts, and the progress display derived from that state in localStorage on your device. This lets the same browser continue the lesson, but it is not an account or a cloud progress record and may disappear if browser storage is cleared.",
             "A random lesson-event session UUID and sequence counter are kept only in sessionStorage for the current browser-tab session. They are not a named learner account and are removed when that session storage is cleared.",
-            "If learning-event delivery is temporarily unavailable, an offline outbox in localStorage can hold no more than 200 closed-format events. Seven days is the retry-validity window: on the next app load, older records are ignored and removed from localStorage. If the app is not opened again, their serialized bytes may remain physically stored past seven days until the browser or user clears site data. The outbox does not store Nova conversations, free-text answers, voice recordings, photos, or lesson-frame images.",
+            "If learning-event delivery is temporarily unavailable, an offline outbox in localStorage can hold no more than 200 closed-format events. Seven days is the retry-validity window: on the next app load, older records are ignored and removed from localStorage. If the app is not opened again, their serialized bytes may remain physically stored past seven days until the browser or user clears site data. The outbox does not store Nova Tutor conversations, free-text answers, voice recordings, photos, or lesson-frame images.",
           ],
         },
         {
@@ -1011,10 +1011,10 @@ export const enContent = {
           id: "nova",
           title: "4. Nova Tutor and voice input",
           paragraphs: [
-            "When Nova Tutor is enabled for the current supported course and you ask for help, HELP Math sends through its same-origin server the question you confirm, a bounded portion of the conversation history from this browser session, and trusted canonical context for the current course and page. The server sends those data to OpenRouter to request the exact GPT-5.6 Luna model. A runnable lesson is not automatically a Nova-supported lesson.",
-            "A lesson image is included only when frame context is separately enabled and you explicitly choose “Attach current lesson frame” for that question. This release does not let Nova accept a local image file, a camera photo, or live camera or video. The attachment is prepared only from the lesson frame already displayed in your browser.",
+            "When Nova Tutor is enabled for the current supported course and you ask for help, HELP Math sends through its same-origin server the question you confirm, a bounded portion of the conversation history from this browser session, and trusted canonical context for the current course and page. The server sends those data to OpenRouter to request the exact GPT-5.6 Luna model. A runnable lesson is not automatically a Nova Tutor-supported lesson.",
+            "A lesson image is included only when frame context is separately enabled and you explicitly choose “Attach current lesson frame” for that question. This release does not let Nova Tutor accept a local image file, a camera photo, or live camera or video. The attachment is prepared only from the lesson frame already displayed in your browser.",
             "Speech input is optional and separately enabled. Speech recognition places a transcript in the question draft so you can review or edit it; you must then confirm the send action. HELP Math receives the confirmed transcript, not the raw microphone audio. Your browser, operating system, or speech-recognition provider may nevertheless receive and process raw audio under its own terms before returning that transcript.",
-            "HELP Math configures each Nova request to require a Zero Data Retention-eligible route, deny provider data collection, and require support for every sent parameter. Those are requests and routing requirements placed on OpenRouter and the routed model provider, not an absolute guarantee that no third-party system will process or retain request metadata or security signals. HELP Math does not intentionally persist the Nova conversation in the application. Avoid saying or typing personal or sensitive information.",
+            "HELP Math configures each Nova Tutor request to require a Zero Data Retention-eligible route, deny provider data collection, and require support for every sent parameter. Those are requests and routing requirements placed on OpenRouter and the routed model provider, not an absolute guarantee that no third-party system will process or retain request metadata or security signals. HELP Math does not intentionally persist the Nova Tutor conversation in the application. Avoid saying or typing personal or sensitive information.",
           ],
         },
         {
@@ -1054,7 +1054,7 @@ export const enContent = {
           id: "choices",
           title: "9. Your choices",
           paragraphs: [
-            "You can read public pages without starting the lesson, using Nova, enabling optional speech recognition, explicitly attaching the current lesson frame, or entering anything on the paused contact page. Browser site-data controls can clear localStorage progress and queued events, sessionStorage identifiers, and the hm_lrs_anon_v1 cookie. Clearing the cookie resets the pseudonymous identifier used for future events, but clearing browser data does not delete events already delivered to the LRS.",
+            "You can read public pages without starting the lesson, using Nova Tutor, enabling optional speech recognition, explicitly attaching the current lesson frame, or entering anything on the paused contact page. Browser site-data controls can clear localStorage progress and queued events, sessionStorage identifiers, and the hm_lrs_anon_v1 cookie. Clearing the cookie resets the pseudonymous identifier used for future events, but clearing browser data does not delete events already delivered to the LRS.",
             "The site currently provides no channel for an access, correction, or deletion request about a pseudonymous learning record. If an authorized adult contact channel is enabled later, the reviewed notice must explain how to make a request and how identity, law, and system limits will be verified.",
           ],
         },
@@ -1070,7 +1070,7 @@ export const enContent = {
       contact: {
         title: "Privacy request channel unavailable",
         body:
-          "The contact page currently shows availability status only and does not collect or send a privacy request. Do not enter a student's name, school record, Nova conversation, or other information there.",
+          "The contact page currently shows availability status only and does not collect or send a privacy request. Do not enter a student's name, school record, Nova Tutor conversation, or other information there.",
         action: { label: "Check contact availability", href: "/contact?topic=privacy" },
       },
     },
@@ -1113,15 +1113,15 @@ export const enContent = {
           title: "3. Progress and learning events",
           paragraphs: [
             "The progress display is stored in the current browser and is not a verified transcript, grade, school record, or cross-device account history. Clearing browser storage may reset it.",
-            "The site sends pseudonymous xAPI events for lesson lifecycle, page views, page completion, and support-tool use to a Learning Locker LRS. The current player does not emit practice-result events. Learning events do not include names, email addresses, Nova conversations, free-text answers, raw voice, photos, or course-frame images. See the Privacy Notice for details and choices.",
+            "The site sends pseudonymous xAPI events for lesson lifecycle, page views, page completion, and support-tool use to a Learning Locker LRS. The current player does not emit practice-result events. Learning events do not include names, email addresses, Nova Tutor conversations, free-text answers, raw voice, photos, or course-frame images. See the Privacy Notice for details and choices.",
           ],
         },
         {
           id: "nova",
           title: "4. Nova Tutor",
           paragraphs: [
-            "Nova Tutor is available only for supported courses that HELP Math has explicitly enabled. A runnable lesson does not by itself authorize or promise Nova access. When available, Nova uses OpenRouter to request the exact GPT-5.6 Luna model for math-learning responses. AI responses can be incomplete or wrong and are not an official grade, diagnosis, placement decision, or substitute for a teacher or trusted adult.",
-            "A confirmed request can include your current question, a bounded portion of this browser session's Nova conversation history, and trusted canonical course and page context. Only submit information needed for the math question. Do not submit names, contact details, school records, passwords, health information, or other sensitive material.",
+            "Nova Tutor is available only for supported courses that HELP Math has explicitly enabled. A runnable lesson does not by itself authorize or promise Nova Tutor access. When available, Nova Tutor uses OpenRouter to request the exact GPT-5.6 Luna model for math-learning responses. AI responses can be incomplete or wrong and are not an official grade, diagnosis, placement decision, or substitute for a teacher or trusted adult.",
+            "A confirmed request can include your current question, a bounded portion of this browser session's Nova Tutor conversation history, and trusted canonical course and page context. Only submit information needed for the math question. Do not submit names, contact details, school records, passwords, health information, or other sensitive material.",
             "If frame context is separately enabled, you may explicitly choose “Attach current lesson frame” for one question. This release does not accept local image files, camera photos, or live camera or video. If speech input is separately enabled, recognition produces an editable question draft and does not send until you confirm; HELP Math receives the confirmed transcript rather than raw audio, although your browser, operating system, or speech-recognition provider may process raw microphone audio under its own terms.",
             "HELP Math requests and requires a Zero Data Retention-eligible provider route and denies provider data collection for each request, but those third-party routing controls are not an absolute guarantee that no request metadata or security signal will be processed or retained. See the Draft Privacy Notice for the proposed data-flow details and unresolved owner and legal review gate.",
           ],
@@ -1135,7 +1135,7 @@ export const enContent = {
           bullets: [
             "Do not interfere with the site, bypass security or access controls, or overload its services.",
             "Do not use automated systems to scrape, copy, or redistribute the archive or demonstrations at scale without written permission.",
-            "Do not upload malicious code, impersonate someone, probe provider credentials, or use Nova or any future contact flow for spam, abuse, or unlawful activity.",
+            "Do not upload malicious code, impersonate someone, probe provider credentials, or use Nova Tutor or any future contact flow for spam, abuse, or unlawful activity.",
             "Do not submit another person's records, passwords, identifying information, or other sensitive material.",
           ],
         },
