@@ -171,6 +171,19 @@ export function solveDailyChallenge(previous: DailyStreak | null, today: number)
   return {lastDay: today, days: previous?.lastDay === today - 1 ? previous.days + 1 : 1};
 }
 
+/**
+ * Credits a solved challenge to the day it was shown, even when local midnight
+ * has passed since. A newer day already saved by another tab is never replaced.
+ */
+export function recordDailyCompletion(
+  stored: string | null, memory: DailyStreak | null, day: number, today: number,
+): DailyStreak {
+  const newest = readDailyStreak(stored, today);
+  if (newest && newest.lastDay > day) return newest;
+  const previous = memory?.lastDay === day ? memory : readDailyStreak(stored, day) ?? memory;
+  return solveDailyChallenge(previous, day);
+}
+
 /** One transparent follow-up rule. No model, learner profile or history is inferred. */
 export function followUpProblem(problem: StoryProblem, neededHelp: boolean): StoryProblem {
   const candidates = STORY_PROBLEMS.filter(candidate => candidate.scene !== problem.scene);

@@ -6,7 +6,8 @@ import {useRef, useState, type ReactNode} from 'react';
 import {Link} from '@/i18n/navigation';
 import {G4_L3_LESSON, type G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import type {G4L3WholeLessonProgress} from '@/lib/g4-l3-whole-lesson';
-import {LEARNING_SECTIONS, WORDS_G4_L3} from '@/lib/learning-platform-sample-data';
+import {g4L3Word} from '@/lib/g4-l3-words';
+import {LEARNING_SECTIONS} from '@/lib/learning-platform-sample-data';
 import {dailyProblem, PRACTICE_SCENES, type PracticeMode} from '@/lib/student-practice';
 
 import type {useDailyMath} from './student-practice';
@@ -95,7 +96,7 @@ export function SnowlineHome({
       <div className={styles.copy}>
         <p className={styles.eyebrow}><BookOpen size={17} aria-hidden="true" />{t('Grade 4', 'Grado 4')}<span>·</span>{t('Lesson 3', 'Lección 3')}</p>
         {/* Use the bilingual topic word for the Spanish heading, leaving source titles unchanged. */}
-        <h1 id="today-title">{es ? WORDS_G4_L3[3].es : G4_L3_LESSON.titleEnglish}</h1>
+        <h1 id="today-title">{es ? g4L3Word('Negative Numbers').es : G4_L3_LESSON.titleEnglish}</h1>
         <p>{t('What does it mean to be below zero?', '¿Qué significa estar por debajo de cero?')}</p>
         <div className={styles.startRow}>{start}
           {href ? <span>{pageText}</span> : <span><LockKeyhole size={16} aria-hidden="true" />{t('Lesson unavailable', 'Lección no disponible')}</span>}

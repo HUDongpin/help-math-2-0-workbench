@@ -9,6 +9,7 @@ import {
   localPracticeDay,
   practiceMode,
   readDailyStreak,
+  recordDailyCompletion,
   solveDailyChallenge,
 } from '../lib/student-practice';
 
@@ -136,6 +137,34 @@ test('solving twice, including after reload, counts once, and skipping a day res
   assert.deepEqual(solveDailyChallenge(second, day + 1), second);
   assert.equal(readDailyStreak(JSON.stringify(second), day + 3), null);
   assert.deepEqual(solveDailyChallenge(second, day + 3), {lastDay: day + 3, days: 1});
+});
+
+test('a challenge solved just after local midnight counts for the day it was shown', () => {
+  const day = localPracticeDay(new Date(2026, 11, 31, 23, 59, 59));
+  const today = localPracticeDay(new Date(2027, 0, 1, 0, 0, 1));
+  assert.equal(today, day + 1);
+  const yesterday = {lastDay: day - 1, days: 4};
+  const solved = {lastDay: day, days: 5};
+  // The streak may be in storage, in memory only, or in both.
+  assert.deepEqual(recordDailyCompletion(JSON.stringify(yesterday), yesterday, day, today), solved);
+  assert.deepEqual(recordDailyCompletion(JSON.stringify(yesterday), null, day, today), solved);
+  assert.deepEqual(recordDailyCompletion(null, yesterday, day, today), solved);
+  assert.deepEqual(recordDailyCompletion(null, null, day, today), {lastDay: day, days: 1});
+  // The same moment before midnight gives the same result, and repeating it adds nothing.
+  assert.deepEqual(recordDailyCompletion(JSON.stringify(yesterday), yesterday, day, day), solved);
+  assert.deepEqual(recordDailyCompletion(JSON.stringify(solved), solved, day, today), solved);
+  // The new day's challenge is still open and continues the streak.
+  const kept = readDailyStreak(JSON.stringify(solved), today);
+  assert.deepEqual(kept, solved);
+  assert.deepEqual(recordDailyCompletion(JSON.stringify(solved), kept, today, today), {lastDay: today, days: 6});
+});
+
+test('a late answer never replaces a newer day saved by another tab', () => {
+  const day = 20_000;
+  const newer = {lastDay: day + 1, days: 6};
+  for (const memory of [null, {lastDay: day - 1, days: 4}, {lastDay: day, days: 5}]) {
+    assert.deepEqual(recordDailyCompletion(JSON.stringify(newer), memory, day, day + 1), newer);
+  }
 });
 
 test('help repeats the skill in another scene and independent success advances a level, wrapping at three', () => {

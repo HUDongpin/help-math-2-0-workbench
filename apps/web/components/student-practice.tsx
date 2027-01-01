@@ -9,7 +9,7 @@ import {useEffect, useRef, useState} from 'react';
 import type {G4L3Locale} from '@/lib/g4-l3-lesson-navigation';
 import {
   dailyProblem, followUpProblem, localPracticeDay, PRACTICE_SCENES, readDailyStreak,
-  solveDailyChallenge, STORY_PROBLEMS, type DailyStreak, type PracticeMode, type StoryProblem,
+  recordDailyCompletion, STORY_PROBLEMS, type DailyStreak, type PracticeMode, type StoryProblem,
 } from '@/lib/student-practice';
 
 import styles from './student-practice.module.css';
@@ -67,9 +67,15 @@ export function useDailyMath() {
     streak: streak?.days ?? 0,
     solved: Boolean(streak && streak.lastDay === day),
     complete() {
-      if (day === undefined || day !== localPracticeDay(new Date())) return;
-      const previous = localStreak(day);
-      const next = solveDailyChallenge(streak?.lastDay === day ? streak : previous ?? streak ?? null, day);
+      if (day === undefined) return;
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(STREAK_KEY);
+      } catch {
+        // The streak in memory still counts if this browser disallows storage.
+      }
+      // The problem on screen belongs to `day`, even if midnight has just passed.
+      const next = recordDailyCompletion(stored, streak ?? null, day, localPracticeDay(new Date()));
       setCalendar({day, streak: next});
       try {
         localStorage.setItem(STREAK_KEY, JSON.stringify(next));
