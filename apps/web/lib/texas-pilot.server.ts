@@ -24,6 +24,19 @@ export function localPilot(host: string | null) {
         JSON.stringify(contents)!==JSON.stringify(paths)) {
       throw new Error('Texas pilot inputs changed. Rebuild the pilot.');
     }
+    // Display copy must never change the revision used to restore learners' work.
+    const titles = JSON.parse(readFileSync(resolve(folder(),'lesson-titles.json'),'utf8'));
+    for (const topic of data.topics) {
+      for (const step of topic.steps) {
+        const key = step.codes.join('+');
+        const pair = titles[key];
+        if (!Array.isArray(pair) || pair.length !== 2 ||
+            !pair.every(text => typeof text === 'string' && text.trim())) {
+          throw new Error(`Missing bilingual Texas lesson title for ${key}`);
+        }
+        step.lessonTitle = [pair[0], pair[1]];
+      }
+    }
     cache = data;
   }
   return cache;

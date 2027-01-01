@@ -36,7 +36,12 @@ test('Vercel builds replace the only way into the Texas pilot code', () => {
     }
   }
   const entry = '@/components/texas/texas-pilot-page';
-  assert.deepEqual(importers, ['app/[locale]/page.tsx: ' + entry]);
+  // The separate study route statically reuses the learner renderer only.
+  assert.deepEqual(importers, ['app/[locale]/page.tsx: ' + entry,
+    'components/texas-study/player.tsx: ../texas/texas-lesson']);
+  const study = readFileSync(join(web,'components/texas-study/player.tsx'),'utf8');
+  assert.match(study, /import \{LessonSession\} from '\.\.\/texas\/texas-lesson'/);
+  assert.doesNotMatch(study, /texas-pilot-(frame|client|page)|texas-studio/);
 
   const rule = replacements('1').find(({pattern}) => pattern.test(entry));
   assert(rule && existsSync(rule.target));
