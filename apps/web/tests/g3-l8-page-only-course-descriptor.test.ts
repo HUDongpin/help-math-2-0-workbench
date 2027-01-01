@@ -71,7 +71,7 @@ test('G3 L8 is surfaced by the same modern All Lessons availability projection',
     lesson: 8,
     releaseId: 'lesson-g03-l08-measurement-page-only',
     titleEnglish: 'Measurement',
-    titleSpanish: null,
+    titleSpanish: 'Medición',
   });
   const production = availableLearningLessons({NODE_ENV: 'production'});
   assert.equal(production.some(({grade, lesson: lessonNumber}) => grade === 3 && lessonNumber === 8), false);

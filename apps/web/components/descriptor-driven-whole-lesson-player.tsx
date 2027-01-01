@@ -1,5 +1,6 @@
 'use client';
 
+import {lessonDisplay} from '@/lib/lesson-display';
 import sourceHostIntroContracts from '../../../packages/demos/src/source-host-intro-contracts.generated.json';
 import sourceInteractiveKeyList from '../../../packages/demos/src/source-interactive-keys.json';
 import {loadAnimationModule} from '@helpmath/demos/animation-registry';
@@ -17,6 +18,7 @@ import {
   type AnimationRuntimePlaybackState,
   type AnimationRuntimeSeekRequest,
 } from '@/components/animation-runtime';
+import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {LegacyCalculatorEvidence} from '@/components/legacy-calculator';
 import {G4L12PrivateAudioCalibrationRuntime} from '@/components/g4-l12-private-audio-calibration-runtime';
 import type {G4L12PrivateAudioCalibrationAsset} from '@/lib/g4-l12-private-audio-calibration-assets.server';
@@ -191,7 +193,15 @@ export function DescriptorDrivenWholeLessonPlayer({
   const currentSection = descriptor.sections.find(
     (section) => section.code === currentPage.sectionCode,
   )!;
-  const currentLabel = currentPage.labels[progress.locale];
+  const sourceLabel = currentPage.labels[progress.locale];
+  // The opening has a translated title even when the page XML only supplies
+  // “Introduction”. Keep fallback notices for the other lesson pages.
+  const translatedIntro = progress.locale === 'es' && currentPage.sectionCode === 'IR' &&
+    currentPage.globalPageOrdinal === 1 && sourceLabel.usesEnglishFallback
+    ? spanishLessonTitle(sourceLabel.text) : undefined;
+  const currentLabel = translatedIntro
+    ? {text: translatedIntro, sourceLanguage: 'es' as const, sourceStatus: 'translated-title' as const, usesEnglishFallback: false}
+    : sourceLabel;
   const currentRenderer = currentPage.rendererAvailability;
   const currentCalibrationAssets = useMemo(() =>
     descriptor.course.grade === 4 && descriptor.course.lesson === 12
@@ -247,6 +257,8 @@ export function DescriptorDrivenWholeLessonPlayer({
   const reviewed = new Set(progress.reviewedAnimationIds);
   const visited = new Set(progress.visitedAnimationIds);
   const spanish = progress.locale === 'es';
+  const display = lessonDisplay(descriptor.course.grade, descriptor.course.lesson);
+  const displayTitle = display[progress.locale];
   const activeGlossaryEntry = descriptor.schemaVersion === 2
     ? descriptor.glossary.find(
         (entry) => entry.id === lessonHostState.glossaryEntryId,
@@ -665,7 +677,8 @@ export function DescriptorDrivenWholeLessonPlayer({
           : 'L4KTE01.xml and L4KTS01.xml are missing; no substitute is loaded or invented.'}</small>
       </div>;
 
-  const sectionLabel = currentSection.labels[progress.locale];
+  const sectionLabel = translatedIntro && currentSection.labels.es.text === sourceLabel.text
+    ? currentLabel : currentSection.labels[progress.locale];
   const pageHeading = <div>
     <p lang={sectionLabel.sourceLanguage}>{sectionLabel.text}</p>
     <h1
@@ -678,7 +691,7 @@ export function DescriptorDrivenWholeLessonPlayer({
     {currentLabel.usesEnglishFallback
       ? <p lang="es">La fuente no proporciona un título en español; se conserva el título original en inglés.</p>
       : null}
-    {spanish &&
+    {spanish && !translatedIntro &&
       currentRenderer.kind === 'registered' &&
       currentRenderer.runtimeQuery?.language === 'fixed-en'
       ? <p lang="es">{currentLabel.usesEnglishFallback
@@ -848,9 +861,9 @@ export function DescriptorDrivenWholeLessonPlayer({
         activePageCount: descriptor.course.activePageCount,
         pageTitle: currentLabel.text,
         pageTitleEnglish: currentPage.labels.en.text,
-        pageTitleSpanish: currentPage.labels.es.usesEnglishFallback
+        pageTitleSpanish: translatedIntro ?? (currentPage.labels.es.usesEnglishFallback
           ? null
-          : currentPage.labels.es.text,
+          : currentPage.labels.es.text),
         locale: progress.locale,
         pageTitleUsesEnglishFallback: currentLabel.usesEnglishFallback,
       })
@@ -903,7 +916,9 @@ export function DescriptorDrivenWholeLessonPlayer({
         : `${reviewedRegisteredCount} of ${registeredPages.length} pages complete`}
       completionPercent={completionPercent}
       courseContext={{
-        courseTitle: descriptor.course.labels[progress.locale],
+        courseTitle: displayTitle
+          ? {text: displayTitle, sourceLanguage: progress.locale, usesEnglishFallback: false}
+          : descriptor.course.labels[progress.locale],
         pageTitle: currentLabel,
         section: {
           title: sectionLabel,
@@ -937,8 +952,8 @@ export function DescriptorDrivenWholeLessonPlayer({
           </section>
         : undefined}
       gradeLessonLabel={spanish
-        ? `Grado ${descriptor.course.grade} · Lección ${descriptor.course.lesson}`
-        : `Grade ${descriptor.course.grade} · Lesson ${descriptor.course.lesson}`}
+        ? `Grado ${descriptor.course.grade} · Lección ${display.number}`
+        : `Grade ${descriptor.course.grade} · Lesson ${display.number}`}
       helpPanel={helpPanel}
       idPrefix={descriptor.course.domIdPrefix}
       keyTermsPanel={keyTermsPanel}
@@ -952,7 +967,7 @@ export function DescriptorDrivenWholeLessonPlayer({
       sectionProgress={{
         code: currentSection.code,
         currentPage: currentSectionPageOrdinal,
-        label: currentSection.labels[progress.locale].text,
+        label: sectionLabel.text,
         onPageSelect: selectSectionPageOrdinal,
         totalPages: currentSectionPages.length,
       }}

@@ -1,3 +1,4 @@
+import {lessonDisplay} from '@/lib/lesson-display';
 import {Link} from '@/i18n/navigation';
 import {
   canNavigateToLessonAnimation,
@@ -224,9 +225,10 @@ export function LessonContextNavigation({
   if (!page && !shell) return null;
 
   const spanish = locale === 'es';
+  const display = lessonDisplay(descriptor.grade, descriptor.lesson);
   const currentSection = page ? findLessonSection(descriptor, page.sectionCode) : undefined;
   return <nav
-    aria-label={spanish ? `Navegación de la lección ${descriptor.lesson}` : `Lesson ${descriptor.lesson} navigation`}
+    aria-label={spanish ? `Navegación de la lección ${display.number}` : `Lesson ${display.number} navigation`}
     className="lesson-context-navigation"
     data-animation-id={animationId}
     data-lesson-placement={page ? String(page.globalPageOrdinal) : 'shell'}

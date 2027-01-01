@@ -85,9 +85,19 @@ test('all 29 elementary registrations render modern controls in both languages, 
             releasePublished={false} strictCompleteMemberCount={0} {...presentation}/>
         </LocaleProvider>);
         assertModern(html, where);
+        if (locale === 'es') {
+          assert.match(html, /<h1[^>]*lang="es"[^>]*>Introducción<\/h1>/u, where);
+          assert.doesNotMatch(html, /La fuente no proporciona un título|limitado al contenido fuente en inglés/u, where);
+        }
         const title = html.match(/class="lesson-shell2__spine-mark">[^<]*<span lang="(en|es)">([^<]+)<\/span>/u);
         assert.equal(title?.[1], locale, where);
-        const expected: string | undefined = locale === 'es' ? spanishLessonTitle(descriptor.course.labels.en.text) : descriptor.course.labels.en.text;
+        const english: string = course.grade === 3 && course.lesson === 9 ? 'Geometry'
+          : course.grade === 5 && course.lesson === 1 ? 'Place Value'
+          : descriptor.course.labels.en.text;
+        const expected: string | undefined = locale === 'es' ? spanishLessonTitle(english) : english;
+        const number = course.grade === 3 && course.lesson >= 8 ? course.lesson - 1
+          : course.grade === 5 && course.lesson === 13 ? 9 : course.lesson;
+        assert.ok(html.includes('class="lesson-shell2__spine-mark">L' + number + ' · '), where);
         assert.equal(title?.[2]?.replaceAll('&amp;', '&'), expected, where);
         assert.doesNotMatch(html, /data-spine-english-fallback="course-title"/u, where);
         assert.ok(html.includes('data-release-id="' + course.releaseId + '"'), where);

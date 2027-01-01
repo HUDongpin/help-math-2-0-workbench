@@ -1,3 +1,4 @@
+import {lessonDisplay} from '@/lib/lesson-display';
 import type {Metadata} from 'next';
 
 import {Container} from '@/components/ui';
@@ -27,7 +28,7 @@ export default async function LibraryPage({params, searchParams}: {params: Promi
         <button type="submit">{spanish ? 'Filtrar' : 'Filter'}</button>
       </form>
       <p className="catalog-count"><strong>{visible.length}</strong> {spanish ? 'migraciones completas' : 'strict-complete migrations'}</p>
-      {visible.length ? <div className="animation-grid">{visible.map((animation) => <article className="animation-card" key={animation.animationId}><span>{animation.classification.collection}</span><h2><Link href={`/animations/${animation.animationId}?lang=${lang}`}>{animation.classification.titleDisplay}</Link></h2><p>{animation.classification.domain}</p><small>{animation.classification.grade ?? '—'} · L{animation.classification.lesson ?? '—'} · {animation.classification.section?.code ?? '—'}</small></article>)}</div> : <div className="archive-empty"><h2>{spanish ? 'Todavía no hay migraciones estrictamente aprobadas.' : 'No migrations have passed strict acceptance yet.'}</h2><p>{spanish ? 'Los prototipos no se publican aquí.' : 'Legacy prototypes are not published in this directory.'}</p></div>}
+      {visible.length ? <div className="animation-grid">{visible.map((animation) => <article className="animation-card" key={animation.animationId}><span>{animation.classification.collection}</span><h2><Link href={`/animations/${animation.animationId}?lang=${lang}`}>{animation.classification.titleDisplay}</Link></h2><p>{animation.classification.domain}</p><small>{animation.classification.grade ?? '—'} · L{lessonDisplay(animation.classification.grade, animation.classification.lesson).number ?? '—'} · {animation.classification.section?.code ?? '—'}</small></article>)}</div> : <div className="archive-empty"><h2>{spanish ? 'Todavía no hay migraciones estrictamente aprobadas.' : 'No migrations have passed strict acceptance yet.'}</h2><p>{spanish ? 'Los prototipos no se publican aquí.' : 'Legacy prototypes are not published in this directory.'}</p></div>}
     </Container></section>
   </main>;
 }

@@ -66,7 +66,7 @@ test('G5 L13 is surfaced by the modern All Lessons availability projection', () 
     lesson: 13,
     releaseId: 'lesson-g05-l13-geometry-page-only',
     titleEnglish: 'Geometry',
-    titleSpanish: null,
+    titleSpanish: 'Geometría',
   });
   assert.equal(availableLearningLessons({NODE_ENV: 'production'}).some(({grade, lesson}) => grade === 5 && lesson === 13), false);
 });
