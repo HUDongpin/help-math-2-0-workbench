@@ -5,6 +5,7 @@ import path from 'node:path';
 import {notFound} from 'next/navigation';
 
 import {getWorkspaceRoot} from '@/lib/catalog';
+import {localDevelopmentRecording} from '@/lib/controlled-current-js-preview';
 import {
   CURRENT_JS_CANDIDATE_ASSET_VERSION,
   currentJsCandidateProfileEnabled,
@@ -116,7 +117,9 @@ export async function GET(
         ? 'apps/web/server-assets/flash-assets'
         : storageRoot === 'public'
           ? 'apps/web/public/flash-assets'
-          : 'public/flash-assets',
+          : localDevelopmentRecording(asset)
+            ? 'apps/web/public/current-js-preview-assets'
+            : 'public/flash-assets',
   );
   const target = path.resolve(root, ...asset);
   if (

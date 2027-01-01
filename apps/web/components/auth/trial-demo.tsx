@@ -8,6 +8,8 @@ export type DemoRole = 'student' | 'teacher';
 export type TrialDemo = {
   clock: TrialClock;
   role: DemoRole | null;
+  /** False on the public site, which offers the same sample sign-in. */
+  localOnly: boolean;
   dialogOpen: boolean;
   guard: (proceed: () => void) => boolean;
   controls: (initialRole?: DemoRole, onRoleChange?: (role: DemoRole) => void) => ReactNode;

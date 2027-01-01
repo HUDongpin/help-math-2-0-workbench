@@ -21,12 +21,13 @@ import {
   LegacyCalculator,
   type LegacyCalculatorEvidence,
 } from '@/components/legacy-calculator';
-import {TrialAccount} from '@/components/auth/trial-demo';
+import {TrialAccount, useTrialDemo} from '@/components/auth/trial-demo';
 import {LegacyExitPrompt} from '@/components/legacy-exit-prompt';
 import {
   LessonNovaClassroomBand,
   LessonNovaTutor,
   NovaTutorBrand,
+  useNovaConversation,
 } from '@/components/lesson-nova-tutor';
 import {Link} from '@/i18n/navigation';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
@@ -46,9 +47,15 @@ import {
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
 import {
+  joinLessonPageText,
+  readVisibleLessonText,
+  visibleTextReplacesPicture,
+} from '@/lib/nova-page-text';
+import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
 } from '@/lib/nova-capabilities';
+import type {NovaSkillLevel} from '@/lib/nova-request-schema';
 import {
   wholeLessonContentPlane,
   type WholeLessonHostPresentation,
@@ -676,6 +683,7 @@ export function LegacyResponsiveLessonShell({
   onReplay,
   onStageOverlayControlIntent,
   onToolChange,
+  onTutorAnswered,
   onTutorEngagementChange,
   onVolumeChange,
   pageComplete,
@@ -699,6 +707,8 @@ export function LegacyResponsiveLessonShell({
   status,
   totalPages,
   tutorContext,
+  tutorPageAnswered,
+  tutorSkillLevel,
   visualLanguage = locale,
   visualSkin,
   volume,
@@ -749,6 +759,7 @@ export function LegacyResponsiveLessonShell({
   onReplay: () => void;
   onStageOverlayControlIntent?: () => void;
   onToolChange: (tool: LessonShellTool) => void;
+  onTutorAnswered?: () => void;
   onTutorEngagementChange?: (engaged: boolean) => void;
   onVolumeChange: (volume: number) => void;
   pageComplete: boolean;
@@ -772,6 +783,10 @@ export function LegacyResponsiveLessonShell({
   status: ReactNode;
   totalPages: number;
   tutorContext?: TutorPageContext;
+  /** How sure HELP Math is about the skill on this page, for Nova's support. */
+  tutorSkillLevel?: NovaSkillLevel;
+  /** This scored question is answered and its explanation is on the page. */
+  tutorPageAnswered?: boolean;
   /** Language of the selected drawing, independent of the controls. */
   visualLanguage?: 'en' | 'es';
   visualSkin: LegacyLessonShellVisualSkin;
@@ -1022,6 +1037,7 @@ export function LegacyResponsiveLessonShell({
   const fullscreen = useTeachingFullscreen(shellRef, fullscreenEnabled);
   const platformHeaderRef = useRef<HTMLElement>(null);
   const legacyStageRef = useRef<HTMLDivElement>(null);
+  const interactionCompanionRef = useRef<HTMLDivElement>(null);
   const exitTriggerRef = useRef<HTMLButtonElement>(null);
   const tutorTriggerRef = useRef<HTMLButtonElement>(null);
   const volumeControlRef = useRef<HTMLDivElement>(null);
@@ -1168,6 +1184,46 @@ export function LegacyResponsiveLessonShell({
     storeLessonPlatformTheme(next);
   };
 
+  const readNovaPageText = useCallback(
+    // On a phone, a page can show its question below the stage instead of on it.
+    () => joinLessonPageText(
+      readVisibleLessonText(legacyStageRef.current),
+      readVisibleLessonText(interactionCompanionRef.current),
+    ),
+    [],
+  );
+  const trialRole = useTrialDemo()?.role ?? 'none';
+  const novaScope = [
+    novaTutorMode, tutorReleaseId, locale, authStatus, trialRole,
+  ].join(':');
+  const novaConversation = useNovaConversation({
+    context: tutorContext,
+    locale,
+    mode: novaTutorMode,
+    answered: tutorPageAnswered,
+    onAnswered: onTutorAnswered,
+    onProviderConfirmed: setConfirmedTutorProvider,
+    readPageText: readNovaPageText,
+    scope: novaScope,
+    skillLevel: tutorSkillLevel,
+  });
+  const captureNovaPage = useCallback(async () => {
+    if (!tutorFramePlacement) return null;
+    if (visibleTextReplacesPicture(readVisibleLessonText(legacyStageRef.current))) return null;
+    return tutorStageFrameSnapshot(
+      legacyStageRef.current,
+      tutorFramePlacement,
+      modernWide
+        ? {
+            left: 0,
+            top: contentPlane.top,
+            width: contentPlane.width,
+            height: contentPlane.height,
+          }
+        : undefined,
+    );
+  }, [contentPlane, modernWide, tutorFramePlacement]);
+
   useEffect(() => {
     if (
       !tutorSurfaceVisible ||
@@ -1185,18 +1241,7 @@ export function LegacyResponsiveLessonShell({
     let retryIndex = 0;
     const captureFrame = async () => {
       if (cancelled) return;
-      const nextSnapshot = await tutorStageFrameSnapshot(
-        legacyStageRef.current,
-        tutorFramePlacement,
-        modernWide
-          ? {
-              left: 0,
-              top: contentPlane.top,
-              width: contentPlane.width,
-              height: contentPlane.height,
-            }
-          : undefined,
-      );
+      const nextSnapshot = await captureNovaPage();
       if (cancelled) return;
       if (nextSnapshot) {
         capturedAtLeastOnce = true;
@@ -1230,8 +1275,7 @@ export function LegacyResponsiveLessonShell({
       window.clearTimeout(captureTimeout);
     };
   }, [
-    contentPlane,
-    modernWide,
+    captureNovaPage,
     novaCapabilities.currentLessonFrame,
     novaTutorMode,
     tutorFramePlacement,
@@ -3210,6 +3254,7 @@ export function LegacyResponsiveLessonShell({
               data-page-interaction-companion-host="true"
               id={pageInteractionCompanionTargetId}
               inert={stageOverlayOpen ? true : undefined}
+              ref={interactionCompanionRef}
             />
           : null}
 
@@ -3476,14 +3521,15 @@ export function LegacyResponsiveLessonShell({
             />
             <LessonNovaTutor
               capabilities={novaCapabilities}
+              capturePage={captureNovaPage}
               context={tutorContext}
               frameSnapshot={activeTutorSnapshot}
               id={tutorPanelId}
-              key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+              key={novaScope}
               locale={locale}
               modal={tutorPanelModal}
+              nova={novaConversation}
               onClose={closeTutor}
-              onProviderConfirmed={setConfirmedTutorProvider}
               placement={novaTutorMode === 'study' ? 'study' : 'focus'}
             />
           </>
@@ -3495,10 +3541,10 @@ export function LegacyResponsiveLessonShell({
             context={tutorContext}
             frameSnapshot={activeTutorSnapshot}
             id={tutorPanelId}
-            key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+            key={novaScope}
             locale={locale}
+            nova={novaConversation}
             onClose={closeTutor}
-            onProviderConfirmed={setConfirmedTutorProvider}
           />
         : null}
 

@@ -2,9 +2,10 @@
 
 import {useCallback, useMemo, useSyncExternalStore} from 'react';
 import {
-  emptyPilot, pilotStorageKey, recordPilot, restorePilot,
+  emptyPilot, pilotStorageKey, restorePilot,
   type PilotAction, type PilotData,
 } from '@/lib/texas-pilot';
+import {recordOnPath} from '@/lib/adaptive-path';
 
 // One local pilot learner per browser. No real identity, roster or LRS traffic.
 const memory = new Map<string, string>();
@@ -52,7 +53,7 @@ export function useTexasProgress(pilot?: PilotData | null) {
   const record = useCallback((action: PilotAction) => {
     if (!pilot) return;
     const prior = restorePilot(pilot, sheet(pilot,key));
-    const next = recordPilot(pilot, prior, action);
+    const next = recordOnPath(pilot, prior, action);
     if (next === prior) return;
     const encoded = JSON.stringify(next);
     try {
