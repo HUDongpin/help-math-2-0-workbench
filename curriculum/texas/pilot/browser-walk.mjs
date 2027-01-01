@@ -596,8 +596,12 @@ async function walk(topic){
     const panel='[data-texas-words="'+code+'"]';
     await visible(panel);
     for(const [term,description]of step.terms)for(const [k,locale]of ['en','es'].entries()){
-      assert((await get(panel+' dt[lang="'+locale+'"]').allTextContents()).includes(term[k]));
-      assert((await get(panel+' dd[lang="'+locale+'"]').allTextContents()).includes(description[k]));
+      // The lesson language is a dt/dd pair; the other language is one dd
+      // holding its label (small), word (b) and definition (span).
+      const [word,meaning]=k===L?['dt[lang="'+locale+'"]','dd[lang="'+locale+'"]']:
+        ['dd[lang="'+locale+'"] > b','dd[lang="'+locale+'"] > span'];
+      assert((await get(panel+' '+word).allTextContents()).includes(term[k]));
+      assert((await get(panel+' '+meaning).allTextContents()).includes(description[k]));
     }
     if(!index)await snap(slug+'-vocabulary');
     note('vocabulary',{code,terms:step.terms.map(([term])=>term[L])});
