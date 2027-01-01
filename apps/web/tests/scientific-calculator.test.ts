@@ -79,6 +79,14 @@ test('expressions follow the order of operations', () => {
   });
 });
 
+test('a percentage with a changed sign is still relative', () => {
+  check({
+    '100+10 neg %=': '90', '100-10 neg %=': '110',
+    '100+10% neg =': '90', '100-10%=': '90',
+    '100+2*-10%=': '99.8',
+  });
+});
+
 test('powers, roots, logarithms and the other functions', () => {
   check({
     '5 sq =': '25', '2 cube =': '8', '4 inv =': '0.25', '5!=': '120',
@@ -89,6 +97,7 @@ test('powers, roots, logarithms and the other functions', () => {
     // Factorial uses the shown number, not its hidden binary noise.
     '(.1+.2)*10=!=': '6', '10* sin 30)=!=': '120', '((.1+.2)*10)!=': '6',
     '170.5!=': 'Error', '171!=': 'Error', '-3=!=': 'Error',
+    '(1/0)^0=': 'Error', '(0/0)^0=': 'Error', '2^(1/0)=': 'Error',
   });
 });
 
