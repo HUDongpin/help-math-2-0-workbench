@@ -1,5 +1,7 @@
 'use client';
 
+import {drawOpening} from '../../../packages/demos/src/intro-layers';
+import {introTitle, SpanishIntroTitle} from '../../../packages/demos/src/intro-title';
 import {useEffect, useRef, useState} from 'react';
 
 export interface LoadedSwfHostAsset {
@@ -225,6 +227,8 @@ export function LoadedSwfHostCanvas({
   uiLanguage?: 'en' | 'es';
   width: number;
 }) {
+  const title = asset.registryKey === 'course-g04-l03-ir-001-341242cc-loaded-swf-host'
+    ? introTitle(animationId, frameDomain, uiLanguage, entryStateSha256) : undefined;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] =
     useState<'loading' | 'ready' | 'error'>('loading');
@@ -250,12 +254,12 @@ export function LoadedSwfHostCanvas({
         // its guard rejects the canvas outright.
         if (canvas.width !== width * scale) canvas.width = width * scale;
         if (canvas.height !== height * scale) canvas.height = height * scale;
-        const rendered = loadedAsset.render(canvas, {
+        const rendered = drawOpening(canvas, undefined, frame, () => loadedAsset.render(canvas, {
           frame,
           scenario,
           lang,
           seed,
-        });
+        }), title);
         invariant(
           isLoadedSwfRenderIdentity(rendered) &&
             rendered.localFrame === frame &&
@@ -284,10 +288,12 @@ export function LoadedSwfHostCanvas({
     rootFrame,
     scenario,
     seed,
+    title,
     width,
   ]);
 
   return <section
+    style={title ? {position: 'relative'} : undefined}
     aria-label={`Loaded child SWF drawing for ${animationId}`}
     className="faithful-conversion loaded-swf-host-canvas"
     data-animation-id={animationId}
@@ -299,6 +305,7 @@ export function LoadedSwfHostCanvas({
     data-owner-accepted="false"
     data-strict-migration-complete="false"
   >
+    {title && status === 'ready' && <SpanishIntroTitle item={title} frame={frame}/>}
     <canvas
       aria-label={`Source-static ${frameDomain} drawing, frame ${frame}`}
       className="faithful-stage-wrap"

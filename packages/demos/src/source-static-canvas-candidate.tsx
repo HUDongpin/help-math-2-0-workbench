@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 
+import {introTitle, SpanishIntroTitle, type IntroTitle} from "./intro-title";
 import {drawOpening, FractionOpening, openingLayers} from "./intro-layers";
 import type {
   AnimationLanguage,
@@ -302,6 +303,7 @@ export function createLatestCanvasRenderCoordinator<
 interface PendingCanvasRenderRequest {
   readonly canvas: HTMLCanvasElement;
   readonly captureReady: boolean;
+  readonly title?: IntroTitle;
   readonly renderKey: string;
   readonly visualKey: string;
   readonly identity: Readonly<
@@ -372,6 +374,7 @@ export function applyCanvasCapturePresentationStatus(
 
 export function sourceStaticCanvasVisualKey(state: Readonly<{
   animationId: string;
+  introTitle?: IntroTitle;
   behaviorCompositeContractId?: string;
   behaviorCompositeState?: string;
   frame: number;
@@ -391,11 +394,12 @@ export function sourceStaticCanvasVisualKey(state: Readonly<{
     state.scenario,
     state.language,
     state.seed,
-  ]);
+  ]) + (state.introTitle ? ":es-intro" : "");
 }
 
 export function sourceStaticCanvasRenderKey(state: Readonly<{
   animationId: string;
+  introTitle?: IntroTitle;
   behaviorCompositeContractId?: string;
   behaviorCompositeState?: string;
   entryStateSha256?: string;
@@ -421,7 +425,7 @@ export function sourceStaticCanvasRenderKey(state: Readonly<{
     state.scenario,
     state.seed,
     state.traceId ?? "",
-  ]);
+  ]) + (state.introTitle ? ":es-intro" : "");
 }
 
 export function retainedCanvasStatus({
@@ -1087,7 +1091,7 @@ export function createSourceStaticCanvasCandidate(
       state.animationId === config.animationId
         ? (state as SourceStaticCanvasFrameState)
         : null;
-    const deterministicState = useMemo(
+    const frameState = useMemo(
       () =>
         suppliedState
           ? config.strictCaptureIdentity
@@ -1118,6 +1122,8 @@ export function createSourceStaticCanvasCandidate(
         traceId,
       ],
     );
+    const title = introTitle(config.animationId, frameState.frameDomain, uiLanguage, frameState.entryStateSha256);
+    const deterministicState = title ? {...frameState, introTitle: title} : frameState;
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const canvasHostRef = useRef<HTMLElement>(null);
     const canvasStatusRef = useRef<SourceStaticCanvasStatus>("idle");
@@ -1228,6 +1234,7 @@ export function createSourceStaticCanvasCandidate(
       const renderRequest = Object.freeze({
         canvas,
         captureReady: requestedCaptureReady,
+        title,
         renderKey: requestedRenderKey,
         visualKey: requestedVisualKey,
         identity: Object.freeze({
@@ -1274,9 +1281,9 @@ export function createSourceStaticCanvasCandidate(
             "Canvas behavior-composite contract and state must be supplied together",
           );
           const rendered = compositeContractId === undefined
-            ? opening && request.identity.frameDomain === opening.domain && !request.identity.entryStateSha256
+            ? request.title || (opening && request.identity.frameDomain === opening.domain && !request.identity.entryStateSha256)
               ? drawOpening(request.canvas, opening, request.identity.frame,
-                  () => asset.render(request.canvas, baseRequest))
+                  () => asset.render(request.canvas, baseRequest), request.title)
               : asset.render(request.canvas, baseRequest)
             : (() => {
                 invariant(
@@ -1357,6 +1364,7 @@ export function createSourceStaticCanvasCandidate(
       requestedCaptureReady,
       requestedRenderKey,
       requestedVisualKey,
+      title,
     ]);
 
     useEffect(() => () => renderCoordinator.cancel(), [renderCoordinator]);
@@ -1416,6 +1424,8 @@ export function createSourceStaticCanvasCandidate(
             </div>
           ) : (
             <>
+              {title && (reportedCanvasStatus === "ready" || reportedCanvasStatus === "updating") &&
+                <SpanishIntroTitle item={title} frame={renderFrame}/>}
               {opening?.fractions && renderFrameDomain === opening.domain && !renderEntryStateSha256 &&
                 (reportedCanvasStatus === "ready" || reportedCanvasStatus === "updating") &&
                 <FractionOpening frame={renderFrame} es={uiLanguage === "es"}/>}

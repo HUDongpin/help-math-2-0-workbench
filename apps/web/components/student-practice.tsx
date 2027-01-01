@@ -15,7 +15,7 @@ import {
 } from '@/lib/practice-bank';
 import {
   dailyProblem, localPracticeDay, PRACTICE_SCENES, readDailyStreak,
-  solveDailyChallenge, type DailyStreak, type PracticeMode,
+  recordDailyCompletion, type DailyStreak, type PracticeMode,
 } from '@/lib/student-practice';
 
 import styles from './student-practice.module.css';
@@ -74,9 +74,15 @@ export function useDailyMath() {
     streak: streak?.days ?? 0,
     solved: Boolean(streak && streak.lastDay === day),
     complete() {
-      if (day === undefined || day !== localPracticeDay(new Date())) return;
-      const previous = localStreak(day);
-      const next = solveDailyChallenge(streak?.lastDay === day ? streak : previous ?? streak ?? null, day);
+      if (day === undefined) return;
+      let stored: string | null = null;
+      try {
+        stored = localStorage.getItem(STREAK_KEY);
+      } catch {
+        // The streak in memory still counts if this browser disallows storage.
+      }
+      // The problem on screen belongs to `day`, even if midnight has just passed.
+      const next = recordDailyCompletion(stored, streak ?? null, day, localPracticeDay(new Date()));
       setCalendar({day, streak: next});
       try {
         localStorage.setItem(STREAK_KEY, JSON.stringify(next));

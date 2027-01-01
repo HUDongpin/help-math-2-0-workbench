@@ -2,6 +2,8 @@
 
 import React, {useEffect, useRef, useState} from 'react';
 
+import {drawOpening} from '../intro-layers';
+import {introTitle, SpanishIntroTitle} from '../intro-title';
 import type {AnimationModule, AnimationRendererProps, RuntimeContext} from '../contract';
 import {
   COURSE_G04_L01_IR_001_MOVIE,
@@ -173,6 +175,7 @@ export function CourseG04L01Ir001Renderer({
   frame,
   frameDomain,
   lang,
+  uiLanguage = lang,
   onReplay,
   requirementId = '',
   scenario,
@@ -183,6 +186,7 @@ export function CourseG04L01Ir001Renderer({
   const deterministicState = isFrameState(state)
     ? state
     : getCourseG04L01Ir001FrameState(frame, {frameDomain, lang, scenario, seed});
+  const title = introTitle(ANIMATION_ID, deterministicState.frameDomain, uiLanguage, entryStateSha256);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [canvasStatus, setCanvasStatus] = useState<CanvasStatus>('idle');
 
@@ -199,12 +203,12 @@ export function CourseG04L01Ir001Renderer({
       : loadCanvasAsset().then(async (asset) => {
           await asset.ready();
           if (cancelled) return;
-          asset.render(canvas, {
+          drawOpening(canvas, undefined, deterministicState.frame, () => asset.render(canvas, {
             frame: deterministicState.frame,
             scenario: deterministicState.scenario,
             lang: deterministicState.language,
             seed: deterministicState.seed
-          });
+          }), title);
           if (
             canvas.dataset.flashFrame !== String(deterministicState.frame) ||
             canvas.dataset.flashFrameDomain !== deterministicState.frameDomain ||
@@ -238,7 +242,8 @@ export function CourseG04L01Ir001Renderer({
     deterministicState.language,
     deterministicState.scenario,
     deterministicState.seed,
-    deterministicState.status
+    deterministicState.status,
+    title
   ]);
 
   const frameCount = deterministicState.frameDomain === 'root'
@@ -247,7 +252,7 @@ export function CourseG04L01Ir001Renderer({
 
   return (
     <section
-      aria-label="Place Value: Your World"
+      aria-label={title ? title.spanish + ': Tu mundo' : 'Place Value: Your World'}
       className="faithful-conversion"
       data-audio-rendered="false"
       data-audio-localization-status={deterministicState.audioLocalizationStatus}
@@ -276,6 +281,7 @@ export function CourseG04L01Ir001Renderer({
         style={{aspectRatio: '4 / 3', background: '#b8d8f7', overflow: 'hidden'}}
       >
         <div style={{height: '100%', position: 'relative', width: '100%'}}>
+          {title && canvasStatus === 'ready' && <SpanishIntroTitle item={title} frame={deterministicState.frame}/>}
           <canvas
             {...buildCourseG04L01Ir001CaptureAttributes({
               canvasStatus,
