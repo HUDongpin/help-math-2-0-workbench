@@ -78,6 +78,7 @@ export type LessonShellTool = 'help' | 'key-terms' | 'calculator' | null;
  */
 export interface LessonShellSection {
   readonly code: string;
+  readonly subtitle?: string;
   readonly title: string;
   /** The real language of `title`, so English source text is never tagged Spanish. */
   readonly titleLanguage?: 'en' | 'es';
@@ -1040,6 +1041,29 @@ export function LegacyResponsiveLessonShell({
   const sectionSpineAvailable = Boolean(modernWide && sections?.length);
   const calculatorInSpine = sectionSpineAvailable &&
     activeTool === 'calculator';
+  const hasSectionSubtitles = sections?.some(section => Boolean(section.subtitle));
+  const sectionListRef = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const list = sectionListRef.current;
+    if (!list || calculatorInSpine || !hasSectionSubtitles) return;
+    // Scroll only the directory, along its own axis. Never move the page or focus.
+    const reveal = () => {
+      const active = list.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!active) return;
+      const bounds = list.getBoundingClientRect();
+      const button = active.getBoundingClientRect();
+      if (getComputedStyle(list).flexDirection === 'column') {
+        if (list.scrollHeight <= list.clientHeight || (button.top >= bounds.top && button.bottom <= bounds.bottom)) return;
+        list.scrollTop += button.top - bounds.top - (bounds.height - button.height) / 2;
+      } else if (list.scrollWidth > list.clientWidth && (button.left < bounds.left || button.right > bounds.right)) {
+        list.scrollLeft += button.left - bounds.left - (bounds.width - button.width) / 2;
+      }
+    };
+    reveal();
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    resize?.observe(list);
+    return () => resize?.disconnect();
+  }, [sectionProgress.code, calculatorInSpine, hasSectionSubtitles, spineCollapsed]);
   const sidePanelToolOpen = activeTool !== null && !calculatorInSpine;
   const companionCanRemainVisible = activeTool === null || toolOverlay ||
     calculatorInSpine;
@@ -2041,7 +2065,7 @@ export function LegacyResponsiveLessonShell({
                 >inglés · la fuente no tiene título español</p>
               : null}
           </div>
-          <ol id={sectionListId}>
+          <ol id={sectionListId} ref={sectionListRef}>
             {sections.map((section) => {
               const title = (spanish && spanishLessonTitle(section.title)) || section.title;
               const emoji = LESSON_SECTION_EMOJI[
@@ -2066,7 +2090,10 @@ export function LegacyResponsiveLessonShell({
                 <span
                   className="lesson-shell2__spine-name"
                   lang={section.titleLanguage}
-                >{title}</span>
+                >
+                  {title}
+                  {section.subtitle && <small>{section.subtitle}</small>}
+                </span>
               </button>
             </li>;
             })}

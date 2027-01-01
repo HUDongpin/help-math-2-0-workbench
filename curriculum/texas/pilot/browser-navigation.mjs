@@ -68,7 +68,7 @@ try{
       ['3-07',['time3']],['3.7C',['time3']],['3.7D',['time3']],['3.7E',['time3']],['3-08',['charts3']],['3.8A',['charts3']],['3.8B',['charts3']],
       ['3.4I',['groups3']],['3.5A',['sums3']],[es?'Grado 4':'G4',['place4','decimals4','products4','patterns4','unit405','angles4','geometry','unit408','unit409','unit410']],
       ['4-02',['decimals4']],...['4.2E','4.2G','4.3G','4.2H','4.2F','4.4A'].map(c=>[c,['decimals4']]),
-      ['4-04',['patterns4']],['4.5A',['patterns4']],['4.5B',['patterns4']],[es?'Patrones':'Patterns',['patterns4','unit506']],
+      ['4-04',['patterns4']],['4.5A',['patterns4']],['4.5B',['patterns4']],[es?'Patrones':'Patterns',['patterns4','unit506','unit808']],
       ['4-03',['products4']],['4-06',['angles4']],['4.4H',['products4']],['4.7C',['angles4']],['4-07',['geometry']],['3-77',[]],['8.11C',['unit809']],['6.11',['unit607']],['5-09',['unit509']],['7.12B',['data']],['',ordered.map(t=>t.id)]]) {
     await get('[data-teacher-filter]').fill(text);
     await visible('[data-filter-count="'+ids.length+'"]');

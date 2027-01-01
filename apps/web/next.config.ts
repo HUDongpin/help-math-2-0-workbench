@@ -364,6 +364,7 @@ const nextConfig: NextConfig = {
   // screenshot and projector review reflect the actual course surface.
   devIndicators: false,
   env: {
+    HELP_MATH_TEXAS_PACKAGED: process.env.HELP_MATH_TEXAS_RELEASE === '1' ? '1' : '0',
     HELP_MATH_1751_PUBLIC_PRODUCTION_BUILD: public1751Build ? CURRENT_JS_1751_PUBLIC_PRODUCTION : '',
     HELP_MATH_CONTROLLED_CURRENT_JS_PREVIEW_BUILD: controlledCourseBuild
       ? CONTROLLED_CURRENT_JS_PREVIEW
@@ -404,6 +405,10 @@ const nextConfig: NextConfig = {
     : undefined,
   outputFileTracingRoot: path.resolve(webDirectory, '../..'),
   outputFileTracingIncludes: {
+    ...(process.env.HELP_MATH_TEXAS_RELEASE === '1' ? {
+      '/**/texas/**': ['./server-assets/texas-release/runtime.json'],
+      '/api/texas/check': ['./server-assets/texas-release/runtime.json'],
+    } : {}),
     ...(g678ProtectedPreviewBuild ? {
       '/**/migration-status/g678-course/**': [`./${G678_VERCEL_PREVIEW_INPUT_DIR}/REGISTERED-COURSES.json`],
     } : {}),
@@ -435,6 +440,8 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingExcludes: {
     '*': [
+      './public/texas-audio/**/*',
+      '../../curriculum/texas/pilot/audio/**/*',
       // Grades 6-8 recordings are never part of a server function.
       './server-assets/math-corrections/**/*',
       ...(controlledCourseBuild ? [
@@ -548,6 +555,14 @@ const nextConfig: NextConfig = {
   },
   redirects: legacyRedirects,
   webpack(config, {webpack, isServer}) {
+    if (isServer && process.env.HELP_MATH_TEXAS_RELEASE === '1') {
+      // The proxy needs only file names and lengths. Never trace the audio
+      // directory or the server-side teaching materials into middleware.
+      const bundle = JSON.parse(readFileSync(path.join(webDirectory, 'server-assets/texas-release/runtime.json'), 'utf8'));
+      const tracks = Object.values(bundle.data.tracks) as {name:string; bytes:number}[];
+      const lengths = Object.fromEntries(tracks.map(t => [t.name,t.bytes]));
+      config.plugins.push(new webpack.DefinePlugin({TEXAS_AUDIO_LENGTHS: JSON.stringify(lengths)}));
+    }
     if (g678ReleaseBuild || process.env.VERCEL) {
       // The Texas pilot runs only on a local computer. Leaving its code out also
       // keeps the classroom file list, which open tabs rely on, unchanged.

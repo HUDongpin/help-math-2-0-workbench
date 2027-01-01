@@ -13,18 +13,38 @@ import styles from './texas-lesson.module.css';
 
 const format = new Intl.NumberFormat('en-US', {maximumFractionDigits: 6});
 
+// Drafts store numbers. Reconstruct a fraction only when the original input
+// parser accepts it and returns exactly the saved number (e.g. 1/3).
+function draftText(step:PilotStep,index:number,value:number|null|undefined) {
+  if(value==null)return '';
+  const text=String(value);
+  if(responseField(step,index,text)===value)return text;
+  let x=Math.abs(value), p0=0, p1=1, q0=1, q1=0;
+  while(Number.isFinite(x)){
+    const a=Math.floor(x), p=a*p1+p0, q=a*q1+q0;
+    if(p>9_999_999_999||q>9_999_999_999)break;
+    const fraction=(value<0?'-':'')+p+'/'+q;
+    if(responseField(step,index,fraction)===value)return fraction;
+    [p0,p1]=[p1,p];
+    [q0,q1]=[q1,q];
+    x=1/(x-a);
+  }
+  return text;
+}
+
 // Only numbers are submitted. Oral reasoning and work on paper stay with
 // the learner and teacher. Replaying the narration never resubmits answers.
-export function IndependentTask({step,locale,response,draft,onDraft,onSubmit}:{
-  step:PilotStep; locale:'en'|'es'; response?:number[]; draft?:(number|null)[];
+export function IndependentTask({step,locale,response,draft,onDraft,onSubmit,checked,busy=false}:{
+  checked?:boolean; busy?:boolean; step:PilotStep; locale:'en'|'es'; response?:number[]; draft?:(number|null)[];
   onDraft:(values:(number|null)[])=>void; onSubmit:(values:number[])=>void;
 }) {
   const task=step.retest!;
   const code=step.codes[0]!;
   const es=locale==='es', i=es?1:0;
   const t=(en:string,spanish:string)=>es?spanish:en;
-  const [entries,setEntries]=useState(()=>task.fields.map((_,k)=>String(draft?.[k]??'')));
+  const [entries,setEntries]=useState(()=>task.fields.map((_,k)=>draftText(step,k,draft?.[k])));
   const setField=(at:number,value:string)=>{
+    if(busy||response)return;
     const next=entries.map((s,k)=>k===at?value:s);
     setEntries(next);
     onDraft(next.map((s,k)=>responseField(step,k,s)??null));
@@ -33,14 +53,15 @@ export function IndependentTask({step,locale,response,draft,onDraft,onSubmit}:{
   const digitChart=code==='3.2A';
   const order=code==='3.2D'||code==='4.2C';
   const flexible=code==='4.4G';
-  const match=response && retestMatches(step,response);
+  const match=checked ?? (response && retestMatches(step,response));
   const valid=(v:number|undefined):v is number=>v!==undefined;
   const ready=answers.every(valid);
   const marker=response?.[2]??answers[2];
-  return <form className={styles.independent} data-independent={code} onSubmit={e=>{
+  return <form className={styles.independent} data-independent={code} aria-busy={busy} onSubmit={e=>{
     e.preventDefault();
-    if (!response && answers.every(valid)) onSubmit(answers);
+    if (!busy && !response && answers.every(valid)) onSubmit(answers);
   }}>
+    <fieldset disabled={busy} style={{margin:0,padding:0,border:0,minWidth:0}}>
     <p className={styles.stem}>{task.prompt[i]}</p>
     {code==='6.13A'&&<DistributionGraphs locale={locale} variant="retest"/>}
     <p className={styles.reminder}><PencilLine size={17} aria-hidden="true"/>
@@ -105,8 +126,9 @@ export function IndependentTask({step,locale,response,draft,onDraft,onSubmit}:{
         match?t('Your numbers match. Explain your thinking.','Tus números coinciden. Explica tu razonamiento.'):
           t('Compare your work with this example.','Compara tu respuesta con este ejemplo.')}</strong>
       {task.why[i]}
-    </div> : <button type="submit" data-submit-retest disabled={!ready} className={styles.send}>
+    </div> : <button type="submit" data-submit-retest disabled={busy||!ready} className={styles.send}>
       <Send size={17} aria-hidden="true"/>{t('Submit my work','Enviar mi respuesta')}
     </button>}
+    </fieldset>
   </form>;
 }

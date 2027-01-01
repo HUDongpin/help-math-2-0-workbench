@@ -18,6 +18,7 @@ import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
 } from '@/lib/nova-capabilities';
 import {resolveNovaClientCapabilities} from '@/lib/nova-capabilities.server';
+import {texasReleaseEnabled} from '@/lib/texas-release-access';
 import {pilotHost} from '@/lib/texas-pilot-access';
 import {
   isModernWideShellEnabled,
@@ -150,6 +151,7 @@ export default async function Home({
     break;
   }
   const workspace = <LearningPlatformWorkspace
+    texasStudy={texasReleaseEnabled()}
     activeLesson={availableLessons.find((lesson) =>
       lesson.grade === 4 && lesson.lesson === 3
     ) ?? availableLessons[0] ?? null}

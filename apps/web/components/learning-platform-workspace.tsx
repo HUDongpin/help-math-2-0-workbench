@@ -693,6 +693,7 @@ export function LearningPlatformWorkspace({
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
   sharedLessons = [],
+  texasStudy = false,
 }: {
   activeLesson: AvailableLearningLesson | null;
   authStatus: PublicAuthStatus;
@@ -705,6 +706,7 @@ export function LearningPlatformWorkspace({
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
   sharedLessons?: readonly SharedLessonCard[];
+  texasStudy?: boolean;
 }) {
   const spanish = locale === 'es';
   const g4L3Available = availableLessons.some(
@@ -886,6 +888,7 @@ export function LearningPlatformWorkspace({
                 <button aria-current={screen === target ? 'page' : undefined} key={target} onClick={() => openScreen(target)} type="button">
                   {spanish ? es : en}
                 </button>)}
+              {texasStudy && <Link prefetch={false} data-texas-study-entry href="/texas">Texas TEKS</Link>}
               <TeacherNovaControls locale={locale} />
               {designerNavigation}
             </div>
@@ -901,6 +904,7 @@ export function LearningPlatformWorkspace({
           {activeLesson
             ? <Link className={styles.navItem} href={activeLesson.href}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección' : 'My lesson'}</span></Link>
             : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección · no disponible' : 'My lesson · unavailable'}</span></span>}
+          {texasStudy && <Link prefetch={false} data-texas-study-entry className={styles.navItem} href="/texas"><span className={styles.navIcon}><Emoji>⭐</Emoji></span><span>Texas TEKS</span></Link>}
           {studentNav.slice(1).map((item) => <button aria-current={screen === item.screen ? 'page' : undefined} className={styles.navItem} key={item.screen} onClick={() => openScreen(item.screen)} type="button"><span className={styles.navIcon}><Emoji>{item.emoji}</Emoji></span><span>{spanish ? item.es : item.en}</span>{item.tail ? <i>{item.tail}</i> : null}</button>)}
           {designerNavigation}
         </div>
