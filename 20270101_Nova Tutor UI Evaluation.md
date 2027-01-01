@@ -4,7 +4,7 @@ Date: 2027-01-01. Prepared by Claude for Peter. Progress updated the same evenin
 
 ## Progress
 
-Eight of the 15 items are done, three are partly done and four are not started. The work is only on this Mac. Nothing is released.
+Nine of the 15 items are done, three are partly done and three are not started. The work is only on this Mac. Nothing is released.
 
 "Saved" means committed on this Mac. "Not saved yet" means the change is in the project folder but not committed.
 
@@ -18,7 +18,7 @@ Eight of the 15 items are done, three are partly done and four are not started. 
 | 6. Questions to tap | **Done** | Four questions to tap on each page, two on quizzes, and three short replies after each answer. Saved. | Watch real students use it |
 | 7. Face and voice | **Partly** | A new logo, Nova the Star, has a smiling face. It is on the button and in the header. Saved. | The face beside answers, poses, and "Read to me" |
 | 8. Simpler question box | **Done** | The box stays at the bottom, starts at one line and grows. Return sends, and Shift + Return adds a line. "Show Nova Tutor this page" replaces the "+". The microphone is larger. On a desktop, the cursor is ready in the box. Saved. | Nothing |
-| 9. Phone layout | Not started | | All of it |
+| 9. Phone layout | **Done** | On a phone, the lesson stays above the chat. The student can drag the chat up or down, or tap its handle. A tall chat shows a small lesson picture when the page has one. An answer starts at its first line. Saved. | Try it on a real phone, with the keyboard open. A phone on its side still shows the chat over most of the lesson |
 | 10. Desktop space | Not started | | All of it |
 | 11. Easier to scan | **Done** | Larger text (17 pixels). Each numbered step is a card. The question for the student is in a yellow "Your turn" box. Nova Tutor is told to keep most answers under 80 words. Saved. | Check with real AI answers. Later: small pictures, such as a number line |
 | 12. Today page card | Not started | | All of it |
@@ -30,7 +30,7 @@ Eight of the 15 items are done, three are partly done and four are not started. 
 
 **New, not in the first review:** "Ask my teacher", a demo button under the latest answer. Saved.
 
-**Suggested next step:** item 9, keeping the lesson visible on a phone. Long answers still cover most of the lesson there.
+**Suggested next step:** item 10, using desktop space better.
 
 The rest of this file is the first review. Its "Now" and "What happens" notes, and its pictures, show the screen **before** these changes.
 
@@ -156,7 +156,7 @@ After each answer, offer two or three short replies, such as "I get it", "Explai
 
 ### 9. Keep the lesson visible on a phone
 
-*Status: Not started.*
+*Status: Done.*
 
 **Now:** When an answer arrives, the panel grows until it covers the whole lesson. The student cannot see the picture that the answer is about.
 

@@ -13,7 +13,10 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type MouseEvent,
+  type PointerEvent,
   type Ref,
+  type RefObject,
 } from 'react';
 
 import {
@@ -641,14 +644,81 @@ function useTutorPanelFocus(modal: boolean) {
   return {closeRef, panelRef};
 }
 
-function NovaPanelHeader({closeRef, locale, mode, onClose}: {
+/**
+ * On a phone, the chat opens at half height with the lesson above it. The
+ * learner drags the header, or presses its handle, to change the height.
+ */
+function useTutorSheet(panelRef: RefObject<HTMLElement | null>, modal: boolean) {
+  const [tall, setTall] = useState(false);
+  const justDragged = useRef(false);
+
+  // Bring the lesson into the space above the sheet, then put the page back.
+  useEffect(() => {
+    if (!modal) return;
+    const stage = panelRef.current?.closest('.lesson-shell2')
+      ?.querySelector('.lesson-shell2__legacy-stage');
+    if (!stage) return;
+    const before = window.scrollY;
+    window.scrollTo({
+      behavior: 'instant',
+      top: before + stage.getBoundingClientRect().top - 8,
+    });
+    return () => window.scrollTo({behavior: 'instant', top: before});
+  }, [modal, panelRef]);
+
+  // A quick drag leaves the header at once, so follow the pointer everywhere.
+  const startDrag = (down: PointerEvent<HTMLElement>) => {
+    const panel = panelRef.current;
+    if (!down.isPrimary || down.button !== 0 || !panel) return;
+    const startY = down.clientY;
+    const startHeight = panel.getBoundingClientRect().height;
+    const listeners = new AbortController();
+    const {signal} = listeners;
+    justDragged.current = false;
+
+    const finish = (event: globalThis.PointerEvent, settle: boolean) => {
+      if (event.pointerId !== down.pointerId) return;
+      listeners.abort();
+      if (!justDragged.current) return;
+      const distance = startY - event.clientY;
+      delete panel.dataset.novaSheetDragging;
+      panel.style.removeProperty('height');
+      if (settle && Math.abs(distance) > 40) setTall(distance > 0);
+    };
+    window.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== down.pointerId) return;
+      const distance = startY - event.clientY;
+      // A small movement is still a tap.
+      if (!justDragged.current && Math.abs(distance) < 6) return;
+      justDragged.current = true;
+      panel.dataset.novaSheetDragging = 'true';
+      panel.style.height = `${startHeight + distance}px`;
+    }, {signal});
+    window.addEventListener('pointerup', (event) => finish(event, true), {signal});
+    window.addEventListener('pointercancel', (event) => finish(event, false), {signal});
+  };
+
+  return {
+    tall,
+    setTall,
+    startDrag,
+    /** A drag that starts and ends on the handle also counts as a click on it. */
+    onHandleClick: (event: MouseEvent<HTMLElement>) => {
+      if (event.detail > 0 && justDragged.current) return;
+      setTall(!tall);
+    },
+  };
+}
+
+function NovaPanelHeader({closeRef, locale, mode, onClose, sheet}: {
   closeRef: Ref<HTMLButtonElement>;
   locale: 'en' | 'es';
   mode: 'hints' | 'chat';
   onClose: () => void;
+  sheet?: ReturnType<typeof useTutorSheet>;
 }) {
   const es = locale === 'es';
-  return <header className="lesson-shell2__nova-panel-header">
+  return <header className="lesson-shell2__nova-panel-header" onPointerDown={sheet?.startDrag}>
     <div data-nova-header-mode={mode}>
       <h2 aria-label="Nova Tutor"><NovaTutorBrand /></h2>
       {mode === 'hints'
@@ -659,6 +729,13 @@ function NovaPanelHeader({closeRef, locale, mode, onClose}: {
       aria-label={es ? 'Cerrar Nova Tutor' : 'Close Nova Tutor'} onClick={onClose}>
       <X aria-hidden="true" size={22} />
     </button>
+    {sheet && <button
+      aria-expanded={sheet.tall}
+      aria-label={es ? 'Panel de Nova Tutor más alto' : 'Taller Nova Tutor panel'}
+      className="lesson-shell2__nova-sheet-handle"
+      onClick={sheet.onHandleClick}
+      type="button"
+    />}
   </header>;
 }
 
@@ -764,6 +841,9 @@ export function LessonNovaTutor({
   const [framePreparing, setFramePreparing] = useState(false);
   const instanceId = useId().replace(/:/gu, '');
   const {closeRef, panelRef} = useTutorPanelFocus(modal);
+  const sheet = useTutorSheet(panelRef, modal);
+  const sheetTall = modal && sheet.tall;
+  const [lessonPicture, setLessonPicture] = useState<TutorFrameSnapshot | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const threadRef = useRef<HTMLDivElement>(null);
   const framePlacementRef = useRef(tutorPlacementKey(context));
@@ -887,8 +967,30 @@ export function LessonNovaTutor({
 
   useEffect(() => {
     const thread = threadRef.current;
-    if (thread) thread.scrollTop = thread.scrollHeight;
-  }, [nova.busy, nova.conversation, nova.error, placementKey]);
+    if (!thread) return;
+    const answer = nova.busy || nova.error
+      ? undefined
+      : [...thread.querySelectorAll<HTMLElement>('[data-nova-message-role="assistant"]')].at(-1);
+    // Half a screen cannot hold a long answer, so begin at its first line.
+    thread.scrollTop = modal && answer
+      ? answer.offsetTop - (thread.firstElementChild as HTMLElement).offsetTop
+      : thread.scrollHeight;
+  }, [modal, nova.busy, nova.conversation, nova.error, placementKey]);
+
+  // A tall sheet hides the lesson, so show a small picture of it. The picture
+  // stays on this device, and each new message brings a fresh one.
+  const messageCount = nova.conversation.length;
+  useEffect(() => {
+    if (!sheetTall || !capturePage) return;
+    let cancelled = false;
+    capturePage().catch(() => null).then((picture) => {
+      if (!cancelled) setLessonPicture(picture);
+    });
+    return () => { cancelled = true; };
+  }, [capturePage, messageCount, sheetTall]);
+  const shownLessonPicture = sheetTall && frameMatchesContext(lessonPicture, context)
+    ? lessonPicture
+    : null;
 
   const directReply = nova.lastModel === NOVA_DIRECT_OPENAI_MODEL;
   // Waiting and error messages appear once, in the conversation.
@@ -948,11 +1050,25 @@ export function LessonNovaTutor({
       : currentAttachedFrame
         ? 'attached-for-next-request'
         : 'current-frame-not-attached'}
+    data-nova-sheet={modal ? (sheetTall ? 'tall' : 'half') : undefined}
     id={id}
     ref={panelRef}
     role={modal ? 'dialog' : undefined}
   >
-    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="chat" onClose={onClose} />
+    <NovaPanelHeader closeRef={closeRef} locale={locale} mode="chat" onClose={onClose}
+      sheet={modal ? sheet : undefined} />
+    {shownLessonPicture && <button
+      className="lesson-shell2__nova-lesson-picture"
+      onClick={() => {
+        sheet.setTall(false);
+        closeRef.current?.focus({preventScroll: true});
+      }}
+      type="button"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img alt="" draggable={false} src={shownLessonPicture.dataUrl} />
+      <span>{spanish ? 'Ver la lección' : 'See the lesson'}</span>
+    </button>}
     <span className="sr-only" id={`${instanceId}-page`}>{contextLabel}</span>
     <section
       aria-label={spanish ? 'Conversación con Nova Tutor' : 'Nova Tutor conversation'}

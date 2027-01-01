@@ -2721,6 +2721,62 @@ test.describe('CLIENT_RENDER_MOCK · prototype composition', () => {
     await expect(launcher).toBeFocused();
   });
 
+  test('the phone sheet keeps the lesson in view and changes height by drag or handle', async ({page}) => {
+    await openLesson(page, {width: 1920, height: 1080});
+    await goToPage34(page);
+    await page.setViewportSize({width: 390, height: 844});
+    const launcher = page.getByRole('button', {name: 'Ask Nova Tutor', exact: true});
+    await launcher.scrollIntoViewIfNeeded();
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    await launcher.click();
+
+    const panel = page.getByRole('dialog', {name: 'Nova Tutor support'});
+    const handle = panel.getByRole('button', {name: 'Taller Nova Tutor panel'});
+    const picture = panel.getByRole('button', {name: 'See the lesson'});
+    const share = () => panel.evaluate((element) =>
+      Math.round(element.getBoundingClientRect().height / innerHeight * 100));
+    const lessonIsInView = () => page.evaluate(() => {
+      const stage = document.querySelector('.lesson-shell2__legacy-stage')!.getBoundingClientRect();
+      const sheet = document.querySelector('.lesson-shell2__nova-panel')!.getBoundingClientRect();
+      const header = document.querySelector('.lesson-shell2__learning-nav')!.getBoundingClientRect();
+      return stage.top >= Math.max(0, header.bottom) && stage.bottom <= sheet.top;
+    });
+    await expect.poll(share).toBe(62);
+    await expect.poll(lessonIsInView).toBe(true);
+    await expect(panel.getByRole('textbox')).toBeInViewport({ratio: 1});
+    await expect(picture).toHaveCount(0);
+
+    await handle.press('Enter');
+    await expect(handle).toHaveAttribute('aria-expanded', 'true');
+    await expect.poll(share).toBe(90);
+    await expect(picture).toBeVisible();
+    await picture.click();
+    await expect.poll(share).toBe(62);
+
+    const drag = async (distance: number) => {
+      const box = (await handle.boundingBox())!;
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + distance, {steps: 6});
+      await page.mouse.up();
+    };
+    await drag(-200);
+    await expect.poll(share).toBe(90);
+    await drag(200);
+    await expect.poll(share).toBe(62);
+    await drag(-20);
+    await expect.poll(share).toBe(62);
+    await handle.click();
+    await expect.poll(share).toBe(90);
+
+    await page.keyboard.press('Escape');
+    await expect(panel).toHaveCount(0);
+    await expect(launcher).toBeFocused();
+    await expect.poll(async () =>
+      Math.abs(await page.evaluate(() => window.scrollY) - scrollBefore)).toBeLessThanOrEqual(2);
+  });
+
   test('Focus-only routes and the compact section spine have no blocking axe findings', async ({page}) => {
     const cases = [
       {
