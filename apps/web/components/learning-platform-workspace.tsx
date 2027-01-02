@@ -870,8 +870,8 @@ export function LearningPlatformWorkspace({
           {designerToolsVisible && screen === 'notes' ? <DesignNotesScreen locale={locale} migrationStatusAvailable={migrationStatusAvailable} /> : null}
         </main>
         <footer className={styles.legal}>
-          <Link href="/privacy">{spanish ? 'Privacidad' : 'Privacy'}</Link>
-          <Link href="/terms">{spanish ? 'Términos' : 'Terms'}</Link>
+          <Link href="/privacy" prefetch={false}>{spanish ? 'Privacidad' : 'Privacy'}</Link>
+          <Link href="/terms" prefetch={false}>{spanish ? 'Términos' : 'Terms'}</Link>
         </footer>
       </div>
     </div>

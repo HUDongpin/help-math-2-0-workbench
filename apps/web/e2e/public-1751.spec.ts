@@ -130,6 +130,25 @@ for (const locale of ['en', 'es'] as const) {
     });
   }
 
+  test(`${locale} opening Practice leaves the legal links idle until selected`, async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 900});
+    const requests: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path === prefix + '/privacy' || path === prefix + '/terms') requests.push(path);
+    });
+    await page.goto((prefix || '/') + '?screen=practice');
+    await expect(page.locator('[data-practice-story]')).toBeVisible();
+    const footer = page.locator('[data-learning-platform-home] footer');
+    await footer.scrollIntoViewIfNeeded();
+    await page.waitForLoadState('networkidle', {timeout: 10_000});
+    expect(requests).toEqual([]);
+    await expect(footer.locator('a')).toHaveCount(2);
+    await expect(footer.locator('a').first()).toHaveAttribute('href', prefix + '/privacy');
+    await footer.locator('a').last().click();
+    await expect(page).toHaveURL(url => url.pathname === prefix + '/terms');
+  });
+
   test(`${locale} student console offers the lesson path, daily math and every served lesson`, async ({page}) => {
     const es = locale === 'es';
     const errors: string[] = [];

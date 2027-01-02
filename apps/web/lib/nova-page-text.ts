@@ -1,15 +1,5 @@
 import {NOVA_REQUEST_LIMITS} from './nova-request-limits';
 
-/**
- * With this much web text on the page, the words are the question. Older
- * artwork can remain hidden under them, so the canvas must not be offered.
- */
-const TEXT_REPLACES_PICTURE_CHARACTERS = 60;
-
-export function visibleTextReplacesPicture(text: string) {
-  return text.length >= TEXT_REPLACES_PICTURE_CHARACTERS;
-}
-
 const SKIPPED_TAGS = new Set([
   'AUDIO', 'CANVAS', 'INPUT', 'NOSCRIPT', 'SCRIPT', 'SELECT', 'STYLE',
   'TEXTAREA', 'VIDEO', 'DEFS', 'METADATA', 'TITLE', 'DESC',
@@ -21,6 +11,32 @@ function isShown(element: Element) {
   if (width <= 2 || height <= 2) return false;
   return typeof element.checkVisibility !== 'function' ||
     element.checkVisibility({opacityProperty: true, visibilityProperty: true});
+}
+
+/**
+ * A labeled inline figure has its own coordinates, independent of the old
+ * Flash stage. Its accessible name need not describe the data (for example,
+ * "Point Z on a coordinate grid" omits the point's location).
+ */
+export function novaFrameSource(stage: HTMLElement) {
+  for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[role="img"]')) {
+    if (!isShown(svg) || svg.querySelector('foreignObject')) continue;
+    // Stop at the stage: opening a modal Tutor can make its parent inert.
+    const hidden = svg.closest('[hidden], [aria-hidden="true"], [contenteditable]');
+    if (!hidden || !stage.contains(hidden)) return {diagram: svg};
+  }
+  // A modern text question can cover old Flash artwork. If there are many
+  // words, only accept a canvas when it is still in front on the stage.
+  const canvas = [...stage.querySelectorAll('canvas')].find(isShown);
+  if (readVisibleLessonText(stage).length >= 60) {
+    if (!canvas) return null;
+    const {left, top, width, height} = canvas.getBoundingClientRect();
+    const front = stage.ownerDocument.elementsFromPoint(left + width / 2, top + height / 2)
+      .find(element => stage.contains(element));
+    if (front !== canvas) return null;
+  }
+  const svg = [...stage.querySelectorAll<SVGSVGElement>('svg:not([role="img"])')].find(isShown);
+  return {canvas, svg};
 }
 
 /**

@@ -48,7 +48,6 @@ import {
 import {
   joinLessonPageText,
   readVisibleLessonText,
-  visibleTextReplacesPicture,
 } from '@/lib/nova-page-text';
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
@@ -1168,7 +1167,6 @@ export function LegacyResponsiveLessonShell({
   });
   const captureNovaPage = useCallback(async () => {
     if (!tutorFramePlacement) return null;
-    if (visibleTextReplacesPicture(readVisibleLessonText(legacyStageRef.current))) return null;
     return tutorStageFrameSnapshot(
       legacyStageRef.current,
       tutorFramePlacement,

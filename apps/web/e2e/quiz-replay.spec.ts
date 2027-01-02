@@ -82,3 +82,30 @@ for (const {id, answer, expectQuestion} of quizzes) {
     expect(await saved()).toBe(answers);
   });
 }
+
+// The two upper-grade source players are served by the compiled loopback build.
+if (process.env.HELP_MATH_G678_COMPILED_LOCAL_QA === '1') {
+  for (const [course, quiz, other] of [
+    ['nms002/1', 'shared-nms002-l01-p047', 'shared-alg001-l06-p060'],
+    ['alg001/6', 'shared-alg001-l06-p060', 'shared-nms002-l01-p047'],
+  ] as const) {
+    test(`Restart tour clears only the confirmed lesson's quiz: ${course}`, async ({page}) => {
+      await page.goto(`/courses/shared/${course}?mode=focus`);
+      const player = page.locator('[data-lesson-player][data-hydrated="true"]');
+      await expect(player).toBeVisible();
+      const keys = [quiz, other].map(id => `helpmath:quiz:v1:${id}`);
+      const score = JSON.stringify({version: 1, at: 1, finished: {correct: 7, total: 10}});
+      await page.evaluate(({keys, score}) => {
+        for (const key of keys) localStorage.setItem(key, score);
+      }, {keys, score});
+      const records = () => page.evaluate(names => names.map(name => localStorage.getItem(name)), keys);
+      const restart = player.getByRole('button', {name: 'Restart tour', exact: true});
+      page.once('dialog', dialog => dialog.dismiss());
+      await restart.press('Enter');
+      expect(await records()).toEqual([score, score]);
+      page.once('dialog', dialog => dialog.accept());
+      await restart.press('Enter');
+      expect(await records()).toEqual([null, score]);
+    });
+  }
+}
