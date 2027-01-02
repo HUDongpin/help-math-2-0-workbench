@@ -8,8 +8,9 @@ import {schoolPlatform, type SchoolPlatformId, type SchoolUser} from '@/lib/scho
 import {SchoolSignInButtons, SchoolUserChoice} from './school-sign-in';
 import styles from './trial-login-dialog.module.css';
 
+type SignInGuest = (username: string, password: string) => Promise<'ok' | 'refused' | 'unavailable'>;
 type Role = 'student' | 'teacher';
-type Screen = 'login' | 'school' | 'request' | 'done';
+type Screen = 'login' | 'invitation' | 'school' | 'request' | 'done';
 
 // Fictional examples for the demo. They never represent an account or session.
 const examples = {student: 'math7', teacher: 'teacher@example.org'};
@@ -17,6 +18,8 @@ const examplePassword = 'demo5';
 
 export function TrialLoginDialog({
   sampleOnly,
+  invitation,
+  onInvitation,
   locale,
   initialRole,
   expired,
@@ -24,6 +27,8 @@ export function TrialLoginDialog({
   onDismiss,
 }: {
   sampleOnly: boolean;
+  invitation?: 'available' | 'failed';
+  onInvitation: SignInGuest;
   locale: 'en' | 'es';
   initialRole: Role;
   expired: boolean;
@@ -34,7 +39,7 @@ export function TrialLoginDialog({
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const [screen, setScreen] = useState<Screen>('login');
+  const [screen, setScreen] = useState<Screen>(invitation === 'failed' ? 'invitation' : 'login');
   const [role, setRole] = useState(initialRole);
   const [platform, setPlatform] = useState<SchoolPlatformId>('google');
   const requestLabel = es ? 'Solicitar una prueba gratuita' : 'Request a Free Trial';
@@ -67,6 +72,7 @@ export function TrialLoginDialog({
   }
 
   const heading = screen === 'request' ? requestLabel
+    : screen === 'invitation' ? (es ? 'Acceso para invitados' : 'Invited guests')
     : screen === 'school' ? (es ? 'Práctica: ' : 'Practice sign-in: ') + schoolPlatform(platform).name
     : screen === 'done' ? (es ? 'Demostración terminada' : 'Demo complete')
     : expired ? (es ? '¡Sigamos aprendiendo!' : 'Let’s keep learning!')
@@ -122,6 +128,14 @@ export function TrialLoginDialog({
       </p> : <button className={styles.link} onClick={() => setScreen('request')} type="button">
         {requestLabel}
       </button>}
+      {invitation && <button className={styles.link} onClick={() => setScreen('invitation')} type="button">
+        {es ? '¿Tienes una invitación?' : 'Have an invitation?'}
+      </button>}
+    </> : screen === 'invitation' ? <>
+      <InvitationFields es={es} failed={invitation === 'failed'} onSubmit={onInvitation} />
+      <button className={styles.link} onClick={() => setScreen('login')} type="button">
+        {es ? 'Volver al inicio de sesión' : 'Back to Sign In'}
+      </button>
     </> : <>
       {screen === 'school' ? <SchoolUserChoice es={es} platform={platform}
         onSignIn={user => onSuccess(user.role, user)} /> : screen === 'request' ? <>
@@ -258,4 +272,40 @@ function DemoFields({es, expired, role, onSuccess, sampleOnly}: {
         : (es ? 'Iniciar sesión' : 'Sign In')}
     </button>
   </>;
+}
+
+function InvitationFields({es, failed, onSubmit}: {es: boolean; failed: boolean; onSubmit: SignInGuest}) {
+  const refused = es
+    ? 'Los datos no coinciden. Revisa tu invitación.'
+    : 'Those details don’t match. Check your invitation.';
+  const [error, setError] = useState(failed
+    ? (es ? 'El enlace no funcionó. Escribe los datos de tu invitación.'
+      : 'That link did not work. Enter the details from your invitation.')
+    : '');
+  const [sending, setSending] = useState(false);
+
+  return <form onSubmit={async event => {
+    event.preventDefault();
+    if (sending) return;
+    const data = new FormData(event.currentTarget);
+    setSending(true);
+    const result = await onSubmit(String(data.get('username')), String(data.get('password')));
+    if (result === 'ok') return;
+    setSending(false);
+    setError(result === 'refused' ? refused
+      : (es ? 'No se pudo iniciar sesión. Inténtalo de nuevo.' : 'Sign-in is not working right now. Please try again.'));
+  }}>
+    <label className={styles.field}>
+      {es ? 'Usuario' : 'Username'}
+      <input autoCapitalize="none" autoComplete="username" name="username" required spellCheck={false} />
+    </label>
+    <label className={styles.field}>
+      {es ? 'Contraseña' : 'Password'}
+      <input autoCapitalize="none" autoComplete="current-password" name="password" required spellCheck={false} type="password" />
+    </label>
+    {error && <p className={styles.error} role="alert">{error}</p>}
+    <button className={styles.primary} disabled={sending} type="submit">
+      {es ? 'Iniciar sesión' : 'Sign In'}
+    </button>
+  </form>;
 }

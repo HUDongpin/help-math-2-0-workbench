@@ -9,6 +9,8 @@ export type DemoRole = 'student' | 'teacher';
 export type TrialDemo = {
   clock: TrialClock;
   role: DemoRole | null;
+  /** An invited guest: no time limit, and both the student and teacher views. */
+  invited: boolean;
   /** False on the public site, which offers the same sample sign-in. */
   localOnly: boolean;
   /** Set only after a practice Google, Clever or ClassLink sign-in. */
@@ -37,7 +39,7 @@ const allow = () => true;
 export function useTrialLesson(active: boolean) {
   const trial = useTrialDemo();
   const clock = trial?.clock;
-  const running = active && !trial?.role && !trial?.dialogOpen;
+  const running = active && !trial?.role && !trial?.invited && !trial?.dialogOpen;
 
   useEffect(() => {
     if (!clock || !running) return;

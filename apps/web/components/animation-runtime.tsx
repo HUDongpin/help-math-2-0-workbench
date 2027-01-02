@@ -327,7 +327,8 @@ function useFrame(movie: AnimationModule['movie'] | undefined, playbackMode: Ani
       : {signature: loop.signature, ...frames});
     activeLoop.current = null;
   }, []);
-  useEffect(() => {
+  // Entering a trial dialog or pausing must settle the last frame before paint.
+  useLayoutEffect(() => {
     stopActiveLoop();
     if (elapsed.current.signature !== signature) {
       elapsed.current = {signature, milliseconds: 0};

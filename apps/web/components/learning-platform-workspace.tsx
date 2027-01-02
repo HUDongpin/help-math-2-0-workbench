@@ -837,7 +837,7 @@ export function LearningPlatformWorkspace({
           {screen === 'today' && <SnowlineHome
             daily={daily}
             demo={trial?.role === 'student'}
-            guest={Boolean(trial && !trial.role)}
+            guest={Boolean(trial && !trial.role && !trial.invited)}
             locale={locale}
             nova={novaCourseHref && novaCapabilities.text
               ? <Link id="learning-help" href={novaCourseHref}>
