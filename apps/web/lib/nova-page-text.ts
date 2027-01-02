@@ -14,6 +14,29 @@ function isShown(element: Element) {
 }
 
 /**
+ * `elementsFromPoint` uses viewport coordinates. Sample the visible part of a
+ * canvas so a scrolled lesson can still prove the artwork is in front.
+ */
+function canvasVisibilityPoint(canvas: Element, stage: HTMLElement) {
+  const {left, top, width, height} = canvas.getBoundingClientRect();
+  const view = stage.ownerDocument.defaultView;
+  if (!view || !(view.innerWidth > 0) || !(view.innerHeight > 0)) {
+    return {x: left + width / 2, y: top + height / 2};
+  }
+  const visibleLeft = Math.max(left, 0);
+  const visibleTop = Math.max(top, 0);
+  const visibleRight = Math.min(left + width, view.innerWidth);
+  const visibleBottom = Math.min(top + height, view.innerHeight);
+  if (visibleRight - visibleLeft <= 2 || visibleBottom - visibleTop <= 2) {
+    return null;
+  }
+  return {
+    x: (visibleLeft + visibleRight) / 2,
+    y: (visibleTop + visibleBottom) / 2,
+  };
+}
+
+/**
  * A labeled inline figure has its own coordinates, independent of the old
  * Flash stage. Its accessible name need not describe the data (for example,
  * "Point Z on a coordinate grid" omits the point's location).
@@ -21,17 +44,20 @@ function isShown(element: Element) {
 export function novaFrameSource(stage: HTMLElement) {
   for (const svg of stage.querySelectorAll<SVGSVGElement>('svg[role="img"]')) {
     if (!isShown(svg) || svg.querySelector('foreignObject')) continue;
-    // Stop at the stage: opening a modal Tutor can make its parent inert.
+    // Stop at the stage: opening a modal Tutor can hide or inert its parent.
+    // `contains` treats the stage as inside itself, so a match on the stage
+    // node still leaves the visible figure available.
     const hidden = svg.closest('[hidden], [aria-hidden="true"], [contenteditable]');
-    if (!hidden || !stage.contains(hidden)) return {diagram: svg};
+    if (!hidden || hidden === stage || !stage.contains(hidden)) return {diagram: svg};
   }
   // A modern text question can cover old Flash artwork. If there are many
   // words, only accept a canvas when it is still in front on the stage.
   const canvas = [...stage.querySelectorAll('canvas')].find(isShown);
   if (readVisibleLessonText(stage).length >= 60) {
     if (!canvas) return null;
-    const {left, top, width, height} = canvas.getBoundingClientRect();
-    const front = stage.ownerDocument.elementsFromPoint(left + width / 2, top + height / 2)
+    const point = canvasVisibilityPoint(canvas, stage);
+    if (!point) return null;
+    const front = stage.ownerDocument.elementsFromPoint(point.x, point.y)
       .find(element => stage.contains(element));
     if (front !== canvas) return null;
   }
