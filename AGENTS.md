@@ -50,7 +50,9 @@ Do not claim fidelity, parity, or completion until the migration checklist and e
 - `catalog/`: deterministic full-archive source, placement, taxonomy, duplicate,
   missing-reference, audio, lesson, and batch manifests.
 - `apps/web/`: the product Next.js library, course, player, and internal-status
-  routes. Only strict `complete` migrations may appear in the public library.
+  routes. The development library lists only strict publications. Production
+  blocks the library and serves registered lessons through the separate
+  formal and Current-JS gates described in [README.md](README.md#what-counts-as-complete-and-what-can-be-served).
 - `packages/demos/`: shared animation runtime contracts and dynamic module
   registry used by the product application.
 
@@ -85,7 +87,7 @@ Complete these gates in order:
 5. **Implementation:** isolate timing in a pure JavaScript module and rendering in a React component. Keep extracted assets editable where practical.
 6. **Behavior tests:** test metadata, every key beat, language variants, terminal state, and Replay/reset behavior.
 7. **Visual validation:** capture deterministic implementation frames, compare them against the baseline, inspect diff images, and record normalized RMSE.
-8. **Product validation:** check desktop and mobile layout, keyboard behavior, reduced motion, text overflow, console errors, and asset loading.
+8. **Product validation:** check desktop and mobile layout, keyboard behavior, reduced motion, text overflow, contrast (see below), console errors, and asset loading.
 9. **Packaging:** provide a Next.js route and, when requested, a self-contained HTML + JavaScript viewing package.
 10. **Handoff:** complete `ACCEPTANCE_CHECKLIST.md`, run all gates, and record known exceptions without hiding them.
 
@@ -122,6 +124,30 @@ A migration is acceptable only when:
 - The migration validator passes in strict mode and all checklist boxes are complete.
 
 Read `skills/flash-to-js/references/fidelity-validation.md` for the capture protocol. Numeric thresholds support review; they do not replace human visual inspection.
+
+### Contrast in product validation
+
+Preserve the source-faithful render for comparison. Measure the student view
+separately in English and Spanish, at desktop and mobile sizes. Include text
+drawn into Canvas or images, math labels, interactive states and the least
+contrasting background encountered during playback. Record the page, frame,
+language, rendered size, foreground, background, ratio and any applicable
+exception. A DOM scan alone cannot assess text inside a bitmap.
+
+- [WCAG AA text contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
+  requires at least 4.5:1 for normal text and 3:1 for large text (18 pt or
+  14 pt bold). Compare before rounding.
+- Check [non-text contrast](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)
+  of at least 3:1 for necessary graphical information, controls and their
+  identifying states against adjacent colors where the criterion applies.
+
+If the original fails, keep that result open. Prefer an accessible presentation
+of the same content and interaction, with its own contrast and behavior checks.
+Document any deliberate color deviation and the before/after measurements.
+An accessible version cannot substitute for the original in RMSE comparisons.
+The existing fidelity thresholds and Owner review requirements still apply.
+Record unmeasured states as unverified. This procedure grants no exception,
+conformance claim or approval of a new default presentation.
 
 ## Commands
 

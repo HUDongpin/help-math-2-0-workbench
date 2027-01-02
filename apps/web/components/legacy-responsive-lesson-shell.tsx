@@ -1773,8 +1773,7 @@ export function LegacyResponsiveLessonShell({
       const focusWasRestoredOutsideTool =
         currentFocus instanceof HTMLElement &&
         currentFocus !== document.body &&
-        !focusWasInsideTool &&
-        !currentFocus.matches('.lesson-shell2__scrim--tool');
+        !focusWasInsideTool;
       if (focusWasRestoredOutsideTool) return;
 
       if (
@@ -2182,7 +2181,7 @@ export function LegacyResponsiveLessonShell({
           <header>
             <div>
               <span>{spanish ? 'Herramienta de apoyo' : 'Support tool'}</span>
-              <h2>{calculatorLabel}</h2>
+              {calculatorInSpine ? <h2>{calculatorLabel}</h2> : null}
             </div>
             <button
               aria-label={spanish ? 'Cerrar calculadora' : 'Close calculator'}
@@ -2677,13 +2676,11 @@ export function LegacyResponsiveLessonShell({
       : null}
 
     <div className="lesson-shell2__body">
-      <button
+      <div
         aria-hidden="true"
         className="lesson-shell2__scrim lesson-shell2__scrim--map"
         inert={stageOverlayOpen || toolModalOpen ? true : undefined}
         onClick={closeMap}
-        tabIndex={-1}
-        type="button"
       />
       <div
         aria-modal={mapOverlay && mapOpen ? true : undefined}
@@ -2738,7 +2735,7 @@ export function LegacyResponsiveLessonShell({
         <header>
           <div>
             <span lang={courseTitle.sourceLanguage}>{courseTitle.text}</span>
-            <h2>{spanish ? 'Todas las páginas' : 'All pages'}</h2>
+            {mapOpen ? <h2>{spanish ? 'Todas las páginas' : 'All pages'}</h2> : null}
           </div>
           <button
             aria-label={spanish ? 'Cerrar la lista de páginas' : 'Close page list'}
@@ -2754,7 +2751,7 @@ export function LegacyResponsiveLessonShell({
               : `${totalPages} pages · ${completionPercent}% complete`}</small>
           </div>
         </header>
-        {mapPanel}
+        {mapOpen ? mapPanel : null}
       </div>
 
       {sectionSpine}
@@ -3535,12 +3532,10 @@ export function LegacyResponsiveLessonShell({
 
       {tutorPanelVisible && tutorContext
         ? <>
-            <button
+            <div
               aria-hidden="true"
               className="lesson-shell2__nova-scrim"
               onClick={closeTutor}
-              tabIndex={-1}
-              type="button"
             />
             <LessonNovaTutor
               capabilities={novaCapabilities}
@@ -3571,13 +3566,11 @@ export function LegacyResponsiveLessonShell({
           />
         : null}
 
-      <button
+      <div
         aria-hidden="true"
         className="lesson-shell2__scrim lesson-shell2__scrim--tool"
         inert={stageOverlayOpen || mapModalOpen ? true : undefined}
         onClick={closeTool}
-        tabIndex={-1}
-        type="button"
       />
       <div
         aria-modal={toolModalOpen ? true : undefined}
@@ -3600,7 +3593,7 @@ export function LegacyResponsiveLessonShell({
         <header>
           <div>
             <span>{spanish ? 'Herramienta de apoyo' : 'Support tool'}</span>
-            <h2>{toolTitle}</h2>
+            {sidePanelToolOpen ? <h2>{toolTitle}</h2> : null}
             {activeTool === 'calculator'
               ? null
               : <div

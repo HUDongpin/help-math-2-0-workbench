@@ -13,6 +13,7 @@ export default defineConfig([
     ".next-*-package*/**",
     "candidate-assets/flash-assets/**",
     "public/flash-assets/**",
+    "public/lesson-renderers/**",
     "public/current-js-preview-assets/**",
     "next-env.d.ts",
   ]),

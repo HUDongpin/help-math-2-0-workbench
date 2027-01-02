@@ -28,6 +28,13 @@ jobs:
         with:
           ref: main
           fetch-depth: 1
+          # The response verifier uses only the manifest and approved input
+          # indexes. Fetch media from the bound deployment under test.
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/deployment/current-js-controlled-preview-v2/blobs/
           lfs: false
           persist-credentials: false
           submodules: false

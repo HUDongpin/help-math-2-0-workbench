@@ -29,6 +29,8 @@ const NO_STORE = 'private, no-store, max-age=0';
 const canvasRenderer = '/flash-assets/courses/course-g04-l10-rw-002/canvas-renderer.js';
 const hostComposite = '/flash-assets/courses/shell-course-g04-l03-index-local/host-composite-assets/lesson-shell-mc-back-text.svg';
 const lessonBackground = '/lesson-backgrounds/lesson-shell-mc-back-text.102f0ddeec5ede88.svg';
+const lessonRenderer = '/lesson-renderers/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.js';
+const LESSON_RENDERER_IMMUTABLE = 'private, max-age=31536000, immutable';
 
 function matches(source: string, pathname: string) {
   return pathToRegexp(source, [], {delimiter: '/', sensitive: false, strict: false}).test(pathname);
@@ -169,6 +171,8 @@ test('public 1751 course assets revalidate and are not immutable or no-store', (
     assert.equal(lastCacheControl(rules, '/current-js-preview-assets/' + recording), NO_STORE);
   }
   assert.equal(lastCacheControl(rules, hostComposite), NO_STORE);
+  assert.equal(lastCacheControl(rules, lessonRenderer), LESSON_RENDERER_IMMUTABLE);
+  assert.doesNotMatch(lastCacheControl(rules, lessonRenderer) ?? '', /no-store/u);
   assert.equal(lastCacheControl(rules, lessonBackground), 'public, max-age=31536000, immutable');
   assert.equal(rules.at(-1)?.source, '/lesson-backgrounds/:file*');
 });
@@ -181,4 +185,5 @@ test('public 1751 documents stay private, no-cache and other static files stay n
   for (const path of ['/favicon.ico', '/learning-theme-bootstrap.js', '/api/auth/session', '/flash-assets/other.svg', '/current-js-preview-assets/x.js']) {
     assert.equal(lastCacheControl(rules, path), NO_STORE, path);
   }
+  assert.equal(lastCacheControl(rules, lessonRenderer), LESSON_RENDERER_IMMUTABLE);
 });

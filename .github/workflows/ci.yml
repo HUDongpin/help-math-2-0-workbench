@@ -17,6 +17,8 @@ concurrency:
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   NEXT_PUBLIC_SITE_URL: https://www.helpmath.ai
+  # A repository variable, never a URL from a PR or event payload.
+  CURRENT_JS_BLOB_BASE_URL: ${{ vars.CURRENT_JS_BLOB_BASE_URL }}
 
 jobs:
   cicd-service-identity:
@@ -28,6 +30,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            ${{ vars.CURRENT_JS_BLOB_BASE_URL && '!/deployment/current-js-controlled-preview-v2/blobs/' || '' }}
           lfs: false
           persist-credentials: false
 
@@ -67,6 +73,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            ${{ vars.CURRENT_JS_BLOB_BASE_URL && '!/deployment/current-js-controlled-preview-v2/blobs/' || '' }}
           lfs: false
           persist-credentials: false
 
@@ -104,6 +114,10 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            ${{ vars.CURRENT_JS_BLOB_BASE_URL && '!/deployment/current-js-controlled-preview-v2/blobs/' || '' }}
           lfs: false
           persist-credentials: false
 

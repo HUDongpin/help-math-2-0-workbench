@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 
 import {NextRequest} from 'next/server';
@@ -7,15 +8,18 @@ import nextConfig from '../next.config';
 import {
   CSP_REPORT_PATH,
   EMBEDDED_COURSE_ADAPTER_REPORT_ONLY_CSP,
+  LOCAL_CLERK_CONNECT_SOURCES,
+  LOCAL_CLERK_SCRIPT_SOURCES,
   pageReportOnlyCsp,
 } from '../lib/csp-report-only';
+import {isClerkLocalAuthConfigurationReady} from '../lib/clerk-local-auth-config';
 import {
   createCspReportBudget,
   parseCspReports,
   redactBlocked,
   redactPath,
 } from '../lib/csp-report.server';
-import {proxyForRequest} from '../proxy';
+import {config as proxyConfig, proxyForRequest} from '../proxy';
 import {POST} from '../app/api/csp-report/route';
 
 const nonceOf = (policy: string) => /'nonce-([^']+)'/u.exec(policy)?.[1];
@@ -33,8 +37,7 @@ test('document requests get a fresh nonce in a Report-Only header, forwarded to 
   // Next.js reads the nonce from the forwarded request header.
   assert.equal(first.headers.get('x-middleware-request-content-security-policy-report-only'), a);
   assert.equal(second.headers.get('x-middleware-request-content-security-policy-report-only'), b);
-  // The proxy never sets an enforced CSP.
-  assert.equal(first.headers.get('content-security-policy'), null);
+  assert.equal(first.headers.get('x-middleware-request-x-nonce'), nonceOf(a));
 });
 
 test('asset requests do not get a page nonce policy', async () => {
@@ -42,14 +45,14 @@ test('asset requests do not get a page nonce policy', async () => {
   assert.equal(response.headers.get('content-security-policy-report-only'), null);
 });
 
-test('the enforced CSPs are unchanged and the probes sit beside them', async () => {
+test('static fallback and embedded adapter policies remain separate', async () => {
   const rules = await nextConfig.headers!();
   const all = rules.flatMap((rule) => rule.headers.map((h) => ({source: rule.source, ...h})));
   const enforced = all.filter((h) => h.key === 'Content-Security-Policy');
   assert.equal(enforced.length >= 2, true);
   for (const h of enforced) {
     assert.doesNotMatch(h.value, /nonce-|report-uri|report-to/u);
-    assert.match(h.value, /script-src 'self' 'unsafe-inline'/u);
+    if (process.env.NODE_ENV !== 'production' || h.source.startsWith('/flash-assets/')) assert.match(h.value, /script-src 'self' 'unsafe-inline'/u);
   }
   const adapter = all.find((h) => h.source === '/flash-assets/courses/:path*' && h.key === 'Content-Security-Policy-Report-Only');
   assert.equal(adapter?.value, EMBEDDED_COURSE_ADAPTER_REPORT_ONLY_CSP);
@@ -60,6 +63,38 @@ test('the enforced CSPs are unchanged and the probes sit beside them', async () 
 test('production page probe omits eval allowances', () => {
   assert.doesNotMatch(pageReportOnlyCsp('n', true), /unsafe-eval/u);
   assert.match(pageReportOnlyCsp('n', false), /unsafe-eval/u);
+});
+
+test('local Clerk origins enter the page CSP only when local auth is enabled', () => {
+  assert.doesNotMatch(pageReportOnlyCsp('n', true), /clerk/u);
+  assert.ok(pageReportOnlyCsp('n', false, true).includes(LOCAL_CLERK_SCRIPT_SOURCES.trim()));
+  assert.ok(pageReportOnlyCsp('n', true, true).includes(LOCAL_CLERK_CONNECT_SOURCES.trim()));
+});
+
+test('production local Clerk cannot become ready, so clerkSyntheticBuild stays development-only', async () => {
+  assert.equal(isClerkLocalAuthConfigurationReady({
+    NODE_ENV: 'production',
+    CLERK_LOCAL_AUTH_ENABLED: 'true',
+    CLERK_LOCAL_AUTH_ORIGIN: 'http://127.0.0.1:3000/',
+    CLERK_SECRET_KEY: 'sk_test_synthetic',
+    NEXT_PUBLIC_CLERK_KEYLESS_DISABLED: 'true',
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from('synthetic.clerk.accounts.dev$').toString('base64')}`,
+  }), false);
+  const nextConfigSource = await readFile(new URL('../next.config.ts', import.meta.url), 'utf8');
+  assert.match(nextConfigSource, /HELP_MATH_CLERK_SYNTHETIC_BUILD[\s\S]*NODE_ENV === 'development'/u);
+  const proxySource = await readFile(new URL('../proxy.ts', import.meta.url), 'utf8');
+  assert.match(proxySource, /pageReportOnlyCsp\(nonce, process\.env\.NODE_ENV === 'production', isLocalAuthEnabled\(\)\)/u);
+});
+
+test('dotted HTML 404s use the branded document instead of a nonce-less Next error page', async () => {
+  for (const path of ['/missing.htm', '/foo.html', '/foo.bar']) {
+    const response = await proxyForRequest(new NextRequest('https://www.helpmath.ai' + path));
+    assert.equal(response.status, 404, path);
+    assert.match(await response.text(), /Page not found/u, path);
+  }
+  const documentMatcher = proxyConfig.matcher[0] ?? '';
+  assert.match(documentMatcher, /js\|mjs\|cjs\|css/u);
+  assert.doesNotMatch(documentMatcher, /\.\*\\\.\.\*/u);
 });
 
 test('reports are redacted: origin only, path only, no samples', () => {
@@ -123,5 +158,30 @@ test('report route logs redacted lines and rejects bad input', async () => {
     assert.ok(pulled < 30, `read ${pulled} chunks`);
   } finally {
     console.info = original;
+  }
+});
+
+test('production EN/ES documents enforce unique nonces, ignoring client overrides', async () => {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = env.NODE_ENV;
+  env.NODE_ENV = 'production';
+  const seen = new Set();
+  try {
+    for (const path of ['/', '/es', '/courses/4/3', '/es/courses/4/3']) {
+      const response = await proxyForRequest(new NextRequest('https://www.helpmath.ai' + path, {
+        headers: {'x-nonce': 'caller', 'content-security-policy': "script-src 'nonce-caller'"},
+      }));
+      const policy = response.headers.get('content-security-policy')!;
+      const nonce = nonceOf(policy);
+      assert.ok(nonce && nonce !== 'caller' && !seen.has(nonce));
+      seen.add(nonce);
+      assert.equal(response.headers.get('x-middleware-request-content-security-policy'), policy);
+      assert.equal(response.headers.get('x-middleware-request-x-nonce'), nonce);
+      assert.equal(nonceOf(response.headers.get('content-security-policy-report-only')!), nonce);
+      assert.doesNotMatch(policy.match(/script-src [^;]+/u)![0], /unsafe-inline|unsafe-eval/u);
+    }
+  } finally {
+    if (previous === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = previous;
   }
 });

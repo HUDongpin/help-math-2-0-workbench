@@ -1,4 +1,6 @@
+import type {Metadata} from 'next';
 import {lessonDisplay} from '@/lib/lesson-display';
+import {pageAlternates} from '@/lib/metadata';
 import {notFound} from 'next/navigation';
 import {headers} from 'next/headers';
 
@@ -42,11 +44,20 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+type CourseParams = Promise<{locale: 'en' | 'es'; grade: string; lesson: string}>;
+
+export async function generateMetadata({params}: {params: CourseParams}): Promise<Metadata> {
+  const {locale, grade, lesson} = await params;
+  if (!/^[3-5]$/.test(grade) || !/^[1-9]\d?$/.test(lesson)) return {};
+  // Use the stable route ID even where the learner-facing lesson number differs.
+  return {alternates: pageAlternates(locale, `/courses/${grade}/${lesson}`)};
+}
+
 export default async function CoursePage({
   params,
   searchParams,
 }: {
-  params: Promise<{locale: 'en' | 'es'; grade: string; lesson: string}>;
+  params: CourseParams;
   searchParams: Promise<{
     mode?: string | string[];
     preview?: string | string[];

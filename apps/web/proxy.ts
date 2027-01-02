@@ -32,7 +32,8 @@ import {
 import {hfrAssetRequest} from './lib/hfr-local-access';
 import {coreScriptLinks} from './lib/g678-opening-resources';
 import {elementaryRecordingAllowed, revisedRecordingSource} from './lib/elementary-recording-access';
-import {currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
+import variants from '../../packages/demos/src/lesson-renderers.json';
+import {currentJsProductionAssetRecordForSegments, currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
 import {
   isG4L3ShowcaseAssetAuthorized,
   isG4L3ShowcaseAssetPath,
@@ -404,6 +405,23 @@ export async function proxyForRequest(request: NextRequest) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
     return response;
   }
+  if (originalPath.startsWith('/lesson-renderers/')) {
+    const match = variants.find(({sha256}) => originalPath === `/lesson-renderers/${sha256}.js`);
+    if (!match || !previewArtifact || !isPublic1751Production() ||
+        !['GET', 'HEAD'].includes(request.method) || request.nextUrl.search !== '?sha256=' + match.sha256) {
+      return privateCourseAsset(notFoundResponse());
+    }
+    // Follow the original renderer's authorization. Neither an arbitrary
+    // digest nor a similarly named file can open an extra lesson.
+    const asset = ['courses', match.id, 'canvas-renderer.js'];
+    const record = currentJsProductionAssetRecordForSegments(asset);
+    if (record?.sha256 !== match.original || !isAllowed('/flash-assets/' + asset.join('/'), request)) {
+      return privateCourseAsset(notFoundResponse());
+    }
+    const response = privateCourseAsset(NextResponse.next());
+    response.headers.set('Cache-Control', 'private, max-age=31536000, immutable');
+    return response;
+  }
   if (originalPath.startsWith(lessonBackgroundPrefix)) {
     return lessonBackgroundAllowed(request, originalPath)
       ? NextResponse.next()
@@ -439,20 +457,27 @@ export async function proxyForRequest(request: NextRequest) {
     || originalPath.startsWith('/en/')
     || originalPath === '/es'
     || originalPath.startsWith('/es/');
-  // Issue #35 step 1: document requests get a per-request nonce and a
-  // Report-Only policy. Next.js reads the nonce from this request header and
-  // stamps it on its own scripts. The enforced CSP in next.config.ts is
-  // unchanged; this header only produces violation reports.
-  const reportOnlyCsp = localeFreeAsset || localeFreeAuthApi || isReferencePath(normalizedLocaleFree)
-    ? null
-    : pageReportOnlyCsp(createCspNonce());
+  // The document and Next's inline bootstrap must share one fresh nonce.
+  // Probe strict-dynamic separately while parser-loaded scripts use the
+  // explicit origin allowlist. Static course adapters have their own policy.
+  const nonce = localeFreeAsset || localeFreeAuthApi || isReferencePath(normalizedLocaleFree)
+    ? null : createCspNonce();
+  const reportOnlyCsp = nonce && pageReportOnlyCsp(nonce, process.env.NODE_ENV === 'production', isLocalAuthEnabled());
+  const enforcedCsp = reportOnlyCsp && process.env.NODE_ENV === 'production'
+    ? reportOnlyCsp.replace(" 'strict-dynamic'", '') : null;
   // The locale rewrite replaces the visitor's host details, so record a refusal first.
   const pilotBlocked = process.env.HELP_MATH_TEXAS_PILOT === '1'
     && !texasEnabled(process.env, pilotHost(request.headers));
   const forwarded = reportOnlyCsp || pilotBlocked
     ? (() => {
         const headers = new Headers(request.headers);
-        if (reportOnlyCsp) headers.set('content-security-policy-report-only', reportOnlyCsp);
+        if (nonce && reportOnlyCsp) {
+          headers.set('x-nonce', nonce);
+          headers.set('content-security-policy-report-only', reportOnlyCsp);
+          // Never let a caller supply Next's bootstrap nonce.
+          if (enforcedCsp) headers.set('content-security-policy', enforcedCsp);
+          else headers.delete('content-security-policy');
+        }
         if (pilotBlocked) headers.set(PILOT_BLOCKED_HEADER, '1');
         return {request: {headers}};
       })()
@@ -473,6 +498,7 @@ export async function proxyForRequest(request: NextRequest) {
         rewritten.pathname = `/${routing.defaultLocale}${originalPath === '/' ? '' : originalPath}`;
         return NextResponse.rewrite(rewritten, forwarded);
       })();
+  if (enforcedCsp) response.headers.set('Content-Security-Policy', enforcedCsp);
   if (reportOnlyCsp) response.headers.set('Content-Security-Policy-Report-Only', reportOnlyCsp);
 
   const sharedCourse = matchG678CurrentJsExperienceCoursePath(normalizedLocaleFree);
@@ -599,10 +625,14 @@ export default createProxy(loadClerkAwareProxy);
 
 export const config = {
   matcher: [
-    '/((?!api|_next|_vercel|.*\\..*).*)',
+    // Keep ordinary static files off the document proxy, but send dotted HTML
+    // 404s through it so production CSP and the branded not-found document apply.
+    // next.config redirects still run first, so the legacy .htm bookmarks stay intact.
+    '/((?!api|_next|_vercel|.*\\.(?:js|mjs|cjs|css|map|png|jpe?g|gif|svg|webp|ico|avif|woff2?|ttf|otf|eot|mp3|m4a|wav|ogg|mp4|webm|wasm|json|txt|xml|webmanifest|pdf)$).*)',
     '/flash-assets/:path*',
     '/current-js-preview-assets/:path*',
     '/lesson-backgrounds/:path*',
+    '/lesson-renderers/:path*',
     '/texas-audio/:path*',
     '/api/auth/session',
   ],

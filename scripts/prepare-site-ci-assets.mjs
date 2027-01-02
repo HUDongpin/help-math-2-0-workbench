@@ -7,11 +7,12 @@ import {readFile, mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {brotliDecompressSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
+import {assetGroups, blobReader} from './controlled-current-js-assets.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (relative) => JSON.parse(await readFile(path.join(root, relative), 'utf8'));
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const pack = await readJson('deployment/current-js-controlled-preview-v2/manifest.json');
-const packed = new Map(pack.entries.map((entry) => [entry.sha256, entry]));
+const packed = await assetGroups();
+const readBlob = blobReader();
 const legacyHash = '863191baf3afc666cdd0ad5db837fe79fdc8892e502137ed75bde9e95f15f090';
 let count = 0;
 for (const profile of ['production', 'candidate']) {
@@ -20,12 +21,9 @@ for (const profile of ['production', 'candidate']) {
     assert.match(entry.assetPath, /^courses\/[a-zA-Z0-9_./-]+$/);
     assert(!entry.assetPath.split('/').includes('..'));
     let bytes;
-    const record = packed.get(entry.sha256);
+    const record = packed.get(entry.sha256)?.[0];
     if (record) {
-      const encoded = await readFile(path.join(root, 'deployment/current-js-controlled-preview-v2/blobs', `${entry.sha256}.br`));
-      assert.equal(encoded.length, record.compressedBytes);
-      assert.equal(digest(encoded), record.compressedSha256);
-      bytes = brotliDecompressSync(encoded);
+      bytes = (await readBlob(record)).bytes;
     } else {
       assert.equal(entry.sha256, legacyHash, 'Unreviewed asset absent from deployment pack');
       bytes = brotliDecompressSync(await readFile(path.join(root, 'scripts/fixtures/site-ci-assets', `${legacyHash}.br`)));
