@@ -21,6 +21,8 @@ async function expectModernHost(host: Locator, locale: 'en' | 'es') {
   await expect(host).toHaveAttribute('data-modern-control-presentation', 'true');
   await expect(host).toHaveAttribute('data-legacy-hit-control-mode', 'inert-modern-surface');
   await expect(host).toHaveAttribute('data-map-open', 'false');
+  await expect(host.getByRole('heading').first()).toHaveJSProperty('tagName', 'H1');
+  await expect(host.getByRole('button', {name: /^$/u})).toHaveCount(0);
   await expect(host.locator([
     '.lesson-shell2__source-chrome', '.lesson-shell2__legacy-header-hits',
     '.lesson-shell2__legacy-tools', '.lesson-shell2__legacy-hit',
@@ -102,6 +104,13 @@ for (const locale of ['en', 'es'] as const) {
       await expect(host.locator('.lesson-shell2__stage')).toHaveAttribute('data-loaded-swf-host-composite', 'true');
       await expect(host.locator('.lesson-shell2__legacy-stage')).toHaveAttribute('data-source-background-companion-status', 'ready');
       const toolbar = host.locator('.lesson-shell2__modern-toolbar');
+      const map = toolbar.locator('[data-responsive-focus-key="map"]');
+      await map.click();
+      const dialog = host.getByRole('dialog', {name: locale === 'es' ? 'Mapa del curso' : 'Course map'});
+      await expect(dialog.getByRole('heading', {level: 2})).toBeVisible();
+      await expect(dialog.getByRole('button', {name: locale === 'es' ? 'Cerrar el mapa' : 'Close course map'})).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(map).toBeFocused();
       const next = toolbar.locator('button[data-lesson-nav="action-next"]');
       const previous = toolbar.locator('button[data-lesson-nav="action-previous"]');
       await expect(next).toHaveAccessibleName(locale === 'es' ? 'Página siguiente' : 'Next page');

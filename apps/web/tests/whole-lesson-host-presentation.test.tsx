@@ -54,6 +54,12 @@ function assertModern(html: string, where: string) {
   assert.ok(html.includes('data-teaching-fullscreen="false"'), where);
   assert.equal(html.match(/data-responsive-focus-key="fullscreen"/gu)?.length, 1, where);
   assert.ok(html.includes('data-map-open="false"'), where);
+  assert.equal(html.match(/<h[1-6]\b/u)?.[0], '<h1', where);
+  assert.equal(html.match(/<h1\b/gu)?.length, 1, where);
+  for (const [, attrs, children] of html.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/gu)) {
+    assert.ok(/ (?:aria-label(?:ledby)?|title)="[^"]+"/u.test(attrs) ||
+      children.replace(/<[^>]+>/gu, '').trim(), where + ' unnamed button ' + attrs);
+  }
   assert.ok(html.includes('data-strict-completion="false"'), where);
   assert.ok(html.includes('data-public-release="false"'), where);
   assert.doesNotMatch(html, /data-host-presentation="legacy-composite"|lesson-shell2__(?:source-chrome|legacy-header-hits|legacy-tools|legacy-hit|media-hits|chrome-lesson-title)/u, where);
