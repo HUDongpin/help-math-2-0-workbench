@@ -61,6 +61,7 @@ test('G5 L6 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/5/6?mode=focus',
     lesson: 6,
     releaseId: 'lesson-g05-l06-division-skills-page-only',
+    storageKey: 'helpmath:g5-l6:page-only-current-js:v1',
     titleEnglish: 'Division Skills',
     titleSpanish: null,
   });

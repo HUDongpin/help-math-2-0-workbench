@@ -6,6 +6,7 @@ import {fileURLToPath} from "node:url";
 import {
   validateServiceIdentityDocuments,
   validateCourseInputs,
+  publicElementaryRecordings,
   verifyHelpmathCicdServiceIdentity,
 } from "./verify-helpmath-cicd-service-identity.mjs";
 
@@ -168,4 +169,28 @@ test("neither a source-only CI run nor a document-only deployment can pass", asy
     const changed = base[key].replace(line, "");
     assert.throws(() => validateServiceIdentityDocuments({...base, [key]: changed}), /omitted/u);
   }
+});
+
+test("only the approved G3 L1 and G4 L2 recordings are public", async () => {
+  const pins = new Set();
+  for (const kind of ["lesson", "quiz"]) {
+    const file = path.join(projectRoot, "packages/demos/src", `math-${kind}-readings.json`);
+    const readings = JSON.parse(await readFile(file, "utf8"));
+    for (const [key, row] of Object.entries(readings)) {
+      assert.match(key, kind === "quiz" ? /^courses\/course-g03-l01-fq-00[23]\/audio\//u
+        : /^courses\/course-g04-l02-(?:in|ti)-[0-9]{3}\/audio\//u);
+      pins.add(`apps/web/server-assets/math-revisions/${row.sha256}.mp3`);
+    }
+  }
+  const approved = publicElementaryRecordings([...pins]);
+  assert.equal(approved.length, 73);
+  const extra = "apps/web/server-assets/math-revisions/" + "a".repeat(64) + ".mp3";
+  for (const denied of [[], approved.slice(1), [...approved, extra], [...approved.slice(1), extra]]) {
+    assert.throws(() => publicElementaryRecordings(denied), /membership changed/u);
+  }
+  const locked = ["apps/web/.g678-preview-inputs/REGISTERED-COURSES.json",
+    "apps/web/.g678-preview-inputs/assets/MANIFEST.json"];
+  validateCourseInputs([...locked, ...approved]);
+  assert.throws(() => validateCourseInputs([...locked, ...approved, "packages/demos/src/unapproved.mp3"]),
+    /Private course media/u);
 });

@@ -61,6 +61,7 @@ test('G5 L2 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/5/2?mode=focus',
     lesson: 2,
     releaseId: 'lesson-g05-l02-percents-page-only',
+    storageKey: 'helpmath:g5-l2:page-only-current-js:v1',
     titleEnglish: 'Percents',
     titleSpanish: null,
   });

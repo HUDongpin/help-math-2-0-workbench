@@ -341,17 +341,29 @@ function attribute(tag, name) {
   return tag?.match(new RegExp(`\\s${name}="([^"]*)"`, "u"))?.[1];
 }
 
+const UNUSABLE_LINK = /\s(?:hidden|inert|aria-disabled="true"|aria-hidden="true")(?=[\s=>])/u;
+
 function checkDirectory(html, courses, locale, path) {
   const sections = [...html.matchAll(/<section\b[^>]*\sdata-workspace-screen="lessons"[^>]*>([\s\S]*?)<\/section>/gu)];
   invariant(sections.length === 1, `route ${path} needs a single lesson directory`);
-  const expected = new Set(courses.map(c => (locale === "es" ? "/es" : "") + c.path + "?mode=focus"));
+  const released = courses.map(c => (locale === "es" ? "/es" : "") + c.path + "?mode=focus");
+  const expected = new Set(released);
   const label = locale === "es" ? "Abrir" : "Open";
+  let currentLessons = 0;
   for (const [, tag, contents] of sections[0][1].matchAll(/(<a\s[^>]*>)([\s\S]*?)<\/a>/gu)) {
     const href = attribute(tag, "href");
+    // The student's own lesson repeats one released card above the full list.
+    // It never counts toward that list.
+    if (attribute(tag, "data-current-lesson") === "true") {
+      currentLessons += 1;
+      invariant(currentLessons === 1 && released.includes(href) && !UNUSABLE_LINK.test(tag),
+        `route ${path} has an unexpected, locked or duplicate current lesson`);
+      continue;
+    }
     const status = contents.match(/<span\b[^>]*\sdata-lesson-card-status="true"[^>]*>([\s\S]*?)<\/span>/u);
     const open = status?.[1].replace(/<[^>]*>/gu, "").trim() === label;
     invariant(open && /\sdata-lesson-card-copy="true"/u.test(contents) &&
-      !/\s(?:hidden|inert|aria-disabled="true"|aria-hidden="true")(?=[\s=>])/u.test(tag) &&
+      !UNUSABLE_LINK.test(tag) &&
       expected.delete(href), `route ${path} has an unexpected, locked or duplicate course card`);
   }
   invariant(expected.size === 0, `route ${path} missing ${expected.size} cards, first ${[...expected][0]}`);

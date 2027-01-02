@@ -130,24 +130,71 @@ for (const locale of ['en', 'es'] as const) {
     });
   }
 
+  test(`${locale} opening Practice leaves the legal links idle until selected`, async ({page}) => {
+    await page.setViewportSize({width: 1280, height: 900});
+    const requests: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path === prefix + '/privacy' || path === prefix + '/terms') requests.push(path);
+    });
+    await page.goto((prefix || '/') + '?screen=practice');
+    await expect(page.locator('[data-practice-story]')).toBeVisible();
+    const footer = page.locator('[data-learning-platform-home] footer');
+    await footer.scrollIntoViewIfNeeded();
+    await page.waitForLoadState('networkidle', {timeout: 10_000});
+    expect(requests).toEqual([]);
+    await expect(footer.locator('a')).toHaveCount(2);
+    await expect(footer.locator('a').first()).toHaveAttribute('href', prefix + '/privacy');
+    await footer.locator('a').last().click();
+    await expect(page).toHaveURL(url => url.pathname === prefix + '/terms');
+  });
+
+  test(`${locale} student console offers the lesson path, daily math and every served lesson`, async ({page}) => {
+    const es = locale === 'es';
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(prefix || '/');
+    const home = page.locator('[data-workspace-screen="today"]');
+    await expect(home.getByRole('heading', {level: 1})).toHaveText(es ? 'Números negativos' : 'Negative Numbers');
+    await expect(home.getByRole('listitem')).toHaveCount(8);
+    await expect(home.getByRole('link', {name: es ? 'Comenzar mi lección' : 'Start my lesson'}))
+      .toHaveAttribute('href', `${prefix}/courses/4/3?mode=focus`);
+    // Trying each choice always finishes today's problem, whichever scene the date selects.
+    await home.getByRole('button', {name: es ? /^Reto diario .+/ : /^Daily challenge /}).last().click();
+    const choices = page.locator('[data-practice-story] [role="group"] button');
+    await expect(choices).toHaveCount(3);
+    for (let index = 0; index < 3; index += 1) {
+      await choices.nth(index).click();
+      if (await choices.nth(index).getAttribute('data-state') === 'correct') break;
+    }
+    await expect(page.locator('#story-response')).toContainText(es ? '¡Exacto!' : 'Exactly!');
+    await page.goto(`${prefix}/?screen=lessons`);
+    const lessons = page.locator('[data-workspace-screen="lessons"]');
+    // The 44 shared Grades 6-8 lessons need their separate release pack; the 29 elementary ones do not.
+    const shared = process.env.HELP_MATH_G678_RELEASE_RUNTIME_ROOT ? 44 : 0;
+    await expect(lessons.locator('a[href*="/courses/"]:not([data-current-lesson])')).toHaveCount(29 + shared);
+    // The lesson that Continue opens is also first on this page.
+    const current = lessons.locator('[data-current-lesson]');
+    await expect(current).toHaveAttribute('href', `${prefix}/courses/4/3?mode=focus`);
+    await expect(current).toContainText(es ? 'Comenzar' : 'Start');
+    await expect(lessons.locator('[data-shared-lessons]')).toHaveCount(shared ? 1 : 0);
+    expect(errors).toEqual([]);
+  });
+
   test(`${locale} 390px phone keeps learning-home nav and lesson section labels unclipped (port of #19)`, async ({page}) => {
     await page.setViewportSize({width: 390, height: 844});
     expect((await page.goto(prefix || '/'))?.status()).toBe(200);
-    const scroller = page.locator('[data-learning-platform-home] [class*="navScroller"]');
+    const scroller = page.locator('[data-learning-platform-home] [class*="studentLinks"]');
     await expect(scroller).toBeVisible();
     const navFit = await scroller.evaluate((element) => {
       const scrollerBox = element.getBoundingClientRect();
-      const topbar = element.closest('[data-learning-platform-home]')?.querySelector<HTMLElement>('[class*="topbar"]');
-      const topbarBox = topbar?.getBoundingClientRect() ?? null;
       const viewportWidth = window.innerWidth;
-      const labels = [...element.querySelectorAll<HTMLElement>('[class*="navItem"]')].map((item) => {
+      // Phones keep the five student destinations in a fixed bar along the bottom edge.
+      const labels = [...element.children].filter((item): item is HTMLElement => item instanceof HTMLElement).map((item) => {
         const box = item.getBoundingClientRect();
-        const label = [...item.children].find((child): child is HTMLElement =>
-          child instanceof HTMLElement && child.tagName === 'SPAN' && !String(child.className).includes('navIcon'));
-        const style = label ? getComputedStyle(label) : null;
         return {
-          text: label?.textContent?.trim() ?? '',
-          clipped: Boolean(label && style?.textOverflow === 'ellipsis' && label.scrollWidth > label.clientWidth + 1),
+          text: item.textContent?.trim() ?? '',
+          clipped: item.scrollWidth > item.clientWidth + 1,
           insideScroller: box.left >= scrollerBox.left - 1 && box.right <= scrollerBox.right + 1,
           insideViewport: box.width > 0 && box.left >= -1 && box.right <= viewportWidth + 1,
         };
@@ -155,13 +202,13 @@ for (const locale of ['en', 'es'] as const) {
       return {
         labels,
         scrollable: element.scrollWidth > element.clientWidth + 1,
-        topbarClearsNav: topbarBox === null || topbarBox.top + 1 >= scrollerBox.bottom,
+        reachesBottomEdge: Math.abs(scrollerBox.bottom - window.innerHeight) <= 2,
       };
     });
     expect(navFit.scrollable).toBe(false);
-    expect(navFit.topbarClearsNav).toBe(true);
+    expect(navFit.reachesBottomEdge).toBe(true);
     expect(navFit.labels.map((label) => label.text)).toEqual(expect.arrayContaining(
-      locale === 'es' ? ['Hoy', 'Practicar', 'Mis palabras', 'Todas las lecciones'] : ['Today', 'Practice', 'My words', 'All lessons'],
+      locale === 'es' ? ['Hoy', 'Continuar', 'Practicar', 'Mis palabras', 'Lecciones'] : ['Today', 'Continue', 'Practice', 'My words', 'Lessons'],
     ));
     for (const label of navFit.labels) {
       expect(label.clipped, label.text).toBe(false);

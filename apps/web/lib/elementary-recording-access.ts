@@ -1,3 +1,5 @@
+import lessonReadings from '../../../packages/demos/src/math-lesson-readings.json';
+import quizReadings from '../../../packages/demos/src/math-quiz-readings.json';
 import {CONTROLLED_PREVIEW_COURSES, controlledPreviewSupplementRecord} from './controlled-current-js-preview';
 import {currentJsProductionAssetRecordForSegments} from './current-js-asset-profile';
 import {G5_L8_SHOWCASE_RELEASE_ID} from './current-js-showcase-publication';
@@ -37,4 +39,15 @@ export function elementaryRecordingAllowed(
   // introduction clips stored once under L8 in the release manifest.
   return coursePath === '/courses/5/5' && record.releaseId === G5_L8_SHOWCASE_RELEASE_ID &&
     /^courses\/course-g05-l05-fq-001\/audio\/(?:host-intro|modern-es-quiz-intro)-[1-5]\.mp3$/u.test(record.assetPath);
+}
+
+const revisions = new Map(Object.entries({...lessonReadings, ...quizReadings}));
+
+// Only the exact reviewed path and digest pair can use the original course's
+// authorization. The build checks the corresponding source and replacement bytes.
+export function revisedRecordingSource(segments: readonly string[], search: string) {
+  const original = segments.slice(1);
+  const pin = revisions.get(original.join('/'));
+  return segments[0] === 'math-revisions' && pin && search === '?sha256=' + pin.sha256
+    ? original : undefined;
 }

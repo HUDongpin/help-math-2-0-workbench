@@ -61,6 +61,7 @@ test('G5 L7 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/5/7?mode=focus',
     lesson: 7,
     releaseId: 'lesson-g05-l07-add-subtract-multiply-divide-decimals-page-only',
+    storageKey: 'helpmath:g5-l7:page-only-current-js:v1',
     titleEnglish: 'Add, Subtract, Multiply & Divide Decimals',
     titleSpanish: null,
   });

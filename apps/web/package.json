@@ -9,6 +9,8 @@
     "auth:test:synthetic": "tsx scripts/run-clerk-synthetic-registration.ts",
     "dev": "next dev",
     "dev:trial": "HELP_MATH_TRIAL_DEMO=1 CLERK_LOCAL_AUTH_ENABLED=false LRS_ENABLED=false NEXT_TELEMETRY_DISABLED=1 next dev --webpack --hostname 127.0.0.1 --port 3275",
+    "dev:demo": "HELP_MATH_TEXAS_PILOT=1 npm run dev:nova",
+    "dev:nova": "NOVA_TUTOR_ENABLED=true NOVA_TUTOR_RELEASE_IDS=lesson-g04-l03-negative-numbers,lesson-g05-l04-number-lines,lesson-g03-l02-addition-subtraction-page-only-current-js,lesson-g04-l05-multiplication-page-only,lesson-g04-l10-perimeter-area-page-only,lesson-g04-l11-coordinate-grid-page-only,lesson-g05-l03-exponents-prime-factorizations-page-only,lesson-g05-l05-add-subtract-negative-numbers MODERN_WIDE_SHELL_ENABLED=true NOVA_ALLOW_FRAME_CONTEXT=true NOVA_ALLOW_SPEECH_INPUT=false CLERK_PRODUCTION_SSO_ENABLED=false npm run dev:trial",
     "build": "node scripts/controlled-preview-supplement-index.mjs --check && npm run verify:asset-profiles:deployment && next build --webpack",
     "start": "next start",
     "lint": "eslint .",
@@ -26,7 +28,7 @@
     "verify:asset-profiles": "node ../../scripts/manage-current-js-asset-profiles.mjs --check && npm run test:asset-profile:production",
     "verify:asset-profiles:deployment": "node ../../scripts/manage-current-js-asset-profiles.mjs --check-production && npm run test:asset-profile:deployment",
     "verify:course-coverage": "node ../../scripts/g678-release-local.mjs verify-inputs .g678-preview-inputs && node --conditions=react-server --import tsx scripts/verify-course-coverage.mjs",
-    "prebuild": "node ../../scripts/prepare-texas-release.mjs && npm run verify:course-coverage && node ../../packages/demos/scripts/build-glossary-chunks.mjs && node ../../scripts/controlled-current-js-assets.mjs --materialize && node scripts/emit-hashed-lesson-backgrounds.mjs"
+    "prebuild": "node ../../scripts/prepare-texas-release.mjs && npm run verify:course-coverage && node ../../packages/demos/scripts/build-glossary-chunks.mjs && node ../../scripts/controlled-current-js-assets.mjs --materialize && node scripts/emit-course-recordings.mjs && node scripts/emit-hashed-lesson-backgrounds.mjs"
   },
   "dependencies": {
     "@clerk/localizations": "^4.15.2",
@@ -39,15 +41,15 @@
     "@vercel/oidc": "3.8.9",
     "katex": "^0.18.4",
     "lucide-react": "^1.25.0",
-    "next": "^16.3.1",
+    "next": "^16.4.5",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "react-markdown": "^10.1.0",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "resend": "^6.17.2",
-    "sharp": "^0.35.3",
-    "zod": "^4.4.3"
+    "sharp": "^0.35.5",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",

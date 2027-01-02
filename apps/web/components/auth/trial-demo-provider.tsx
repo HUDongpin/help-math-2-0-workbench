@@ -5,6 +5,15 @@ import {useEffect, useRef, useState, useSyncExternalStore, type ReactNode} from 
 
 import {Link, usePathname} from '@/i18n/navigation';
 import type {AppLocale} from '@/i18n/routing';
+import {
+  clearSchoolClasses,
+  findSchoolUser,
+  SCHOOL_USER_STORAGE_KEY,
+  schoolPlatform,
+  schoolUserKey,
+  type SchoolUser,
+} from '@/lib/school-sign-in-demo';
+import {clearStudentNotes} from '@/lib/teacher-workspace-storage';
 import {TrialClock} from '@/lib/trial-clock';
 import {trialLimitsCourse} from '@/lib/trial-demo-access';
 
@@ -23,14 +32,18 @@ type Prompt = {
 function readVisit() {
   let storage: Storage | null = null;
   let role: DemoRole | null = null;
+  let schoolUser: SchoolUser | null = null;
   try {
     storage = typeof window === 'undefined' ? null : window.sessionStorage;
     const value = storage?.getItem(ROLE_KEY);
     if (value === 'teacher' || value === 'student') role = value;
+    schoolUser = findSchoolUser(storage?.getItem(SCHOOL_USER_STORAGE_KEY) ?? null);
+    // The school's record decides the role.
+    if (schoolUser) role = schoolUser.role;
   } catch {
     // The current visit can still run in memory.
   }
-  return {clock: new TrialClock(storage), role, storage, revision: 0};
+  return {clock: new TrialClock(storage), role, schoolUser, storage, revision: 0};
 }
 
 type PageProps = {children: ReactNode; guestEnabled: boolean; locale: AppLocale; sampleOnly: boolean};
@@ -68,8 +81,13 @@ export function TrialDemoProvider({children, guestEnabled, locale, sampleOnly}: 
 
   function enterAsGuest() {
     ++request.current;
-    try { window.sessionStorage.removeItem(ROLE_KEY); } catch { /* Storage can be disabled. */ }
-    setVisit(previous => previous.role ? {...previous, role: null} : previous);
+    try {
+      window.sessionStorage.removeItem(ROLE_KEY);
+      window.sessionStorage.removeItem(SCHOOL_USER_STORAGE_KEY);
+    } catch { /* Storage can be disabled. */ }
+    setVisit(previous => previous.role || previous.schoolUser
+      ? {...previous, role: null, schoolUser: null}
+      : previous);
     setFailed(false);
     setInvited(true);
   }
@@ -124,21 +142,22 @@ export function TrialDemoProvider({children, guestEnabled, locale, sampleOnly}: 
   if (path !== '/' && !limited && !failed) return children;
   return <TrialPage key={visit.revision + path + (!limited && Boolean(invited))} visit={visit} course={limited} locale={locale}
     guestEnabled={guestEnabled} invited={invited} failed={failed} onDismissFailure={() => setFailed(false)}
-    onGuestSignIn={enterAsGuest} sampleOnly={sampleOnly} onRoleChange={role => setVisit({...visit, role})}>
+    onGuestSignIn={enterAsGuest} sampleOnly={sampleOnly}
+    onAccountChange={(role, schoolUser) => setVisit({...visit, role, schoolUser})}>
     {children}
   </TrialPage>;
 }
 
-function TrialPage({children, course, guestEnabled, invited, failed, onDismissFailure, locale, visit, onGuestSignIn, onRoleChange, sampleOnly}: PageProps & {
+function TrialPage({children, course, guestEnabled, invited, failed, onDismissFailure, locale, visit, onGuestSignIn, onAccountChange, sampleOnly}: PageProps & {
   course: boolean;
   invited: boolean | null;
   failed: boolean;
   onDismissFailure: () => void;
   onGuestSignIn: () => void;
   visit: ReturnType<typeof readVisit>;
-  onRoleChange: (role: DemoRole | null) => void;
+  onAccountChange: (role: DemoRole | null, schoolUser: SchoolUser | null) => void;
 }) {
-  const {clock, storage, role} = visit;
+  const {clock, storage, role, schoolUser} = visit;
   const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const es = locale === 'es';
   const [restoreHome] = useState(() => !course && Boolean(role));
@@ -170,10 +189,14 @@ function TrialPage({children, course, guestEnabled, invited, failed, onDismissFa
     setLogoutFailed(true);
   }
 
-  function changeAccount(next: DemoRole | null) {
+  function changeAccount(next: DemoRole | null, nextUser: SchoolUser | null = null) {
     signedIn.current = Boolean(next);
-    onRoleChange(next);
+    clearSchoolClasses();
+    clearStudentNotes();
+    onAccountChange(next, nextUser);
     try {
+      if (nextUser) storage?.setItem(SCHOOL_USER_STORAGE_KEY, schoolUserKey(nextUser));
+      else storage?.removeItem(SCHOOL_USER_STORAGE_KEY);
       if (next) storage?.setItem(ROLE_KEY, next);
       else storage?.removeItem(ROLE_KEY);
     } catch {
@@ -182,7 +205,7 @@ function TrialPage({children, course, guestEnabled, invited, failed, onDismissFa
   }
 
   const trial: TrialDemo = {
-    clock, invited: Boolean(invited), role, dialogOpen: Boolean(dialog),
+    clock, invited: Boolean(invited), role, schoolUser, localOnly: !sampleOnly, dialogOpen: Boolean(dialog),
     guard(proceed) {
       if (invited || signedIn.current || clock.remainingMs() > 0) return true;
       setPrompt({initialRole: 'student', expired: true, proceed});
@@ -197,7 +220,7 @@ function TrialPage({children, course, guestEnabled, invited, failed, onDismissFa
           </button>
         </> : role ? <>
           <span className={styles.account}>
-            {role === 'student' ? (es ? 'Estudiante' : 'Student') : (es ? 'Docente' : 'Teacher')} · Demo
+            {role === 'student' ? (es ? 'Estudiante' : 'Student') : (es ? 'Docente' : 'Teacher')}{schoolUser && ` · ${schoolPlatform(schoolUser.platform).name}`} · Demo
           </span>
           <button className={styles.action} type="button" onClick={() => {
             changeAccount(null);
@@ -225,7 +248,7 @@ function TrialPage({children, course, guestEnabled, invited, failed, onDismissFa
         onClick={() => setPrompt({initialRole: 'student', expired: true})}>
         {es ? 'Iniciar sesión para continuar' : 'Sign In to Continue'}
       </button>
-      <Link href="/?screen=lessons">{es ? 'Todas las lecciones' : 'All lessons'}</Link>
+      <Link href="/?screen=lessons">{es ? 'Lecciones' : 'Lessons'}</Link>
     </main> : children}
     {logoutFailed && <p role="alert" className={styles.logoutError}>
       {es ? 'No se pudo cerrar la sesión. Vuelve a intentarlo.' : 'Sign out failed. Please try again.'}
@@ -248,9 +271,9 @@ function TrialPage({children, course, guestEnabled, invited, failed, onDismissFa
       expired={dialog.expired}
       initialRole={dialog.initialRole}
       onDismiss={() => { onDismissFailure(); setPrompt(null); }}
-      onSuccess={next => {
+      onSuccess={(next, nextUser) => {
         onDismissFailure();
-        changeAccount(next);
+        changeAccount(next, nextUser);
         setPrompt(null);
         setExpired(false);
         dialog.proceed?.(next);

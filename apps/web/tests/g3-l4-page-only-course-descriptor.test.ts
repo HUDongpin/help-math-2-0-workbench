@@ -70,6 +70,7 @@ test('G3 L4 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/3/4?mode=focus',
     lesson: 4,
     releaseId: 'lesson-g03-l04-division-page-only',
+    storageKey: 'helpmath:g3-l4:page-only-current-js:v1',
     titleEnglish: 'Division',
     titleSpanish: null,
   });

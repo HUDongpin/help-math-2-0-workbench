@@ -973,7 +973,7 @@ export const enContent = {
           "You can use the eight current-JavaScript lessons without an account, name, email address, school, class, payment, or teacher profile. Nova Tutor appears only for supported courses that HELP Math has explicitly enabled. This notice explains what stays in your browser, what is sent to the learning record store, and what Nova needs when you confirm a request for help.",
       },
       effectiveDateLabel: "Last updated",
-      effectiveDate: "August 23, 2026",
+      effectiveDate: "January 1, 2027",
       reviewNotice:
         "DRAFT — Owner and legal review required before publication. This notice describes the current technical design; it is not a legal determination or a guarantee of FERPA, COPPA, or other regulatory compliance.",
       sections: [
@@ -1011,8 +1011,8 @@ export const enContent = {
           id: "nova",
           title: "4. Nova Tutor and voice input",
           paragraphs: [
-            "When Nova Tutor is enabled for the current supported course and you ask for help, HELP Math sends through its same-origin server the question you confirm, a bounded portion of the conversation history from this browser session, and trusted canonical context for the current course and page. The server sends those data to OpenRouter to request the exact GPT-5.6 Luna model. A runnable lesson is not automatically a Nova-supported lesson.",
-            "A lesson image is included only when frame context is separately enabled and you explicitly choose “Attach current lesson frame” for that question. This release does not let Nova accept a local image file, a camera photo, or live camera or video. The attachment is prepared only from the lesson frame already displayed in your browser.",
+            "When Nova Tutor is enabled for the current supported course and you ask for help, HELP Math sends through its same-origin server the question you confirm, a bounded portion of the conversation history from this browser session, trusted canonical context for the current course and page, and the lesson words shown on that page, such as the question text. It can include which answer you have selected, but not what you type into the lesson page. The server sends those data to OpenRouter to request the exact GPT-6.1 Terra model. A runnable lesson is not automatically a Nova-supported lesson.",
+            "A lesson image is included only when frame context is separately enabled and you explicitly choose “Show Nova Tutor this page” or “Attach current lesson frame” for that question. This release does not let Nova accept a local image file, a camera photo, or live camera or video. The attachment is prepared only from the lesson frame already displayed in your browser.",
             "Speech input is optional and separately enabled. Speech recognition places a transcript in the question draft so you can review or edit it; you must then confirm the send action. HELP Math receives the confirmed transcript, not the raw microphone audio. Your browser, operating system, or speech-recognition provider may nevertheless receive and process raw audio under its own terms before returning that transcript.",
             "HELP Math configures each Nova request to require a Zero Data Retention-eligible route, deny provider data collection, and require support for every sent parameter. Those are requests and routing requirements placed on OpenRouter and the routed model provider, not an absolute guarantee that no third-party system will process or retain request metadata or security signals. HELP Math does not intentionally persist the Nova conversation in the application. Avoid saying or typing personal or sensitive information.",
           ],
@@ -1087,7 +1087,7 @@ export const enContent = {
           "This draft describes proposed terms for the website and its eight runnable current-JavaScript lessons: G3 L2; G4 L3, L5, L10, and L11; and G5 L3 through L5. Until owner and legal approval is documented and a final version is published, it does not form a contract, bind a visitor, or grant a license.",
       },
       effectiveDateLabel: "Last updated",
-      effectiveDate: "August 23, 2026",
+      effectiveDate: "January 1, 2027",
       reviewNotice:
         "DRAFT — Owner and legal review required before publication. The governing entity, jurisdiction, contact address, vendor terms, child-user terms, and any showcase-specific license must be confirmed. Until those approvals are documented, this draft is review information only: it does not form a contract, bind a visitor, or grant a license. These terms do not guarantee FERPA, COPPA, or other regulatory compliance.",
       sections: [
@@ -1120,8 +1120,8 @@ export const enContent = {
           id: "nova",
           title: "4. Nova Tutor",
           paragraphs: [
-            "Nova Tutor is available only for supported courses that HELP Math has explicitly enabled. A runnable lesson does not by itself authorize or promise Nova access. When available, Nova uses OpenRouter to request the exact GPT-5.6 Luna model for math-learning responses. AI responses can be incomplete or wrong and are not an official grade, diagnosis, placement decision, or substitute for a teacher or trusted adult.",
-            "A confirmed request can include your current question, a bounded portion of this browser session's Nova conversation history, and trusted canonical course and page context. Only submit information needed for the math question. Do not submit names, contact details, school records, passwords, health information, or other sensitive material.",
+            "Nova Tutor is available only for supported courses that HELP Math has explicitly enabled. A runnable lesson does not by itself authorize or promise Nova access. When available, Nova uses OpenRouter to request the exact GPT-6.1 Terra model for math-learning responses. AI responses can be incomplete or wrong and are not an official grade, diagnosis, placement decision, or substitute for a teacher or trusted adult.",
+            "A confirmed request can include your current question, a bounded portion of this browser session's Nova conversation history, trusted canonical course and page context, and the lesson words shown on that page. It can include which answer you have selected, but not what you type into the lesson page. Only submit information needed for the math question. Do not submit names, contact details, school records, passwords, health information, or other sensitive material.",
             "If frame context is separately enabled, you may explicitly choose “Attach current lesson frame” for one question. This release does not accept local image files, camera photos, or live camera or video. If speech input is separately enabled, recognition produces an editable question draft and does not send until you confirm; HELP Math receives the confirmed transcript rather than raw audio, although your browser, operating system, or speech-recognition provider may process raw microphone audio under its own terms.",
             "HELP Math requests and requires a Zero Data Retention-eligible provider route and denies provider data collection for each request, but those third-party routing controls are not an absolute guarantee that no request metadata or security signal will be processed or retained. See the Draft Privacy Notice for the proposed data-flow details and unresolved owner and legal review gate.",
           ],

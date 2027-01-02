@@ -67,6 +67,7 @@ test('G5 L8 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/5/8?mode=focus',
     lesson: 8,
     releaseId: 'lesson-g05-l08-add-subtract-fractions-page-only',
+    storageKey: 'helpmath:g5-l8:page-only-current-js:v1',
     titleEnglish: 'Add & Subtract Fractions',
     titleSpanish: null,
   });

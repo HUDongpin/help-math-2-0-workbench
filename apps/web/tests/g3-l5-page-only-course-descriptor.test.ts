@@ -94,6 +94,7 @@ test('G3 L5 is surfaced by the same modern All Lessons availability projection',
     href: '/courses/3/5?mode=focus',
     lesson: 5,
     releaseId: 'lesson-g03-l05-fractions-page-only',
+    storageKey: 'helpmath:g3-l5:page-only-current-js:v1',
     titleEnglish: 'Fractions',
     titleSpanish: null,
   });

@@ -1,3 +1,5 @@
+import type {QuizScore} from '../quiz-record';
+import {ASArray} from './avm';
 import {MovieClip, type Runtime} from './display';
 import type {HfrPageMeta} from './types';
 interface SourceObjectEnd {readonly characterId:number; readonly depth:number; readonly frame:number; readonly matrix?:readonly number[]}
@@ -547,4 +549,21 @@ export function sourcePageComplete(meta:HfrPageMeta,runtime:Runtime,validatedDat
   const tries=runtime.Global.get('quizTryCount');
   return p.kind==='resolved-last-frame'&&section===true&&count===0&&Number.isSafeInteger(tries)&&tries>=0&&tries<=3&&
     !!p.coaches?.length&&p.coaches.every(end=>sourceObject(runtime,main,end)!==null);
+}
+
+// Final quiz score. The original quiz program keeps its answers in _global
+// arrays. This only reads them, to keep the finished score on this device.
+// It stays in this file: adding a file to the shared renderer renumbers it in
+// over 2,000 lesson scripts, and production builds refuse that many changes.
+
+/** True for the lesson's question page (source file LxFQ02), not its introduction. */
+export const isFinalQuizPage = (meta: Pick<HfrPageMeta, "key" | "lessonPagesByFile">): boolean =>
+  Object.entries(meta.lessonPagesByFile).some(([file, key]) => key === meta.key && /^L\d+FQ02$/.test(file));
+
+/** The score once every question has an answer; null before that. */
+export function finishedFinalQuizScore(globals: {get(name: string): unknown}): QuizScore | null {
+  const correct = globals.get("arrayCorrectAnswer"), wrong = globals.get("arrayWrongAnswer");
+  const total = Number(globals.get("totalQuestionsCount"));
+  if (!(correct instanceof ASArray) || !(wrong instanceof ASArray) || !Number.isSafeInteger(total) || total < 1) return null;
+  return correct.a.length + wrong.a.length === total ? {correct: correct.a.length, total} : null;
 }

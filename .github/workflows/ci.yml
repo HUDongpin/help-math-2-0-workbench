@@ -129,6 +129,9 @@ jobs:
       - name: Test site
         run: npm test
 
+      - name: Test Nova server
+        run: npm run test:nova:server
+
       - name: Build site
         env:
           # Loopback-only CI validation; never configure this LOCAL flag on Vercel.

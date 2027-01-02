@@ -28,6 +28,9 @@ test('G4 L2 is a complete 67-placement page-only descriptor with source order', 
     ['TI', 6], ['GS', 2], ['TS', 7], ['FQ', 3],
   ]);
   assert.equal(descriptor.pages.length, 67);
+  assert.equal(descriptor.pages[25].labels.en.text, 'Halves on the Geoboard');
+  assert.equal(descriptor.pages[26].labels.en.text, 'Fourths on the geoboard');
+  assert.equal(descriptor.pages[26].labels.es.text, 'Cuartos en el geoplano');
   for (const [index, page] of descriptor.pages.entries()) {
     assert.equal(page.globalPageOrdinal, index + 1);
     assert.equal(page.source.sourceOccurrence, index + 1);
@@ -71,6 +74,7 @@ test('G4 L2 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/4/2?mode=focus',
     lesson: 2,
     releaseId: 'lesson-g04-l02-fractions-decimals-page-only',
+    storageKey: 'helpmath:g4-l2:page-only-current-js:v1',
     titleEnglish: 'Fractions & Decimals',
     titleSpanish: null,
   });

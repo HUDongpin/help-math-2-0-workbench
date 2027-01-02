@@ -1,6 +1,6 @@
 'use client';
 
-import {useReducer} from 'react';
+import {useEffect, useRef, useState} from 'react';
 
 import {
   G4_L3_LEGACY_CALCULATOR_KEY_BOUNDS,
@@ -12,6 +12,15 @@ import {
   type LegacyCalculatorAction,
   type LegacyCalculatorSourceKey,
 } from '@/lib/legacy-calculator';
+import {
+  INITIAL_SCIENTIFIC_CALCULATOR_STATE,
+  basicStateFromScientific,
+  reduceScientificCalculator,
+  scientificCalculatorDisplay,
+  scientificCalculatorKeyboardAction,
+  scientificStateFromBasic,
+  type ScientificCalculatorAction,
+} from '@/lib/scientific-calculator';
 
 export interface LegacyCalculatorEvidence {
   readonly behaviorKind:
@@ -340,6 +349,191 @@ const MODERN_KEYS: readonly CalculatorKey[] = Object.freeze([
   },
 ]);
 
+type ScientificCalculatorKey = Omit<CalculatorKey, 'action'> & Readonly<{
+  action: ScientificCalculatorAction;
+}>;
+
+/** Scientific keys shown above the unchanged basic keypad. */
+const SCIENTIFIC_KEYS: readonly ScientificCalculatorKey[] = Object.freeze([
+  {
+    action: {type: 'function', name: 'sin'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Sine',
+    id: 'sin',
+    label: 'sin',
+    spanishLabel: 'Seno',
+  },
+  {
+    action: {type: 'function', name: 'cos'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Cosine',
+    id: 'cos',
+    label: 'cos',
+    spanishLabel: 'Coseno',
+  },
+  {
+    action: {type: 'function', name: 'tan'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Tangent',
+    id: 'tan',
+    label: 'tan',
+    spanishLabel: 'Tangente',
+  },
+  {
+    action: {type: 'constant', name: 'pi'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Pi',
+    id: 'pi',
+    label: 'π',
+    spanishLabel: 'Pi',
+  },
+  {
+    action: {type: 'function', name: 'asin'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Inverse sine',
+    id: 'asin',
+    label: 'sin⁻¹',
+    spanishLabel: 'Seno inverso',
+  },
+  {
+    action: {type: 'function', name: 'acos'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Inverse cosine',
+    id: 'acos',
+    label: 'cos⁻¹',
+    spanishLabel: 'Coseno inverso',
+  },
+  {
+    action: {type: 'function', name: 'atan'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Inverse tangent',
+    id: 'atan',
+    label: 'tan⁻¹',
+    spanishLabel: 'Tangente inversa',
+  },
+  {
+    action: {type: 'constant', name: 'e'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Euler’s number e',
+    id: 'e',
+    label: 'e',
+    spanishLabel: 'Número e',
+  },
+  {
+    action: {type: 'postfix', name: 'square'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Square',
+    id: 'square',
+    label: 'x²',
+    spanishLabel: 'Elevar al cuadrado',
+  },
+  {
+    action: {type: 'postfix', name: 'cube'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Cube',
+    id: 'cube',
+    label: 'x³',
+    spanishLabel: 'Elevar al cubo',
+  },
+  {
+    action: {type: 'operator', operator: '^'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Power',
+    id: 'power',
+    label: 'xʸ',
+    spanishLabel: 'Potencia',
+  },
+  {
+    action: {type: 'postfix', name: 'reciprocal'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Reciprocal',
+    id: 'reciprocal',
+    label: '1/x',
+    spanishLabel: 'Recíproco',
+  },
+  {
+    action: {type: 'function', name: 'sqrt'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Square root',
+    id: 'square-root',
+    label: '√',
+    spanishLabel: 'Raíz cuadrada',
+  },
+  {
+    action: {type: 'function', name: 'cbrt'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Cube root',
+    id: 'cube-root',
+    label: '∛',
+    spanishLabel: 'Raíz cúbica',
+  },
+  {
+    action: {type: 'open'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Open parenthesis',
+    id: 'open',
+    label: '(',
+    spanishLabel: 'Abrir paréntesis',
+  },
+  {
+    action: {type: 'close'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Close parenthesis',
+    id: 'close',
+    label: ')',
+    spanishLabel: 'Cerrar paréntesis',
+  },
+  {
+    action: {type: 'function', name: 'log'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Logarithm base 10',
+    id: 'log',
+    label: 'log',
+    spanishLabel: 'Logaritmo de base 10',
+  },
+  {
+    action: {type: 'function', name: 'ln'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Natural logarithm',
+    id: 'ln',
+    label: 'ln',
+    spanishLabel: 'Logaritmo natural',
+  },
+  {
+    action: {type: 'postfix', name: 'factorial'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Factorial',
+    id: 'factorial',
+    label: 'n!',
+    spanishLabel: 'Factorial',
+  },
+  {
+    action: {type: 'function', name: 'abs'},
+    className: 'lesson-shell2__calculator-key--scientific',
+    englishLabel: 'Absolute value',
+    id: 'absolute-value',
+    label: '|x|',
+    spanishLabel: 'Valor absoluto',
+  },
+]);
+
+function scientificAction(
+  action: LegacyCalculatorAction,
+): ScientificCalculatorAction | null {
+  switch (action.type) {
+    case 'clear-entry': return {type: 'clear'};
+    case 'percent': return {type: 'postfix', name: 'percent'};
+    case 'digit':
+    case 'decimal':
+    case 'operator':
+    case 'equals':
+    case 'toggle-sign':
+    case 'delete-last':
+      return action;
+    default: return null;
+  }
+}
+
 export function LegacyCalculator({
   evidence,
   onRequestClose,
@@ -352,10 +546,44 @@ export function LegacyCalculator({
   spanish: boolean;
 }) {
   const modernSupport = presentation === 'modern-support';
-  const [state, dispatch] = useReducer(
-    modernSupport ? reduceModernCalculator : reduceLegacyCalculator,
-    INITIAL_LEGACY_CALCULATOR_STATE,
+  const [state, setState] = useState(INITIAL_LEGACY_CALCULATOR_STATE);
+  const [scientificSelected, setScientificSelected] = useState(false);
+  const [scientificState, setScientificState] = useState(
+    INITIAL_SCIENTIFIC_CALCULATOR_STATE,
   );
+  const scientific = modernSupport && scientificSelected;
+  const scientificDisplay = scientificCalculatorDisplay(scientificState);
+  const display = scientific ? scientificDisplay.main : state.display;
+  const degrees = scientificState.angle === 'deg';
+  const displayRef = useRef<HTMLOutputElement>(null);
+
+  // A long expression wraps past the screen; keep its newest digit in view.
+  useEffect(() => {
+    const output = displayRef.current;
+    if (scientific && output) output.scrollTop = output.scrollHeight;
+  }, [display, scientific]);
+
+  function dispatchScientific(action: ScientificCalculatorAction) {
+    setScientificState((current) => reduceScientificCalculator(current, action));
+  }
+  function dispatch(action: LegacyCalculatorAction) {
+    if (scientific) {
+      const mapped = scientificAction(action);
+      if (mapped) dispatchScientific(mapped);
+      return;
+    }
+    const reduce = modernSupport ? reduceModernCalculator : reduceLegacyCalculator;
+    setState((current) => reduce(current, action));
+  }
+  function selectMode(nextScientific: boolean) {
+    if (nextScientific === scientific) return;
+    if (nextScientific) {
+      setScientificState(scientificStateFromBasic(state, scientificState.angle));
+    } else {
+      setState(basicStateFromScientific(scientificState));
+    }
+    setScientificSelected(nextScientific);
+  }
   const sourcePanel = !modernSupport && evidence.panel !== undefined;
   const keys = modernSupport ? MODERN_KEYS : LEGACY_KEYS;
 
@@ -363,13 +591,18 @@ export function LegacyCalculator({
     aria-label={spanish ? 'Calculadora HELP Math' : 'HELP Math calculator'}
     className={`lesson-shell2__calculator ${
       sourcePanel ? 'lesson-shell2__calculator--source-panel' : ''
-    } ${modernSupport ? 'lesson-shell2__calculator--modern-support' : ''}`}
+    } ${modernSupport ? 'lesson-shell2__calculator--modern-support' : ''} ${
+      scientific ? 'lesson-shell2__calculator--scientific' : ''
+    }`}
     data-apple-basic-contract={modernSupport
       ? 'inspired-subset-no-conformance-claim'
       : undefined}
     data-behavior-authority={modernSupport
       ? 'modern-support-only'
       : evidence.behaviorKind}
+    data-calculator-mode={modernSupport
+      ? (scientific ? 'scientific' : 'basic')
+      : undefined}
     data-calculator-presentation={presentation}
     data-ibm-reference-kind={modernSupport
       ? 'rpg-calculation-specification-not-calculator-ui-standard'
@@ -388,6 +621,13 @@ export function LegacyCalculator({
         (event.target instanceof HTMLButtonElement &&
           (event.key === 'Enter' || event.key === ' '))
       ) return;
+      if (scientific) {
+        const scientificKeyAction = scientificCalculatorKeyboardAction(event.key);
+        if (!scientificKeyAction) return;
+        event.preventDefault();
+        dispatchScientific(scientificKeyAction);
+        return;
+      }
       const action = modernSupport
         ? modernCalculatorKeyboardAction(event.key)
         : legacyCalculatorKeyboardAction(event.key);
@@ -397,7 +637,26 @@ export function LegacyCalculator({
     }}
   >
     {modernSupport
-      ? null
+      ? <div
+          aria-label={spanish ? 'Tipo de calculadora' : 'Calculator type'}
+          className="lesson-shell2__calculator-modes"
+          role="group"
+        >
+          <button
+            aria-pressed={!scientific}
+            onClick={() => selectMode(false)}
+            type="button"
+          >
+            {spanish ? 'Básica' : 'Basic'}
+          </button>
+          <button
+            aria-pressed={scientific}
+            onClick={() => selectMode(true)}
+            type="button"
+          >
+            {spanish ? 'Científica' : 'Scientific'}
+          </button>
+        </div>
       : <p className="lesson-shell2__calculator-boundary">
           {evidence.behaviorKind === 'ffdec-actionscript-static-candidate'
             ? (spanish
@@ -410,9 +669,13 @@ export function LegacyCalculator({
     <div
       aria-label={spanish
         ? `Teclado: números, punto, operadores, porcentaje${
+            scientific ? ', paréntesis, potencia, factorial' : ''
+          }${
             modernSupport ? ', Retroceso' : ''
           } e Intro`
         : `Keyboard: numbers, decimal, operators, percent${
+            scientific ? ', parentheses, power, factorial' : ''
+          }${
             modernSupport ? ', Backspace' : ''
           }, and Enter`}
       className="lesson-shell2__calculator-frame"
@@ -440,30 +703,71 @@ export function LegacyCalculator({
             />
           </>
         : null}
-      {modernSupport
-        ? <button
-            aria-label={spanish ? 'Borrar el último dígito' : 'Delete last digit'}
-            className="lesson-shell2__calculator-delete"
-            onClick={() => dispatch({type: 'delete-last'})}
-            type="button"
-          >
-            <span aria-hidden="true">⌫</span>
-          </button>
-        : null}
-      <output
-        aria-atomic="true"
-        aria-label={spanish ? 'Pantalla de la calculadora' : 'Calculator display'}
-        aria-live="polite"
-        className="lesson-shell2__calculator-display"
-        title={state.display}
-      >
-        {state.display}
-      </output>
+      <div className="lesson-shell2__calculator-screen">
+        {modernSupport
+          ? <button
+              aria-label={scientific
+                ? (spanish ? 'Borrar lo último' : 'Delete last entry')
+                : (spanish ? 'Borrar el último dígito' : 'Delete last digit')}
+              className="lesson-shell2__calculator-delete"
+              onClick={() => dispatch({type: 'delete-last'})}
+              type="button"
+            >
+              <span aria-hidden="true">⌫</span>
+            </button>
+          : null}
+        {scientific
+          ? <>
+              <button
+                aria-label={degrees
+                  ? (spanish
+                      ? 'Ángulos en grados. Cambiar a radianes'
+                      : 'Angles in degrees. Change to radians')
+                  : (spanish
+                      ? 'Ángulos en radianes. Cambiar a grados'
+                      : 'Angles in radians. Change to degrees')}
+                className="lesson-shell2__calculator-angle"
+                onClick={() => dispatchScientific({type: 'toggle-angle'})}
+                type="button"
+              >
+                {degrees ? 'DEG' : 'RAD'}
+              </button>
+              <p
+                className="lesson-shell2__calculator-expression"
+                title={scientificDisplay.expression}
+              >
+                {scientificDisplay.expression}
+              </p>
+            </>
+          : null}
+        <output
+          aria-atomic="true"
+          aria-label={spanish ? 'Pantalla de la calculadora' : 'Calculator display'}
+          aria-live="polite"
+          className="lesson-shell2__calculator-display"
+          ref={displayRef}
+          title={display}
+        >
+          {display}
+        </output>
+      </div>
       <div
         aria-label={spanish ? 'Teclas de la calculadora' : 'Calculator keys'}
         className="lesson-shell2__calculator-keys"
         role="group"
       >
+        {scientific
+          ? SCIENTIFIC_KEYS.map((key) => <button
+              aria-label={spanish ? key.spanishLabel : key.englishLabel}
+              className={key.className}
+              data-key-label={key.label}
+              key={key.id}
+              onClick={() => dispatchScientific(key.action)}
+              type="button"
+            >
+              <span>{key.label}</span>
+            </button>)
+          : null}
         {keys.map((key) =>
           {
             const sourceBounds = sourcePanel
@@ -472,7 +776,7 @@ export function LegacyCalculator({
                 ]
               : undefined;
             const allClear = modernSupport && key.id === 'clear' &&
-              state.allClearAvailable;
+              (scientific || state.allClearAvailable);
             const label = modernSupport && key.id === 'clear'
               ? (allClear ? 'AC' : 'C')
               : key.label;

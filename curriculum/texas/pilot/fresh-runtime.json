@@ -1,0 +1,1151 @@
+{
+  "questions": {
+    "tx-3-base-ten": [
+      {
+        "id": "tx-3-base-ten-fresh-v1-1",
+        "prompt": [
+          "You have 30 hundreds. What can you trade them for without changing the total?",
+          "Tienes 30 centenas. ¿Qué puedes recibir a cambio sin alterar el total?"
+        ],
+        "choices": [
+          [
+            "3 tens",
+            "3 decenas"
+          ],
+          [
+            "3 thousands",
+            "3 millares"
+          ],
+          [
+            "30 thousands",
+            "30 millares"
+          ]
+        ],
+        "answer": 1,
+        "why": [
+          "10 hundreds make 1 thousand, so 30 hundreds make 3 thousands.",
+          "10 centenas forman 1 millar, así que 30 centenas forman 3 millares."
+        ],
+        "clip": [
+          "en/3.2B/fresh0",
+          "es/3.2B/fresh0"
+        ]
+      },
+      {
+        "id": "tx-3-base-ten-fresh-v1-2",
+        "prompt": [
+          "How many thousands have the same value as 4 ten-thousands?",
+          "¿Cuántos millares valen lo mismo que 4 decenas de millar?"
+        ],
+        "answer": 40,
+        "why": [
+          "Each ten-thousand is 10 thousands. 4 × 10 = 40.",
+          "Cada decena de millar equivale a 10 millares. 4 × 10 = 40."
+        ],
+        "clip": [
+          "en/3.2B/fresh1",
+          "es/3.2B/fresh1"
+        ]
+      },
+      {
+        "id": "tx-3-base-ten-fresh-v1-3",
+        "prompt": [
+          "Look at the two 5s in 55,000. How does the first 5 compare with the second 5?",
+          "Observa los dos dígitos 5 de 55,000. ¿Cómo se compara el primer 5 con el segundo?"
+        ],
+        "choices": [
+          [
+            "It is worth 10 times as much.",
+            "Vale 10 veces lo que vale el segundo."
+          ],
+          [
+            "It is worth 10 more.",
+            "Vale 10 más que el segundo."
+          ],
+          [
+            "It is worth the same.",
+            "Vale lo mismo que el segundo."
+          ]
+        ],
+        "answer": 0,
+        "why": [
+          "The first 5 is worth 50,000 and the second is worth 5,000. 10 × 5,000 = 50,000.",
+          "El primer 5 vale 50,000 y el segundo vale 5,000. 10 × 5,000 = 50,000."
+        ],
+        "clip": [
+          "en/3.2B/fresh2",
+          "es/3.2B/fresh2"
+        ]
+      },
+      {
+        "id": "tx-3-base-ten-fresh-v1-4",
+        "prompt": [
+          "Which amount has the same value as 20 thousands?",
+          "¿Qué cantidad vale lo mismo que 20 millares?"
+        ],
+        "choices": [
+          [
+            "20 ten-thousands",
+            "20 decenas de millar"
+          ],
+          [
+            "2 hundreds",
+            "2 centenas"
+          ],
+          [
+            "2 ten-thousands",
+            "2 decenas de millar"
+          ]
+        ],
+        "answer": 2,
+        "why": [
+          "10 thousands make 1 ten-thousand, so 20 thousands make 2 ten-thousands.",
+          "10 millares forman 1 decena de millar, así que 20 millares forman 2 decenas de millar."
+        ],
+        "clip": [
+          "en/3.2B/fresh3",
+          "es/3.2B/fresh3"
+        ]
+      },
+      {
+        "id": "tx-3-base-ten-fresh-v1-5",
+        "prompt": [
+          "How many hundreds have the same value as 6 thousands?",
+          "¿Cuántas centenas valen lo mismo que 6 millares?"
+        ],
+        "answer": 60,
+        "why": [
+          "Each thousand is 10 hundreds. 6 × 10 = 60.",
+          "Cada millar equivale a 10 centenas. 6 × 10 = 60."
+        ],
+        "clip": [
+          "en/3.2B/fresh4",
+          "es/3.2B/fresh4"
+        ]
+      },
+      {
+        "id": "tx-3-base-ten-fresh-v1-6",
+        "prompt": [
+          "The 7 in 7,000 moves one place to the left. What is it worth now?",
+          "El 7 de 7,000 pasa a la posición de la izquierda. ¿Cuánto vale ahora?"
+        ],
+        "choices": [
+          [
+            "700",
+            "700"
+          ],
+          [
+            "70,000",
+            "70,000"
+          ],
+          [
+            "7,010",
+            "7,010"
+          ]
+        ],
+        "answer": 1,
+        "why": [
+          "One place to the left is worth 10 times as much. 10 × 7,000 = 70,000.",
+          "Cada posición vale 10 veces lo que vale la de su derecha. 10 × 7,000 = 70,000."
+        ],
+        "clip": [
+          "en/3.2B/fresh5",
+          "es/3.2B/fresh5"
+        ]
+      }
+    ],
+    "tx-3-expanded-form": [
+      {
+        "id": "tx-3-expanded-form-fresh-v1-1",
+        "prompt": [
+          "Which sum shows the value of each digit in 60,520?",
+          "¿Qué suma muestra el valor de cada dígito de 60,520?"
+        ],
+        "choices": [
+          [
+            "6,000 + 500 + 20",
+            "6,000 + 500 + 20"
+          ],
+          [
+            "60,000 + 5,000 + 20",
+            "60,000 + 5,000 + 20"
+          ],
+          [
+            "60,000 + 500 + 20",
+            "60,000 + 500 + 20"
+          ]
+        ],
+        "answer": 2,
+        "why": [
+          "The 6 is worth 60,000, the 5 is worth 500 and the 2 is worth 20.",
+          "El 6 vale 60,000, el 5 vale 500 y el 2 vale 20."
+        ],
+        "clip": [
+          "en/3.2A/fresh0",
+          "es/3.2A/fresh0"
+        ]
+      },
+      {
+        "id": "tx-3-expanded-form-fresh-v1-2",
+        "prompt": [
+          "What number is 30,000 + 900 + 4?",
+          "¿Qué número es 30,000 + 900 + 4?"
+        ],
+        "answer": 30904,
+        "why": [
+          "The sum does not show thousands or tens, so write 0 in those places. The number is 30,904.",
+          "La suma no muestra millares ni decenas, así que escribe 0 en esas posiciones. El número es 30,904."
+        ],
+        "clip": [
+          "en/3.2A/fresh1",
+          "es/3.2A/fresh1"
+        ]
+      },
+      {
+        "id": "tx-3-expanded-form-fresh-v1-3",
+        "prompt": [
+          "Which is another way to build 5,300?",
+          "¿De qué otra manera puedes formar 5,300?"
+        ],
+        "choices": [
+          [
+            "53 hundreds",
+            "53 centenas"
+          ],
+          [
+            "53 tens",
+            "53 decenas"
+          ],
+          [
+            "5 thousands and 30 hundreds",
+            "5 millares y 30 centenas"
+          ]
+        ],
+        "answer": 0,
+        "why": [
+          "5 thousands are 50 hundreds. Add 3 more hundreds to get 53 hundreds.",
+          "5 millares son 50 centenas. Con 3 centenas más hay 53 centenas."
+        ],
+        "clip": [
+          "en/3.2A/fresh2",
+          "es/3.2A/fresh2"
+        ]
+      },
+      {
+        "id": "tx-3-expanded-form-fresh-v1-4",
+        "prompt": [
+          "Which sum shows the value of each digit in 18,047?",
+          "¿Qué suma muestra el valor de cada dígito de 18,047?"
+        ],
+        "choices": [
+          [
+            "10,000 + 8,000 + 400 + 7",
+            "10,000 + 8,000 + 400 + 7"
+          ],
+          [
+            "10,000 + 8,000 + 40 + 7",
+            "10,000 + 8,000 + 40 + 7"
+          ],
+          [
+            "10,000 + 800 + 40 + 7",
+            "10,000 + 800 + 40 + 7"
+          ]
+        ],
+        "answer": 1,
+        "why": [
+          "The 8 is worth 8,000 and the 4 is worth 40. There is a 0 in the hundreds place.",
+          "El 8 vale 8,000 y el 4 vale 40. Hay un 0 en la posición de las centenas."
+        ],
+        "clip": [
+          "en/3.2A/fresh3",
+          "es/3.2A/fresh3"
+        ]
+      },
+      {
+        "id": "tx-3-expanded-form-fresh-v1-5",
+        "prompt": [
+          "What number is 80,000 + 2,000 + 60?",
+          "¿Qué número es 80,000 + 2,000 + 60?"
+        ],
+        "answer": 82060,
+        "why": [
+          "The sum does not show hundreds or ones, so write 0 in those places. The number is 82,060.",
+          "La suma no muestra centenas ni unidades, así que escribe 0 en esas posiciones. El número es 82,060."
+        ],
+        "clip": [
+          "en/3.2A/fresh4",
+          "es/3.2A/fresh4"
+        ]
+      },
+      {
+        "id": "tx-3-expanded-form-fresh-v1-6",
+        "prompt": [
+          "Which is another way to build 24,000?",
+          "¿De qué otra manera puedes formar 24,000?"
+        ],
+        "choices": [
+          [
+            "24 hundreds",
+            "24 centenas"
+          ],
+          [
+            "2 ten-thousands and 40 thousands",
+            "2 decenas de millar y 40 millares"
+          ],
+          [
+            "24 thousands",
+            "24 millares"
+          ]
+        ],
+        "answer": 2,
+        "why": [
+          "2 ten-thousands are 20 thousands. Add 4 more thousands to get 24 thousands.",
+          "2 decenas de millar son 20 millares. Con 4 millares más hay 24 millares."
+        ],
+        "clip": [
+          "en/3.2A/fresh5",
+          "es/3.2A/fresh5"
+        ]
+      }
+    ],
+    "tx-3-compare-whole": [
+      {
+        "id": "tx-3-compare-whole-fresh-v1-1",
+        "prompt": [
+          "Which sign goes between 45,089 and 45,098, in that order?",
+          "¿Qué signo va entre 45,089 y 45,098, en ese orden?"
+        ],
+        "choices": [
+          [
+            ">",
+            ">"
+          ],
+          [
+            "=",
+            "="
+          ],
+          [
+            "<",
+            "<"
+          ]
+        ],
+        "answer": 2,
+        "why": [
+          "The numbers first differ in the tens place. 8 tens are less than 9 tens, so 45,089 < 45,098.",
+          "La primera diferencia está en las decenas. 8 decenas son menos que 9 decenas, así que 45,089 < 45,098."
+        ],
+        "clip": [
+          "en/3.2D/fresh0",
+          "es/3.2D/fresh0"
+        ]
+      },
+      {
+        "id": "tx-3-compare-whole-fresh-v1-2",
+        "prompt": [
+          "Write the greatest of these numbers. 70,450, 70,540 and 70,504.",
+          "Escribe el mayor de estos números. 70,450, 70,540 y 70,504."
+        ],
+        "answer": 70540,
+        "why": [
+          "70,540 and 70,504 both have 5 hundreds. 70,540 has more tens, so it is the greatest.",
+          "70,540 y 70,504 tienen 5 centenas. 70,540 tiene más decenas, así que es el mayor."
+        ],
+        "clip": [
+          "en/3.2D/fresh1",
+          "es/3.2D/fresh1"
+        ]
+      },
+      {
+        "id": "tx-3-compare-whole-fresh-v1-3",
+        "prompt": [
+          "Which line goes from least to greatest?",
+          "¿Qué línea va de menor a mayor?"
+        ],
+        "choices": [
+          [
+            "9,870 < 10,020 < 10,200",
+            "9,870 < 10,020 < 10,200"
+          ],
+          [
+            "10,020 < 10,200 < 9,870",
+            "10,020 < 10,200 < 9,870"
+          ],
+          [
+            "9,870 < 10,200 < 10,020",
+            "9,870 < 10,200 < 10,020"
+          ]
+        ],
+        "answer": 0,
+        "why": [
+          "9,870 has only four digits, so it is the least. 10,020 has fewer hundreds than 10,200.",
+          "9,870 tiene solo cuatro dígitos, así que es el menor. 10,020 tiene menos centenas que 10,200."
+        ],
+        "clip": [
+          "en/3.2D/fresh2",
+          "es/3.2D/fresh2"
+        ]
+      },
+      {
+        "id": "tx-3-compare-whole-fresh-v1-4",
+        "prompt": [
+          "Which sign goes between 62,300 and 62,030, in that order?",
+          "¿Qué signo va entre 62,300 y 62,030, en ese orden?"
+        ],
+        "choices": [
+          [
+            "<",
+            "<"
+          ],
+          [
+            ">",
+            ">"
+          ],
+          [
+            "=",
+            "="
+          ]
+        ],
+        "answer": 1,
+        "why": [
+          "The numbers first differ in the hundreds place. 3 hundreds are more than 0 hundreds, so 62,300 > 62,030.",
+          "La primera diferencia está en las centenas. 3 centenas son más que 0 centenas, así que 62,300 > 62,030."
+        ],
+        "clip": [
+          "en/3.2D/fresh3",
+          "es/3.2D/fresh3"
+        ]
+      },
+      {
+        "id": "tx-3-compare-whole-fresh-v1-5",
+        "prompt": [
+          "Write the least of these numbers. 31,908, 31,098 and 31,890.",
+          "Escribe el menor de estos números. 31,908, 31,098 y 31,890."
+        ],
+        "answer": 31098,
+        "why": [
+          "All three have 31 thousands. 31,098 has a 0 in the hundreds place, so it is the least.",
+          "Los tres tienen 31 millares. 31,098 tiene un 0 en la posición de las centenas, así que es el menor."
+        ],
+        "clip": [
+          "en/3.2D/fresh4",
+          "es/3.2D/fresh4"
+        ]
+      },
+      {
+        "id": "tx-3-compare-whole-fresh-v1-6",
+        "prompt": [
+          "Which line puts these numbers in order from least to greatest?",
+          "¿Qué línea ordena estos números de menor a mayor?"
+        ],
+        "choices": [
+          [
+            "99,100 < 98,999 < 100,000",
+            "99,100 < 98,999 < 100,000"
+          ],
+          [
+            "100,000 < 98,999 < 99,100",
+            "100,000 < 98,999 < 99,100"
+          ],
+          [
+            "98,999 < 99,100 < 100,000",
+            "98,999 < 99,100 < 100,000"
+          ]
+        ],
+        "answer": 2,
+        "why": [
+          "98 thousands are less than 99 thousands. 100,000 is the only number with six digits, so it is the greatest.",
+          "98 millares son menos que 99 millares. 100,000 es el único número de seis dígitos, así que es el mayor."
+        ],
+        "clip": [
+          "en/3.2D/fresh5",
+          "es/3.2D/fresh5"
+        ]
+      }
+    ],
+    "tx-3-round-whole": [
+      {
+        "id": "tx-3-round-whole-fresh-v1-1",
+        "prompt": [
+          "Which two neighboring thousands is 47,260 between?",
+          "¿Entre qué dos millares consecutivos está 47,260?"
+        ],
+        "choices": [
+          [
+            "47,000 and 48,000",
+            "47,000 y 48,000"
+          ],
+          [
+            "46,000 and 47,000",
+            "46,000 y 47,000"
+          ],
+          [
+            "40,000 and 50,000",
+            "40,000 y 50,000"
+          ]
+        ],
+        "answer": 0,
+        "why": [
+          "47,000 < 47,260 < 48,000. The two thousands are next to each other when you count by thousands.",
+          "47,000 < 47,260 < 48,000. Los dos millares son consecutivos al contar de mil en mil."
+        ],
+        "clip": [
+          "en/3.2C/fresh0",
+          "es/3.2C/fresh0"
+        ]
+      },
+      {
+        "id": "tx-3-round-whole-fresh-v1-2",
+        "prompt": [
+          "Round 5,830 to the nearest hundred.",
+          "Redondea 5,830 a la centena más cercana."
+        ],
+        "answer": 5800,
+        "why": [
+          "5,830 is 30 from 5,800 and 70 from 5,900. The closer hundred is 5,800.",
+          "5,830 está a 30 de 5,800 y a 70 de 5,900. La centena más cercana es 5,800."
+        ],
+        "clip": [
+          "en/3.2C/fresh1",
+          "es/3.2C/fresh1"
+        ]
+      },
+      {
+        "id": "tx-3-round-whole-fresh-v1-3",
+        "prompt": [
+          "Which explanation correctly rounds 72,900 to the nearest ten thousand?",
+          "¿Qué explicación redondea correctamente 72,900 a la decena de millar más cercana?"
+        ],
+        "choices": [
+          [
+            "80,000 because 72,900 is after 70,000.",
+            "80,000 porque 72,900 está después de 70,000."
+          ],
+          [
+            "70,000 because 72,900 is before 75,000.",
+            "70,000 porque 72,900 está antes de 75,000."
+          ],
+          [
+            "73,000 because it is the closest thousand.",
+            "73,000 porque es el millar más cercano."
+          ]
+        ],
+        "answer": 1,
+        "why": [
+          "75,000 is the midpoint between 70,000 and 80,000. 72,900 is before it, so 70,000 is closer.",
+          "75,000 es el punto medio entre 70,000 y 80,000. 72,900 está antes, así que 70,000 queda más cerca."
+        ],
+        "clip": [
+          "en/3.2C/fresh2",
+          "es/3.2C/fresh2"
+        ]
+      },
+      {
+        "id": "tx-3-round-whole-fresh-v1-4",
+        "prompt": [
+          "Which number is halfway between 20,000 and 30,000?",
+          "¿Qué número está justo a la mitad entre 20,000 y 30,000?"
+        ],
+        "choices": [
+          [
+            "20,500",
+            "20,500"
+          ],
+          [
+            "29,000",
+            "29,000"
+          ],
+          [
+            "25,000",
+            "25,000"
+          ]
+        ],
+        "answer": 2,
+        "why": [
+          "25,000 is 5,000 from each end, so it is the midpoint.",
+          "25,000 está a 5,000 de cada extremo, así que es el punto medio."
+        ],
+        "clip": [
+          "en/3.2C/fresh3",
+          "es/3.2C/fresh3"
+        ]
+      },
+      {
+        "id": "tx-3-round-whole-fresh-v1-5",
+        "prompt": [
+          "Round 18,640 to the nearest thousand.",
+          "Redondea 18,640 al millar más cercano."
+        ],
+        "answer": 19000,
+        "why": [
+          "18,640 is 360 from 19,000 and 640 from 18,000. The closer thousand is 19,000.",
+          "18,640 está a 360 de 19,000 y a 640 de 18,000. El millar más cercano es 19,000."
+        ],
+        "clip": [
+          "en/3.2C/fresh4",
+          "es/3.2C/fresh4"
+        ]
+      },
+      {
+        "id": "tx-3-round-whole-fresh-v1-6",
+        "prompt": [
+          "Which explanation correctly rounds 84,300 to the nearest ten thousand?",
+          "¿Qué explicación redondea correctamente 84,300 a la decena de millar más cercana?"
+        ],
+        "choices": [
+          [
+            "80,000 because 84,300 is before 85,000.",
+            "80,000 porque 84,300 está antes de 85,000."
+          ],
+          [
+            "90,000 because 84,300 is after 80,000.",
+            "90,000 porque 84,300 está después de 80,000."
+          ],
+          [
+            "84,000 because it is the closest thousand.",
+            "84,000 porque es el millar más cercano."
+          ]
+        ],
+        "answer": 0,
+        "why": [
+          "85,000 is the midpoint between 80,000 and 90,000. 84,300 is before it, so 80,000 is closer.",
+          "85,000 es el punto medio entre 80,000 y 90,000. 84,300 está antes, así que 80,000 queda más cerca."
+        ],
+        "clip": [
+          "en/3.2C/fresh5",
+          "es/3.2C/fresh5"
+        ]
+      }
+    ]
+  },
+  "tracks": {
+    "en/3.2B/fresh0": {
+      "name": "en-c821c818de669a1e7b5f85e2.mp3",
+      "sha256": "c821c818de669a1e7b5f85e2aff0b2d75a0ba584d6f87b56f3d5855ac84748c3",
+      "bytes": 34605,
+      "starts": [
+        0
+      ],
+      "duration": 4.2476666666666665,
+      "voice": "Samantha",
+      "speechKey": "651d71111614bbac1b0cd5d37db563dbf2bcaa78ee45aae85a073b4b9df208e3"
+    },
+    "es/3.2B/fresh0": {
+      "name": "es-a19950cc75545e2d2480e502.mp3",
+      "sha256": "a19950cc75545e2d2480e502bd0da9d9fadeeaf6e3412a485d43e6ed57b687a8",
+      "bytes": 40557,
+      "starts": [
+        0
+      ],
+      "duration": 4.974958333333333,
+      "voice": "Paulina",
+      "speechKey": "61425c522f347605a5a986907e704b9e9ae3908ec2758ee84ee80e80696e8b0e"
+    },
+    "en/3.2B/fresh1": {
+      "name": "en-edc72efa22755f9c2cadc8fc.mp3",
+      "sha256": "edc72efa22755f9c2cadc8fccaa8be9cf3187591f1bace65bd40b102de1db471",
+      "bytes": 27693,
+      "starts": [
+        0
+      ],
+      "duration": 3.3811666666666667,
+      "voice": "Samantha",
+      "speechKey": "923183db67050f9598b3cc4523ab5c7e2a5ca51ee3cfb11ca3024940804cde52"
+    },
+    "es/3.2B/fresh1": {
+      "name": "es-6d1812bc3cff935d86d61505.mp3",
+      "sha256": "6d1812bc3cff935d86d6150552e5ef2222793d31b0948520df6a468f0f8b168c",
+      "bytes": 29997,
+      "starts": [
+        0
+      ],
+      "duration": 3.670625,
+      "voice": "Paulina",
+      "speechKey": "bee9be21ab37ede6def57b09212ddf74918b7db5bf32e2322d39a107711ba023"
+    },
+    "en/3.2B/fresh2": {
+      "name": "en-1b815c5387c21462b290634f.mp3",
+      "sha256": "1b815c5387c21462b290634f27bf9766ad9b0418da5a4d6149faa917a3702687",
+      "bytes": 46317,
+      "starts": [
+        0
+      ],
+      "duration": 5.710708333333334,
+      "voice": "Samantha",
+      "speechKey": "90078a5c8e8ecf02d3a7dbf279d65fa1eba182682afbb64493ebcef48acdfe16"
+    },
+    "es/3.2B/fresh2": {
+      "name": "es-d5b6c42069af9da578d9e16b.mp3",
+      "sha256": "d5b6c42069af9da578d9e16bf5b56af47b1516e2dd748a97bdd13c04bd03144c",
+      "bytes": 53421,
+      "starts": [
+        0
+      ],
+      "duration": 6.586333333333333,
+      "voice": "Paulina",
+      "speechKey": "5e775448410b537e1bfcd253d497444e276bb91d99fc6e8c3b0d8436384108a5"
+    },
+    "en/3.2B/fresh3": {
+      "name": "en-a8bf5d9685c63e2f10001381.mp3",
+      "sha256": "a8bf5d9685c63e2f10001381f4e93c94b290e51229192b081cabcc62f6a23f39",
+      "bytes": 24237,
+      "starts": [
+        0
+      ],
+      "duration": 2.93375,
+      "voice": "Samantha",
+      "speechKey": "8cea929c4d748e916b4ea076ca44f3bc0f9d72d8adb53364bec1aea95d1214b6"
+    },
+    "es/3.2B/fresh3": {
+      "name": "es-bde09918d04fdc964c65df7a.mp3",
+      "sha256": "bde09918d04fdc964c65df7a2af4a6dc08ae1f11dbaed97867554c1395537b61",
+      "bytes": 24429,
+      "starts": [
+        0
+      ],
+      "duration": 2.972875,
+      "voice": "Paulina",
+      "speechKey": "f76443d56ede46bdecdcd13c36ac87294d2a71619aed2a36a667cbd17e03c7ae"
+    },
+    "en/3.2B/fresh4": {
+      "name": "en-cc64d914518f32a6aef878d6.mp3",
+      "sha256": "cc64d914518f32a6aef878d64da9f8ae0327a3b9893ab4f6a49cd6da5a0ffabc",
+      "bytes": 26157,
+      "starts": [
+        0
+      ],
+      "duration": 3.1837916666666666,
+      "voice": "Samantha",
+      "speechKey": "bec846fadc24af43a7203f616705e1a85e21402106ffd5d1d7e1268700a88b8c"
+    },
+    "es/3.2B/fresh4": {
+      "name": "es-47c95d0426a2379c65e57123.mp3",
+      "sha256": "47c95d0426a2379c65e5712380165a1987a4405b0c9d226ce2f3ada3686aa95a",
+      "bytes": 26541,
+      "starts": [
+        0
+      ],
+      "duration": 3.2179583333333333,
+      "voice": "Paulina",
+      "speechKey": "3a64c504a788ec0ca87107eb3c3404f723c33a0a1d3299fbadeb309fb5e2b9c2"
+    },
+    "en/3.2B/fresh5": {
+      "name": "en-a27c4137b2a397fd77f005e4.mp3",
+      "sha256": "a27c4137b2a397fd77f005e470356f78771a1e8e71dc465000df60fa81c7673f",
+      "bytes": 36525,
+      "starts": [
+        0
+      ],
+      "duration": 4.465958333333333,
+      "voice": "Samantha",
+      "speechKey": "856b1cc88a0ee6158ce0937124efde33ae79fc976a616a35608a8824c385123f"
+    },
+    "es/3.2B/fresh5": {
+      "name": "es-90af4dda052e755c7163f490.mp3",
+      "sha256": "90af4dda052e755c7163f490cff79183f5ccd612e1a92186f183c1825b625b4a",
+      "bytes": 39789,
+      "starts": [
+        0
+      ],
+      "duration": 4.879375,
+      "voice": "Paulina",
+      "speechKey": "0cf5df4b522a64ca2732ccbc48d17a5e9e418199ce48d42346700a456b5bc893"
+    },
+    "en/3.2A/fresh0": {
+      "name": "en-2ec9f56d112a8a51ec342ad9.mp3",
+      "sha256": "2ec9f56d112a8a51ec342ad9899419f92b5a858624b8d850f4b430dea8363a9e",
+      "bytes": 36333,
+      "starts": [
+        0
+      ],
+      "duration": 4.443041666666667,
+      "voice": "Samantha",
+      "speechKey": "8615b7435e70b2de805c5756aba88a363adce6c6562cf92d8d7567c8748f48d7"
+    },
+    "es/3.2A/fresh0": {
+      "name": "es-595234b8e43ba0ddac9c48f8.mp3",
+      "sha256": "595234b8e43ba0ddac9c48f86d4a7889c44cc7393ac2236b3e461e4e31ea935c",
+      "bytes": 37293,
+      "starts": [
+        0
+      ],
+      "duration": 4.563416666666667,
+      "voice": "Paulina",
+      "speechKey": "6c4141d938928a4b49a77a3896119b2020bd453711a480e09fdd66f831c02539"
+    },
+    "en/3.2A/fresh1": {
+      "name": "en-548b53ccfe87b73274359af6.mp3",
+      "sha256": "548b53ccfe87b73274359af66ef637570aba151466e7f925ad41abac8be6eadc",
+      "bytes": 26925,
+      "starts": [
+        0
+      ],
+      "duration": 3.2706666666666666,
+      "voice": "Samantha",
+      "speechKey": "ed9355e765fa917a3ff7d884ed02e1375a8f62c18a99a63fc8c470c2848c2fd8"
+    },
+    "es/3.2A/fresh1": {
+      "name": "es-4ef8b122c62f67d84d228154.mp3",
+      "sha256": "4ef8b122c62f67d84d228154a358cb731c7eba1ae895b74ebc5d69995c4c1929",
+      "bytes": 27309,
+      "starts": [
+        0
+      ],
+      "duration": 3.33275,
+      "voice": "Paulina",
+      "speechKey": "a57796365bf038d05841fbc051c14d94ea82efa5c840f8fe4ad26d21ba89509e"
+    },
+    "en/3.2A/fresh2": {
+      "name": "en-6e0e22ca06afb30ed36efc8f.mp3",
+      "sha256": "6e0e22ca06afb30ed36efc8f10bdda03e19a0cb855216ffc39d114443d11e68c",
+      "bytes": 24429,
+      "starts": [
+        0
+      ],
+      "duration": 2.968583333333333,
+      "voice": "Samantha",
+      "speechKey": "8e1b85763ac35957b25772dca12e954d7ca000fa099e60addbc59ffd30b58306"
+    },
+    "es/3.2A/fresh2": {
+      "name": "es-0b6c98948f222dda6e96d777.mp3",
+      "sha256": "0b6c98948f222dda6e96d777c951642dac454c1491e04b119e71cca33c7a6be6",
+      "bytes": 29421,
+      "starts": [
+        0
+      ],
+      "duration": 3.5787916666666666,
+      "voice": "Paulina",
+      "speechKey": "1e4ac80876ef15a8d9eaf46f6e4bcc03f8f9e50b5dc5231acf556a7537f3cae4"
+    },
+    "en/3.2A/fresh3": {
+      "name": "en-e63e48109ebc7cd5eb03746c.mp3",
+      "sha256": "e63e48109ebc7cd5eb03746c5330f0d54d7c4d475bdbcc4a92c09b8f50491332",
+      "bytes": 32877,
+      "starts": [
+        0
+      ],
+      "duration": 4.025083333333333,
+      "voice": "Samantha",
+      "speechKey": "d868b184d20306837d0337455635af2dc978beb52741732025ced01fa7d66aa6"
+    },
+    "es/3.2A/fresh3": {
+      "name": "es-c04c5166f084bd1bf45d1d77.mp3",
+      "sha256": "c04c5166f084bd1bf45d1d772d1a74c8b7ff6a5bac96a29ab76931f52f63f4c8",
+      "bytes": 37293,
+      "starts": [
+        0
+      ],
+      "duration": 4.563416666666667,
+      "voice": "Paulina",
+      "speechKey": "371ea35875bf71ee65e59d97501c474a82144e7aeb95176d24c42d4bcadac7f3"
+    },
+    "en/3.2A/fresh4": {
+      "name": "en-5d0921c8973d899eab55c702.mp3",
+      "sha256": "5d0921c8973d899eab55c70240d931831d5071ef1f071d1431838d4af0cc884a",
+      "bytes": 27885,
+      "starts": [
+        0
+      ],
+      "duration": 3.386791666666667,
+      "voice": "Samantha",
+      "speechKey": "666c2c104bf5e13e5ae75a427e55dce68918112b7f6462d402fc123ff56550ce"
+    },
+    "es/3.2A/fresh4": {
+      "name": "es-e69786c854e3202ed642b0be.mp3",
+      "sha256": "e69786c854e3202ed642b0be549517e71dc00f0ca14585016cb92982e3219c16",
+      "bytes": 27117,
+      "starts": [
+        0
+      ],
+      "duration": 3.3095416666666666,
+      "voice": "Paulina",
+      "speechKey": "5b405456a9de72b343ba862784a49cbbc337d939ebade35dae545d1848622253"
+    },
+    "en/3.2A/fresh5": {
+      "name": "en-11ce14758195261aba9a418b.mp3",
+      "sha256": "11ce14758195261aba9a418bad2e133a9f3e26efca44183ad4a24d4442278f5e",
+      "bytes": 21549,
+      "starts": [
+        0
+      ],
+      "duration": 2.6086666666666667,
+      "voice": "Samantha",
+      "speechKey": "664551e9db0b24f8975149c0e2117d03e4daa96c3743ebed81a590be2a531c9a"
+    },
+    "es/3.2A/fresh5": {
+      "name": "es-b2e882501137c4c877f01bf1.mp3",
+      "sha256": "b2e882501137c4c877f01bf1cfdd77fb41a8f7c3b931bb5cdddd24b9970ee8e2",
+      "bytes": 26157,
+      "starts": [
+        0
+      ],
+      "duration": 3.172458333333333,
+      "voice": "Paulina",
+      "speechKey": "6a60fddce2d8b4a84a23b3a27004b0b2a0c7935d825acbc6ab997ff7094b2792"
+    },
+    "en/3.2D/fresh0": {
+      "name": "en-15f42070bc53971d22ffde07.mp3",
+      "sha256": "15f42070bc53971d22ffde0758f2d9d930ae345811cc4e6ee2873b71de7727ea",
+      "bytes": 47661,
+      "starts": [
+        0
+      ],
+      "duration": 5.871,
+      "voice": "Samantha",
+      "speechKey": "b4999a72a1276006d3ccdc7dbf4c6406558de843f1abef6df2e2063faf767d82"
+    },
+    "es/3.2D/fresh0": {
+      "name": "es-e9dd080cbf0fcdffb05023d8.mp3",
+      "sha256": "e9dd080cbf0fcdffb05023d8e9e0fa2dc1e6e8b1ec33521c08536573ac2d4d54",
+      "bytes": 53997,
+      "starts": [
+        0
+      ],
+      "duration": 6.653208333333334,
+      "voice": "Paulina",
+      "speechKey": "10da692daa56e66465f22aa215e8709ac3d72e27c1f46d1487bf17d86d5fbb50"
+    },
+    "en/3.2D/fresh1": {
+      "name": "en-c9e48727ef8a3a0695f065d9.mp3",
+      "sha256": "c9e48727ef8a3a0695f065d96b38fb9270a202f018b0dbc747b540f96055c1bf",
+      "bytes": 65325,
+      "starts": [
+        0
+      ],
+      "duration": 8.07025,
+      "voice": "Samantha",
+      "speechKey": "f9d670dd59db01ca676b2811ab326db465a94557d090a7998bc824eb722ea752"
+    },
+    "es/3.2D/fresh1": {
+      "name": "es-e6203f15b0e2e2b2d19e74fd.mp3",
+      "sha256": "e6203f15b0e2e2b2d19e74fd17a21e2c6c280e7e2aaa5a84e8b8d6d84f133c7f",
+      "bytes": 68781,
+      "starts": [
+        0
+      ],
+      "duration": 8.501833333333334,
+      "voice": "Paulina",
+      "speechKey": "44abed2c78e4006f185df53709b5a99716f917e67eb71d027fda9ea8bb14c107"
+    },
+    "en/3.2D/fresh2": {
+      "name": "en-88c4541d5cbe89a42529b41b.mp3",
+      "sha256": "88c4541d5cbe89a42529b41bf3f4307cec7c9ec683aff2108114aef8baa4f1ee",
+      "bytes": 18093,
+      "starts": [
+        0
+      ],
+      "duration": 2.1790416666666665,
+      "voice": "Samantha",
+      "speechKey": "3db1a14f1bd7a1858c029ffbb2f4c061a86c8c7d4a81f30fcafe1c882de7f615"
+    },
+    "es/3.2D/fresh2": {
+      "name": "es-28e2b68d04a8890f313614f2.mp3",
+      "sha256": "28e2b68d04a8890f313614f271fb42e38b9b93c94db8d6bce3a61154eaf23a79",
+      "bytes": 15789,
+      "starts": [
+        0
+      ],
+      "duration": 1.893125,
+      "voice": "Paulina",
+      "speechKey": "afb1de78069fc85450ce8228cd2bc96ffbd230213edd9c8e17c72ed1b0774b10"
+    },
+    "en/3.2D/fresh3": {
+      "name": "en-4d22fddeed780e8fb53b4db6.mp3",
+      "sha256": "4d22fddeed780e8fb53b4db60d5371f85c765aef773647065d204a46f2130441",
+      "bytes": 48045,
+      "starts": [
+        0
+      ],
+      "duration": 5.917416666666667,
+      "voice": "Samantha",
+      "speechKey": "8304db289532fa89a2cd57a2830296f84195181b5413483a2d883f374a53056c"
+    },
+    "es/3.2D/fresh3": {
+      "name": "es-791cafed3ea37093b6d5d272.mp3",
+      "sha256": "791cafed3ea37093b6d5d272be6bed77adf9c06a09c0d6afe899e30f7c6fd2eb",
+      "bytes": 48429,
+      "starts": [
+        0
+      ],
+      "duration": 5.956625,
+      "voice": "Paulina",
+      "speechKey": "23f1069f4dbe24f13bf1c7df66a356fb0f5e91d6446401d4c0b6f0fbf1e12025"
+    },
+    "en/3.2D/fresh4": {
+      "name": "en-a72c8bec1b526dc1ac9622c5.mp3",
+      "sha256": "a72c8bec1b526dc1ac9622c5b008b3f484820aa7e2c940fb104d9704493cec27",
+      "bytes": 59949,
+      "starts": [
+        0
+      ],
+      "duration": 7.396875,
+      "voice": "Samantha",
+      "speechKey": "820e04c225b3e4bec2a5d372cee7dad4d68613b5bb27e52fd0da0bcf7deeae3a"
+    },
+    "es/3.2D/fresh4": {
+      "name": "es-6b4b1ef856074440c06e1b66.mp3",
+      "sha256": "6b4b1ef856074440c06e1b664891ba88a47a95f0246174f5ccec337d543f8aa8",
+      "bytes": 70509,
+      "starts": [
+        0
+      ],
+      "duration": 8.722416666666666,
+      "voice": "Paulina",
+      "speechKey": "67b04a525e80be1b41e6ad5d6cbf785e61b1ef78916d41939dfa3278ffa18b74"
+    },
+    "en/3.2D/fresh5": {
+      "name": "en-4740c6f9cecdcb99b3a6352a.mp3",
+      "sha256": "4740c6f9cecdcb99b3a6352ac01d02f38b49b6c3c27bb2fb7b0ba5412f348f52",
+      "bytes": 26541,
+      "starts": [
+        0
+      ],
+      "duration": 3.235625,
+      "voice": "Samantha",
+      "speechKey": "eeaf581a81b64acd88252095251b2e6721e9311dbcb68754da9ffa1fe8ad3dff"
+    },
+    "es/3.2D/fresh5": {
+      "name": "es-c0085b6cb3a4535485d6049d.mp3",
+      "sha256": "c0085b6cb3a4535485d6049d5ec56cb472fb440c6cddb3e03495e535793fb484",
+      "bytes": 24813,
+      "starts": [
+        0
+      ],
+      "duration": 3.0076666666666667,
+      "voice": "Paulina",
+      "speechKey": "7acefef95d6090f82862ffee033f131841cc182b19d6c04834ae1d8449980661"
+    },
+    "en/3.2C/fresh0": {
+      "name": "en-f2542960aa8b45fa103643df.mp3",
+      "sha256": "f2542960aa8b45fa103643df433010d1bc70837e9e7462a3a9fb50f318b7cd08",
+      "bytes": 37677,
+      "starts": [
+        0
+      ],
+      "duration": 4.617208333333333,
+      "voice": "Samantha",
+      "speechKey": "686404f226677fdbc0a7e455c60d4802185c473b493b341d6dfc0bcdd14cd02b"
+    },
+    "es/3.2C/fresh0": {
+      "name": "es-1e0c5f5c993481a3b444f2d1.mp3",
+      "sha256": "1e0c5f5c993481a3b444f2d132a0e6fd9e18938453d1c51884745e412c9b47f4",
+      "bytes": 42093,
+      "starts": [
+        0
+      ],
+      "duration": 5.181291666666667,
+      "voice": "Paulina",
+      "speechKey": "f76acf37e7f6215ab456ff1c253846d30cc1eb0226dd715b6e5b37fdfd286d9b"
+    },
+    "en/3.2C/fresh1": {
+      "name": "en-dc7d139f3583713927007b5d.mp3",
+      "sha256": "dc7d139f3583713927007b5ddc97bc7d89ad59e1d1785a83aae84477eb005434",
+      "bytes": 26541,
+      "starts": [
+        0
+      ],
+      "duration": 3.2179583333333333,
+      "voice": "Samantha",
+      "speechKey": "53fe13dcfbb496e24fde817e66f9da9df281fb00d1692f20ec0acab6c8b618ce"
+    },
+    "es/3.2C/fresh1": {
+      "name": "es-2f82ffe9dce78a5079fa19d6.mp3",
+      "sha256": "2f82ffe9dce78a5079fa19d6749169995a7e26a171af4257d818463a1bb16958",
+      "bytes": 33645,
+      "starts": [
+        0
+      ],
+      "duration": 4.110625,
+      "voice": "Paulina",
+      "speechKey": "ce207b23887e03c44ec4093da3d241a40d821c7a99bad49533a608424ebeb75e"
+    },
+    "en/3.2C/fresh2": {
+      "name": "en-2d04e8a10cf631760095108b.mp3",
+      "sha256": "2d04e8a10cf631760095108bfceade72168af444dfddc686a0c864a2091c273c",
+      "bytes": 43053,
+      "starts": [
+        0
+      ],
+      "duration": 5.302208333333334,
+      "voice": "Samantha",
+      "speechKey": "1715e22dde7550975ba30304c92725a67f04dbfba9189dc4d2e5045ed32233bb"
+    },
+    "es/3.2C/fresh2": {
+      "name": "es-cdeafc2644ce5894dabfdccc.mp3",
+      "sha256": "cdeafc2644ce5894dabfdcccf78dfe49fef21fb27678e7a70b580992939e357c",
+      "bytes": 52845,
+      "starts": [
+        0
+      ],
+      "duration": 6.513916666666667,
+      "voice": "Paulina",
+      "speechKey": "0d71dfee2e04cab5d0f9fec60872361c40bf3603a33f92daae696ae520338ff4"
+    },
+    "en/3.2C/fresh3": {
+      "name": "en-b3030c54c26891c62f392dbb.mp3",
+      "sha256": "b3030c54c26891c62f392dbb68bd5a36d6156cd86a3a87d7584ddafff354e70b",
+      "bytes": 29613,
+      "starts": [
+        0
+      ],
+      "duration": 3.61875,
+      "voice": "Samantha",
+      "speechKey": "6d8665fe29b05ebabb1d043826c1e09592232253ae3985b43f6ac900bdd5e2ba"
+    },
+    "es/3.2C/fresh3": {
+      "name": "es-68a1030fa3660a00fc3ae27c.mp3",
+      "sha256": "68a1030fa3660a00fc3ae27c3008148abf586506c6f6c83ea4b6f2555e3fbb33",
+      "bytes": 31149,
+      "starts": [
+        0
+      ],
+      "duration": 3.8087916666666666,
+      "voice": "Paulina",
+      "speechKey": "c3249e26c97c6da77fe84c06e5242400389a922023870dc7b9d224b691225da4"
+    },
+    "en/3.2C/fresh4": {
+      "name": "en-f5f3e3232f9e0cd70bd3f943.mp3",
+      "sha256": "f5f3e3232f9e0cd70bd3f943f7fd321e4bc8208641f2084727c1aee4ab0d064c",
+      "bytes": 29421,
+      "starts": [
+        0
+      ],
+      "duration": 3.588875,
+      "voice": "Samantha",
+      "speechKey": "fc904d91c30a636fc6f9d2a47cc04ff3a722ea197ba4f3b0c1c7c9582e60f8a0"
+    },
+    "es/3.2C/fresh4": {
+      "name": "es-bd0f620cbd9f23a58df869c9.mp3",
+      "sha256": "bd0f620cbd9f23a58df869c956cc9c9ec61aaebbadceaf3b4042066004479b71",
+      "bytes": 34029,
+      "starts": [
+        0
+      ],
+      "duration": 4.168666666666667,
+      "voice": "Paulina",
+      "speechKey": "9564ea7bbbc9893f1dd7dd99f5d619dd6f39501cdd97b0ba4d6f52b9a3d94a32"
+    },
+    "en/3.2C/fresh5": {
+      "name": "en-895b46d3e782fae76ea15889.mp3",
+      "sha256": "895b46d3e782fae76ea1588927936fb274afcb31922df2721773a784f130e1bc",
+      "bytes": 41901,
+      "starts": [
+        0
+      ],
+      "duration": 5.139666666666667,
+      "voice": "Samantha",
+      "speechKey": "001269bb6f0cfe645a5036067a9f3e8fc08219fb8ebe8a6b8f6bd43d9ed21739"
+    },
+    "es/3.2C/fresh5": {
+      "name": "es-86cf75534f9de79891052670.mp3",
+      "sha256": "86cf75534f9de798910526702c7c807ae3cfb0f766f4fe9b0e41aa5647f79480",
+      "bytes": 53037,
+      "starts": [
+        0
+      ],
+      "duration": 6.548708333333333,
+      "voice": "Paulina",
+      "speechKey": "1663fa94eec91122b275ef013f45f5c206b2a6a376756a2b81b01aed98fe5e4e"
+    }
+  },
+  "revision": "a71f549c3c53f182be3f340d741ba0908c3443f4c5f15365ef36ef8ece6a2284"
+}
