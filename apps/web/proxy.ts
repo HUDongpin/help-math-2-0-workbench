@@ -31,7 +31,8 @@ import {
 import {hfrAssetRequest} from './lib/hfr-local-access';
 import {coreScriptLinks} from './lib/g678-opening-resources';
 import {elementaryRecordingAllowed} from './lib/elementary-recording-access';
-import {currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
+import variants from '../../packages/demos/src/lesson-renderers.json';
+import {currentJsProductionAssetRecordForSegments, currentJsCandidateAssetRecordForSegments} from './lib/current-js-asset-profile';
 import {
   isG4L3ShowcaseAssetAuthorized,
   isG4L3ShowcaseAssetPath,
@@ -391,6 +392,23 @@ export async function proxyForRequest(request: NextRequest) {
     response.headers.set('Cache-Control', 'private, no-store, max-age=0');
     return response;
   }
+  if (originalPath.startsWith('/lesson-renderers/')) {
+    const match = variants.find(({sha256}) => originalPath === `/lesson-renderers/${sha256}.js`);
+    if (!match || !previewArtifact || !isPublic1751Production() ||
+        !['GET', 'HEAD'].includes(request.method) || request.nextUrl.search !== '?sha256=' + match.sha256) {
+      return privateCourseAsset(notFoundResponse());
+    }
+    // Follow the original renderer's authorization. Neither an arbitrary
+    // digest nor a similarly named file can open an extra lesson.
+    const asset = ['courses', match.id, 'canvas-renderer.js'];
+    const record = currentJsProductionAssetRecordForSegments(asset);
+    if (record?.sha256 !== match.original || !isAllowed('/flash-assets/' + asset.join('/'), request)) {
+      return privateCourseAsset(notFoundResponse());
+    }
+    const response = privateCourseAsset(NextResponse.next());
+    response.headers.set('Cache-Control', 'private, max-age=31536000, immutable');
+    return response;
+  }
   if (originalPath.startsWith(lessonBackgroundPrefix)) {
     return lessonBackgroundAllowed(request, originalPath)
       ? NextResponse.next()
@@ -588,6 +606,7 @@ export const config = {
     '/flash-assets/:path*',
     '/current-js-preview-assets/:path*',
     '/lesson-backgrounds/:path*',
+    '/lesson-renderers/:path*',
     '/texas-audio/:path*',
     '/api/auth/session',
   ],

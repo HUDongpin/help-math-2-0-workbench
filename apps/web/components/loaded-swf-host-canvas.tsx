@@ -1,5 +1,6 @@
 'use client';
 
+import {lessonRendererDelivery} from '../../../packages/demos/src/lesson-renderer-delivery';
 import {drawOpening} from '../../../packages/demos/src/intro-layers';
 import {introTitle, SpanishIntroTitle} from '../../../packages/demos/src/intro-title';
 import {useEffect, useRef, useState} from 'react';
@@ -90,7 +91,8 @@ function validateAsset(asset: LoadedSwfHostAsset) {
 }
 
 export function loadLoadedSwfHostCanvasAsset(asset: LoadedSwfHostAsset) {
-  const validated = validateAsset(asset);
+  const original = validateAsset(asset);
+  const validated = {...original, ...lessonRendererDelivery(original.assetSource, original.assetSha256)};
   const integrity = sha256HexToIntegrity(validated.assetSha256);
   const separator = validated.assetSource.includes('?') ? '&' : '?';
   const source =

@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto';
 
 import AxeBuilder from '@axe-core/playwright';
 import {expect, test, type Locator} from '@playwright/test';
+import rendererVariants from '../../../packages/demos/src/lesson-renderers.json' with {type: 'json'};
 import program from '../config/current-js-controlled-preview.v1.json' with {type: 'json'};
 
 // This suite verifies the explicitly selected 1751-page serving profile.
@@ -846,3 +847,47 @@ test.describe('source-bound lesson background is server-rendered from its hashed
     expect(await digest(await response.body())).toBe(sha256);
   });
 });
+
+// Exercise the same map and loader used by students, including the digest
+// check performed by the browser before executing the derived script.
+for (const {id, sha256} of rendererVariants) {
+  test(`optimized Canvas delivery for ${id}`, async ({page}, testInfo) => {
+    const [, grade, lesson] = id.match(/^course-g(\d+)-l(\d+)-/u)!;
+    const url = `/lesson-renderers/${sha256}.js?sha256=${sha256}`;
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    const worstCase = id === 'course-g04-l10-rw-002';
+    for (const prefix of worstCase ? ['', '/es'] : ['']) {
+      if (prefix) await page.setViewportSize({width: 390, height: 844});
+      const response = await page.goto(`${prefix}/courses/${Number(grade)}/${Number(lesson)}?mode=focus`);
+      const csp = response!.headers()['content-security-policy'];
+      const scriptPolicy = csp.match(/script-src [^;]+/u)?.[0] ?? '';
+      expect(scriptPolicy).toContain("'nonce-");
+      expect(scriptPolicy).not.toContain("'unsafe-inline'");
+      const host = page.locator('main.lesson-shell2');
+      await expect(host.locator('.runtime-stage')).toHaveAttribute('data-runtime-first-paint', 'ready');
+      await host.locator('.lesson-shell2__modern-toolbar [data-responsive-focus-key="map"]').click();
+      await host.locator(`.lesson-shell2__side-panel--map button[data-animation-id="${id}"]`).click();
+      const stage = host.locator(`.runtime-stage[data-animation-id="${id}"]`);
+      await expect(stage).toHaveAttribute('data-runtime-first-paint', 'ready', {timeout: 20000});
+      await expect(stage.locator('canvas[data-render-state="ready"]').first()).toBeVisible();
+      await expect(page.locator(`script[src="${url}"]`)).toHaveAttribute('integrity',
+        'sha256-' + Buffer.from(sha256, 'hex').toString('base64'));
+      const sizes = await page.evaluate(path => {
+        const items = performance.getEntriesByName(new URL(path, location.href).href) as PerformanceResourceTiming[];
+        return items.map(({transferSize, decodedBodySize}) => ({transferSize, decodedBodySize}));
+      }, url);
+      expect(sizes).toHaveLength(1);
+      expect(sizes[0].decodedBodySize).toBeGreaterThan(0);
+      await testInfo.attach(prefix ? 'revisit' : 'first-load', {body: JSON.stringify(sizes), contentType: 'application/json'});
+      if (worstCase) {
+        const play = host.getByRole('button', {name: prefix ? 'Reproducir esta página' : 'Play this page', exact: true});
+        if (await play.isVisible()) await play.click();
+        await expect.poll(async () => Number(await stage.getAttribute('data-flash-frame'))).toBeGreaterThan(12);
+        await page.screenshot({path: testInfo.outputPath(prefix ? 'es.png' : 'en.png')});
+        if (prefix) expect(sizes[0].transferSize).toBe(0);
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}

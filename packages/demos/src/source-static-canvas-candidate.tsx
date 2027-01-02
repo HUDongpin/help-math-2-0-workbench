@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 
+import {lessonRendererDelivery} from "./lesson-renderer-delivery";
 import {introTitle, SpanishIntroTitle, type IntroTitle} from "./intro-title";
 import {drawOpening, FractionOpening, openingLayers} from "./intro-layers";
 import type {
@@ -679,6 +680,7 @@ function isCanvasRuntimeState(value: unknown): value is CanvasRuntimeState {
 export function loadCanvasAsset(
   config: Pick<SourceStaticCanvasCandidateConfig, "animationId" | "assetSource" | "assetSha256">,
 ): Promise<BehaviorAwareCanvasAsset> {
+  config = {...config, ...lessonRendererDelivery(config.assetSource, config.assetSha256)};
   const request = buildCanvasAssetRequest(config);
   const selector = config.assetSha256
     ? `script[data-help-math-canvas-asset="${config.animationId}"][data-help-math-canvas-sha256="${config.assetSha256}"]`
