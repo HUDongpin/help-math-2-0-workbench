@@ -38,9 +38,10 @@ test('external directory reads verified bytes and fails on missing or changed fi
 });
 
 test('only one trusted source and exact hash keys are allowed', async () => {
-  for (const url of ['http://example.invalid', 'https://u:p@example.invalid', 'https://example.invalid/?a', 'https://example.invalid/#x', '']) {
+  for (const url of ['http://example.invalid', 'https://u:p@example.invalid', 'https://example.invalid/?a', 'https://example.invalid/#x', ' ']) {
     assert.throws(() => blobReader({CURRENT_JS_BLOB_BASE_URL: url}), /HTTPS/);
   }
+  assert.doesNotThrow(() => blobReader({CURRENT_JS_BLOB_BASE_URL: ''}));
   assert.throws(() => blobReader({...remote, CURRENT_JS_BLOB_DIRECTORY: tmpdir()}), /exactly one/);
   assert.throws(() => blobReader({CURRENT_JS_BLOB_DIRECTORY: '../blobs'}), /absolute/);
   await assert.rejects(blobReader(remote)({...entry, sha256: '../unsafe'}), /Invalid blob key/);

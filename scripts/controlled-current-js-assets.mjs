@@ -150,7 +150,9 @@ async function downloadBlob(url, limit) {
 // Both overrides are trusted build settings. Never follow redirects, use
 // credentials or fall back to Git when an external store fails verification.
 export function blobReader(env = process.env) {
-  const {CURRENT_JS_BLOB_BASE_URL: base, CURRENT_JS_BLOB_DIRECTORY: directory} = env;
+  // An unset GitHub repository variable expands to the empty string.
+  const base = env.CURRENT_JS_BLOB_BASE_URL || undefined;
+  const directory = env.CURRENT_JS_BLOB_DIRECTORY;
   assert(base === undefined || directory === undefined, 'Choose exactly one external blob source');
   if (directory !== undefined) assert(path.isAbsolute(directory), 'Blob directory must be absolute');
   let prefix;

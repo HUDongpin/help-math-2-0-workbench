@@ -42,7 +42,11 @@ checkout and deployment upload.
    environment. Copy the verified files under a versioned prefix, one object
    per key. Preserve raw Brotli bytes, with no HTTP `Content-Encoding`.
 2. Unset `CURRENT_JS_BLOB_DIRECTORY` and set `CURRENT_JS_BLOB_BASE_URL` to the
-   trusted HTTPS prefix that contains those files. Only trusted build settings
+   trusted HTTPS prefix that contains those files. Use the repository variable
+   of that name for CI and the same build setting on the deployment project.
+   A nonempty CI value omits the Git blobs from all three job checkouts.
+   An unset repository variable expands to an empty string and keeps the
+   local reader. Only trusted build settings
    may select the origin. Keep it free of credentials, query parameters and
    fragments. Requests use the exact hash key, reject redirects, require HTTP
    200 and time out after 30 seconds. Missing or corrupt objects fail the job.
