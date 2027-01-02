@@ -96,10 +96,19 @@ export function restoreCanvasImports(
   const wanted = new Map(missing.filter(row => !byHash.has(row[2])).map(row => [row[2], row]));
   const restored = new Map<string, Buffer>();
   if (!wanted.size) return restored;
-  const modules = active.flatMap(([name]) => {
+  const modules = new Set<string>();
+  for (const [name] of active) {
     const match = /^static\/chunks\/(\d+)-[0-9a-f]{16}\.js$/u.exec(name);
-    return match && match[1] !== previousModule ? [match[1]] : [];
-  });
+    if (!match) continue;
+    modules.add(match[1]);
+    // Webpack can group the renderer with other modules. Its module ID then
+    // differs from the chunk ID. A candidate still needs the pinned byte hash.
+    const chunk = read(name).toString('utf8');
+    for (const factory of chunk.matchAll(/[,{](\d+):\([\w$]+,[\w$]+,[\w$]+\)=>\{/gu)) {
+      modules.add(factory[1]);
+    }
+  }
+  modules.delete(previousModule);
   for (const [name] of active) {
     if (!lazyScript.test(name)) continue;
     const source = read(name).toString('utf8');

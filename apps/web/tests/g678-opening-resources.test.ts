@@ -181,6 +181,23 @@ test('renumbered canvas imports recover only exact archived bytes', () => {
   }
 });
 
+test('a shared chunk may register its canvas renderer under a different module number', () => {
+  const chunk = 'static/chunks/2837-e3884092ddd81909.js';
+  const script = 'static/chunks/10029.0123456789abcdef.js';
+  const previous = 'static/chunks/10029.33891d35c9d5516d.js';
+  const header = Buffer.from('(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[2837],{4802:(e,a,s)=>{},25218:(e,a,s)=>{}}]);');
+  const archived = Buffer.from('const canvas=t(6206);');
+  const hash = createHash('sha256').update(archived).digest('hex');
+  for (const suffix of ['', 'unexpected()']) {
+    const lesson = Buffer.from('const canvas=t(25218);' + suffix);
+    const active = [[chunk, header.length, ''], [script, lesson.length, '']] as const;
+    const plan = retentionPlan([[previous, archived.length, hash]], active);
+    const restored = restoreCanvasImports(active, plan.missing, plan.byHash, name => name === chunk ? header : lesson);
+    assert.deepEqual(restored.get(previous), suffix ? undefined : archived);
+    assert.equal(plan.byHash.has(hash), !suffix);
+  }
+});
+
 test('retention follows the renumbered shared player among other lazy chunks', async () => {
   const files = previousFiles(oldInventory).map(row => row[0]);
   const player = 'static/chunks/83712.9a76950aeea6118f.js';

@@ -444,6 +444,7 @@ const nextConfig: NextConfig = {
       '../../curriculum/texas/pilot/audio/**/*',
       // Grades 6-8 recordings are never part of a server function.
       './server-assets/math-corrections/**/*',
+      './server-assets/math-revisions/**/*',
       ...(controlledCourseBuild ? [
         '../../work/**/*',
         '../../migrations/**/*',

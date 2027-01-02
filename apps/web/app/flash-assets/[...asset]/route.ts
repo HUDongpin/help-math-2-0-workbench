@@ -91,7 +91,7 @@ export async function GET(
   {params}: {params: Promise<{asset: string[]}>},
 ) {
   const {asset} = await params;
-  if (!hasSafeFlashAssetSegments(asset)) notFound();
+  if (!hasSafeFlashAssetSegments(asset) || asset[0] === 'math-revisions') notFound();
   const requestedG5Policy = classifyG5L4PreviewAsset(asset);
   const exactCurrentJsRecord =
     selectedCurrentJsAssetRecordForSegments(asset);
