@@ -676,7 +676,7 @@
     "@types/node": "^26.1.1",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "next": "16.3.1",
+    "next": "16.4.5",
     "react": "19.2.7",
     "react-dom": "19.2.7",
     "typescript": "6.0.3"
@@ -689,6 +689,15 @@
     "tweenjs": "1.0.2"
   },
   "overrides": {
-    "postcss": "^8.5.10"
+    "postcss": "^8.5.10",
+    "@vercel/oidc@3.8.9": {
+      "@vercel/cli-config": "0.3.8"
+    },
+    "micromark-extension-math": {
+      "katex": "^0.18.4"
+    },
+    "rehype-katex": {
+      "katex": "^0.18.4"
+    }
   }
 }
