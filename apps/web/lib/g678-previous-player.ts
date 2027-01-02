@@ -21,7 +21,9 @@ export type ReviewedFileDelta = {
 };
 type ReadAsset = (name: string) => Buffer;
 const sha256 = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
-const publicFile = /^static\/(?:chunks\/(?:[0-9]+|cfdfcc00)[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
+// Webpack names one shared lazy chunk with an 8-hex id. Next 16.3 used
+// cfdfcc00; 16.4.5 emits db261188. Keep the id width exact and hex-only.
+const publicFile = /^static\/(?:chunks\/(?:[0-9]+|[0-9a-f]{8})[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
 // The archived player has a fixed URL. Only the active player is renumbered.
 const player = new RegExp('^' + previousPlayer.filename.replaceAll('.', '\\.') + '$', 'u');
 const lazyScript = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
@@ -94,10 +96,19 @@ export function restoreCanvasImports(
   const wanted = new Map(missing.filter(row => !byHash.has(row[2])).map(row => [row[2], row]));
   const restored = new Map<string, Buffer>();
   if (!wanted.size) return restored;
-  const modules = active.flatMap(([name]) => {
+  const modules = new Set<string>();
+  for (const [name] of active) {
     const match = /^static\/chunks\/(\d+)-[0-9a-f]{16}\.js$/u.exec(name);
-    return match && match[1] !== previousModule ? [match[1]] : [];
-  });
+    if (!match) continue;
+    modules.add(match[1]);
+    // Webpack can group the renderer with other modules. Its module ID then
+    // differs from the chunk ID. A candidate still needs the pinned byte hash.
+    const chunk = read(name).toString('utf8');
+    for (const factory of chunk.matchAll(/[,{](\d+):\([\w$]+,[\w$]+,[\w$]+\)=>\{/gu)) {
+      modules.add(factory[1]);
+    }
+  }
+  modules.delete(previousModule);
   for (const [name] of active) {
     if (!lazyScript.test(name)) continue;
     const source = read(name).toString('utf8');

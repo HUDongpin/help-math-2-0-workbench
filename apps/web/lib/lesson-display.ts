@@ -8,3 +8,7 @@ export function lessonDisplay(grade: number | 'elementary' | null, lesson: numbe
   if (grade === 5 && lesson === 13) return {number: 9, en: 'Geometry', es: 'Geometría'};
   return {number: lesson};
 }
+
+/** A Texas page belongs to a unit such as 3-01, not to a numbered HELP Math lesson. */
+export const texasUnit = (grade: number, lesson: number, section: string) =>
+  section.startsWith('Texas TEKS ') ? `${grade}-${String(lesson).padStart(2, '0')}` : null;

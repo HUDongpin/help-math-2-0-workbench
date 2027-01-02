@@ -17,6 +17,7 @@
  * by anything in this file.
  */
 
+import {novaFrameSource} from './nova-page-text';
 import type {WholeLessonPlayerLocale} from './whole-lesson-player-descriptor';
 
 export type TutorSectionCode = string;
@@ -510,8 +511,8 @@ export async function tutorSvgFrameSnapshot(
   if (!document || !view) return null;
   try {
     const clone = svg.cloneNode(true) as SVGSVGElement;
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+    clone.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttributeNS('http://www.w3.org/2000/xmlns/', 'xmlns:xlink', 'http://www.w3.org/1999/xlink');
     clone.setAttribute('width', String(size.width));
     clone.setAttribute('height', String(size.height));
     copySvgComputedStyles(svg, clone);
@@ -578,24 +579,21 @@ export async function tutorSvgFrameSnapshot(
   }
 }
 
-/** Prefer the painted lesson canvas, then best-effort rasterise inline SVG. */
+/** Prefer the current question’s own diagram over the legacy stage behind it. */
 export async function tutorStageFrameSnapshot(
   stage: HTMLElement | null | undefined,
   placement: TutorFramePlacement,
   crop?: TutorFrameCrop,
 ): Promise<TutorFrameSnapshot | null> {
   if (!stage) return null;
-  const canvasSnapshot = tutorFrameSnapshot(
-    stage.querySelector<HTMLCanvasElement>('canvas'),
-    placement,
-    crop,
-  );
+  const source = novaFrameSource(stage);
+  if (!source) return null;
+  // A diagram such as the 520×520 Point Z grid is already the entire figure.
+  // The stage crop only applies to the full lesson artwork.
+  if (source.diagram) return tutorSvgFrameSnapshot(source.diagram, placement);
+  const canvasSnapshot = tutorFrameSnapshot(source.canvas, placement, crop);
   if (canvasSnapshot) return canvasSnapshot;
-  return tutorSvgFrameSnapshot(
-    stage.querySelector<SVGSVGElement>('svg'),
-    placement,
-    crop,
-  );
+  return tutorSvgFrameSnapshot(source.svg, placement, crop);
 }
 
 export type TutorAvailability = Readonly<{

@@ -216,7 +216,7 @@
 .meter {
   width: 90px;
   height: 25px;
-  background: linear-gradient(90deg, #26a989 61%, #26a98930 61%);
+  background: linear-gradient(90deg, #26a989 var(--value), #26a98930 var(--value));
   mask-image: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 6px);
 }
 .avatar {
@@ -270,6 +270,10 @@
 }
 .panels article {
   padding: 20px var(--pad);
+}
+/* The class list is longer than the check-ins, so each keeps its own height. */
+.panels .attention {
+  align-self: start;
 }
 .mastery {
   align-self: start;
@@ -553,6 +557,29 @@
   background: var(--blue);
   color: var(--on-accent);
   border-color: transparent;
+}
+.scores small {
+  font-size: 13px;
+  font-weight: 500;
+}
+.preview {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--blue-soft);
+  color: var(--blue-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.prompt .answer {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--blue-text);
+  font-weight: 600;
 }
 .scores {
   display: grid;
@@ -864,4 +891,34 @@
   .tableScroll th:first-child {
     width: 70%;
   }
+}
+
+.empty {
+  padding: 22px clamp(16px, 1.65vw, 28px);
+  border: 1px solid var(--hair);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--ink);
+}
+.empty h2 {
+  font: 500 1.6rem/1.16 var(--teacher-heading);
+  letter-spacing: -0.035em;
+}
+.empty p {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+.empty ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 26px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.empty li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
 }

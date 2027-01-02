@@ -46,13 +46,13 @@ test('each teaching step has a bilingual lesson title separate from its objectiv
   }
 });
 
-test('Texas is opt-in and local, separate from live identity, trial and LRS',()=>{
+test('Texas is opt-in and local, separate from live identity and LRS',()=>{
   const env={HELP_MATH_TEXAS_PILOT:'1'};
   assert.equal(texasEnabled({},'localhost'),false);
   for(const host of ['127.0.0.1:4359','localhost','[::1]:3090'])assert(texasEnabled(env,host));
   for(const host of [null,'example.org','localhost.example.org','127.0.0.1:4359.example.org'])assert(!texasEnabled(env,host));
   for(const extra of [{VERCEL:'1'},{VERCEL_ENV:'preview'},{LRS_ENABLED:'true'},
-    {CLERK_LOCAL_AUTH_ENABLED:'true'},{HELP_MATH_TRIAL_DEMO:'1'}])assert(!texasEnabled({...env,...extra},'localhost'));
+    {CLERK_LOCAL_AUTH_ENABLED:'true'}])assert(!texasEnabled({...env,...extra},'localhost'));
 });
 
 test('56 paths retain the original sixteen and match all 58 units in paths.json',()=>{

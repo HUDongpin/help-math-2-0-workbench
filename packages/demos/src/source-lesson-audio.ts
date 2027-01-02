@@ -1,5 +1,6 @@
 import type {AnimationModule, AudioCue, AudioTrack} from './contract';
 import {withSourceFeedback} from './source-feedback-adapter';
+import {revisedRecording} from './lesson-math-audio';
 import {withSourceQuiz} from './source-quiz-adapter';
 import {
   assertSourceLessonDataFor,
@@ -11,7 +12,8 @@ export type {SourceQuestionAudioAsset} from './source-lesson-data';
 
 export function sourceQuestionAudioAssets(lessonData: SourceLessonData, key: string, questionNumber: number | null, language: 'en' | 'es') {
   return (assertSourceLessonDataFor(lessonData, key).audio[key]?.interactive ?? []).filter((asset): asset is SourceQuestionAudioAsset =>
-    'questionNumber' in asset && asset.questionNumber === questionNumber && asset.language === language);
+    'questionNumber' in asset && asset.questionNumber === questionNumber && asset.language === language)
+    .map(asset => revisedRecording(key, asset));
 }
 
 /** Add exact source audio without replacing authored interaction/cue rules. */
@@ -44,10 +46,12 @@ export function withSourceLessonAudio(module: AnimationModule, lessonData: Sourc
     existing.sha256 === track.sha256 || existing.visibleWhen.some((language) =>
       track.visibleWhen.includes(language) && (!existing.frameDomains ||
         existing.frameDomains.some((domain) => track.frameDomains?.includes(domain))))));
-  return withSourceFeedback(withSourceQuiz(Object.freeze({...module, audioCues: [...originalCues, ...cues],
-    audioTracks: [...originalTracks, ...tracks],
+  return withSourceFeedback(withSourceQuiz(Object.freeze({...module,
+    audioCues: [...originalCues, ...cues].map(cue => revisedRecording(module.key, cue)),
+    audioTracks: [...originalTracks, ...tracks].map(track => revisedRecording(module.key, track)),
     ...(recovered.interactive?.length ? {
-      interactiveAudioAssets: [...(module.interactiveAudioAssets ?? []), ...recovered.interactive],
+      interactiveAudioAssets: [...(module.interactiveAudioAssets ?? []), ...recovered.interactive]
+        .map(asset => revisedRecording(module.key, asset)),
       lessonHost: {...(module.lessonHost ?? {legacyOperations: 'blocked', auditStorage: 'memory-only', storesPersonalData: false} as const),
         capabilities: [...new Set([...(module.lessonHost?.capabilities ?? []), 'audio' as const])]},
     } : {}),

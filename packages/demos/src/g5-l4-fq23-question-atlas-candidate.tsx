@@ -4,7 +4,6 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
 } from "react";
@@ -36,6 +35,7 @@ import {
 } from "./timelines/course-g05-l04-fq23-question-sequence";
 
 import {sourceQuestionAudioAssets} from "./source-lesson-audio";
+import {useSavedQuiz, type SavedQuiz} from "./quiz-record";
 import g05L04SourceData from "./source-lesson-data/g05-l04.json";
 import type {SourceLessonData} from "./source-lesson-data";
 
@@ -512,6 +512,21 @@ export function createG5L4Fq23QuestionAtlasCandidate(
     action: G5L4Fq23QuestionSequenceAction,
   ) => reduceG5L4Fq23QuestionSequence(config, state, action);
 
+  const quiz: SavedQuiz<
+    G5L4Fq23QuestionSequenceState,
+    G5L4Fq23QuestionSequenceAction
+  > = {
+    animationId: config.animationId,
+    answers: ["select-answer", "submit-answer"],
+    create: (seed) => createG5L4Fq23QuestionSequenceState(config, seed),
+    reduce: sequenceReducer,
+    progress: ({correctCount, questionOrder, responses}) => ({
+      answered: responses.length,
+      correct: correctCount,
+      total: questionOrder.length,
+    }),
+  };
+
   function Renderer(props: AnimationRendererProps) {
     const atlasState = useMemo(
       () => getFrameState(props.frame, props),
@@ -520,16 +535,14 @@ export function createG5L4Fq23QuestionAtlasCandidate(
         props.requirementId, props.scenario, props.seed, props.traceId,
       ],
     );
-    const [questionSequence, dispatch] = useReducer(
-      sequenceReducer,
-      props.seed,
-      (seed) => createG5L4Fq23QuestionSequenceState(config, seed),
-    );
+    const captureInspection = hasCompleteCaptureIdentity(atlasState);
+    const [questionSequence, dispatch] = useSavedQuiz(quiz, {
+      enabled: !captureInspection,
+      replay: props.replay,
+      seed: props.seed,
+    });
     const [companionTarget, setCompanionTarget] =
       useState<HTMLElement | null>(null);
-    useEffect(() => {
-      dispatch({type: "reset", seed: props.seed});
-    }, [props.replay, props.seed]);
     useEffect(() => {
       if (!props.pageInteractionCompanionTargetId) {
         setCompanionTarget(null);
@@ -539,7 +552,6 @@ export function createG5L4Fq23QuestionAtlasCandidate(
         document.getElementById(props.pageInteractionCompanionTargetId),
       );
     }, [props.pageInteractionCompanionTargetId]);
-    const captureInspection = hasCompleteCaptureIdentity(atlasState);
     const blocked = atlasState.status === "blocked"
       ? blockerCopy(atlasState.blocker)
       : null;

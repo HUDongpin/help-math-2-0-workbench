@@ -1,0 +1,41 @@
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 16px;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.picker svg {
+  flex: none;
+}
+
+.picker select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--ink-3);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+
+@media (max-width: 580px) {
+  .picker {
+    flex-wrap: wrap;
+  }
+
+  .picker select {
+    width: 100%;
+  }
+}
+
+@media print {
+  .picker {
+    display: none;
+  }
+}

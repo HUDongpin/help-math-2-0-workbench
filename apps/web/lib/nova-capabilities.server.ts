@@ -10,6 +10,8 @@ import {
   readNovaOpenRouterConfig,
 } from './nova-openrouter.server';
 import {findWholeLessonCourseRegistration} from './whole-lesson-course-registry';
+import {isAdaptive} from './adaptive-path';
+import type {PilotTopic} from './texas-pilot';
 import type {WholeLessonHostPresentation} from
   './whole-lesson-host-presentation';
 
@@ -256,6 +258,29 @@ export function resolveNovaClientCapabilities({
       currentLessonFrame:
         course.currentLessonFrameEligible && policy.currentLessonFrame,
       speechToDraft: course.speechToDraftEligible && policy.speechToDraft,
+    });
+  } catch {
+    return EMPTY_NOVA_CLIENT_CAPABILITIES;
+  }
+}
+
+/**
+ * The local Texas trial path. The caller has already checked that the pilot is
+ * allowed for this request; here only Nova's own settings decide.
+ */
+export function resolveTexasNovaCapabilities(
+  topic: PilotTopic,
+  environment: NovaCapabilitiesEnvironment = process.env,
+): NovaClientCapabilities {
+  if (
+    !isAdaptive(topic) ||
+    environment.MODERN_WIDE_SHELL_ENABLED !== 'true'
+  ) return EMPTY_NOVA_CLIENT_CAPABILITIES;
+  try {
+    const policy = resolveNovaTutorServerPolicy(environment);
+    return Object.freeze({
+      schemaVersion: 1, text: true, currentLessonFrame: false,
+      speechToDraft: policy.speechToDraft,
     });
   } catch {
     return EMPTY_NOVA_CLIENT_CAPABILITIES;

@@ -9,6 +9,7 @@ import {LearningPlatformWorkspace} from '@/components/auth/trial-workspace';
 import {isLocale} from '@/content';
 import {readAuthSession} from '@/lib/clerk-auth-session.server';
 import {availableLearningLessons, sharedLessonCards} from '@/lib/learning-lesson-availability.server';
+import {lastLessonFor} from '@/lib/last-lesson';
 import {createPageMetadata} from '@/lib/metadata';
 import {
   isMigrationStatusAvailable,
@@ -24,6 +25,8 @@ import {
   isModernWideShellEnabled,
   resolveWholeLessonHostPresentation,
 } from '@/lib/whole-lesson-host-presentation';
+import {teacherConsoleAccess} from '@/lib/teacher-console-access';
+import {teacherLessons} from '@/lib/teacher-lessons.server';
 import {findWholeLessonCourseRegistration} from '@/lib/whole-lesson-course-registry';
 
 type WorkspaceQuery = Record<string, string | string[] | undefined>;
@@ -38,23 +41,6 @@ const NOVA_HOME_COURSE_PRIORITY = Object.freeze([
   [5, 3],
   [5, 5],
 ] as const);
-
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean) {
-  const role = first(query.role) === 'teacher'
-    ? 'teacher' as const
-    : 'student' as const;
-  const requested = first(query.screen);
-  const allowed = role === 'teacher'
-    ? designerToolsVisible ? ['studio', 'class', 'prep', 'notes'] as const : ['studio', 'class', 'prep'] as const
-    : designerToolsVisible ? ['today', 'practice', 'words', 'lessons', 'notes'] as const : ['today', 'practice', 'words', 'lessons'] as const;
-  const screen = allowed.find((candidate) => candidate === requested)
-    ?? (role === 'teacher' ? 'studio' : 'today');
-  return {role, screen};
-}
 
 export async function generateMetadata({
   params
@@ -121,7 +107,6 @@ export default async function Home({
   const migrationStatusAvailable = isMigrationStatusAvailable();
   const designerToolsVisible = migrationStatusAvailable
     && isMigrationStatusDesignerViewRequested(query.view);
-  const state = workspaceState(query, designerToolsVisible);
   const availableLessons = availableLearningLessons();
   const sharedLessons = await sharedLessonCards();
   let novaCourseHref: string | null = null;
@@ -150,22 +135,27 @@ export default async function Home({
     novaCapabilities = capabilities;
     break;
   }
+  const starterCourse = availableLessons.find((lesson) =>
+    lesson.grade === 4 && lesson.lesson === 3
+  ) ?? availableLessons[0];
+  const starter = starterCourse &&
+    findWholeLessonCourseRegistration(starterCourse.grade, starterCourse.lesson);
+  const teacherAllowed = teacherConsoleAccess(authSession.status) === 'sample';
   const workspace = <LearningPlatformWorkspace
     texasStudy={texasReleaseEnabled()}
-    activeLesson={availableLessons.find((lesson) =>
-      lesson.grade === 4 && lesson.lesson === 3
-    ) ?? availableLessons[0] ?? null}
     authStatus={authSession.status}
     availableLessons={availableLessons}
     designerToolsVisible={designerToolsVisible}
-    initialRole={state.role}
-    initialScreen={state.screen}
-    key={`${locale}:${state.role}:${state.screen}:${designerToolsVisible ? 'designer' : 'learner'}`}
+    key={`${locale}:${designerToolsVisible ? 'designer' : 'learner'}`}
     locale={locale}
     migrationStatusAvailable={migrationStatusAvailable}
     novaCapabilities={novaCapabilities}
     novaCourseHref={novaCourseHref}
     sharedLessons={sharedLessons}
+    teacherAllowed={teacherAllowed}
+    teacherLessons={teacherAllowed ? teacherLessons(availableLessons) : []}
+    teacherTexas={texas?.teacherTexas}
+    starterLesson={starter ? lastLessonFor(starter) : null}
   />;
   return texas ? <>{texas.entry}{workspace}</> : workspace;
 }

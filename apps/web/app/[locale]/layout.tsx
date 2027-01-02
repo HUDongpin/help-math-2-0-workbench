@@ -10,6 +10,7 @@ import type {Locale} from '@/content/types';
 import {LocaleProvider} from '@/i18n/navigation';
 import {routing} from '@/i18n/routing';
 import {getSiteUrl, SITE_DESCRIPTION, SITE_NAME, siteDescription} from '@/lib/site';
+import {guestAccessEnabled} from '@/lib/guest-access.server';
 import {trialDemoEnabled} from '@/lib/trial-demo-access';
 import {pilotHost, texasEnabled} from '@/lib/texas-pilot-access';
 import {isPublic1751Production} from '@/lib/current-js-1751-public-production';
@@ -80,7 +81,7 @@ export default async function LocaleLayout({
   if (publicDemo || (process.env.NODE_ENV === 'development' && process.env.HELP_MATH_TRIAL_DEMO === '1'
     && trialDemoEnabled(process.env, (await headers()).get('host')))) {
     const {TrialDemoProvider} = await import('@/components/auth/trial-demo-provider');
-    contentSlot = <TrialDemoProvider locale={appLocale} sampleOnly={publicDemo}>{children}</TrialDemoProvider>;
+    contentSlot = <TrialDemoProvider guestEnabled={guestAccessEnabled()} locale={appLocale} sampleOnly={publicDemo}>{children}</TrialDemoProvider>;
   }
   const content = getSiteContent(appLocale).shared;
   const organizationData = JSON.stringify({

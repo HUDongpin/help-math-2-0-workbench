@@ -2,10 +2,13 @@
 // Only the protected candidate and public postflight can prove private media delivery.
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {readdir, readFile} from "node:fs/promises";
 import {once} from "node:events";
 import {createInterface} from "node:readline";
 import {chromium} from "@playwright/test";
+import {previousFiles, restoreCanvasImports} from "../apps/web/lib/g678-previous-player.ts";
 import {openingAssets} from "./lib/helpmath-course-assets.mjs";
 import {boundedBody, checkLessonResponse, expectedChecks, readPolicy} from "./lib/helpmath-vercel-ci.mjs";
 
@@ -24,6 +27,22 @@ for (const {files} of Object.values(loadable)) {
   }
 }
 assert(versions.size > 1, "lazy scripts must not share a build-wide version");
+// Production builds refuse a different number of classroom files, or too many
+// changed ones, because open lessons still request the earlier files. Previews
+// skip that rule, so find a problem here, before merging.
+const live = previousFiles(await readFile("apps/web/lib/g678-prior-files.json", "utf8"));
+const outputFile = name => readFileSync("apps/web/.next-g678-compiled-local-qa/" + name);
+const active = [...new Set(Object.values(loadable).flatMap(row => row.files))].sort().map(name => {
+  const bytes = outputFile(name);
+  return [name, bytes.length, createHash("sha256").update(bytes).digest("hex")];
+});
+assert.equal(active.length, live.length, "the number of classroom files no longer matches the production rule");
+const available = new Map(active.map(row => [row[2], row[0]]));
+restoreCanvasImports(active, live, available, outputFile);
+const changed = live.filter(row => !available.has(row[2]));
+console.log(`Classroom files: ${active.length}, changed since the pinned release: ${changed.length}`);
+assert(changed.length <= 64 && changed.reduce((total, row) => total + row[1], 0) <= 8388608,
+  `too many changed classroom files for a production build: ${changed.length}`);
 const openings = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-opening-programs.json", "utf8"));
 assert.equal(Object.keys(openings).length, 44);
 const core = JSON.parse(await readFile("apps/web/.next-g678-compiled-local-qa/g678-core-scripts.json", "utf8"));
@@ -156,21 +175,15 @@ async function checkDirectoryFilters(page, locale) {
     const paths = policy.routes.courses
       .filter(row => !group || row.path.startsWith(`/courses/${group}/`))
       .map(row => prefix + row.path + "?mode=focus");
-    const cards = directory.locator('a[href*="/courses/"]:visible');
+    const cards = directory.locator('a[href*="/courses/"]:not([data-current-lesson]):visible');
     const links = await cards.evaluateAll(nodes => nodes.map(card => card.getAttribute("href")));
     assert.deepEqual(links.sort(), paths.sort(), `${locale} directory filter ${group ?? "all"}`);
   }
   await checkCards();
-  for (const grade of [3, 4, 5, 6, 7, 8]) {
-    const label = (es ? "Grado " : "Grade ") + grade;
-    await filters.getByRole("button", {name: label, exact: true}).click();
-    if (grade > 5) {
-      const openShared = directory.getByRole("button", {
-        name: es ? "Ver las lecciones de los grados 6 a 8" : "View Grades 6–8 lessons", exact: true,
-      });
-      if (await openShared.isVisible()) await openShared.click();
-    }
-    await checkCards(grade > 5 ? "shared" : String(grade));
+  // Grades 6–8 share one list, so they have the single button checked below.
+  for (const grade of [3, 4, 5]) {
+    await filters.getByRole("button", {name: (es ? "Grado " : "Grade ") + grade, exact: true}).click();
+    await checkCards(String(grade));
   }
   const all = filters.getByRole("button", {name: es ? "Todos" : "All", exact: true});
   await all.click();
@@ -192,7 +205,7 @@ async function checkCardNavigation(page, locale, course, requests) {
   requests.length = 0;
   await page.goto(origin + (prefix || "/") + "?screen=lessons", {waitUntil: "domcontentloaded"});
   await page.getByRole("timer").waitFor({state: "visible"});
-  const card = page.locator(`[data-workspace-screen="lessons"] a[href="${href}"]`);
+  const card = page.locator(`[data-workspace-screen="lessons"] a[href="${href}"]:not([data-current-lesson])`);
   await card.scrollIntoViewIfNeeded();
   assert.equal(requests.length, 0, "directory requested private media before selecting a course");
   await card.click();

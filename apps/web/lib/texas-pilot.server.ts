@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {getWorkspaceRoot} from './catalog';
-import type {PilotData} from './texas-pilot';
+import {attachFresh, type FreshBank, type PilotData} from './texas-pilot';
 import {texasEnabled} from './texas-pilot-access';
 
 const folder = () => resolve(getWorkspaceRoot(), 'curriculum/texas/pilot');
@@ -37,7 +37,12 @@ export function localPilot(host: string | null) {
         step.lessonTitle = [pair[0], pair[1]];
       }
     }
-    cache = data;
+    const {revision: freshRevision, ...bank} = JSON.parse(
+      readFileSync(resolve(folder(),'fresh-runtime.json'),'utf8')) as FreshBank;
+    if (digest(JSON.stringify(bank)) !== freshRevision) {
+      throw new Error('Texas fresh questions changed. Rebuild them.');
+    }
+    cache = attachFresh(data, {revision: freshRevision, ...bank});
   }
   return cache;
 }
@@ -45,9 +50,9 @@ export function localPilot(host: string | null) {
 export function localNarration(host: string|null,name: string) {
   if (!/^(en|es)-[a-f0-9]{24}\.mp3$/.test(name)) return null;
   const pilot = localPilot(host);
-  const track = pilot && Object.values(pilot.tracks).find(t=>t.name===name);
-  if (!track) return null;
-  const bytes = readFileSync(resolve(folder(),'audio',name));
+  const [key,track] = pilot && Object.entries(pilot.tracks).find(([,t])=>t.name===name) || [];
+  if (!key || !track) return null;
+  const bytes = readFileSync(resolve(folder(),/\/fresh\d+$/.test(key)?'fresh-audio':'audio',name));
   if (bytes.length !== track.bytes || digest(bytes) !== track.sha256) {
     throw new Error('Unexpected Texas narration content');
   }

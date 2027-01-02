@@ -1,0 +1,160 @@
+.report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 920px;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.report h1,
+.report h2 {
+  font-family: var(--teacher-heading, Georgia, "Times New Roman", serif);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.report h1 {
+  font-size: 2.3rem;
+}
+
+.report h1:focus {
+  outline: none;
+}
+
+.report h2 {
+  margin-top: 12px;
+  font-size: 1.5rem;
+}
+
+.report h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.actions button,
+.actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.actions button {
+  padding: 7px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.actions button:hover {
+  color: var(--blue-text);
+  background: var(--card-2);
+}
+
+.actions svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.actions input {
+  width: 20px;
+  height: 20px;
+}
+
+.sample,
+.note,
+.report header p {
+  color: var(--ink-2);
+}
+
+.report .sample,
+.note {
+  font-size: 0.875rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  overflow-wrap: normal;
+}
+
+.report th,
+.report td {
+  padding: 8px 7px;
+  border-bottom: 1px solid var(--hair);
+  font-weight: 500;
+}
+
+.report thead th {
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  vertical-align: bottom;
+}
+
+.report th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.report section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+@media print {
+  .report {
+    --ink: black;
+    --ink-2: #333;
+    --hair: #bbb;
+    --card: white;
+    --card-2: white;
+    --blue-soft: #edf3ff;
+    --blue-text: #134399;
+    gap: 9px;
+    max-width: none;
+    font-size: 11pt;
+  }
+
+  .actions {
+    display: none;
+  }
+
+  .report th,
+  .report td {
+    padding-block: 3px;
+  }
+
+  .report tr {
+    break-inside: avoid;
+  }
+
+  .report h2,
+  .report h3 {
+    break-after: avoid;
+  }
+
+  .scroll {
+    overflow: visible;
+  }
+}

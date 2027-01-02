@@ -3,6 +3,7 @@
 import {Moon, Sun} from 'lucide-react';
 import Image from 'next/image';
 import {TeachingFullscreenButton} from '@/components/teaching-fullscreen-button';
+import {useLessonSpanishSupport} from '@/hooks/use-spanish-support';
 import {useTeachingFullscreen} from '@/hooks/use-teaching-fullscreen';
 import type {CSSProperties, ReactNode} from 'react';
 import {
@@ -27,6 +28,7 @@ import {
   LessonNovaClassroomBand,
   LessonNovaTutor,
   NovaTutorBrand,
+  useNovaConversation,
 } from '@/components/lesson-nova-tutor';
 import {Link} from '@/i18n/navigation';
 import type {PublicAuthStatus} from '@/lib/auth-session';
@@ -43,6 +45,10 @@ import {
   NOVA_TUTOR_GATEWAY,
   type NovaTutorModel,
 } from '@/lib/nova-provider-contract';
+import {
+  joinLessonPageText,
+  readVisibleLessonText,
+} from '@/lib/nova-page-text';
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
@@ -775,6 +781,7 @@ export function LegacyResponsiveLessonShell({
   // harness or an older caller that bypasses the server route resolver.
   const novaTutorMode = resolveNovaTutorMode(requestedNovaTutorMode);
   const activeModeHref = novaTutorModeHref(courseHref, 'focus');
+  const spanishOn = useLessonSpanishSupport({currentPage, englishHref: activeModeHref, spanish});
   // A lesson should load its own media before the student chooses to return home.
   const homePrefetch = /^shared-(?:alg001|dat001|geo001|nms002)-l[0-9]{2}-p[0-9]{3}$/.test(currentAnimationId)
     ? false
@@ -796,6 +803,8 @@ export function LegacyResponsiveLessonShell({
   // through `candidateMode`; only the instruments moved.
   const frameInspectionActive = reviewerMode && playbackInspectionActive;
   const [exitPromptOpen, setExitPromptOpen] = useState(false);
+  /** Upright phones keep Help, Key Terms and language behind one button. */
+  const [moreToolsOpen, setMoreToolsOpen] = useState(false);
   const [spineCollapsed, setSpineCollapsed] = useState(false);
   const [volumeControlOpen, setVolumeControlOpen] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
@@ -1013,6 +1022,7 @@ export function LegacyResponsiveLessonShell({
   const fullscreen = useTeachingFullscreen(shellRef, modernWide);
   const platformHeaderRef = useRef<HTMLElement>(null);
   const legacyStageRef = useRef<HTMLDivElement>(null);
+  const interactionCompanionRef = useRef<HTMLDivElement>(null);
   const exitTriggerRef = useRef<HTMLButtonElement>(null);
   const tutorTriggerRef = useRef<HTMLButtonElement>(null);
   const volumeControlRef = useRef<HTMLDivElement>(null);
@@ -1136,6 +1146,41 @@ export function LegacyResponsiveLessonShell({
     storeLessonPlatformTheme(next);
   };
 
+  const readNovaPageText = useCallback(
+    // On a phone, a page can show its question below the stage instead of on it.
+    () => joinLessonPageText(
+      readVisibleLessonText(legacyStageRef.current),
+      readVisibleLessonText(interactionCompanionRef.current),
+    ),
+    [],
+  );
+  const novaScope = [
+    novaTutorMode, tutorReleaseId, locale, authStatus,
+  ].join(':');
+  const novaConversation = useNovaConversation({
+    context: tutorContext,
+    locale,
+    mode: novaTutorMode,
+    onProviderConfirmed: setConfirmedTutorProvider,
+    readPageText: readNovaPageText,
+    scope: novaScope,
+  });
+  const captureNovaPage = useCallback(async () => {
+    if (!tutorFramePlacement) return null;
+    return tutorStageFrameSnapshot(
+      legacyStageRef.current,
+      tutorFramePlacement,
+      modernWide
+        ? {
+            left: 0,
+            top: contentPlane.top,
+            width: contentPlane.width,
+            height: contentPlane.height,
+          }
+        : undefined,
+    );
+  }, [contentPlane, modernWide, tutorFramePlacement]);
+
   useEffect(() => {
     if (
       !tutorSurfaceVisible ||
@@ -1153,18 +1198,7 @@ export function LegacyResponsiveLessonShell({
     let retryIndex = 0;
     const captureFrame = async () => {
       if (cancelled) return;
-      const nextSnapshot = await tutorStageFrameSnapshot(
-        legacyStageRef.current,
-        tutorFramePlacement,
-        modernWide
-          ? {
-              left: 0,
-              top: contentPlane.top,
-              width: contentPlane.width,
-              height: contentPlane.height,
-            }
-          : undefined,
-      );
+      const nextSnapshot = await captureNovaPage();
       if (cancelled) return;
       if (nextSnapshot) {
         capturedAtLeastOnce = true;
@@ -1198,8 +1232,7 @@ export function LegacyResponsiveLessonShell({
       window.clearTimeout(captureTimeout);
     };
   }, [
-    contentPlane,
-    modernWide,
+    captureNovaPage,
     novaCapabilities.currentLessonFrame,
     novaTutorMode,
     tutorFramePlacement,
@@ -2095,7 +2128,7 @@ export function LegacyResponsiveLessonShell({
         </section>
       </aside>
     : null;
-  const languageNav = <nav
+  const languageNav = spanishOn ? <nav
       aria-label={spanish ? 'Idioma de la lección' : 'Lesson language'}
       className="lesson-shell2__language"
       data-responsive-focus-surface="persistent"
@@ -2114,7 +2147,7 @@ export function LegacyResponsiveLessonShell({
         locale="es"
         onClick={spanish ? undefined : rememberLanguageRouteFocusIntent}
       >ES</Link>
-    </nav>;
+    </nav> : null;
   const previousControl = <button
       className="lesson-shell2__learning-actions-previous"
       data-lesson-nav="action-previous"
@@ -2151,7 +2184,7 @@ export function LegacyResponsiveLessonShell({
       onClick={(event) => toggleMap(event.currentTarget)}
       type="button"
     >
-      {spanish ? 'Mapa' : 'Map'}
+      {spanish ? 'Todas las páginas' : 'All pages'}
     </button>;
   const modernSupportControl = novaTutorMode === 'classroom'
     ? mapControl
@@ -2604,7 +2637,7 @@ export function LegacyResponsiveLessonShell({
         aria-hidden={
           !mapOpen || stageOverlayOpen || toolModalOpen ? true : undefined
         }
-        aria-label={spanish ? 'Mapa del curso' : 'Course map'}
+        aria-label={spanish ? 'Todas las páginas' : 'All pages'}
         className="lesson-shell2__side-panel lesson-shell2__side-panel--map"
         id={mapPanelId}
         inert={
@@ -2648,16 +2681,16 @@ export function LegacyResponsiveLessonShell({
             <small>{pageOrdinalLabel}</small>
           </div>
           <p>{spanish
-            ? `Usa Mapa en los controles de la lección para explorar las ${totalPages} páginas.`
-            : `Use Map in the lesson controls to browse all ${totalPages} pages.`}</p>
+            ? `Usa Todas las páginas en los controles de la lección para explorar las ${totalPages} páginas.`
+            : `Use All pages in the lesson controls to browse all ${totalPages} pages.`}</p>
         </div>
         <header>
           <div>
             <span>{spanish ? `${totalPages} páginas` : `${totalPages}-page sequence`}</span>
-            {mapOpen ? <h2>{spanish ? 'Mapa del curso' : 'Course map'}</h2> : null}
+            {mapOpen ? <h2>{spanish ? 'Todas las páginas' : 'All pages'}</h2> : null}
           </div>
           <button
-            aria-label={spanish ? 'Cerrar el mapa' : 'Close course map'}
+            aria-label={spanish ? 'Cerrar la lista de páginas' : 'Close page list'}
             data-course-map-close-control="true"
             onClick={closeMap}
             ref={mapCloseRef}
@@ -2886,11 +2919,11 @@ export function LegacyResponsiveLessonShell({
               <LegacyToolFace
                 file="lesson-shell-map-up.png"
                 height={42}
-                label={spanish ? 'Mapa' : 'Map'}
+                label={spanish ? 'Todas las páginas' : 'All pages'}
                 visualSkin={visualSkin}
                 width={136}
               />
-              <span className="sr-only">{spanish ? 'Mapa' : 'Map'}</span>
+              <span className="sr-only">{spanish ? 'Todas las páginas' : 'All pages'}</span>
             </button>
             <button
               aria-controls={toolPanelId}
@@ -3160,6 +3193,7 @@ export function LegacyResponsiveLessonShell({
               data-page-interaction-companion-host="true"
               id={pageInteractionCompanionTargetId}
               inert={stageOverlayOpen ? true : undefined}
+              ref={interactionCompanionRef}
             />
           : null}
 
@@ -3178,6 +3212,7 @@ export function LegacyResponsiveLessonShell({
           aria-label={spanish ? 'Controles modernos de la lección' : 'Modern lesson controls'}
           aria-hidden={stageOverlayBlocksControls ? true : undefined}
           className="lesson-shell2__modern-toolbar"
+          data-more-tools={moreToolsOpen ? 'open' : 'closed'}
           data-responsive-focus-surface="modern-wide"
           data-tool-origin="modern-functional-equivalent"
           inert={stageOverlayBlocksControls ? true : undefined}
@@ -3272,6 +3307,19 @@ export function LegacyResponsiveLessonShell({
           >
             {spanish ? 'Salir' : 'Exit'}
           </button>
+          {modernWide
+            ? <button
+                aria-expanded={moreToolsOpen}
+                className="lesson-shell2__more-tools"
+                data-responsive-focus-key="more-tools"
+                onClick={() => setMoreToolsOpen(open => !open)}
+                type="button"
+              >
+                {moreToolsOpen
+                  ? (spanish ? 'Menos' : 'Less')
+                  : (spanish ? 'Más' : 'More')}
+              </button>
+            : null}
           <button
             data-lesson-nav="modern-header-back"
             data-responsive-focus-key="header-back"
@@ -3280,7 +3328,7 @@ export function LegacyResponsiveLessonShell({
           >
             {spanish ? 'Volver' : 'Back'}
           </button>
-          <LessonLanguageLink
+          {spanishOn ? <LessonLanguageLink
             aria-label={spanish
               ? 'Cambiar el idioma de la lección a inglés'
               : 'Switch lesson language to Spanish'}
@@ -3292,7 +3340,7 @@ export function LegacyResponsiveLessonShell({
             onClick={rememberLanguageRouteFocusIntent}
           >
             {spanish ? 'EN' : 'ES'}
-          </LessonLanguageLink>
+          </LessonLanguageLink> : null}
           <button
             aria-controls={toolPanelId}
             aria-expanded={activeTool === 'key-terms'}
@@ -3413,14 +3461,15 @@ export function LegacyResponsiveLessonShell({
             />
             <LessonNovaTutor
               capabilities={novaCapabilities}
+              capturePage={captureNovaPage}
               context={tutorContext}
               frameSnapshot={activeTutorSnapshot}
               id={tutorPanelId}
-              key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+              key={novaScope}
               locale={locale}
               modal={tutorPanelModal}
+              nova={novaConversation}
               onClose={closeTutor}
-              onProviderConfirmed={setConfirmedTutorProvider}
               placement={novaTutorMode === 'study' ? 'study' : 'focus'}
             />
           </>
@@ -3432,10 +3481,10 @@ export function LegacyResponsiveLessonShell({
             context={tutorContext}
             frameSnapshot={activeTutorSnapshot}
             id={tutorPanelId}
-            key={`${novaTutorMode}:${tutorContext.releaseId}:${tutorContext.globalPageOrdinal}:${tutorContext.animationId}`}
+            key={novaScope}
             locale={locale}
+            nova={novaConversation}
             onClose={closeTutor}
-            onProviderConfirmed={setConfirmedTutorProvider}
           />
         : null}
 

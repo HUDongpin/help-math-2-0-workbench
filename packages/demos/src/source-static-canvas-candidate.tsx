@@ -1,5 +1,7 @@
 "use client";
 
+import {fourths, fractionReview, paintFractionCaption, practiceStart} from "./g4-l2-readings";
+import {FractionPractice} from "./g4-l2-practice";
 import React, {
   useEffect,
   useLayoutEffect,
@@ -302,6 +304,7 @@ export function createLatestCanvasRenderCoordinator<
 }
 
 interface PendingCanvasRenderRequest {
+  readonly captionLanguage?: AnimationLanguage;
   readonly canvas: HTMLCanvasElement;
   readonly captureReady: boolean;
   readonly title?: IntroTitle;
@@ -868,7 +871,10 @@ export function createSourceStaticCanvasCandidate(
     | G4L3MainTimelineAudioCandidate
     | G5L4PageAudioCandidate,
 ) {
-  const config = validateConfig(suppliedConfig);
+  const sourceConfig = validateConfig(suppliedConfig);
+  const config = sourceConfig.animationId === fourths.id && sourceConfig.sourceSwfSha256 === fourths.source
+    ? {...sourceConfig, title: fourths.en + " / " + fourths.es} : sourceConfig;
+  const review = fractionReview(config);
   const mainTimelineAudioCandidate =
     suppliedAudioCandidate ??
     getG4L3MainTimelineAudioCandidate(config.animationId) ??
@@ -1085,6 +1091,7 @@ export function createSourceStaticCanvasCandidate(
     state,
     traceId = "",
     uiLanguage = lang,
+    replay,
   }: AnimationRendererProps) {
     const suppliedState =
       state &&
@@ -1136,8 +1143,13 @@ export function createSourceStaticCanvasCandidate(
       "pending" | "painted" | "error"
     >("pending");
     const renderedVisualKeyRef = useRef<string | null>(null);
-    const requestedVisualKey = sourceStaticCanvasVisualKey(deterministicState);
-    const requestedRenderKey = sourceStaticCanvasRenderKey(deterministicState);
+    const activeReview = !entryStateSha256 && review?.domain === deterministicState.frameDomain ? review : undefined;
+    const captionLanguage = activeReview?.draw ? uiLanguage : undefined;
+    const languageKey = captionLanguage === "es" ? ":es" : "";
+    const requestedVisualKey = sourceStaticCanvasVisualKey(deterministicState) + languageKey;
+    const requestedRenderKey = sourceStaticCanvasRenderKey(deterministicState) + languageKey;
+    const task = activeReview?.control;
+    const practiceVisible = task && deterministicState.frame >= practiceStart[task];
     const renderedRequestKeyRef = useRef<string | null>(null);
     const renderBehaviorCompositeContractId =
       deterministicState.behaviorCompositeContractId;
@@ -1234,6 +1246,7 @@ export function createSourceStaticCanvasCandidate(
         return;
       }
       const renderRequest = Object.freeze({
+        captionLanguage,
         canvas,
         captureReady: requestedCaptureReady,
         title,
@@ -1307,6 +1320,9 @@ export function createSourceStaticCanvasCandidate(
                 });
               })();
           verifyRenderedIdentity(request.canvas, rendered, request.identity);
+          if (review?.draw && request.captionLanguage) {
+            paintFractionCaption(review.draw, request.canvas, request.identity.frame, request.captionLanguage === "es");
+          }
         },
       );
       if (!run.started) return;
@@ -1350,6 +1366,7 @@ export function createSourceStaticCanvasCandidate(
           }
         });
     }, [
+      captionLanguage,
       renderBehaviorCompositeContractId,
       renderBehaviorCompositeState,
       renderEntryStateSha256,
@@ -1434,6 +1451,7 @@ export function createSourceStaticCanvasCandidate(
               <canvas
                 {...captureAttributes}
                 aria-label={`Source-static ${config.mainFrameDomain} drawing, frame ${deterministicState.frame} of ${config.mainFrameCount}; source control behavior disabled`}
+                aria-hidden={practiceVisible || undefined}
                 className="faithful-stage-wrap"
                 data-course-canvas={config.animationId}
                 height={config.backingStage.height}
@@ -1452,6 +1470,8 @@ export function createSourceStaticCanvasCandidate(
                 }}
                 width={config.backingStage.width}
               />
+              {task && practiceVisible && (reportedCanvasStatus === "ready" || reportedCanvasStatus === "updating") &&
+                <FractionPractice key={replay} task={task} es={uiLanguage === "es"} frame={renderFrame}/>}
               {reportedCanvasStatus === "loading" ||
               reportedCanvasStatus === "idle" ? (
                 <span aria-live="polite" role="status">

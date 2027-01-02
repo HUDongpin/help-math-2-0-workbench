@@ -61,6 +61,7 @@ test('G4 L7 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/4/7?mode=focus',
     lesson: 7,
     releaseId: 'lesson-g04-l07-factoring-page-only',
+    storageKey: 'helpmath:g4-l7:page-only-current-js:v1',
     titleEnglish: 'Factoring',
     titleSpanish: null,
   });

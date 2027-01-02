@@ -1,6 +1,8 @@
 import {DescriptorDrivenWholeLessonPlayer} from '@/components/descriptor-driven-whole-lesson-player';
 import {G4L3WholeLessonPlayer} from '@/components/g4-l3-whole-lesson-player';
+import {RememberLesson} from '@/components/remember-lesson';
 import type {PublicAuthStatus} from '@/lib/auth-session';
+import {lastLessonFor} from '@/lib/last-lesson';
 import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
   type NovaClientCapabilities,
@@ -20,6 +22,7 @@ export function WholeLessonCoursePlayer({
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
+  previewSection,
   privateAudioCalibrationAssets,
   privateVb036Behavior,
   registration,
@@ -35,6 +38,8 @@ export function WholeLessonCoursePlayer({
   locale: 'en' | 'es';
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
+  /** A teacher preview: start at this step and save nothing. */
+  previewSection?: string;
   privateAudioCalibrationAssets?: readonly G4L12PrivateAudioCalibrationAsset[];
   privateVb036Behavior?: G4L12Vb036PrivateBehavior;
   registration: WholeLessonCourseRegistration;
@@ -42,21 +47,23 @@ export function WholeLessonCoursePlayer({
   reviewerMode?: boolean;
   strictCompleteMemberCount: number;
 }) {
+  const remember = previewSection ? null : <RememberLesson lesson={lastLessonFor(registration)} />;
   if (registration.player.kind === 'preserved-custom') {
-    return <G4L3WholeLessonPlayer
+    return <>{remember}<G4L3WholeLessonPlayer
       authStatus={authStatus}
       candidateMode={candidateMode}
-      learningEventsEnabled={learningEventsEnabled}
+      learningEventsEnabled={learningEventsEnabled && !previewSection}
       locale={locale}
       novaCapabilities={novaCapabilities}
       novaTutorMode={novaTutorMode}
+      previewSection={previewSection}
       releasePublished={releasePublished}
       reviewerMode={reviewerMode}
       strictCompleteMemberCount={strictCompleteMemberCount}
-    />;
+    /></>;
   }
 
-  return <DescriptorDrivenWholeLessonPlayer
+  return <>{remember}<DescriptorDrivenWholeLessonPlayer
     audioEnabled={audioEnabled}
     authStatus={authStatus}
     candidateMode={candidateMode}
@@ -65,10 +72,11 @@ export function WholeLessonCoursePlayer({
     locale={locale}
     novaCapabilities={novaCapabilities}
     novaTutorMode={novaTutorMode}
+    previewSection={previewSection}
     privateAudioCalibrationAssets={privateAudioCalibrationAssets}
     privateVb036Behavior={privateVb036Behavior}
     releasePublished={releasePublished}
     reviewerMode={reviewerMode}
     strictCompleteMemberCount={strictCompleteMemberCount}
-  />;
+  /></>;
 }

@@ -5,13 +5,13 @@ import type {SourceLessonData} from "../source-lesson-data";
 import React, {
   useEffect,
   useMemo,
-  useReducer,
   useRef,
   useState,
 } from "react";
 import {createPortal} from "react-dom";
 
 import type {AnimationRendererProps} from "../contract";
+import {useSavedQuiz, type SavedQuiz} from "../quiz-record";
 import {SourceQuestionAudioControls} from "../source-question-audio-controls";
 import {createSourceStaticCanvasCandidate} from "../source-static-canvas-candidate";
 import {
@@ -1017,15 +1017,30 @@ export function createCourseG04L03FinalQuizFunctionalRenderer({
   sourceScenario,
 }: FinalQuizFunctionalRendererConfig) {
   const SourceStaticRenderer = sourceCandidate.Renderer;
+  const quiz: SavedQuiz<
+    CourseG04L03Fq002InteractionState,
+    CourseG04L03Fq002InteractionAction
+  > = {
+    animationId,
+    answers: ["answer"],
+    create: createInteractionState,
+    reduce: reduceInteraction,
+    progress: ({questionOrder, responses, score}) => ({
+      answered: responses.length,
+      correct: score,
+      total: questionOrder.length,
+    }),
+  };
 
   return function CourseG04L03FinalQuizFunctionalRenderer(
     props: AnimationRendererProps,
   ) {
-    const [interaction, dispatch] = useReducer(
-      reduceInteraction,
-      props.seed,
-      createInteractionState,
-    );
+    const deterministicEvidenceCapture = isDeterministicEvidenceCapture(props);
+    const [interaction, dispatch] = useSavedQuiz(quiz, {
+      enabled: !deterministicEvidenceCapture,
+      replay: props.replay,
+      seed: props.seed,
+    });
   const [canvasStatus, setCanvasStatus] =
     useState<SourceCanvasStatus>("idle");
   const [sourceCanvasSnapshot, setSourceCanvasSnapshot] =
@@ -1039,8 +1054,6 @@ export function createCourseG04L03FinalQuizFunctionalRenderer({
   const answerTransitionLockRef = useRef(false);
 
   const requestedFrameDomain = props.frameDomain ?? sourceDomain;
-  const deterministicEvidenceCapture =
-    isDeterministicEvidenceCapture(props);
   const interactionEnabled =
     props.frame >= functionalEntryFrame
     && props.frame <= functionalHostFrameEnd
@@ -1134,8 +1147,8 @@ export function createCourseG04L03FinalQuizFunctionalRenderer({
     ],
   );
 
+  // useSavedQuiz starts a new attempt on Replay and otherwise keeps the answers.
   useEffect(() => {
-    dispatch({type: "replay", seed: props.seed});
     setCanvasStatus(interactionEnabled ? "loading" : "idle");
     setSourceCanvasSnapshot(null);
     answerTransitionLockRef.current = false;

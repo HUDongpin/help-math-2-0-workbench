@@ -213,3 +213,70 @@
     padding-inline: 3px;
   }
 }
+
+.platforms, .people {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.platforms button, .people button {
+  background: var(--trial-card);
+  border: 1px solid var(--trial-edge);
+  color: var(--trial-text);
+  width: 100%;
+}
+
+.googleMark {
+  background: #fff;
+  border-radius: 4px;
+  display: grid;
+  padding: 3px;
+}
+
+.dialog .divider {
+  align-items: center;
+  color: var(--trial-muted);
+  display: flex;
+  font-size: 13px;
+  gap: 10px;
+  margin: 14px 0 0;
+}
+
+.divider::before, .divider::after {
+  background: var(--trial-edge);
+  content: '';
+  flex: 1;
+  height: 1px;
+}
+
+.people button {
+  gap: 12px;
+  justify-content: start;
+  padding: 10px 16px;
+  text-align: start;
+}
+
+.people span {
+  display: grid;
+}
+
+.people small {
+  color: var(--trial-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dialog .demoLabel {
+  color: var(--trial-muted);
+  font-size: 13px;
+  margin: 10px 0 -8px;
+}
+
+.demoLabel b {
+  background: var(--trial-soft);
+  border-radius: 8px;
+  color: var(--trial-link);
+  margin-left: 4px;
+  padding: 2px 7px;
+}

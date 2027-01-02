@@ -1,5 +1,6 @@
 .prep {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
   min-width: 0;
   color: var(--ink);
@@ -188,6 +189,73 @@
   border-top: 1px solid var(--hair);
 }
 
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.choices label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--ink-2);
+  font-size: 0.87rem;
+  font-weight: 600;
+}
+
+.choices select,
+.choices input {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--ink-3);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  color-scheme: light;
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+:global([data-theme='dark']) .choices input {
+  color-scheme: dark;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.step + .step {
+  border-top: 1px solid var(--hair);
+}
+
+.step .option {
+  flex: 1;
+  min-width: 0;
+}
+
+.prep .open {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 8px;
+  color: var(--blue-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.prep .open:hover {
+  text-decoration: underline;
+}
+
 .panel > h2 + .option {
   margin-top: 14px;
 }
@@ -261,6 +329,10 @@
 }
 
 .example p + p {
+  margin-top: 12px;
+}
+
+.example > div + div {
   margin-top: 12px;
 }
 
@@ -380,6 +452,9 @@
 
   .actions,
   .preview,
+  .choices,
+  .prep .open,
+  .step:has([aria-pressed="false"]),
   .prep .option[aria-pressed="false"],
   .tick,
   .note {
