@@ -462,7 +462,7 @@ export async function proxyForRequest(request: NextRequest) {
   // explicit origin allowlist. Static course adapters have their own policy.
   const nonce = localeFreeAsset || localeFreeAuthApi || isReferencePath(normalizedLocaleFree)
     ? null : createCspNonce();
-  const reportOnlyCsp = nonce && pageReportOnlyCsp(nonce);
+  const reportOnlyCsp = nonce && pageReportOnlyCsp(nonce, process.env.NODE_ENV === 'production', isLocalAuthEnabled());
   const enforcedCsp = reportOnlyCsp && process.env.NODE_ENV === 'production'
     ? reportOnlyCsp.replace(" 'strict-dynamic'", '') : null;
   // The locale rewrite replaces the visitor's host details, so record a refusal first.
@@ -625,7 +625,10 @@ export default createProxy(loadClerkAwareProxy);
 
 export const config = {
   matcher: [
-    '/((?!api|_next|_vercel|.*\\..*).*)',
+    // Keep ordinary static files off the document proxy, but send dotted HTML
+    // 404s through it so production CSP and the branded not-found document apply.
+    // next.config redirects still run first, so the legacy .htm bookmarks stay intact.
+    '/((?!api|_next|_vercel|.*\\.(?:js|mjs|cjs|css|map|png|jpe?g|gif|svg|webp|ico|avif|woff2?|ttf|otf|eot|mp3|m4a|wav|ogg|mp4|webm|wasm|json|txt|xml|webmanifest|pdf)$).*)',
     '/flash-assets/:path*',
     '/current-js-preview-assets/:path*',
     '/lesson-backgrounds/:path*',

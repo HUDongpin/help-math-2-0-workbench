@@ -36,6 +36,9 @@ test('renderer variants require the public build, matching original and exact de
     const res = await get(url);
     assert.equal(res.status, 200, id);
     assert.equal(res.headers.get('cache-control'), 'private, max-age=31536000, immutable');
+    const denied = await get(path);
+    assert.equal(denied.status, 404, path);
+    assert.match(denied.headers.get('cache-control') ?? '', /no-store/u);
     for (const invalid of [path, path + '?sha256=' + original, url + '&sha256=' + sha256]) {
       assert.equal((await get(invalid)).status, 404, invalid);
     }

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 
 import {NextRequest} from 'next/server';
@@ -7,15 +8,18 @@ import nextConfig from '../next.config';
 import {
   CSP_REPORT_PATH,
   EMBEDDED_COURSE_ADAPTER_REPORT_ONLY_CSP,
+  LOCAL_CLERK_CONNECT_SOURCES,
+  LOCAL_CLERK_SCRIPT_SOURCES,
   pageReportOnlyCsp,
 } from '../lib/csp-report-only';
+import {isClerkLocalAuthConfigurationReady} from '../lib/clerk-local-auth-config';
 import {
   createCspReportBudget,
   parseCspReports,
   redactBlocked,
   redactPath,
 } from '../lib/csp-report.server';
-import {proxyForRequest} from '../proxy';
+import {config as proxyConfig, proxyForRequest} from '../proxy';
 import {POST} from '../app/api/csp-report/route';
 
 const nonceOf = (policy: string) => /'nonce-([^']+)'/u.exec(policy)?.[1];
@@ -59,6 +63,38 @@ test('static fallback and embedded adapter policies remain separate', async () =
 test('production page probe omits eval allowances', () => {
   assert.doesNotMatch(pageReportOnlyCsp('n', true), /unsafe-eval/u);
   assert.match(pageReportOnlyCsp('n', false), /unsafe-eval/u);
+});
+
+test('local Clerk origins enter the page CSP only when local auth is enabled', () => {
+  assert.doesNotMatch(pageReportOnlyCsp('n', true), /clerk/u);
+  assert.ok(pageReportOnlyCsp('n', false, true).includes(LOCAL_CLERK_SCRIPT_SOURCES.trim()));
+  assert.ok(pageReportOnlyCsp('n', true, true).includes(LOCAL_CLERK_CONNECT_SOURCES.trim()));
+});
+
+test('production local Clerk cannot become ready, so clerkSyntheticBuild stays development-only', async () => {
+  assert.equal(isClerkLocalAuthConfigurationReady({
+    NODE_ENV: 'production',
+    CLERK_LOCAL_AUTH_ENABLED: 'true',
+    CLERK_LOCAL_AUTH_ORIGIN: 'http://127.0.0.1:3000/',
+    CLERK_SECRET_KEY: 'sk_test_synthetic',
+    NEXT_PUBLIC_CLERK_KEYLESS_DISABLED: 'true',
+    NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from('synthetic.clerk.accounts.dev$').toString('base64')}`,
+  }), false);
+  const nextConfigSource = await readFile(new URL('../next.config.ts', import.meta.url), 'utf8');
+  assert.match(nextConfigSource, /HELP_MATH_CLERK_SYNTHETIC_BUILD[\s\S]*NODE_ENV === 'development'/u);
+  const proxySource = await readFile(new URL('../proxy.ts', import.meta.url), 'utf8');
+  assert.match(proxySource, /pageReportOnlyCsp\(nonce, process\.env\.NODE_ENV === 'production', isLocalAuthEnabled\(\)\)/u);
+});
+
+test('dotted HTML 404s use the branded document instead of a nonce-less Next error page', async () => {
+  for (const path of ['/missing.htm', '/foo.html', '/foo.bar']) {
+    const response = await proxyForRequest(new NextRequest('https://www.helpmath.ai' + path));
+    assert.equal(response.status, 404, path);
+    assert.match(await response.text(), /Page not found/u, path);
+  }
+  const documentMatcher = proxyConfig.matcher[0] ?? '';
+  assert.match(documentMatcher, /js\|mjs\|cjs\|css/u);
+  assert.doesNotMatch(documentMatcher, /\.\*\\\.\.\*/u);
 });
 
 test('reports are redacted: origin only, path only, no samples', () => {

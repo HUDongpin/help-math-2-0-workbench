@@ -1,6 +1,10 @@
 import {
   CSP_REPORTING_ENDPOINTS_HEADER,
   EMBEDDED_COURSE_ADAPTER_REPORT_ONLY_CSP,
+  LOCAL_CLERK_CONNECT_SOURCES,
+  LOCAL_CLERK_FRAME_SOURCES,
+  LOCAL_CLERK_IMAGE_SOURCES,
+  LOCAL_CLERK_SCRIPT_SOURCES,
 } from './lib/csp-report-only';
 import type {NextConfig} from 'next';
 import type {webpack as Webpack} from 'next/dist/compiled/webpack/webpack';
@@ -184,18 +188,10 @@ const novaFullStackFakeTransportRequested = [
   process.env.NOVA_TEST_FAKE_TRANSPORT_RECEIPT_PATH,
 ].some((value) => value !== undefined);
 const localClerkAuthBuild = isClerkLocalAuthConfigurationReady(process.env);
-const localClerkScriptSources = localClerkAuthBuild
-  ? ' https://*.clerk.accounts.dev https://*.clerk.com https://*.protect.clerk.com'
-  : '';
-const localClerkConnectSources = localClerkAuthBuild
-  ? ' https://api.clerk.com https://*.clerk.accounts.dev https://*.clerk.com https://*.protect.clerk.com https://img.clerk.com'
-  : '';
-const localClerkImageSources = localClerkAuthBuild
-  ? ' https://img.clerk.com'
-  : '';
-const localClerkFrameSources = localClerkAuthBuild
-  ? ' https://*.protect.clerk.com'
-  : '';
+const localClerkScriptSources = localClerkAuthBuild ? LOCAL_CLERK_SCRIPT_SOURCES : '';
+const localClerkConnectSources = localClerkAuthBuild ? LOCAL_CLERK_CONNECT_SOURCES : '';
+const localClerkImageSources = localClerkAuthBuild ? LOCAL_CLERK_IMAGE_SOURCES : '';
+const localClerkFrameSources = localClerkAuthBuild ? LOCAL_CLERK_FRAME_SOURCES : '';
 if (g4L3WholeLessonPackageBuild && g5L4WholeLessonPackageBuild) {
   throw new Error(
     'G4 L3 and G5 L4 standalone package builds are mutually exclusive.',
@@ -476,7 +472,10 @@ const nextConfig: NextConfig = {
         // Do not mark it immutable: most of these paths are stable and the
         // bytes can change. An explicit revalidation header is set below so
         // the prefix cannot fall through to a long-lived cache.
-        source: '/((?!flash-assets/courses/).*)',
+        // Hashed lesson-renderers are also static under public/. Vercel applies
+        // this headers() rule to those files, so they must stay off no-store
+        // and receive the same private immutable policy as proxy.ts.
+        source: '/((?!flash-assets/courses/|lesson-renderers/).*)',
         headers: [{key: 'Cache-Control', value: 'private, no-store, max-age=0'}],
       }, {
         source: '/:path*',
@@ -522,6 +521,14 @@ const nextConfig: NextConfig = {
             key: 'X-Robots-Tag',
             value: 'noindex, nofollow, noarchive, noimageindex',
           },
+        ],
+      },
+      {
+        // Content-hashed Canvas renderer variants. Match proxy.ts so Vercel
+        // static delivery keeps the private immutable revisit cache.
+        source: '/lesson-renderers/:file*',
+        headers: [
+          {key: 'Cache-Control', value: 'private, max-age=31536000, immutable'},
         ],
       },
       {
