@@ -416,20 +416,27 @@ export async function proxyForRequest(request: NextRequest) {
     || originalPath.startsWith('/en/')
     || originalPath === '/es'
     || originalPath.startsWith('/es/');
-  // Issue #35 step 1: document requests get a per-request nonce and a
-  // Report-Only policy. Next.js reads the nonce from this request header and
-  // stamps it on its own scripts. The enforced CSP in next.config.ts is
-  // unchanged; this header only produces violation reports.
-  const reportOnlyCsp = localeFreeAsset || localeFreeAuthApi || isReferencePath(normalizedLocaleFree)
-    ? null
-    : pageReportOnlyCsp(createCspNonce());
+  // The document and Next's inline bootstrap must share one fresh nonce.
+  // Probe strict-dynamic separately while parser-loaded scripts use the
+  // explicit origin allowlist. Static course adapters have their own policy.
+  const nonce = localeFreeAsset || localeFreeAuthApi || isReferencePath(normalizedLocaleFree)
+    ? null : createCspNonce();
+  const reportOnlyCsp = nonce && pageReportOnlyCsp(nonce);
+  const enforcedCsp = reportOnlyCsp && process.env.NODE_ENV === 'production'
+    ? reportOnlyCsp.replace(" 'strict-dynamic'", '') : null;
   // The locale rewrite replaces the visitor's host details, so record a refusal first.
   const pilotBlocked = process.env.HELP_MATH_TEXAS_PILOT === '1'
     && !texasEnabled(process.env, pilotHost(request.headers));
   const forwarded = reportOnlyCsp || pilotBlocked
     ? (() => {
         const headers = new Headers(request.headers);
-        if (reportOnlyCsp) headers.set('content-security-policy-report-only', reportOnlyCsp);
+        if (nonce && reportOnlyCsp) {
+          headers.set('x-nonce', nonce);
+          headers.set('content-security-policy-report-only', reportOnlyCsp);
+          // Never let a caller supply Next's bootstrap nonce.
+          if (enforcedCsp) headers.set('content-security-policy', enforcedCsp);
+          else headers.delete('content-security-policy');
+        }
         if (pilotBlocked) headers.set(PILOT_BLOCKED_HEADER, '1');
         return {request: {headers}};
       })()
@@ -450,6 +457,7 @@ export async function proxyForRequest(request: NextRequest) {
         rewritten.pathname = `/${routing.defaultLocale}${originalPath === '/' ? '' : originalPath}`;
         return NextResponse.rewrite(rewritten, forwarded);
       })();
+  if (enforcedCsp) response.headers.set('Content-Security-Policy', enforcedCsp);
   if (reportOnlyCsp) response.headers.set('Content-Security-Policy-Report-Only', reportOnlyCsp);
 
   const sharedCourse = matchG678CurrentJsExperienceCoursePath(normalizedLocaleFree);

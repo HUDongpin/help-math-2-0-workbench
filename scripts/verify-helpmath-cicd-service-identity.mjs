@@ -133,6 +133,8 @@ export function validateServiceIdentityDocuments(documents) {
     "response body exceeded the bounded size",
     "containsOidcToken: false",
     "formalPublishedReleaseClaim",
+    "x-helpmath-deployment-digest",
+    "digest === expected",
     "x-helpmath-vercel-project-id",
     "x-helpmath-vercel-deployment-url",
     "x-helpmath-git-commit-sha",

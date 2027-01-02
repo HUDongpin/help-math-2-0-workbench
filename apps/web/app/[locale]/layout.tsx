@@ -69,6 +69,8 @@ export default async function LocaleLayout({
   const {locale} = await params;
   if (!routing.locales.some((candidate) => candidate === locale)) notFound();
   const appLocale = locale as Locale;
+  // Reading request headers also prevents prerendering a stale nonce.
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const localTexas = process.env.HELP_MATH_TEXAS_PILOT === '1'
     && texasEnabled(process.env, pilotHost(await headers()));
   let contentSlot = children;
@@ -109,6 +111,7 @@ export default async function LocaleLayout({
     <html data-scroll-behavior="smooth" lang={locale} suppressHydrationWarning>
       <head>
         <script
+          nonce={nonce}
           async
           blocking="render"
           data-help-math-theme-bootstrap="true"
@@ -116,6 +119,7 @@ export default async function LocaleLayout({
           src="/learning-theme-bootstrap.js"
         />
         <script
+          nonce={nonce}
           dangerouslySetInnerHTML={{__html: organizationData}}
           id="help-math-organization"
           type="application/ld+json"

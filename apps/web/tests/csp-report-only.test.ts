@@ -33,8 +33,7 @@ test('document requests get a fresh nonce in a Report-Only header, forwarded to 
   // Next.js reads the nonce from the forwarded request header.
   assert.equal(first.headers.get('x-middleware-request-content-security-policy-report-only'), a);
   assert.equal(second.headers.get('x-middleware-request-content-security-policy-report-only'), b);
-  // The proxy never sets an enforced CSP.
-  assert.equal(first.headers.get('content-security-policy'), null);
+  assert.equal(first.headers.get('x-middleware-request-x-nonce'), nonceOf(a));
 });
 
 test('asset requests do not get a page nonce policy', async () => {
@@ -42,14 +41,14 @@ test('asset requests do not get a page nonce policy', async () => {
   assert.equal(response.headers.get('content-security-policy-report-only'), null);
 });
 
-test('the enforced CSPs are unchanged and the probes sit beside them', async () => {
+test('static fallback and embedded adapter policies remain separate', async () => {
   const rules = await nextConfig.headers!();
   const all = rules.flatMap((rule) => rule.headers.map((h) => ({source: rule.source, ...h})));
   const enforced = all.filter((h) => h.key === 'Content-Security-Policy');
   assert.equal(enforced.length >= 2, true);
   for (const h of enforced) {
     assert.doesNotMatch(h.value, /nonce-|report-uri|report-to/u);
-    assert.match(h.value, /script-src 'self' 'unsafe-inline'/u);
+    if (process.env.NODE_ENV !== 'production' || h.source.startsWith('/flash-assets/')) assert.match(h.value, /script-src 'self' 'unsafe-inline'/u);
   }
   const adapter = all.find((h) => h.source === '/flash-assets/courses/:path*' && h.key === 'Content-Security-Policy-Report-Only');
   assert.equal(adapter?.value, EMBEDDED_COURSE_ADAPTER_REPORT_ONLY_CSP);
@@ -123,5 +122,30 @@ test('report route logs redacted lines and rejects bad input', async () => {
     assert.ok(pulled < 30, `read ${pulled} chunks`);
   } finally {
     console.info = original;
+  }
+});
+
+test('production EN/ES documents enforce unique nonces, ignoring client overrides', async () => {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = env.NODE_ENV;
+  env.NODE_ENV = 'production';
+  const seen = new Set();
+  try {
+    for (const path of ['/', '/es', '/courses/4/3', '/es/courses/4/3']) {
+      const response = await proxyForRequest(new NextRequest('https://www.helpmath.ai' + path, {
+        headers: {'x-nonce': 'caller', 'content-security-policy': "script-src 'nonce-caller'"},
+      }));
+      const policy = response.headers.get('content-security-policy')!;
+      const nonce = nonceOf(policy);
+      assert.ok(nonce && nonce !== 'caller' && !seen.has(nonce));
+      seen.add(nonce);
+      assert.equal(response.headers.get('x-middleware-request-content-security-policy'), policy);
+      assert.equal(response.headers.get('x-middleware-request-x-nonce'), nonce);
+      assert.equal(nonceOf(response.headers.get('content-security-policy-report-only')!), nonce);
+      assert.doesNotMatch(policy.match(/script-src [^;]+/u)![0], /unsafe-inline|unsafe-eval/u);
+    }
+  } finally {
+    if (previous === undefined) delete env.NODE_ENV;
+    else env.NODE_ENV = previous;
   }
 });

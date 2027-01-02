@@ -1,3 +1,4 @@
+import {createHash} from "node:crypto";
 import {countAssetChecks, lessonBackground, openingAssets, verifyAssetResponse} from "./helpmath-course-assets.mjs";
 import {verifyRoster} from "../../apps/web/scripts/release-roster.mjs";
 import {readFile} from "node:fs/promises";
@@ -7,11 +8,7 @@ const DEPLOYMENT_ID = /^dpl_[A-Za-z0-9]+$/u;
 const STATUS_CONTEXT = /^[A-Za-z0-9][A-Za-z0-9 .:_/-]{0,99}$/u;
 const MAX_RESPONSE_BYTES = 5 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 20_000;
-export const DEPLOYMENT_PROVENANCE_HEADERS = Object.freeze({
-  gitSha: "x-helpmath-git-commit-sha",
-  projectId: "x-helpmath-vercel-project-id",
-  deploymentUrl: "x-helpmath-vercel-deployment-url",
-});
+export const DEPLOYMENT_DIGEST_HEADER = "x-helpmath-deployment-digest";
 
 function invariant(condition, message) {
   if (!condition) throw new Error(message);
@@ -456,24 +453,14 @@ function requestHeaders({mode, oidcToken, policy}) {
 }
 
 function validateResponseDeploymentProvenance({response, path, policy, deploymentUrl, gitSha}) {
-  const observed = {
-    projectId: response.headers.get(DEPLOYMENT_PROVENANCE_HEADERS.projectId),
-    deploymentUrl: response.headers.get(DEPLOYMENT_PROVENANCE_HEADERS.deploymentUrl),
-    gitSha: response.headers.get(DEPLOYMENT_PROVENANCE_HEADERS.gitSha),
-  };
-  invariant(
-    observed.projectId === policy.vercel.projectId,
-    `route ${path} deployment provenance project id drifted`,
-  );
-  invariant(
-    observed.deploymentUrl === deploymentUrl,
-    `route ${path} deployment provenance URL drifted`,
-  );
-  invariant(
-    observed.gitSha === gitSha,
-    `route ${path} deployment provenance Git SHA drifted`,
-  );
-  return observed;
+  const projectId = policy.vercel.projectId;
+  const expected = createHash("sha256").update(JSON.stringify([projectId, deploymentUrl, gitSha])).digest("hex");
+  const digest = response.headers.get(DEPLOYMENT_DIGEST_HEADER);
+  invariant(digest === expected, `route ${path} deployment provenance digest drifted`);
+  for (const name of ["x-helpmath-vercel-project-id", "x-helpmath-vercel-deployment-url", "x-helpmath-git-commit-sha"]) {
+    invariant(!response.headers.has(name), `route ${path} leaked deployment metadata`);
+  }
+  return {projectId, deploymentUrl, gitSha, digest};
 }
 
 export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl = fetch, loadAssets = openingAssets, now = () => new Date()}) {
@@ -654,6 +641,7 @@ export async function runSmoke({policy, mode, deployment, oidcToken, fetchImpl =
     },
     observedDomainDeploymentIdentity: {
       origin: baseOrigin,
+      digest: observedDeploymentIdentity.digest,
       projectId: observedDeploymentIdentity.projectId,
       deploymentUrl: observedDeploymentIdentity.deploymentUrl,
       gitSha: observedDeploymentIdentity.gitSha,

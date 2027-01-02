@@ -5,7 +5,7 @@ import {readFile} from "node:fs/promises";
 import test from "node:test";
 import vm from "node:vm";
 import {
-  DEPLOYMENT_PROVENANCE_HEADERS,
+  DEPLOYMENT_DIGEST_HEADER,
   requestGithubOidcToken,
   runSmoke,
   validateDispatch,
@@ -60,9 +60,9 @@ function provenanceHeaders(overrides = {}) {
     ...overrides,
   };
   return {
-    [DEPLOYMENT_PROVENANCE_HEADERS.projectId]: provenance.projectId,
-    [DEPLOYMENT_PROVENANCE_HEADERS.deploymentUrl]: provenance.deploymentUrl,
-    [DEPLOYMENT_PROVENANCE_HEADERS.gitSha]: provenance.gitSha,
+    [DEPLOYMENT_DIGEST_HEADER]: createHash("sha256").update(JSON.stringify([
+      provenance.projectId, provenance.deploymentUrl, provenance.gitSha,
+    ])).digest("hex"),
   };
 }
 
@@ -146,9 +146,8 @@ test("the restored roster preserves every grade and shared module, including non
 
 test("application responses expose only fail-closed build provenance fields", () => {
   assert.match(nextConfigSource, /source: '\/:path\*'/u);
-  for (const headerName of Object.values(DEPLOYMENT_PROVENANCE_HEADERS)) {
-    assert.match(nextConfigSource, new RegExp(headerName, "iu"));
-  }
+  assert.match(nextConfigSource, new RegExp(DEPLOYMENT_DIGEST_HEADER, "iu"));
+  assert.doesNotMatch(nextConfigSource, /X-Helpmath-(?:Vercel-Project-ID|Vercel-Deployment-URL|Git-Commit-SHA)/iu);
   assert.match(nextConfigSource, /process\.env\.VERCEL_PROJECT_ID/u);
   assert.match(nextConfigSource, /process\.env\.VERCEL_URL/u);
   assert.match(nextConfigSource, /process\.env\.VERCEL_GIT_COMMIT_SHA/u);
@@ -402,7 +401,9 @@ test("missing resources, same-size substitutions, redirects, wrong deployments a
     ["data", page => { page.body = Buffer.alloc(testBytes.length + 1); }, /oversized response/u],
     ["data", page => { page.headers["cache-control"] = "public"; }, /must be private/u],
     ["sharedAudio", page => { delete page.headers["x-robots-tag"]; }, /missing noindex/u],
-    ["reading", page => { page.headers[DEPLOYMENT_PROVENANCE_HEADERS.gitSha] = "0".repeat(40); }, /provenance Git SHA/u],
+    ["reading", page => { page.headers[DEPLOYMENT_DIGEST_HEADER] = "0".repeat(64); }, /provenance digest/u],
+    ...["x-helpmath-vercel-project-id", "x-helpmath-vercel-deployment-url", "x-helpmath-git-commit-sha"].map(name =>
+      ["script", page => { page.headers[name] = "unexpected"; }, /leaked deployment metadata/u]),
     ["sharedImage", page => { page.status = 404; }, /sharedImage status/u],
     ["sharedImage", page => { page.headers["content-type"] = "image/svg+xml"; }, /content type/u],
     ["denied", page => { page.status = 200; }, /denied status/u],
@@ -471,6 +472,7 @@ test("candidate smoke checks all 304 protected routes and emits no token or resp
     gitSha,
   });
   assert.deepEqual(receipt.observedDomainDeploymentIdentity, {
+    digest: provenanceHeaders()[DEPLOYMENT_DIGEST_HEADER],
     origin: deploymentUrl,
     projectId: activePolicy.vercel.projectId,
     deploymentUrl,
@@ -711,6 +713,7 @@ test("public postflight checks routes plus exact apex path and query preservatio
   });
   assert.equal(receipt.vercel.accessIdentity, "public-domain");
   assert.deepEqual(receipt.observedDomainDeploymentIdentity, {
+    digest: provenanceHeaders()[DEPLOYMENT_DIGEST_HEADER],
     origin: "https://www.helpmath.ai",
     projectId: activePolicy.vercel.projectId,
     deploymentUrl,
@@ -730,22 +733,22 @@ test("public postflight rejects missing or mismatched deployment provenance", as
     {
       label: "missing",
       provenance: null,
-      pattern: /provenance project id drifted/iu,
+      pattern: /provenance digest drifted/iu,
     },
     {
       label: "wrong project",
       provenance: {projectId: "prj_wrong"},
-      pattern: /provenance project id drifted/iu,
+      pattern: /provenance digest drifted/iu,
     },
     {
       label: "same SHA but wrong deployment",
       provenance: {deploymentUrl: "https://different-deployment.vercel.app"},
-      pattern: /provenance URL drifted/iu,
+      pattern: /provenance digest drifted/iu,
     },
     {
       label: "right deployment but wrong SHA",
       provenance: {gitSha: "a".repeat(40)},
-      pattern: /provenance Git SHA drifted/iu,
+      pattern: /provenance digest drifted/iu,
     },
   ];
   for (const item of cases) {
@@ -786,7 +789,7 @@ test("public postflight rejects an alias change during the route sweep", async (
         });
       },
     }),
-    /provenance URL drifted/iu,
+    /provenance digest drifted/iu,
   );
   assert.equal(publicRouteResponses, 2);
 });
@@ -932,16 +935,16 @@ test("proposed build provenance executes with valid and invalid provider fields"
   );
   const execute = env => JSON.parse(vm.runInNewContext(
     declarations + headers + "JSON.stringify(deploymentProvenanceHeaders)",
-    {process: {env}, URL},
+    {process: {env}, URL, createHash},
   ));
   const valid = {VERCEL_PROJECT_ID: policy.vercel.projectId, VERCEL_URL: "helpmath-example-team.vercel.app", VERCEL_GIT_COMMIT_SHA: gitSha};
-  assert.deepEqual(execute(valid).map(row => row.value), [policy.vercel.projectId, deploymentUrl, gitSha]);
-  assert.deepEqual(execute({}).map(row => row.value), ["unavailable", "unavailable", "unavailable"]);
+  assert.deepEqual(execute(valid), [{key: "X-Helpmath-Deployment-Digest", value: provenanceHeaders()[DEPLOYMENT_DIGEST_HEADER]}]);
+  assert.deepEqual(execute({}).map(row => row.value), ["unavailable"]);
   for (const bad of ["example.org", "user@helpmath-example-team.vercel.app", "helpmath-example-team.vercel.app/path", "helpmath-example-team.vercel.app?x=1", "helpmath-example-team.vercel.app:443"]) {
-    assert.equal(execute({...valid, VERCEL_URL: bad})[1].value, "unavailable");
+    assert.equal(execute({...valid, VERCEL_URL: bad})[0].value, "unavailable");
   }
   assert.equal(execute({...valid, VERCEL_PROJECT_ID: "prj_other"})[0].value, "unavailable");
-  assert.equal(execute({...valid, VERCEL_GIT_COMMIT_SHA: "invalid"})[2].value, "unavailable");
+  assert.equal(execute({...valid, VERCEL_GIT_COMMIT_SHA: "invalid"})[0].value, "unavailable");
 });
 
 

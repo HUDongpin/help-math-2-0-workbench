@@ -1,10 +1,5 @@
-/**
- * Issue #35 step 1: a nonce-based Content-Security-Policy that runs in
- * Report-Only mode beside the enforced policy in next.config.ts. Nothing here
- * changes what the browser enforces; it only reports what a strict policy
- * would have blocked, so the enforced CSP can be tightened from evidence.
- */
-
+/** Dynamic HTML enforces a nonce in production. The parallel report-only
+ * policy also probes strict-dynamic. Static adapters keep separate rules. */
 export const CSP_REPORT_PATH = '/api/csp-report';
 export const CSP_REPORT_GROUP = 'csp-report-only';
 export const CSP_REPORTING_ENDPOINTS_HEADER = `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"`;

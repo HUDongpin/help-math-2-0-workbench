@@ -285,7 +285,7 @@ const securityHeaders = [
       `frame-src 'self' https://challenges.cloudflare.com${localClerkFrameSources}`,
       `img-src 'self' data: blob:${localClerkImageSources}`,
       "object-src 'none'",
-      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval' 'wasm-unsafe-eval'"} https://challenges.cloudflare.com${localClerkScriptSources}`,
+      `script-src 'self'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'"} https://challenges.cloudflare.com${localClerkScriptSources}`,
       "style-src 'self' 'unsafe-inline'",
       "worker-src 'self' blob:"
     ].join('; ')
@@ -302,20 +302,16 @@ const securityHeaders = [
   {key: 'X-Frame-Options', value: 'DENY'}
 ];
 
-const deploymentProvenanceHeaders = [
-  {
-    key: 'X-Helpmath-Vercel-Project-ID',
-    value: helpMathVercelProjectId,
-  },
-  {
-    key: 'X-Helpmath-Vercel-Deployment-URL',
-    value: helpMathVercelDeploymentUrl,
-  },
-  {
-    key: 'X-Helpmath-Git-Commit-SHA',
-    value: helpMathVercelGitCommitSha,
-  },
-];
+// A single binding lets both release checks compare the complete provider
+// tuple on every response without advertising the deployment host or IDs.
+const deploymentProvenanceHeaders = [{
+  key: 'X-Helpmath-Deployment-Digest',
+  value: [helpMathVercelProjectId, helpMathVercelDeploymentUrl, helpMathVercelGitCommitSha].includes('unavailable')
+    ? 'unavailable'
+    : createHash('sha256').update(JSON.stringify([
+        helpMathVercelProjectId, helpMathVercelDeploymentUrl, helpMathVercelGitCommitSha,
+      ])).digest('hex'),
+}];
 
 const embeddedCourseAdapterHeaders = [
   {
