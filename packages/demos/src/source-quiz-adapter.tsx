@@ -5,6 +5,7 @@ import {createPortal} from 'react-dom';
 import type {AnimationModule, AnimationRendererProps} from './contract';
 import {createSourceStaticCanvasCandidate, type SourceStaticCanvasCandidateConfig} from './source-static-canvas-candidate';
 import {assertSourceLessonDataFor, type SourceLessonData} from './source-lesson-data';
+import {reviewedQuizDrawing} from './quiz-math';
 import {sourceQuizOrder} from './source-quiz-sequence';
 import {SourceQuestionAudioControls} from './source-question-audio-controls';
 import {useSavedQuiz, type SavedQuiz} from './quiz-record';
@@ -52,6 +53,8 @@ export function withSourceQuiz(module: AnimationModule, lessonData: SourceLesson
     useEffect(() => { if(props.paused) props.onLessonHostRequest?.({type:'stop-audio'}); }, [props.paused,props.onLessonHostRequest]);
     useEffect(() => {setTarget(props.pageInteractionCompanionTargetId ? document.getElementById(props.pageInteractionCompanionTargetId) : null);},[props.pageInteractionCompanionTargetId]);
     const state = visual.getFrameState(question.frame,{...props,lang:'en',scenario:'source-static-frame',frameDomain:contract.frameDomain});
+    const drawing = props.entryStateSha256 ? null :
+      reviewedQuizDrawing(module.key, contract.sourceSwfSha256, question.number, spanish);
     const controls = <section data-source-quiz={module.key} data-source-question={finished ? 'complete' : question.number}
       data-source-question-frame={question.frame} data-source-selection-seed={seed} aria-label={spanish ? 'Actividad de preguntas' : 'Question activity'}
       style={{padding:12,background:'#f6faff',color:'#123',width:'100%',boxSizing:'border-box'}}>
@@ -72,7 +75,7 @@ export function withSourceQuiz(module: AnimationModule, lessonData: SourceLesson
       {finished && <p>{quiz.progress({seed,order,responses,cursor}).correct} / {order.length}</p>}
       <button type="button" style={{...buttonStyle,marginTop:10}} onClick={()=>{stop();dispatch({type:'reset'});props.onReplay?.();}}>{spanish?'Repetir':'Replay activity'}</button>
     </section>;
-    return <><div data-source-quiz-visual={module.key} style={{height:"100%",width:"100%"}}><Base {...props} lang="en" scenario="source-static-frame" frame={question.frame} frameDomain={contract.frameDomain} state={state}/></div>{target?createPortal(controls,target):controls}</>;
+    return <><div data-source-quiz-visual={module.key} style={{height:"100%",width:"100%"}}>{drawing ?? <Base {...props} lang="en" scenario="source-static-frame" frame={question.frame} frameDomain={contract.frameDomain} state={state}/>}</div>{target?createPortal(controls,target):controls}</>;
   }
   function Renderer(props: AnimationRendererProps) {return <Session key={`${props.replay ?? 0}:${props.uiLanguage ?? props.lang}:${props.seed}`} {...props}/>;}
   return Object.freeze({...module,transport:undefined,Renderer});

@@ -181,6 +181,23 @@ test('renumbered canvas imports recover only exact archived bytes', () => {
   }
 });
 
+test('a shared chunk may register its canvas renderer under a different module number', () => {
+  const chunk = 'static/chunks/2837-e3884092ddd81909.js';
+  const script = 'static/chunks/10029.0123456789abcdef.js';
+  const previous = 'static/chunks/10029.33891d35c9d5516d.js';
+  const header = Buffer.from('(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[2837],{4802:(e,a,s)=>{},25218:(e,a,s)=>{}}]);');
+  const archived = Buffer.from('const canvas=t(6206);');
+  const hash = createHash('sha256').update(archived).digest('hex');
+  for (const suffix of ['', 'unexpected()']) {
+    const lesson = Buffer.from('const canvas=t(25218);' + suffix);
+    const active = [[chunk, header.length, ''], [script, lesson.length, '']] as const;
+    const plan = retentionPlan([[previous, archived.length, hash]], active);
+    const restored = restoreCanvasImports(active, plan.missing, plan.byHash, name => name === chunk ? header : lesson);
+    assert.deepEqual(restored.get(previous), suffix ? undefined : archived);
+    assert.equal(plan.byHash.has(hash), !suffix);
+  }
+});
+
 test('retention follows the renumbered shared player among other lazy chunks', async () => {
   const files = previousFiles(oldInventory).map(row => row[0]);
   const player = 'static/chunks/83712.9a76950aeea6118f.js';
@@ -195,6 +212,36 @@ test('retention follows the renumbered shared player among other lazy chunks', a
   for (const invalid of [[], [player, other]]) {
     await assert.rejects(retainPreviousFiles(oldInventory, active, invalid, 'new.example', unexpected, unexpected),
       /unexpected active player/u);
+  }
+});
+
+test('active lazy files accept an 8-hex webpack chunk id and reject unsafe names', async () => {
+  const files = previousFiles(oldInventory).map(row => row[0]);
+  const pinned = 'static/chunks/cfdfcc00.ad9184456ae8e01c.js';
+  const observed = 'static/chunks/db261188.56c9d5ea1fa4301b.js';
+  const player = 'static/chunks/83712.9a76950aeea6118f.js';
+  const other = 'static/chunks/95120.b7f65b986ca0a94d.js';
+  const remaining = files.slice(1).filter(name => name !== previousPlayer.filename && name !== pinned);
+  const active = [player, other, observed, ...remaining].sort();
+  const shared = ['static/chunks/17300-36f4751925b0e1e4.js', player];
+  const unexpected = (): never => { throw new Error('unexpected access'); };
+  assert.equal(active.length, 4228);
+  assert(active.includes(observed) && !active.includes(pinned));
+  // The renamed 8-hex chunk must pass the file-list gate and reach byte checks.
+  await assert.rejects(retainPreviousFiles(oldInventory, active, shared, 'new.example', () => Buffer.alloc(0), unexpected),
+    /same path has different bytes/u);
+  for (const invalid of [
+    'static/chunks/db26118.56c9d5ea1fa4301b.js',
+    'static/chunks/db261188a.56c9d5ea1fa4301b.js',
+    'static/chunks/DB261188.56c9d5ea1fa4301b.js',
+    'static/chunks/db261188.56c9d5ea1fa4301.js',
+    'static/chunks/framework.56c9d5ea1fa4301b.js',
+    'static/chunks/../db261188.56c9d5ea1fa4301b.js',
+    'static/chunks/db261188.56c9d5ea1fa4301b.js.map',
+  ]) {
+    const list = active.map(name => name === observed ? invalid : name).sort();
+    await assert.rejects(retainPreviousFiles(oldInventory, list, shared, 'new.example', unexpected, unexpected),
+      /invalid active file list/u);
   }
 });
 

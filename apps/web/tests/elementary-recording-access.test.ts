@@ -7,6 +7,8 @@ import {CONTROLLED_CURRENT_JS_PREVIEW, CONTROLLED_PREVIEW_COURSES} from '../lib/
 import {CURRENT_JS_1751_PUBLIC_PRODUCTION} from '../lib/current-js-1751-public-production';
 import {elementaryRecordingAllowed} from '../lib/elementary-recording-access';
 import {proxyForRequest} from '../proxy';
+import quiz from '../../../packages/demos/src/math-quiz-readings.json';
+import lesson from '../../../packages/demos/src/math-lesson-readings.json';
 
 const origin = 'http://127.0.0.1:3467';
 const local = new URL(origin);
@@ -55,6 +57,23 @@ test('both recording routes deny direct, cross-site and other-lesson access befo
   delete env.VERCEL_ENV;
   try {
     for (const prefix of ['/flash-assets/', '/current-js-preview-assets/']) {
+      for (const [key, pin] of [...Object.entries(quiz), ...Object.entries(lesson)]) {
+        const path = origin + prefix + 'math-revisions/' + key;
+        const owner = key.includes('course-g03-') ? '/courses/3/1' : '/courses/4/2';
+        const read = (digest: string, ref = owner) =>
+          proxyForRequest(new NextRequest(path + digest, {headers: headers(ref)}));
+        const search = '?sha256=' + pin.sha256;
+        const result = await read(search, '/es' + owner);
+        assert.equal(result.status, 200, key);
+        assert.match(result.headers.get('cache-control') ?? '', /private, no-store/);
+        assert.equal(result.headers.get('cross-origin-resource-policy'), 'same-origin');
+        if (prefix === '/flash-assets/') assert.equal(result.headers.get('x-middleware-rewrite'),
+          'http://localhost:' + local.port + '/current-js-preview-assets/math-revisions/' + key + search);
+        assert.equal((await read(search, '/courses/4/3')).status, 404);
+        assert.equal((await read('?sha256=' + pin.originalSha256)).status, 404);
+        assert.equal((await read(search + '&extra=1')).status, 404);
+        assert.equal((await read('')).status, 404);
+      }
       const url = origin + prefix + 'courses/course-g03-l01-ir-001-f1ec7620/audio/source-intro-0.mp3';
       const request = async (h: Headers, method='GET') => proxyForRequest(new NextRequest(url, {headers: h, method}));
       const audio = headers('/courses/3/1?mode=focus');
