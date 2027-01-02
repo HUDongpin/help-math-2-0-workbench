@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import sitemap, {dynamic} from '../app/sitemap';
+import {pageAlternates} from '../lib/metadata';
 import {CURRENT_JS_1751_PUBLIC_PRODUCTION as PROFILE, CURRENT_JS_1751_PUBLIC_PROJECT as PROJECT} from '../lib/current-js-1751-public-production';
 import {controlledPreviewCoursePathAvailable, isControlledCurrentJsPreview} from '../lib/controlled-current-js-preview';
 import {availableLearningLessons} from '../lib/learning-lesson-availability.server';
@@ -52,6 +53,19 @@ test('production sitemap lists only routes the production profile serves with 20
   }
   for (const excluded of ['/courses', '/privacy', '/terms', '/es/privacy', '/es/terms']) {
     assert.ok(!entries.some(({url}) => url === `${SITE}${excluded}`), excluded);
+  }
+}));
+
+test('canonical and alternate links use the same bilingual routes as the sitemap', () => withProductionProfile(() => {
+  for (const {url, alternates} of sitemap()) {
+    const {pathname} = new URL(url);
+    const locale = /^\/es(?:\/|$)/u.test(pathname) ? 'es' : 'en';
+    const route = locale === 'es' ? pathname.slice(3) || '/' : pathname;
+    const links = pageAlternates(locale, route);
+    assert.equal(links.canonical, url);
+    assert.equal(links.languages.en, alternates?.languages?.en);
+    assert.equal(links.languages.es, alternates?.languages?.es);
+    assert.equal(links.languages['x-default'], links.languages.en);
   }
 }));
 

@@ -4,27 +4,25 @@ import type {Locale, PageMetadata} from '@/content/types';
 
 import {getSiteUrl, localizedPath, SITE_NAME} from './site';
 
-export function createPageMetadata(
-  locale: Locale,
-  page: PageMetadata,
-  path = '/'
-): Metadata {
+export function pageAlternates(locale: Locale, path: string) {
   const siteUrl = getSiteUrl();
   const canonical = new URL(localizedPath(locale, path), siteUrl).toString();
   const english = new URL(localizedPath('en', path), siteUrl).toString();
   const spanish = new URL(localizedPath('es', path), siteUrl).toString();
 
+  return {canonical, languages: {en: english, es: spanish, 'x-default': english}};
+}
+
+export function createPageMetadata(
+  locale: Locale,
+  page: PageMetadata,
+  path = '/'
+): Metadata {
+  const alternates = pageAlternates(locale, path);
   return {
     title: page.title,
     description: page.description,
-    alternates: {
-      canonical,
-      languages: {
-        en: english,
-        es: spanish,
-        'x-default': english
-      }
-    },
+    alternates,
     openGraph: {
       title: page.title,
       description: page.description,
@@ -32,7 +30,7 @@ export function createPageMetadata(
       alternateLocale: locale === 'es' ? ['en_US'] : ['es_US'],
       siteName: SITE_NAME,
       type: 'website',
-      url: canonical,
+      url: alternates.canonical,
       images: [
         {
           url: '/opengraph-image.png',
