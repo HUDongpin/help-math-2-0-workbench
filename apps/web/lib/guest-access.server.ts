@@ -1,14 +1,15 @@
-import {createHash, timingSafeEqual} from 'node:crypto';
+import {createHash, createHmac, randomBytes, timingSafeEqual} from 'node:crypto';
 
 /**
  * Invited guests browse without the five-minute limit. The setting holds one
- * `username:sha256` pair per guest, separated by commas. Names and passwords
- * never enter the code or the setting. Remove a pair to end that access.
+ * `username:sha256` pair per guest, separated by commas. Keep this setting
+ * private. Removing a pair also invalidates that guest’s sessions.
  */
 export const GUEST_ACCESS_ENV = 'HELP_MATH_GUEST_ACCESS';
 export const GUEST_ACCESS_COOKIE = 'hm_guest_access';
 type Environment = Readonly<Record<string, string | undefined>>;
 
+export const GUEST_MAX_AGE = 400 * 86_400;
 const USERNAME = /^[a-z0-9-]{1,40}$/u;
 // 20 random characters. A shorter password would make its published hash guessable.
 const PASSWORD = /^[a-z0-9]{5}(?:-[a-z0-9]{5}){3}$/u;
@@ -34,12 +35,21 @@ export function guestCredential(username: unknown, password: unknown, env: Envir
   if (!USERNAME.test(name) || !PASSWORD.test(secret)) return null;
   const credential = `${name}.${secret}`;
   const expected = guests(env).get(name);
-  return expected && timingSafeEqual(createHash('sha256').update(credential).digest(), expected)
-    ? credential : null;
+  if (!expected || !timingSafeEqual(createHash('sha256').update(credential).digest(), expected)) return null;
+  // Never put the reusable invitation password in a browser cookie.
+  const session = `${name}.${Math.floor(Date.now() / 1000) + GUEST_MAX_AGE}.${randomBytes(16).toString('hex')}`;
+  return `${session}.${signature(expected, session).toString('hex')}`;
 }
 
-/** Checked on every page load, so a removed guest loses access at once. */
+function signature(key: Buffer, session: string) {
+  return createHmac('sha256', key).update('hm-guest-v1:' + session).digest();
+}
+
 export function isGuestCredential(value: string | undefined, env: Environment = process.env) {
-  const [username, password, extra] = (value ?? '').split('.');
-  return extra === undefined && guestCredential(username, password, env) !== null;
+  const [name, expires, nonce, mac, extra] = (value ?? '').split('.');
+  if (!name || !expires || !nonce || !mac || extra !== undefined ||
+      !/^\d{10}$/u.test(expires) || Number(expires) <= Date.now() / 1000 ||
+      !/^[a-f0-9]{32}$/u.test(nonce) || !/^[a-f0-9]{64}$/u.test(mac)) return false;
+  const key = guests(env).get(name);
+  return Boolean(key && timingSafeEqual(signature(key, `${name}.${expires}.${nonce}`), Buffer.from(mac, 'hex')));
 }

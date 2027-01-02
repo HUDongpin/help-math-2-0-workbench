@@ -1,5 +1,6 @@
 import {isPublic1751Production} from '@/lib/current-js-1751-public-production';
 import type {Metadata} from 'next';
+import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 
 import {ControlledPreviewHome} from '@/components/controlled-preview-home';
@@ -17,6 +18,8 @@ import {
   EMPTY_NOVA_CLIENT_CAPABILITIES,
 } from '@/lib/nova-capabilities';
 import {resolveNovaClientCapabilities} from '@/lib/nova-capabilities.server';
+import {texasReleaseEnabled} from '@/lib/texas-release-access';
+import {pilotHost} from '@/lib/texas-pilot-access';
 import {
   isModernWideShellEnabled,
   resolveWholeLessonHostPresentation,
@@ -46,7 +49,7 @@ function workspaceState(query: WorkspaceQuery, designerToolsVisible: boolean) {
     : 'student' as const;
   const requested = first(query.screen);
   const allowed = role === 'teacher'
-    ? designerToolsVisible ? ['studio', 'class', 'prep', 'notes'] as const : ['studio', 'class', 'prep'] as const
+    ? designerToolsVisible ? ['studio', 'class', 'prep', 'lessons', 'notes'] as const : ['studio', 'class', 'prep', 'lessons'] as const
     : designerToolsVisible ? ['today', 'practice', 'words', 'lessons', 'notes'] as const : ['today', 'practice', 'words', 'lessons'] as const;
   const screen = allowed.find((candidate) => candidate === requested)
     ?? (role === 'teacher' ? 'studio' : 'today');
@@ -108,6 +111,13 @@ export default async function Home({
     return <ControlledPreviewHome locale={locale} sharedLessons={await sharedLessonCards()} />;
   }
   const authSession = await readAuthSession();
+  // The Texas pilot runs only on this computer. Load its code only when it is on.
+  const texas = process.env.HELP_MATH_TEXAS_PILOT === '1' && authSession.status === 'disabled'
+    ? await (await import('@/components/texas/texas-pilot-page')).texasPilotPage({
+        locale, query, host: pilotHost(await headers()),
+      })
+    : null;
+  if (texas?.screen) return texas.screen;
   const migrationStatusAvailable = isMigrationStatusAvailable();
   const designerToolsVisible = migrationStatusAvailable
     && isMigrationStatusDesignerViewRequested(query.view);
@@ -140,7 +150,8 @@ export default async function Home({
     novaCapabilities = capabilities;
     break;
   }
-  return <LearningPlatformWorkspace
+  const workspace = <LearningPlatformWorkspace
+    texasStudy={texasReleaseEnabled()}
     activeLesson={availableLessons.find((lesson) =>
       lesson.grade === 4 && lesson.lesson === 3
     ) ?? availableLessons[0] ?? null}
@@ -156,4 +167,5 @@ export default async function Home({
     novaCourseHref={novaCourseHref}
     sharedLessons={sharedLessons}
   />;
+  return texas ? <>{texas.entry}{workspace}</> : workspace;
 }

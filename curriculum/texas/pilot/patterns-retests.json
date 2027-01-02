@@ -1,0 +1,27 @@
+{
+  "4.5A": {
+    "model": ["Draw one strip for all 120 cards. Give groups 1 and 2 equal parts of 8, then ask the learner to finish the nine parts. Where does r go? Connect each part to a term in 9 × 8 + r = 120. Solve and check by putting the parts back together.", "Dibuja una tira para las 120 tarjetas. Marca dos partes iguales de 8 para los grupos 1 y 2. Pide al estudiante que complete las nueve partes. ¿Dónde va la r? Relaciona la tira con 9 × 8 + r = 120. Resuelve y comprueba uniendo las partes."],
+    "prompt": ["Lina has 96 beads. She sets 12 aside and shares the rest equally among 6 bags. Draw a strip. Use b for the beads in one bag. Complete the equation, then find how many beads go into all the bags and how many go into each bag.", "Lina tiene 96 cuentas. Aparta 12 y reparte el resto por igual en 6 bolsas. Dibuja una tira. Usa la letra b para las cuentas de una bolsa. Completa la ecuación. Calcula cuántas cuentas van en todas las bolsas y cuántas van en cada una."],
+    "fields": [
+      {"label":["Beads set aside","Cuentas apartadas"],"answer":12},
+      {"label":["Number of bags","Número de bolsas"],"answer":6},
+      {"label":["Beads in all the bags","Cuentas en todas las bolsas"],"answer":84},
+      {"label":["Beads in one bag (b)","Cuentas en una bolsa (b)"],"answer":14}
+    ],
+    "why": ["The strip has one part of 12 and six equal parts labeled b. Its equation is 12 + 6 × b = 96. First find 96 − 12 = 84 beads to share. Then 84 ÷ 6 = 14 beads per bag. Check that 12 + 6 × 14 = 96.", "La tira tiene una parte de 12 y seis partes iguales marcadas con b. Su ecuación es 12 + 6 × b = 96. Primero calcula 96 − 12 = 84 cuentas para repartir. Luego 84 ÷ 6 = 14 cuentas por bolsa. Comprueba que 12 + 6 × 14 = 96."],
+    "rubric": ["Ask the learner to point to the 12 beads on the strip. Check that b represents the number of beads in one bag. Ask how that differs from the total shared. Accept equivalent equations on paper, such as 6 × b = 96 − 12. If the answer is 16, ask which beads were divided.", "Pide que señale las 12 cuentas apartadas en la tira. Comprueba que b represente la cantidad de cuentas de una bolsa y que distinga esa cantidad del total por repartir. Acepta ecuaciones equivalentes en papel, como 6 × b = 96 − 12. Si responde 16, pregunta qué cuentas repartió."]
+  },
+  "4.5B": {
+    "model": ["Build the first two figures with three tiles per group and two fixed tiles. Pair each position with an expression and a total. Ask what changes at position 3 and what stays fixed. Cover positions 5 to 9 and ask how the rule gives term 10 directly.", "Forma las primeras dos figuras con tres fichas por grupo y dos fichas fijas. Relaciona cada posición con una expresión y un total. Pregunta qué cambia en la posición 3 y qué queda fijo. Tapa las posiciones 5 a 9 y pide que usen la regla para hallar el décimo término."],
+    "prompt": ["At position n, a design has n groups of four teal beads and one gold bead in all. Use the rule 4 × n + 1. Complete the table for positions 1, 2, 3, 5 and 12. Write the expression for position 12 on paper and explain what the 1 means.", "En la posición n, un diseño tiene n grupos de cuatro cuentas de color verde azulado y una sola cuenta dorada. Usa la regla 4 × n + 1. Completa la tabla para las posiciones 1, 2, 3, 5 y 12. Escribe en papel la expresión para la posición 12 y explica qué significa el 1."],
+    "fields": [
+      {"label":["Beads at position 1","Cuentas en la posición 1"],"answer":5},
+      {"label":["Beads at position 2","Cuentas en la posición 2"],"answer":9},
+      {"label":["Beads at position 3","Cuentas en la posición 3"],"answer":13},
+      {"label":["Beads at position 5","Cuentas en la posición 5"],"answer":21},
+      {"label":["Beads at position 12","Cuentas en la posición 12"],"answer":49}
+    ],
+    "why": ["Use each position as the number of groups. The totals are 5, 9, 13, 21 and 49. From position 3 to 5, two groups add 8 beads. At position 12 the expression is 4 × 12 + 1 = 49. Only one bead is gold.", "Cada posición indica el número de grupos. Los totales son 5, 9, 13, 21 y 49. De la posición 3 a la 5 se agregan dos grupos, o sea, 8 cuentas. En la posición 12 la expresión es 4 × 12 + 1 = 49. Solo una cuenta es dorada."],
+    "rubric": ["Check the two jumps in position. An answer of 17 at position 5 suggests the learner added 4 once per row. Ask why 4 × 12 + 1 counts one gold bead while 12 × (4 + 1) would count twelve.", "Revisa los dos saltos de posición. Si aparece 17 en la posición 5, es posible que el estudiante haya sumado 4 por fila. Pide que explique por qué 4 × 12 + 1 cuenta una sola cuenta dorada y 12 × (4 + 1) contaría doce."]
+  }
+}

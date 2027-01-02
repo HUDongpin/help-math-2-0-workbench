@@ -1,0 +1,277 @@
+.figure {
+  --ink: #173560;
+  container: txFigure / inline-size;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.diagram {
+  display: block;
+  width: min(100%, 420px);
+  height: auto;
+  margin-inline: auto;
+}
+
+.diagram text {
+  fill: var(--ink);
+  font-size: 18px;
+  font-weight: 750;
+  text-anchor: middle;
+}
+
+.diagram .variables text {
+  font: italic 700 24px Georgia, serif;
+}
+
+.reader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.chart,
+.sketch {
+  width: min(100%, 650px);
+  min-width: 0;
+  margin: 0 auto;
+  background: #f5f9ff;
+  border-radius: 15px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+}
+
+.chart {
+  --country: clamp(68px, 14cqi, 96px);
+  --gutter: 9px;
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+}
+
+.chart figcaption,
+.legend,
+.legend > span,
+.bar {
+  display: flex;
+  align-items: center;
+}
+
+.chart figcaption {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  margin: 0 0 2px;
+}
+
+.legend { gap: 12px; }
+.legend > span { gap: 5px; }
+.legend i { width: 13px; height: 11px; border-radius: 3px; }
+.men { background: #185fb6; }
+.women { background: #007566; }
+.legend .women { border-radius: 50%; }
+
+.chartRow {
+  display: grid;
+  grid-template-columns: var(--country) minmax(0, 1fr);
+  gap: var(--gutter);
+  align-items: center;
+  text-align: left;
+}
+
+.series {
+  display: grid;
+  gap: 2px;
+  background: repeating-linear-gradient(to right, #cbd9ee 0 1px, transparent 1px 25%);
+}
+
+.bar {
+  height: 14px;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.bar i {
+  display: block;
+  height: 11px;
+  border-radius: 0 2px 2px 0;
+}
+
+.bar .women { border-radius: 0 7px 7px 0; }
+
+.axis {
+  margin-inline: calc(var(--country) + var(--gutter) - 6px) -8px;
+  display: flex;
+  justify-content: space-between;
+  color: #536889;
+  font-size: 12px;
+}
+
+.intervals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px 0;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  color: white;
+  border-right: 1px solid #cbd9ee;
+  background: repeating-linear-gradient(to right, #cbd9ee 0 1px, transparent 1px 50%);
+}
+
+.intervals > span { padding: 4px 0; border-radius: 6px; }
+.intervals > .women { border-radius: 20px; }
+
+.sketch { padding-block: 7px; }
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+.tools > span {
+  flex: 1;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.sketch button {
+  cursor: pointer;
+  background: white;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #c6d6ee;
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tools button {
+  width: 42px;
+  height: 42px;
+}
+
+.sketch button:enabled:hover { background: #e7f1ff; border-color: #4572ce; }
+.sketch button:focus-visible { z-index: 1; outline: 3px solid #184fae; outline-offset: 1px; }
+.sketch button:disabled { cursor: default; }
+.tools button:disabled { color: #6a7c99; background-color: #edf3fb; }
+
+.times { display: grid; gap: 5px; }
+.books { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: center; }
+
+.dotRow {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+
+.dotRow > strong { width: 18px; }
+
+.dotRow button {
+  flex: 1;
+  flex-direction: column;
+  border-radius: 7px;
+}
+
+.stack {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: column-reverse;
+  height: 50px;
+  width: 100%;
+  gap: 1px;
+  padding-bottom: 1px;
+}
+
+.stack i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  animation: dot 160ms ease-out;
+}
+
+.tick {
+  width: 100%;
+  border-top: 1px solid #7a95ba;
+  text-align: center;
+  line-height: 20px;
+}
+
+.plotLabel {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 650;
+  margin-top: 4px;
+}
+
+.books .stack { height: 100px; }
+.books .stack i { width: 7px; height: 7px; }
+.otherViews { display: flex; align-items: center; justify-content: space-around; gap: 12px; }
+
+.bars {
+  width: 42%;
+  height: 85px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-evenly;
+  gap: 3px;
+  padding-inline: 4px;
+  border-left: 1px solid #6a88b2;
+  border-bottom: 1px solid #6a88b2;
+}
+
+.bars > div {
+  width: 25%;
+  border-radius: 3px 3px 0 0;
+  transition: height 160ms;
+}
+
+.circle {
+  width: min(46%, 104px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+
+@keyframes dot {
+  from { transform: translateY(-5px); opacity: .5; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@container txFigure (max-width: 460px) {
+  .chart, .sketch { padding-inline: 8px; }
+  .chart { --country: 63px; --gutter: 6px; gap: 4px; font-size: 13px; padding-right: 13px; }
+  .chart figcaption { justify-content: center; }
+  .intervals { font-size: 12px; }
+  .dotRow { gap: 2px; }
+  .dotRow > strong { width: 14px; }
+  .books { gap: 8px; }
+  .otherViews { gap: 5px; }
+  .bars { padding-inline: 2px; height: 72px; }
+  .tools > span { font-size: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack i { animation: none; }
+  .bars > div { transition: none; }
+}

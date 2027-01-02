@@ -2,6 +2,8 @@
 
 import {Moon, Sun} from 'lucide-react';
 import Image from 'next/image';
+import {TeachingFullscreenButton} from '@/components/teaching-fullscreen-button';
+import {useTeachingFullscreen} from '@/hooks/use-teaching-fullscreen';
 import type {CSSProperties, ReactNode} from 'react';
 import {
   useCallback,
@@ -76,6 +78,7 @@ export type LessonShellTool = 'help' | 'key-terms' | 'calculator' | null;
  */
 export interface LessonShellSection {
   readonly code: string;
+  readonly subtitle?: string;
   readonly title: string;
   /** The real language of `title`, so English source text is never tagged Spanish. */
   readonly titleLanguage?: 'en' | 'es';
@@ -144,6 +147,8 @@ interface ResponsiveFocusMemory {
 }
 
 export interface LegacyLessonShellVisualSkin {
+  /** Names the lesson card when the activity is not a numbered lesson page. */
+  activityLabel?: string;
   authoredStage: Readonly<{
     height: number;
     width: number;
@@ -969,7 +974,10 @@ export function LegacyResponsiveLessonShell({
         }%`,
       }
     : null;
+  const stageScale = Math.max(1, (renderedStageWidth ?? 0) / visualSkin.authoredStage.width);
   const stageStyle = {
+    '--lesson-authored-height': `${visualSkin.authoredStage.height}px`,
+    '--lesson-fullscreen-scale': stageScale,
     ...chromeTitleStyle,
     '--lesson-chrome-bottom-clip': `${
       100 - (visualSkin.chromeFooterHeight / visualSkin.authoredStage.height) * 100
@@ -1008,6 +1016,8 @@ export function LegacyResponsiveLessonShell({
   const spineCalculatorCloseRef = useRef<HTMLButtonElement>(null);
   const spineCalculatorPanelRef = useRef<HTMLElement>(null);
   const shellRef = useRef<HTMLElement>(null);
+  const fullscreenEnabled = modernWide && !visualSkin.activityLabel;
+  const fullscreen = useTeachingFullscreen(shellRef, fullscreenEnabled);
   const platformHeaderRef = useRef<HTMLElement>(null);
   const legacyStageRef = useRef<HTMLDivElement>(null);
   const exitTriggerRef = useRef<HTMLButtonElement>(null);
@@ -1031,6 +1041,29 @@ export function LegacyResponsiveLessonShell({
   const sectionSpineAvailable = Boolean(modernWide && sections?.length);
   const calculatorInSpine = sectionSpineAvailable &&
     activeTool === 'calculator';
+  const hasSectionSubtitles = sections?.some(section => Boolean(section.subtitle));
+  const sectionListRef = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    const list = sectionListRef.current;
+    if (!list || calculatorInSpine || !hasSectionSubtitles) return;
+    // Scroll only the directory, along its own axis. Never move the page or focus.
+    const reveal = () => {
+      const active = list.querySelector<HTMLElement>('[aria-current="step"]');
+      if (!active) return;
+      const bounds = list.getBoundingClientRect();
+      const button = active.getBoundingClientRect();
+      if (getComputedStyle(list).flexDirection === 'column') {
+        if (list.scrollHeight <= list.clientHeight || (button.top >= bounds.top && button.bottom <= bounds.bottom)) return;
+        list.scrollTop += button.top - bounds.top - (bounds.height - button.height) / 2;
+      } else if (list.scrollWidth > list.clientWidth && (button.left < bounds.left || button.right > bounds.right)) {
+        list.scrollLeft += button.left - bounds.left - (bounds.width - button.width) / 2;
+      }
+    };
+    reveal();
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    resize?.observe(list);
+    return () => resize?.disconnect();
+  }, [sectionProgress.code, calculatorInSpine, hasSectionSubtitles, spineCollapsed]);
   const sidePanelToolOpen = activeTool !== null && !calculatorInSpine;
   const companionCanRemainVisible = activeTool === null || toolOverlay ||
     calculatorInSpine;
@@ -1096,6 +1129,8 @@ export function LegacyResponsiveLessonShell({
     if (!root || !header) return;
 
     const updateHeaderOffset = () => {
+      // Retain the ordinary layout's inset while the header is hidden.
+      if (root.dataset.teachingFullscreen === 'true') return;
       const height = Math.round(
         header.getBoundingClientRect().height * 1000,
       ) / 1000;
@@ -1105,13 +1140,20 @@ export function LegacyResponsiveLessonShell({
       );
     };
     updateHeaderOffset();
+    // Writing a parent inset inside its child's ResizeObserver can trigger a
+    // second layout in the same WebKit notification cycle.
+    let headerFrame = 0;
     const observer = typeof ResizeObserver === 'undefined'
       ? null
-      : new ResizeObserver(updateHeaderOffset);
+      : new ResizeObserver(() => {
+          cancelAnimationFrame(headerFrame);
+          headerFrame = requestAnimationFrame(updateHeaderOffset);
+        });
     observer?.observe(header);
     window.addEventListener('resize', updateHeaderOffset);
     return () => {
       observer?.disconnect();
+      cancelAnimationFrame(headerFrame);
       window.removeEventListener('resize', updateHeaderOffset);
       root.style.removeProperty('--lesson-platform-header-offset');
     };
@@ -1423,6 +1465,7 @@ export function LegacyResponsiveLessonShell({
     let animationFrame = 0;
     const updateViewportFit = () => {
       animationFrame = 0;
+      if (shellNode.dataset.teachingFullscreen === 'true') return;
       // Use the stage's document position, not its transient viewport top.
       // Focusing a bottom-bar control can scroll the page just before a
       // ResizeObserver callback. A viewport-relative value then makes the
@@ -2022,7 +2065,7 @@ export function LegacyResponsiveLessonShell({
                 >inglés · la fuente no tiene título español</p>
               : null}
           </div>
-          <ol id={sectionListId}>
+          <ol id={sectionListId} ref={sectionListRef}>
             {sections.map((section) => {
               const title = (spanish && spanishLessonTitle(section.title)) || section.title;
               const emoji = LESSON_SECTION_EMOJI[
@@ -2047,7 +2090,10 @@ export function LegacyResponsiveLessonShell({
                 <span
                   className="lesson-shell2__spine-name"
                   lang={section.titleLanguage}
-                >{title}</span>
+                >
+                  {title}
+                  {section.subtitle && <small>{section.subtitle}</small>}
+                </span>
               </button>
             </li>;
             })}
@@ -2363,6 +2409,8 @@ export function LegacyResponsiveLessonShell({
     data-earned-completion-percent={completionPercent}
     data-section-page={normalizedSectionPage}
     data-section-pages={normalizedSectionPageCount}
+    data-teaching-fullscreen={visualSkin.activityLabel ? undefined : fullscreen.active}
+    data-controls-visible={fullscreen.controlsVisible}
     data-host-presentation={modernWide ? 'modern-wide' : 'legacy-composite'}
     data-presentation="wide-functional-audit-candidate"
     data-public-release={releaseBoundary.publicRelease ? 'true' : 'false'}
@@ -2648,6 +2696,13 @@ export function LegacyResponsiveLessonShell({
         className="lesson-shell2__learning-column"
         inert={supportModalOpen || tutorPanelModal ? true : undefined}
       >
+        {fullscreenEnabled && (fullscreen.active || (!stageOverlayBlocksControls && !supportOpen && !tutorVisible)) && (
+          <TeachingFullscreenButton
+            active={fullscreen.active}
+            spanish={spanish}
+            toggle={fullscreen.toggle}
+          />
+        )}
         <header
           aria-hidden={stageOverlayOpen ? true : undefined}
           className="lesson-shell2__page-heading"
@@ -2657,8 +2712,9 @@ export function LegacyResponsiveLessonShell({
         </header>
 
         <div
-          aria-label={`${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
+          aria-label={visualSkin.activityLabel ?? `${gradeLessonLabel} · ${spanish ? 'página de la lección' : 'lesson page'}`}
           className="lesson-shell2__legacy-stage"
+          data-scale-authored-stage={fullscreen.active && stageScale > 1}
           data-legacy-chrome-evidence={visualSkin.chromeEvidence}
           data-native-composite-stage={stageIdentity}
           data-source-background-companion={
@@ -3134,6 +3190,7 @@ export function LegacyResponsiveLessonShell({
 
           {exitPromptOpen
             ? <LegacyExitPrompt
+                activityLabel={visualSkin.activityLabel}
                 authoredStage={visualSkin.authoredStage}
                 evidence={modernWide ? undefined : visualSkin.exitPrompt}
                 id={exitPromptId}
@@ -3231,7 +3288,7 @@ export function LegacyResponsiveLessonShell({
                 aria-label={spanish ? 'Preguntar a Nova' : 'Ask Nova'}
                 className="lesson-shell2__ask-nova"
                 data-responsive-focus-key="ask-nova"
-                data-tutor-brand-origin="mais-mvp-orbit-adaptation"
+                data-tutor-brand-origin="help-math-nova-star"
                 onClick={toggleTutor}
                 ref={tutorTriggerRef}
                 type="button"

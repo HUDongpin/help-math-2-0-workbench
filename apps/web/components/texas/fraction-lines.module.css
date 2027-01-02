@@ -1,0 +1,160 @@
+.frame {
+  --ink: #173860;
+  --blue: #184eba;
+  --teal: #056454;
+  --edge: #c6d8ef;
+  container: fractionLine / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 11px;
+  width: min(100%,640px);
+  min-width: 0;
+  margin: 0 auto;
+  color: var(--ink);
+  text-align: center;
+  text-wrap: balance;
+  font-size: 1rem;
+  font-weight: 550;
+  line-height: 1.37;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.frame *, .frame *::before { box-sizing: border-box; }
+.board {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  background: #f3f8ff;
+  border-radius: 16px;
+  padding-block: 7px;
+}
+.strips { display: grid; gap: 8px; margin: 6px 0; }
+/* The SVG axis spans 528 of 640 view-box units, from x=56 to x=584. */
+.strip {
+  width: 82.5%;
+  margin: 0 auto;
+  display: grid;
+  background: white;
+  outline: 2px solid #335983;
+  border-radius: 6px;
+}
+.frame .piece {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1px;
+  min-height: 49px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0;
+  background: white;
+  color: #31537d;
+  border: none;
+  border-radius: 0;
+  font: inherit;
+  font-size: clamp(.91rem,3.25cqi,1.08rem);
+  font-weight: 710;
+  line-height: 1.12;
+}
+.frame .piece:first-child { border-radius: 6px 0 0 6px; }
+.frame .piece:last-child { border-radius: 0 6px 6px 0; }
+.frame .piece + .piece { box-shadow: inset 1.5px 0 0 #91a9c5; }
+.frame .piece[data-shaded=true] { background: #087666; color: white; }
+.frame [data-fraction-strip=bottom] .piece[data-shaded=true] { background: #70469d; }
+.frame button.piece { touch-action: manipulation; cursor: pointer; }
+.frame button.piece:hover { box-shadow: inset 0 0 0 2px #b56d00; }
+.frame button.piece:focus-visible { z-index: 1; outline: 3px solid #1551be; outline-offset: 3px; }
+.line {
+  display: block;
+  width: 100%;
+  height: auto;
+  text-anchor: middle;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Reserve one-finger movement on the SVG itself. A two-finger pinch can
+   still zoom the page. Buttons outside the board stay in the scroll flow. */
+.line[role=group] { touch-action: pinch-zoom; cursor: crosshair; }
+.line text { font-weight: 760; font-family: inherit; }
+.endpoints text { fill: var(--ink); font-size: 35px; }
+.line .stepNumber { fill: var(--teal); font-size: 29px; }
+.line .fractionName { fill: white; font-size: 29px; }
+.handle { outline: none; cursor: grab; }
+.handle:active { cursor: grabbing; }
+.handle:focus-visible circle:nth-child(2),
+.handle:hover circle:nth-child(2) { stroke: #174682; stroke-width: 7px; }
+.handle:focus-visible circle:first-child { r: 29px; stroke: #174682; stroke-width: 3px; }
+.caption { color: #3e5b83; font-weight: 670; }
+.task, .reasons, .explanations { display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; margin: 0; }
+.frame strong { font-size: clamp(1rem,2.7cqi,1.13rem); font-weight: 680; }
+.controls, .summary, .hint, .frame label, .frame .button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.frame .button {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-width: 64px;
+  min-height: 46px;
+  max-width: 100%;
+  border: 2px solid #759ee4;
+  border-radius: 12px;
+  padding: 8px clamp(9px,2.25cqi,15px);
+  color: var(--blue);
+  background: white;
+  box-shadow: 0 2px 0 #dce9fa;
+  cursor: pointer;
+  touch-action: manipulation;
+  font: inherit;
+  font-weight: 670;
+  line-height: 1.29;
+  text-wrap: balance;
+}
+.frame .button:enabled:hover { border-color: var(--blue); background: #edf4ff; }
+.frame .button[type=submit] { background: var(--blue); border-color: var(--blue); color: white; }
+.frame .button[type=submit]:enabled:hover { background: #103e97; }
+.frame .button:disabled { background: #e9f0fa; color: #526582; border-color: #d0ddf0; box-shadow: none; opacity: 1; cursor: default; }
+.frame output { color: var(--teal); font-size: 1.07rem; font-weight: 720; }
+.frame .distance { min-width: 138px; font-size: 1rem; color: #31577f; }
+.distance b { color: var(--blue); font-size: 1.25em; }
+.frame label { gap: 7px; font-weight: 670; }
+.frame input {
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.06rem;
+  text-align: center;
+  background: white;
+  width: 64px;
+  min-height: 46px;
+  padding: 5px;
+  border: 2px solid #4672b7;
+  border-radius: 10px;
+}
+.inputs { display: grid; gap: 5px; }
+.inputs label { display: grid; grid-template-columns: 1fr 64px; text-align: right; }
+.inputs label + label { border-top: 2px solid var(--ink); padding-top: 5px; }
+.hint, .explanations > div, .summary { padding: 10px 12px; border-radius: 12px; }
+.hint { flex-wrap: nowrap; font-weight: 630; background: #fff0d1; color: #76420b; }
+.hint:empty { display: none; }
+.hint svg { flex: none; }
+.summary { background: #ddf7ef; color: var(--teal); font-weight: 760; font-size: clamp(1rem,3.45cqi,1.28rem); gap: 7px 22px; }
+.summary span { white-space: nowrap; }
+.explanations > div { display: grid; gap: 3px; color: #814210; background: #fff3e1; }
+.explanations > div[data-final-explanation] { color: #164681; background: #e9f3ff; }
+@container fractionLine (max-width: 365px) {
+  .controls { gap: 6px; }
+  .frame .button { min-width: 55px; gap: 4px; padding-inline: 8px; }
+  .frame .distance { min-width: 103px; font-size: .93rem; }
+  .frame .piece { font-size: .86rem; }
+  .line .stepNumber { font-size: 30px; }
+  .frame .reasons .button { padding-block: 9px; }
+}
+@media (forced-colors: active) {
+  .frame .piece { border: 1px solid ButtonText; }
+  .line [data-fraction-tick], .line path { stroke: CanvasText; }
+  .handle:focus-visible circle:first-child { stroke: Highlight; }
+}
