@@ -65,3 +65,20 @@ test('draft legal pages stay out of the index until approved', () => {
   for (const route of ['/privacy', '/terms']) assert.equal(routeIndexable(route), false, route);
   for (const route of ['/', '/courses/4/3']) assert.equal(routeIndexable(route), true, route);
 });
+
+test('all legacy bookmarks lead to an available page without opening unpublished routes', async () => {
+  const {default: config} = await import('../next.config');
+  const {NextRequest} = await import('next/server');
+  const {proxyForRequest} = await import('../proxy');
+  const redirects = await config.redirects!();
+  assert.deepEqual(redirects.map(rule => rule.source).sort(),
+    'Home About AcademicLanguage SIOP Content Standards Evidence Awards Resources Sales Trial Purchasing Login TechSpecs'
+      .split(' ').map(name => `/${name}.htm`).sort());
+  for (const rule of redirects) {
+    assert.equal(rule.permanent, rule.source === '/Home.htm');
+    assert.equal(rule.destination, '/');
+  }
+  for (const path of ['/about', '/login', '/contact', '/approach', '/curriculum', '/research', '/resources', '/support']) {
+    assert.equal((await proxyForRequest(new NextRequest('https://www.helpmath.ai' + path))).status, 404, path);
+  }
+});

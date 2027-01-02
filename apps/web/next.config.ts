@@ -340,19 +340,12 @@ const embeddedCourseAdapterHeaders = [
 
 const legacyRedirects: NonNullable<NextConfig['redirects']> = async () => [
   {source: '/Home.htm', destination: '/', permanent: true},
-  {source: '/About.htm', destination: '/about', permanent: true},
-  {source: '/AcademicLanguage.htm', destination: '/approach', permanent: true},
-  {source: '/SIOP.htm', destination: '/approach', permanent: true},
-  {source: '/Content.htm', destination: '/curriculum', permanent: true},
-  {source: '/Standards.htm', destination: '/curriculum', permanent: true},
-  {source: '/Evidence.htm', destination: '/research', permanent: true},
-  {source: '/Awards.htm', destination: '/research', permanent: true},
-  {source: '/Resources.htm', destination: '/resources', permanent: true},
-  {source: '/Sales.htm', destination: '/contact', permanent: true},
-  {source: '/Trial.htm', destination: '/contact', permanent: true},
-  {source: '/Purchasing.htm', destination: '/contact', permanent: true},
-  {source: '/Login.htm', destination: '/login', permanent: true},
-  {source: '/TechSpecs.htm', destination: '/support', permanent: true}
+  // Marketing and account pages are unpublished. Keep these bookmarks
+  // usable without permanently assigning their meaning to the home page.
+  ...[
+    'About', 'AcademicLanguage', 'SIOP', 'Content', 'Standards', 'Evidence',
+    'Awards', 'Resources', 'Sales', 'Trial', 'Purchasing', 'Login', 'TechSpecs',
+  ].map((name) => ({source: `/${name}.htm`, destination: '/', permanent: false})),
 ];
 
 const nextConfig: NextConfig = {
