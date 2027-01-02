@@ -14,7 +14,7 @@ import {
 } from '@/lib/teacher-help-demo';
 
 import {useTrialDemo} from './auth/trial-demo';
-import {NovaMarkdown} from './nova-markdown';
+import {NovaMarkdown} from './nova-markdown-on-demand';
 import styles from './teacher-help.module.css';
 
 function sentLabel(sentAt: number | null, es: boolean) {

@@ -10,7 +10,6 @@ import {flushSync} from "react-dom";
 import type { AnimationRendererProps, RendererPlaybackReport } from "../contract";
 import { bridgeHostCall, createHfrGlossaryRelease, createHfrHtmlGlossaryRelease, resumeHfrGlossarySource, type HfrGlossaryRelease, type HfrHtmlGlossaryRelease, type HfrBridgeAction } from "./host-bridge";
 import { HfrPlayer } from "./player";
-import {finishedFinalQuizScore, isFinalQuizPage} from "./final-quiz-score";
 import {recordFinishedQuiz} from "../quiz-record";
 import {startGeoL12P009SourceFeedback} from "./geo-l12-p009-feedback-source";
 import {startNmsL01P031Feedback} from "./nms-l01-p031-feedback-source";
@@ -35,7 +34,7 @@ import {DAT_L06_P026_SOURCE_FEEDBACK, GEO_L06_P052_SOURCE_FEEDBACK, isSourceFeed
 import {ButtonObj, MovieClip, type Runtime, type DisplayObject} from "./display";
 import {LessonRuntime} from "./lesson-runtime";
 import {assertHfrMetaMatchesData} from "./meta";
-import {sourcePageComplete} from "./source-page-completion";
+import {finishedFinalQuizScore, isFinalQuizPage, sourcePageComplete} from "./source-page-completion";
 import {beginPageSession, hfrSessionFailureCode, HfrSessionError, resolvePageSessionData, isPageSessionCurrent, releasePageSession, type PageSessionLease} from "./session";
 import type { HfrPageMeta, HostCall, PageData, PageFactory } from "./types";
 import type { LessonHostDecision } from "../lesson-host-contract";

@@ -1,44 +1,73 @@
-import {z} from 'zod';
-
 import {NOVA_CONTROL_SAMPLE} from './learning-platform-sample-data';
+import {readTeacherWorkspaceText, writeTeacherWorkspaceText} from './teacher-workspace-storage';
 
+export {
+  clearStudentNotes, subscribeTeacherWorkspace, TEACHER_WORKSPACE_STORAGE_KEY,
+} from './teacher-workspace-storage';
+
+export const NOTE_LENGTH = 500;
+const MAX_NOTES = 20;
+
+export type StudentNote = {id: string; date: string; text: string};
+export type TeacherPlan = {steps?: string[]; words?: string[]};
+export type TeacherClassChoices = {
+  /** Names of students whose check-in is reviewed. */
+  reviewed?: string[];
+  /** Nova Tutor preview controls that are on, by English title. */
+  nova?: string[];
+  /** The lesson being planned, such as "4-3", and its date. */
+  lesson?: string;
+  date?: string;
+  /** Steps and words chosen for each lesson. */
+  plans?: Record<string, TeacherPlan>;
+  /** The class's Texas TEKS path. */
+  teks?: string;
+  /** The teacher's notes about each student, newest first. */
+  notes?: Record<string, StudentNote[]>;
+};
 /**
  * The demo teacher's own choices, kept in this browser so they survive a
  * change of screen or language and a reload. Nothing is sent to a server.
  * A real version belongs in the teacher's account.
  */
-export const TEACHER_WORKSPACE_STORAGE_KEY = 'helpmath:teacher-workspace-demo:v2';
+export type TeacherWorkspace = {classId?: string; classes: Record<string, TeacherClassChoices>};
 
-const text = z.string().min(1).max(80);
-const list = z.array(text).max(60);
-const MAX_NOTES = 20;
-export const NOTE_LENGTH = 500;
-const noteSchema = z.object({id: text, date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), text: z.string().min(1).max(NOTE_LENGTH)});
-const planSchema = z.object({steps: list, words: list}).partial();
-const classSchema = z.object({
-  /** Names of students whose check-in is reviewed. */
-  reviewed: list,
-  /** Nova Tutor preview controls that are on, by English title. */
-  nova: list,
-  /** The lesson being planned, such as "4-3", and its date. */
-  lesson: text,
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  /** Steps and words chosen for each lesson. */
-  plans: z.record(text, planSchema),
-  /** The class's Texas TEKS path. */
-  teks: text,
-  /** The teacher's notes about each student, newest first. */
-  notes: z.record(text, z.array(noteSchema).max(MAX_NOTES)),
-}).partial();
-const savedSchema = z.object({
-  classId: text.optional(),
-  classes: z.record(text, classSchema),
+// The home page carries this file, so saved choices are checked by hand instead
+// of bringing in the schema library. Each reader returns a clean copy or throws.
+type Reader<T> = (value: unknown) => T;
+function fail(): never {
+  throw new Error('Unreadable saved choices');
+}
+const textOf = (max: number): Reader<string> => (value) =>
+  typeof value === 'string' && value.length >= 1 && value.length <= max ? value : fail();
+const text = textOf(80);
+const day: Reader<string> = (value) =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : fail();
+const listOf = <T>(read: Reader<T>, max: number): Reader<T[]> => (value) =>
+  Array.isArray(value) && value.length <= max ? value.map(read) : fail();
+const entries = (value: unknown) =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? Object.entries(value) : fail();
+const recordOf = <T>(read: Reader<T>): Reader<Record<string, T>> => (value) =>
+  Object.fromEntries(entries(value).map(([key, item]) => [text(key), read(item)]));
+/** Known fields only. A missing field is left out. */
+const fieldsOf = <T extends object>(readers: {[K in keyof T]-?: Reader<NonNullable<T[K]>>}): Reader<Partial<T>> =>
+  (value) => Object.fromEntries(entries(value).flatMap(([key, item]) =>
+    Object.hasOwn(readers, key) && item !== undefined ? [[key, readers[key as keyof T](item)]] : [])) as Partial<T>;
+
+const list = listOf(text, 60);
+const noteFields = fieldsOf<StudentNote>({id: text, date: day, text: textOf(NOTE_LENGTH)});
+const note: Reader<StudentNote> = (value) => {
+  const {id, date, text: words} = noteFields(value);
+  return id && date && words ? {id, date, text: words} : fail();
+};
+const savedFields = fieldsOf<TeacherWorkspace>({
+  classId: text,
+  classes: recordOf(fieldsOf<TeacherClassChoices>({
+    reviewed: list, nova: list, lesson: text, date: day,
+    plans: recordOf(fieldsOf<TeacherPlan>({steps: list, words: list})),
+    teks: text, notes: recordOf(listOf(note, MAX_NOTES)),
+  })),
 });
-
-export type StudentNote = z.infer<typeof noteSchema>;
-export type TeacherPlan = z.infer<typeof planSchema>;
-export type TeacherClassChoices = z.infer<typeof classSchema>;
-export type TeacherWorkspace = z.infer<typeof savedSchema>;
 
 export const TEACHER_WORKSPACE_DEFAULT: TeacherWorkspace = {classes: {}};
 export const NOVA_DEFAULT: readonly string[] =
@@ -48,8 +77,8 @@ export const NOVA_DEFAULT: readonly string[] =
 export function parseTeacherWorkspace(raw: string | null): TeacherWorkspace {
   if (raw === null) return TEACHER_WORKSPACE_DEFAULT;
   try {
-    const parsed = savedSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : TEACHER_WORKSPACE_DEFAULT;
+    const {classes, ...rest} = savedFields(JSON.parse(raw));
+    return classes ? {...rest, classes} : TEACHER_WORKSPACE_DEFAULT;
   } catch {
     return TEACHER_WORKSPACE_DEFAULT;
   }
@@ -89,21 +118,11 @@ export const formatDate = (date: string, locale: 'en' | 'es', options: Intl.Date
   return new Intl.DateTimeFormat(locale === 'es' ? 'es-US' : 'en-US', options).format(new Date(year, month - 1, day));
 };
 
-const listeners = new Set<() => void>();
 let cachedRaw: string | null = null;
 let cached = TEACHER_WORKSPACE_DEFAULT;
-/** Set only when this browser refuses storage, so choices last until reload. */
-let memory: string | null = null;
 
 export function readTeacherWorkspace(): TeacherWorkspace {
-  let raw = memory;
-  if (raw === null) {
-    try {
-      raw = window.localStorage.getItem(TEACHER_WORKSPACE_STORAGE_KEY);
-    } catch {
-      // Storage is blocked: show the defaults.
-    }
-  }
+  const raw = readTeacherWorkspaceText();
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     cached = parseTeacherWorkspace(raw);
@@ -113,25 +132,7 @@ export function readTeacherWorkspace(): TeacherWorkspace {
 
 export const readTeacherWorkspaceOnServer = () => TEACHER_WORKSPACE_DEFAULT;
 
-export function subscribeTeacherWorkspace(listener: () => void) {
-  listeners.add(listener);
-  window.addEventListener('storage', listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', listener);
-  };
-}
-
-function write(next: TeacherWorkspace) {
-  const raw = JSON.stringify(next);
-  try {
-    window.localStorage.setItem(TEACHER_WORKSPACE_STORAGE_KEY, raw);
-    memory = null;
-  } catch {
-    memory = raw;
-  }
-  listeners.forEach((listener) => listener());
-}
+const write = (next: TeacherWorkspace) => writeTeacherWorkspaceText(JSON.stringify(next));
 
 export const selectTeacherClass = (classId: string) => write({...readTeacherWorkspace(), classId});
 
@@ -159,17 +160,6 @@ export function addStudentNote(classId: string, student: string, value: string) 
 
 export const removeStudentNote = (classId: string, student: string, id: string) =>
   saveNotes(classId, student, (notes) => notes.filter((note) => note.id !== id));
-
-/** Shared computers: the next person must not read the last teacher's notes. */
-export function clearStudentNotes() {
-  const current = readTeacherWorkspace();
-  if (!Object.values(current.classes).some(({notes}) => notes)) return;
-  write({
-    ...current,
-    classes: Object.fromEntries(Object.entries(current.classes)
-      .map(([id, choices]) => [id, {...choices, notes: undefined}])),
-  });
-}
 
 // The Texas version remounts the console on every screen change, so the open
 // check-in is remembered here. It starts at the first student after a reload.

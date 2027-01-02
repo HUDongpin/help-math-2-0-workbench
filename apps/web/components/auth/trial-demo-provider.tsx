@@ -13,7 +13,7 @@ import {
   schoolUserKey,
   type SchoolUser,
 } from '@/lib/school-sign-in-demo';
-import {clearStudentNotes} from '@/lib/teacher-workspace-state';
+import {clearStudentNotes} from '@/lib/teacher-workspace-storage';
 import {TrialClock} from '@/lib/trial-clock';
 import {trialLimitsCourse} from '@/lib/trial-demo-access';
 

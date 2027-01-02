@@ -15,7 +15,7 @@ import {
 import type {TutorPageContext} from '@/lib/tutor-integration';
 
 import {useTrialDemo} from './auth/trial-demo';
-import {NovaMarkdown} from './nova-markdown';
+import {NovaMarkdown} from './nova-markdown-on-demand';
 
 /** Shown only to the student in the local demo, never on the public site. */
 export function AskMyTeacher({answer, context, locale, question}: {

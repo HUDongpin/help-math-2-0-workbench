@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {AVM1, ASArray} from '../src/hfr/avm';
-import {finishedFinalQuizScore, isFinalQuizPage} from '../src/hfr/final-quiz-score';
+import {finishedFinalQuizScore, isFinalQuizPage} from '../src/hfr/source-page-completion';
 import {clearQuizAttempt, clearQuizRecords, parseQuizRecord, readQuizRecord, recordFinishedQuiz, startQuiz, type SavedQuiz} from '../src/quiz-record';
 import {createCourseG04L03Fq002InteractionState, reduceCourseG04L03Fq002Interaction} from '../src/timelines/course-g04-l03-fq-002-quiz-interaction';
 

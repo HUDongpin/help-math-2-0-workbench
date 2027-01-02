@@ -6,6 +6,7 @@ import test from "node:test";
 import vm from "node:vm";
 import {
   DEPLOYMENT_PROVENANCE_HEADERS,
+  checkLessonResponse,
   requestGithubOidcToken,
   runSmoke,
   validateDispatch,
@@ -283,6 +284,12 @@ function lessonCard(course, locale) {
   return `<a class="lessonTile" href="${href}">` +
     `<span data-lesson-card-copy="true"><strong>${course.releaseId}</strong></span>` +
     `<span data-lesson-card-status="true"><svg></svg>${locale === "es" ? "Abrir" : "Open"}</span></a>`;
+}
+
+function currentLessonCard(course, locale) {
+  const href = (locale === "es" ? "/es" : "") + course.path + "?mode=focus";
+  return `<a class="lessonTile currentLesson" data-current-lesson="true" href="${href}">` +
+    `<span><strong>${course.releaseId}</strong></span><span>${locale === "es" ? "Comenzar" : "Start"}</span></a>`;
 }
 
 function lessonHost(course) {
@@ -587,6 +594,36 @@ test("a directory needs 73 distinct, open, localized links inside the lessons sc
   await rejectChangedPage("postflight", "/?screen=lessons", page => {
     page.body = page.body.replace(card, `<script type="text/plain">${card}</script>`);
   });
+});
+
+test("the directory may repeat one released lesson as the student's own, and nothing else", async () => {
+  const check = (locale, extra, drop = "") => {
+    const cards = policy.routes.courses.map(row => lessonCard(row, locale)).join("").replace(drop, "");
+    const path = (locale === "es" ? "/es" : "/") + "?screen=lessons";
+    checkLessonResponse(
+      {path, status: 200, directory: true, marker: 'data-workspace-screen="lessons"'},
+      `<html lang="${locale}"><section data-workspace-screen="lessons">${extra}${cards}</section></html>`,
+      new Headers({"content-type": "text/html; charset=utf-8"}), policy.routes.courses,
+    );
+  };
+  const course = policy.routes.courses.find(row => row.path === "/courses/4/3");
+  for (const locale of ["en", "es"]) {
+    const current = currentLessonCard(course, locale);
+    const other = currentLessonCard(course, locale === "es" ? "en" : "es");
+    check(locale, "");
+    check(locale, current);
+    for (const extra of [
+      current + current,
+      other,
+      current.replace("/courses/4/3", "/courses/4/99"),
+      current.replace("?mode=focus", ""),
+      current.replace("<a ", '<a aria-disabled="true" '),
+      current.replace(' data-current-lesson="true"', ""),
+      current.replace('data-current-lesson="true"', 'data-current-lesson="false"'),
+    ]) assert.throws(() => check(locale, extra), /unexpected, locked or duplicate/u);
+    // The repeated card cannot stand in for that lesson's own place in the list.
+    assert.throws(() => check(locale, current, lessonCard(course, locale)), /missing 1 cards/u);
+  }
 });
 
 test("a successful HTTP response needs the exact rendered course host and locale", async () => {

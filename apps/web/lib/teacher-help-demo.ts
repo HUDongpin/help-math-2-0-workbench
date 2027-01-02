@@ -1,5 +1,3 @@
-import {z} from 'zod';
-
 /**
  * "Ask my teacher" for the local investor demo. Requests stay in this browser:
  * nothing is sent to a server, a teacher or Nova's provider. A real version
@@ -11,23 +9,54 @@ export const TEACHER_HELP_NOTE_CHARACTERS = 300;
 export const TEACHER_HELP_DEMO_STUDENT = 'Ana R.';
 const MAX_REQUESTS = 30;
 
-const requestSchema = z.object({
-  id: z.string().min(1).max(60),
-  student: z.string().min(1).max(40),
-  locale: z.enum(['en', 'es']),
-  grade: z.number().int().min(1).max(12),
-  lesson: z.number().int().min(1).max(100),
-  section: z.string().max(80),
-  page: z.string().max(180),
-  question: z.string().min(1).max(1_200),
-  answer: z.string().min(1).max(12_000),
-  note: z.string().max(TEACHER_HELP_NOTE_CHARACTERS),
-  sentAt: z.number().int().nonnegative().nullable(),
-  helped: z.boolean(),
-  unclear: z.boolean(),
-}).strict();
+export type TeacherHelpRequest = {
+  id: string;
+  student: string;
+  locale: 'en' | 'es';
+  grade: number;
+  lesson: number;
+  section: string;
+  page: string;
+  question: string;
+  answer: string;
+  note: string;
+  sentAt: number | null;
+  helped: boolean;
+  unclear: boolean;
+};
 
-export type TeacherHelpRequest = z.infer<typeof requestSchema>;
+const text = (min: number, max: number) => (value: unknown) =>
+  typeof value === 'string' && value.length >= min && value.length <= max;
+const whole = (min: number, max: number) => (value: unknown) =>
+  Number.isSafeInteger(value) && Number(value) >= min && Number(value) <= max;
+const flag = (value: unknown) => typeof value === 'boolean';
+
+// Every lesson page carries this file, so it checks saved requests by hand
+// instead of bringing in the schema library.
+const FIELDS: Record<keyof TeacherHelpRequest, (value: unknown) => boolean> = {
+  id: text(1, 60),
+  student: text(1, 40),
+  locale: (value) => value === 'en' || value === 'es',
+  grade: whole(1, 12),
+  lesson: whole(1, 100),
+  section: text(0, 80),
+  page: text(0, 180),
+  question: text(1, 1_200),
+  answer: text(1, 12_000),
+  note: text(0, TEACHER_HELP_NOTE_CHARACTERS),
+  sentAt: (value) => value === null || whole(0, Number.MAX_SAFE_INTEGER)(value),
+  helped: flag,
+  unclear: flag,
+};
+
+/** Exactly these fields, each with a usable value. */
+function isRequest(value: unknown): value is TeacherHelpRequest {
+  if (typeof value !== 'object' || value === null) return false;
+  const row = value as Record<string, unknown>;
+  const names = Object.keys(FIELDS) as (keyof TeacherHelpRequest)[];
+  return Object.keys(row).length === names.length && names.every((name) => FIELDS[name](row[name]));
+}
+
 export type NewTeacherHelpRequest =
   Omit<TeacherHelpRequest, 'id' | 'sentAt' | 'helped' | 'unclear'>;
 
@@ -69,8 +98,9 @@ export const TEACHER_HELP_EXAMPLES: readonly TeacherHelpRequest[] = [
 export function parseTeacherHelp(raw: string | null): readonly TeacherHelpRequest[] {
   if (raw === null) return TEACHER_HELP_EXAMPLES;
   try {
-    const parsed = z.array(requestSchema).max(MAX_REQUESTS).safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : TEACHER_HELP_EXAMPLES;
+    const saved: unknown = JSON.parse(raw);
+    return Array.isArray(saved) && saved.length <= MAX_REQUESTS && saved.every(isRequest)
+      ? saved : TEACHER_HELP_EXAMPLES;
   } catch {
     return TEACHER_HELP_EXAMPLES;
   }
@@ -82,7 +112,7 @@ export function addTeacherHelp(
   id: string,
   sentAt: number,
 ): readonly TeacherHelpRequest[] {
-  const added = requestSchema.parse({
+  const added = {
     ...request,
     question: request.question.trim(),
     note: request.note.trim(),
@@ -90,7 +120,8 @@ export function addTeacherHelp(
     sentAt,
     helped: false,
     unclear: false,
-  });
+  };
+  if (!isRequest(added)) throw new Error('This request cannot be kept');
   return [added, ...current].slice(0, MAX_REQUESTS);
 }
 
