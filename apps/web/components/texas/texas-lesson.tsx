@@ -15,6 +15,7 @@ import {
   type PilotAction, type PilotData, type PilotProgress, type PilotQuestion, type PilotTopic,
 } from '@/lib/texas-pilot';
 
+import {unitHref,type StudyLesson} from '@/lib/texas-study';
 import {TrialTool} from './investigation-figure';
 import {InvestigationLab} from './investigation-lab';
 import {FinanceLab} from './finance-lab';
@@ -42,8 +43,9 @@ const labs = {'geometry-data':GeometryDataLab, finance:FinanceLab, 'place-value'
   'time-measures':TimeDataLab, 'category-graphs':TimeDataLab, decimals:DecimalsLab, patterns:PatternsLab};
 
 type Props = {pilot:PilotData; topic:PilotTopic; locale:'en'|'es'; requestedCode?:string; requestedPage?:number; review?:string};
-const localPath=(lang:'en'|'es',href:string)=>lang==='es'?'/es'+href.slice(1):href;
+const localPath=(lang:'en'|'es',href:string)=>lang==='es'?'/es'+(href.startsWith('/texas')?href:href.slice(1)):href;
 type SessionProps = Props & {
+  study?:StudyLesson & {busy:boolean; result?:boolean; completed:string[]; status:string};
   progress:PilotProgress; record:(event:PilotAction)=>void; temporary:boolean;
 };
 const skin: LegacyLessonShellVisualSkin = {
@@ -58,7 +60,7 @@ export function TexasLesson(props: Props) {
   if (!ready) return <main id="main-content" aria-busy="true" className={styles.loading}>
     {props.locale==='es'?'Preparando tu lección…':'Getting your lesson ready…'}
   </main>;
-  return <Session {...props} {...state}/>;
+  return <LessonSession {...props} {...state}/>;
 }
 
 function locationFor({requestedCode,requestedPage,topic,progress}:SessionProps) {
@@ -72,7 +74,8 @@ function locationFor({requestedCode,requestedPage,topic,progress}:SessionProps) 
   return {index,page};
 }
 
-function Session(props: SessionProps) {
+export function LessonSession(props: SessionProps) {
+  const study=props.study;
   const {topic,locale,progress}=props;
   const [cursor,setCursor]=useState(()=>locationFor(props));
   const [volume,setVolume]=useState(.85);
@@ -93,12 +96,15 @@ function Session(props: SessionProps) {
     setNotice('');
     setCursor({index:to,page:position});
     setAttempt(value=>value+1);
-    const url=lessonHref(topic.id,target?.codes[0],target ? position : undefined);
+    const url=study ? study.card.href+(target?'?part='+(position+1):'')
+      : lessonHref(topic.id,target?.codes[0],target ? position : undefined);
     window.history.replaceState(null,'',localPath(locale,url));
     window.scrollTo({top:0,behavior:'instant'});
   }
   if(!step) {
     const score=pilotStats(topic.steps,progress);
+    const garden=topic.steps.find(s=>s.unit==='4-07' && s.codes.includes('4.5D'));
+    const nextCard=study?.siblings[study.siblings.findIndex(c=>c.id===study.card.id)+1];
     const pending=topic.steps.filter(s=>progress.work[s.id]?.guidedRevision);
     const following=adjacentTopic(props.pilot,topic);
     return <main className={styles.end} id="main-content" data-texas-finished={topic.id}>
@@ -107,7 +113,9 @@ function Session(props: SessionProps) {
         <p>Texas TEKS &nbsp; · &nbsp; {topic.title[es?1:0]}</p>
         <h1>{pending.length ? (es?'Conservas tus estrellas':'Your stars are saved')
           : (es?'¡Lección terminada!':'Lesson complete!')}</h1>
-        {!pending.length && <p>{es?'Has completado todos los pasos. Vuelve a la galaxia para ver tus estrellas.':
+        {study && <p>{props.temporary?(es?'El progreso solo está disponible en esta sesión.':'Progress is only available in this session.'):
+          (es?'Práctica guardada en este navegador. No cuenta para tu calificación escolar.':'Practice saved in this browser. This does not count toward a school grade.')}</p>}
+        {!study && !pending.length && <p>{es?'Has completado todos los pasos. Vuelve a la galaxia para ver tus estrellas.':
           'You finished every step. Head back to the galaxy to see your stars.'}</p>}
         <div className={styles.results}>
           <span><strong data-steps>{score.steps}/{topic.steps.length}</strong>{es?'Pasos':'Steps'}</span>
@@ -115,18 +123,18 @@ function Session(props: SessionProps) {
           <span><strong data-first-try>{score.firstTry}</strong>{es?'A la primera':'First try'}</span>
           <span><strong data-retried>{score.retried}</strong>{es?'Tras corregir':'After retry'}</span>
         </div>
-        {topic.steps.some(s=>s.retest) && <p data-submissions={topic.steps.filter(s=>progress.work[s.id]?.retest).length}>
+        {!study && topic.steps.some(s=>s.retest) && <p data-submissions={topic.steps.filter(s=>progress.work[s.id]?.retest).length}>
           {pending.length ? <>
             {es?'Nuevas comprobaciones independientes pendientes':'New independent checks due'} · {pending.length}
             <button type="button" className={styles.again}
               onClick={()=>move(topic.steps.indexOf(pending[0]),lastPage(pending[0]))}>
-              {es?'Abrir':'Open'} {pending[0].codes.join(' / ')} <ArrowRight size={18} aria-hidden="true"/>
+              {es?'Abrir':'Open'} {pending[0].lessonTitle[es?1:0]} · {pending[0].codes.join(' / ')} <ArrowRight size={18} aria-hidden="true"/>
             </button>
           </> : es?'Entregaste las comprobaciones independientes. Explica tu razonamiento a tu docente.':
             'Your independent checks are saved. Share your reasoning with your teacher.'}
         </p>}
-        {topic.id==='geometry' && <GardenTransfer locale={locale} response={progress.work[topic.steps[1].id]?.garden}
-          submit={values=>props.record({type:'garden',topic:topic.id,step:topic.steps[1].id,values})}/>}
+        {garden && <GardenTransfer locale={locale} response={progress.work[garden.id]?.garden}
+          submit={values=>props.record({type:'garden',topic:topic.id,step:garden.id,values})}/>}
         {(topic.id==='products4'||topic.id==='decimals4')&&<p>
           <Link prefetch={false} className={styles.again} data-continue-404 href={galaxyHref('patterns4')}>
             {es?'4-04 · Problemas de varios pasos y patrones':'4-04 · Multi-step problems and patterns'} <ArrowRight size={18} aria-hidden="true"/>
@@ -157,7 +165,10 @@ function Session(props: SessionProps) {
         {following&&<p><Link className={styles.again} data-following-path={following.id} prefetch={false} href={galaxyHref(following.id)}>
           {following.steps[0].unit} · {following.title[es?1:0]} <ArrowRight size={18} aria-hidden="true"/>
         </Link></p>}
-        <Link className={styles.primary} data-back-galaxy href={galaxyHref(topic.id)}>
+        {nextCard && <p><Link prefetch={false} className={styles.primary} href={nextCard.href}>
+          {es?'Siguiente lección':'Next lesson'} · {nextCard.title[es?1:0]} <ArrowRight size={18} aria-hidden="true"/>
+        </Link></p>}
+        <Link prefetch={false} className={styles.primary} data-back-galaxy href={study?unitHref(study.card.unit):galaxyHref(topic.id)}>
           <Orbit size={20} aria-hidden="true"/>{es?'Volver a la galaxia':'Back to Galaxy'}<ArrowRight size={18} aria-hidden="true"/>
         </Link>
         <button type="button" className={styles.again} onClick={()=>move(0)}>
@@ -175,7 +186,7 @@ type ActivityProps = SessionProps & {
 };
 
 function Activity({
-  pilot,topic,locale,progress,record,index,page,move,volume,setVolume,notice,temporary,review:reviewCode,requestedCode,
+  pilot,topic,locale,progress,record,index,page,move,study,volume,setVolume,notice,temporary,review:reviewCode,requestedCode,
 }: ActivityProps) {
   const router=useRouter();
   const es=locale==='es', i=es?1:0;
@@ -185,10 +196,12 @@ function Activity({
     ? reviewStep(pilot,main,reviewCode) : undefined;
   const step=prior??main;
   const code=step.codes[0]!;
+  const lessonTitle=step.lessonTitle[i];
   const q:PilotQuestion|undefined=prior?undefined:step.questions[page-1];
   const independent=!prior && page===lastPage(step)?step.retest:undefined;
   const work=prior?undefined:progress.work[step.id];
-  const parent=lessonHref(topic.id,main.codes[0],page);
+  const directoryIndex=study?study.siblings.findIndex(c=>c.id===step.id):index;
+  const parent=study?study.card.href+'?part='+(page+1):lessonHref(topic.id,main.codes[0],page);
   const currentHref=prior?supportHref(topic.id,main.codes[0]!,reviewCode!,page):parent;
   const returnToTask=()=>router.replace(localPath(locale,parent));
   // A refresher belongs to its own unit, even while its return address
@@ -297,8 +310,14 @@ function Activity({
     if(lastQuestion)move(index+1);
     else move(index,page+1);
   }
-  const exit=()=>router.push(localPath(locale,'/'));
+  const exit=()=>router.push(localPath(locale,study?unitHref(step.unit):'/'));
   const jump=(n:number)=>{
+    if(study){
+      setMapOpen(false);
+      if(n!==directoryIndex)router.push(localPath(locale,study.siblings[n].href));
+      else move(0,0);
+      return;
+    }
     if(prior)return returnToTask();
     move(n,n===limit?nextPageIndex(topic.steps[n]!,progress):0);
   };
@@ -308,7 +327,7 @@ function Activity({
     data-audio-ended={played} data-texas-complete={completed}>
     {/* The responsive host can remount a stage as its layout settles.
         Load on Play so navigation and resizing do not start discarded streams. */}
-    <audio ref={audio} src={'/api/texas-pilot/audio/'+clip.name} preload="none" lang={locale}
+    <audio ref={audio} src={(study?'/texas-audio/':'/api/texas-pilot/audio/')+clip.name} preload="none" lang={locale}
       data-texas-audio={clip.sha256}
       onPlay={()=>setRunning(true)} onPause={()=>setRunning(false)}
       onTimeUpdate={event=>{
@@ -319,24 +338,25 @@ function Activity({
       onEnded={()=>{setRunning(false);setPlayed(true);if(!q&&!independent)setBeat(2);}}
     />
     <div className={styles.top}>
-      <Link href={galaxyHref(topic.id)} data-lesson-galaxy><Orbit size={17} aria-hidden="true"/>{t('Knowledge Galaxy','Galaxia del conocimiento')}</Link>
-      <span>{t('My lesson','Mi lección')} · {index+1}/{topic.steps.length}</span>
-      <b>{step.codes.join(' / ')}</b>
+      <Link prefetch={false} href={study?unitHref(step.unit):galaxyHref(topic.id)} data-lesson-galaxy><Orbit size={17} aria-hidden="true"/>{t('Knowledge Galaxy','Galaxia del conocimiento')}</Link>
+      <span>{t('My lesson','Mi lección')} · {directoryIndex+1}/{study?.siblings.length??topic.steps.length}</span>
+      <b>TEKS {step.codes.join(' / ')}</b>
       <button type="button" className={styles.words} data-texas-terms aria-expanded={activeTool==='key-terms'}
         ref={termsControl} onClick={()=>{
           audio.current?.pause();
           setMapOpen(false);
           setTool(activeTool==='key-terms'?null:'key-terms');
         }}>
-        <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Palabras clave')}
+        <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Términos clave')}
       </button>
-      <Link data-texas-language locale={es?'en':'es'} href={currentHref}
+      <Link prefetch={false} data-texas-language locale={es?'en':'es'} href={currentHref}
         aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>
     </div>
     <div className={styles.row}>
       <div>
         <small>{title} · {prior?t('Grade ','Grado ')+step.grade:(page+1)+'/'+(lastPage(step)+1)}</small>
-        <h1 ref={heading} tabIndex={-1}>{step.title[i]}</h1>
+        <h1 ref={heading} tabIndex={-1}>{lessonTitle}</h1>
+        <p className={styles.objective}>{step.title[i]}</p>
       </div>
       <button type="button" className={styles.listen} data-texas-listen onClick={()=>pause(running)}>
         <Volume2 size={19} aria-hidden="true"/>
@@ -345,6 +365,8 @@ function Activity({
       </button>
     </div>
     {temporary&&<p className={styles.warning}>{t('Progress is available in this session only.','El avance solo está disponible en esta sesión.')}</p>}
+    {study && <small>{t('Self-study · Progress on this browser only','Estudio individual · Avance solo en este navegador')}</small>}
+    {study?.status && <p role="status" className={styles.warning}>{study.status}</p>}
     {notice && <p className={styles.warning} role="status">{notice}</p>}
     {blocked && <p role="alert" className={styles.warning}>
       {t('The audio could not play. Select Retry audio.','No se pudo reproducir el audio. Selecciona Reintentar audio.')}</p>}
@@ -352,7 +374,7 @@ function Activity({
       <span>{t('Practice only. Your original work is saved.','Solo práctica. Tu trabajo original está guardado.')}</span>
       <Link data-return-task href={parent}>{backLabel}</Link>
     </div>}
-    {independent ? <IndependentTask step={step} locale={locale} response={work?.retest} draft={work?.draft}
+    {independent ? <IndependentTask busy={study?.busy} checked={study?.result} step={step} locale={locale} response={work?.retest} draft={work?.draft}
       onDraft={values=>record({...session,type:'draft',question:independent.id,values})}
       onSubmit={values=>{
         audio.current?.pause();
@@ -381,14 +403,14 @@ function Activity({
     </> : <section className={styles.question} key={replay} data-question-kind={q.kind}>
       {q.kind==='check'?<p className={styles.stem}>{step.prompt[i]}</p>:
         q.kind==='warmup'?<small className={styles.bankRef}>{t('Texas warm-up','Actividad inicial de Texas')}</small>:
-        <small className={styles.bankRef}>{t('Adapted practice','Práctica adaptada')} · {q.source}</small>}
+        <small className={styles.bankRef}>{t('Adapted practice','Práctica adaptada')}{!study&&' · '+q.source}</small>}
       {q.kind==='check'&&(code==='7.6B'||code==='8.11C')&&<TrialTool code={code} locale={locale}/>}
       <QuestionFigure id={q.id} code={code} locale={locale} dots={work?.dots}
         onPlot={stepDone(step,progress)?undefined:dots=>record({...session,type:'plot',dots})}/>
       <fieldset>
         <legend>{q.prompt[i]}</legend>
         {q.choices.map((choice,n)=><button key={n} type="button" data-choice={n}
-          className={styles.choice} disabled={completed||tries.includes(n)}
+          className={styles.choice} disabled={study?.busy||completed||tries.includes(n)}
           data-result={tries.includes(n)?q.answer===n?'right':'wrong':undefined}
           onClick={()=>choose(n)}>
           <span>{String.fromCharCode(65+n)}</span><strong>{choice[i]}</strong>
@@ -405,27 +427,34 @@ function Activity({
           (hint||feedback) && <><b>{feedback?t('Try another answer.','Prueba otra respuesta.'):t('Hint','Pista')}</b> {hint && q.hint[i]}</>}
       </div>
     </section>}
+    {study && !q && !independent && study.prior.length>0 && <nav className={styles.supportLinks} aria-label={t('Review','Repaso')}>
+      <strong>{t('Need a review?','¿Quieres repasar?')}</strong>
+      {study.prior.map(c=><Link prefetch={false} key={c.id} href={c.href}>{c.codes.join(' / ')} · {c.title[i]}</Link>)}
+    </nav>}
     {!prior && !independent && related.length>0 && (!q || (!completed && (hint || feedback))) &&
       <nav className={styles.supportLinks} aria-label={t('Review earlier skills','Repasar conocimientos previos')}>
         <strong>{t('Need a review?','¿Quieres repasar?')}</strong>
         {related.map(c=><Link key={c} data-review-prior={c} href={supportHref(topic.id,code,c,page)}>
-          {c} · {reviewStep(pilot,main,c)?.short?.[i]??reviewStep(pilot,main,c)?.title[i]}
+          {c} · {reviewStep(pilot,main,c)?.lessonTitle[i]}
         </Link>)}
       </nav>}
   </div>;
 
   const directory=<div className={styles.directory}>
-    {topic.steps.map((s,n)=><button type="button" key={s.id} data-map-code={s.codes[0]}
+    {study?study.siblings.map((c,n)=><button type="button" key={c.id} data-map-code={c.codes[0]}
+      aria-current={n===directoryIndex?'step':undefined} onClick={()=>jump(n)}>
+      {n+1}. {c.title[i]} <span>TEKS {c.codes.join(' / ')}</span>
+    </button>):topic.steps.map((s,n)=><button type="button" key={s.id} data-map-code={s.codes[0]}
       disabled={n>limit} aria-current={n===index?'step':undefined} onClick={()=>jump(n)}>
-      <span>{s.codes.join(' / ')}</span> {s.title[i]}
+      {n+1}. {s.lessonTitle[i]} <span>TEKS {s.codes.join(' / ')}</span>
     </button>)}
   </div>;
   return <div className={styles.host} data-texas-lesson={topic.id} data-pilot-revision={pilot.revision}>
     <LegacyResponsiveLessonShell
       activeTool={activeTool} audioAvailable backgroundCompanionVisible={false}
       calculatorEvidence={{behaviorKind:'modern-support-only'}} candidateMode={false}
-      completionLabel={topic.title[i]} completionPercent={Math.floor(100*earned/totalPages)}
-      courseContext={{courseTitle:label(topic.title[i]),pageTitle:label(step.title[i]),section:{title:label(title)}}}
+      completionLabel={study?lessonTitle:topic.title[i]} completionPercent={Math.floor(100*earned/totalPages)}
+      courseContext={{courseTitle:label(topic.title[i]),pageTitle:label(lessonTitle),section:{title:label(title)}}}
       courseHref={currentHref} currentAnimationId={activity.id} currentPage={currentPage}
       gradeLessonLabel={t('Grade','Grado')+' '+step.grade+' · Texas TEKS'}
       helpPanel={<p>{t('Listen to the example and try the model. Then solve each question. Replay restarts this activity. Your results stay on this browser.',
@@ -434,14 +463,19 @@ function Activity({
       keyTermsPanel={<dl className={styles.terms} data-texas-words={code}>
         {step.terms.map(([term,definition])=><div key={term[0]}>
           <dt lang={locale}>{term[i]}</dt><dd lang={locale}>{definition[i]}</dd>
-          <dt lang={es?'en':'es'}>{term[1-i]}</dt><dd lang={es?'en':'es'}>{definition[1-i]}</dd>
+          <dd lang={es?'en':'es'} className={styles.translation}>
+            <small>{es?'English':'Español'}</small><b>{term[1-i]}</b><span>{definition[1-i]}</span>
+          </dd>
         </div>)}
       </dl>}
-      sections={topic.steps.map((s,n)=>({
-        code:String(n+1),title:s.codes.join(' / '),onSelect:()=>jump(n),
+      sections={study?study.siblings.map((c,n)=>({
+        code:String(n+1),title:c.title[i],titleLanguage:locale,subtitle:'TEKS '+c.codes.join(' / '),onSelect:()=>jump(n),
+        state:directoryIndex===n?'current':study.completed.includes(c.id)?'complete':'upcoming',
+      })):topic.steps.map((s,n)=>({
+        code:String(n+1),title:s.lessonTitle[i],titleLanguage:locale,subtitle:'TEKS '+s.codes.join(' / '),onSelect:()=>jump(n),
         state:index===n?'current':stepDone(s,progress)?'complete':'upcoming',
       }))}
-      sectionProgress={{code:String(index+1),label:main.codes.join(' / '),
+      sectionProgress={{code:String(directoryIndex+1),label:main.lessonTitle[i]+' · TEKS '+main.codes.join(' / '),
         currentPage:page+1,totalPages:lastPage(main)+1,
         onPageSelect:n=>prior?returnToTask():move(index,n-1)}}
       locale={locale} mapOpen={mapOpen} mapPanel={directory}
@@ -455,13 +489,13 @@ function Activity({
         if(!tool && activeTool==='key-terms')termsControl.current?.focus({preventScroll:true});
         setTool(tool);
       }} onVolumeChange={setVolume}
-      pageComplete={completed} pageHeading={<span>{step.codes.join(' / ')}</span>} paused={!running}
+      pageComplete={completed} pageHeading={<span>{lessonTitle} · TEKS {step.codes.join(' / ')}</span>} paused={!running}
       playbackFrame={beat+1} playbackFrameCount={clip.starts.length}
       playbackFrameDomain="texas-narration-cues" playbackInspectionActive={false}
       playbackSeekAvailable={false} playbackStepFrames={1} playbackTransportMode="none"
       previousDisabled={!prior&&page===0&&index===0}
       releaseBoundary={{currentJsCandidate:false,currentJsPageCount:0,publicRelease:false,
-        releaseId:'texas-pilot-'+topic.id,requiredMemberCount:0,strictCompleteMemberCount:0,strictCompletion:false}}
+        releaseId:study?'texas-study-'+step.id:'texas-pilot-'+topic.id,requiredMemberCount:0,strictCompleteMemberCount:0,strictCompletion:false}}
       runtimeAvailable stage={stage} status={null} totalPages={totalPages}
       visualSkin={{...skin,activityLabel:title+' · '+step.codes.join(' / ')}} volume={volume}
     />

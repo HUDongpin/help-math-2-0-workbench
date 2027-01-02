@@ -131,6 +131,11 @@ if (operation === 'prepare-vercel-inputs') {
   console.log(JSON.stringify(check));
 }
 if (operation === 'build') {
+  const texas = spawn(process.execPath, [path.join(workspace, 'scripts/prepare-texas-release.mjs')], {stdio: 'inherit'});
+  assert.equal(await new Promise((resolve, reject) => {
+    texas.once('error', reject);
+    texas.once('exit', resolve);
+  }), 0, 'Texas release preparation failed');
   await import('../packages/demos/scripts/build-glossary-chunks.mjs');
 }
 if (operation === 'build' || operation === 'start') {
@@ -145,6 +150,7 @@ if (operation === 'build' || operation === 'start') {
       PATH: `${path.dirname(process.execPath)}:/usr/bin:/bin:/usr/sbin:/sbin`,
       LC_ALL: 'C', NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
       NODE_OPTIONS: heap,
+      HELP_MATH_TEXAS_RELEASE: process.env.HELP_MATH_TEXAS_RELEASE === '1' ? '1' : '0',
       HELP_MATH_G678_LOCAL_PREVIEW: '1', HELP_MATH_G678_LOCAL_PREVIEW_BIND: '127.0.0.1',
       HELP_MATH_G678_COMPILED_LOCAL_QA: '1',
       HELP_MATH_G678_RELEASE_RUNTIME_ROOT: runtime,

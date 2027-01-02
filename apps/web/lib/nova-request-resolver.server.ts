@@ -1,5 +1,7 @@
 import 'server-only';
 
+import {lessonDisplay} from './lesson-display';
+
 import {
   NovaTutorPolicyConfigurationError,
   findNovaTutorCoursePolicy,
@@ -224,16 +226,17 @@ export async function resolveNovaTutorRequest(
     }
   }
 
+  const display = lessonDisplay(descriptor.course.grade, descriptor.course.lesson);
   const courseLabel = descriptor.course.labels[request.locale];
   const context: ResolvedNovaTutorPageContext = Object.freeze({
     ...canonicalContext,
     placementId: page.placementId ?? page.animationId,
-    courseTitle: courseLabel.text,
-    courseTitleEnglish: descriptor.course.labels.en.text,
-    courseTitleSpanish: descriptor.course.labels.es.usesEnglishFallback
+    courseTitle: display[request.locale] ?? courseLabel.text,
+    courseTitleEnglish: display.en ?? descriptor.course.labels.en.text,
+    courseTitleSpanish: display.es ?? (descriptor.course.labels.es.usesEnglishFallback
       ? null
-      : descriptor.course.labels.es.text,
-    courseTitleUsesEnglishFallback: courseLabel.usesEnglishFallback,
+      : descriptor.course.labels.es.text),
+    courseTitleUsesEnglishFallback: !display[request.locale] && courseLabel.usesEnglishFallback,
     sectionTitleEnglish: section.labels.en.text,
     sectionTitleSpanish: section.labels.es.usesEnglishFallback
       ? null

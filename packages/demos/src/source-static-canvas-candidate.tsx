@@ -10,6 +10,8 @@ import React, {
   useState,
 } from "react";
 
+import {introTitle, SpanishIntroTitle, type IntroTitle} from "./intro-title";
+import {drawOpening, FractionOpening, openingLayers} from "./intro-layers";
 import type {
   AnimationLanguage,
   AnimationModule,
@@ -304,6 +306,7 @@ interface PendingCanvasRenderRequest {
   readonly captionLanguage?: AnimationLanguage;
   readonly canvas: HTMLCanvasElement;
   readonly captureReady: boolean;
+  readonly title?: IntroTitle;
   readonly renderKey: string;
   readonly visualKey: string;
   readonly identity: Readonly<
@@ -374,6 +377,7 @@ export function applyCanvasCapturePresentationStatus(
 
 export function sourceStaticCanvasVisualKey(state: Readonly<{
   animationId: string;
+  introTitle?: IntroTitle;
   behaviorCompositeContractId?: string;
   behaviorCompositeState?: string;
   frame: number;
@@ -393,11 +397,12 @@ export function sourceStaticCanvasVisualKey(state: Readonly<{
     state.scenario,
     state.language,
     state.seed,
-  ]);
+  ]) + (state.introTitle ? ":es-intro" : "");
 }
 
 export function sourceStaticCanvasRenderKey(state: Readonly<{
   animationId: string;
+  introTitle?: IntroTitle;
   behaviorCompositeContractId?: string;
   behaviorCompositeState?: string;
   entryStateSha256?: string;
@@ -423,7 +428,7 @@ export function sourceStaticCanvasRenderKey(state: Readonly<{
     state.scenario,
     state.seed,
     state.traceId ?? "",
-  ]);
+  ]) + (state.introTitle ? ":es-intro" : "");
 }
 
 export function retainedCanvasStatus({
@@ -872,6 +877,7 @@ export function createSourceStaticCanvasCandidate(
     suppliedAudioCandidate ??
     getG4L3MainTimelineAudioCandidate(config.animationId) ??
     getG5L4PageAudioCandidate(config.animationId);
+  const opening = openingLayers(config);
   const rootScenario = "root-unavailable";
   const mainScenario = "source-static-frame";
   const companionScenario = (id: string) => `${id}-unavailable`;
@@ -1092,7 +1098,7 @@ export function createSourceStaticCanvasCandidate(
       state.animationId === config.animationId
         ? (state as SourceStaticCanvasFrameState)
         : null;
-    const deterministicState = useMemo(
+    const frameState = useMemo(
       () =>
         suppliedState
           ? config.strictCaptureIdentity
@@ -1123,6 +1129,8 @@ export function createSourceStaticCanvasCandidate(
         traceId,
       ],
     );
+    const title = introTitle(config.animationId, frameState.frameDomain, uiLanguage, frameState.entryStateSha256);
+    const deterministicState = title ? {...frameState, introTitle: title} : frameState;
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const canvasHostRef = useRef<HTMLElement>(null);
     const canvasStatusRef = useRef<SourceStaticCanvasStatus>("idle");
@@ -1239,6 +1247,7 @@ export function createSourceStaticCanvasCandidate(
         captionLanguage,
         canvas,
         captureReady: requestedCaptureReady,
+        title,
         renderKey: requestedRenderKey,
         visualKey: requestedVisualKey,
         identity: Object.freeze({
@@ -1285,7 +1294,10 @@ export function createSourceStaticCanvasCandidate(
             "Canvas behavior-composite contract and state must be supplied together",
           );
           const rendered = compositeContractId === undefined
-            ? asset.render(request.canvas, baseRequest)
+            ? request.title || (opening && request.identity.frameDomain === opening.domain && !request.identity.entryStateSha256)
+              ? drawOpening(request.canvas, opening, request.identity.frame,
+                  () => asset.render(request.canvas, baseRequest), request.title)
+              : asset.render(request.canvas, baseRequest)
             : (() => {
                 invariant(
                   typeof compositeState === "string",
@@ -1369,6 +1381,7 @@ export function createSourceStaticCanvasCandidate(
       requestedCaptureReady,
       requestedRenderKey,
       requestedVisualKey,
+      title,
     ]);
 
     useEffect(() => () => renderCoordinator.cancel(), [renderCoordinator]);
@@ -1379,7 +1392,9 @@ export function createSourceStaticCanvasCandidate(
         : null;
     return (
       <section
-        aria-label={config.title}
+        // The lesson host announces the localized number. Keep only the page
+        // name here so the generated source ID cannot contradict that label.
+        aria-label={config.title.replace(/ — G[345] L\d+ source-static engineering candidate$/u, "")}
         data-audio-rendered="false"
         data-authoritative-runtime-validated="false"
         data-candidate-status="source-static-engineering-not-strict"
@@ -1426,6 +1441,11 @@ export function createSourceStaticCanvasCandidate(
             </div>
           ) : (
             <>
+              {title && (reportedCanvasStatus === "ready" || reportedCanvasStatus === "updating") &&
+                <SpanishIntroTitle item={title} frame={renderFrame}/>}
+              {opening?.fractions && renderFrameDomain === opening.domain && !renderEntryStateSha256 &&
+                (reportedCanvasStatus === "ready" || reportedCanvasStatus === "updating") &&
+                <FractionOpening frame={renderFrame} es={uiLanguage === "es"}/>}
               <canvas
                 {...captureAttributes}
                 aria-label={`Source-static ${config.mainFrameDomain} drawing, frame ${deterministicState.frame} of ${config.mainFrameCount}; source control behavior disabled`}

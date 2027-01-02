@@ -2,6 +2,25 @@
 
 本目录为 [Texas 教学顺序](../README.md) 的 56 条本机学习路径，覆盖 58 个单元。它们共用 HELP Math 的课程资源索引，使用现有 Teacher Studio 工作区、My Lesson 课页和播放控件。学生通过 Knowledge Galaxy 星图查看先修要求、当前步骤和已完成步骤。
 
+## 2027 年 1 月 1 日 · 英西双语课名
+
+[课名表](lesson-titles.json)按教学步骤的完整标准组合索引，每项依次为英文和西班牙文。一个步骤可以对应两个标准，例如 `7.6F+7.12B`。每个课名应说清本课要学的数学内容。修改后请重启本机服务，运行下方课程检查和 `node --import tsx --test apps/web/tests/texas-pilot.test.ts`。
+
+本机课程读取器验证 `runtime.json` 后加载课名。只改课名时不用重建课程、重录音频或更换进度版本。My Lesson、教师目录与星图详情共用课名，完整教学目标另行显示。星图节点空间有限，保留活动短名，悬停或选择可查看课名。
+
+按下方本机运行说明启动服务后，可在项目根目录运行课名浏览器检查。默认使用空白浏览器，核对全部目录与每条路径的首课。使用专门生成的模拟进度文件可逐步复查已解锁课名。不要传入学生个人记录。
+
+```sh
+for lang in en es; do
+  for view in lesson teacher galaxy; do
+    node curriculum/texas/pilot/browser-titles.mjs --origin http://127.0.0.1:4376 \
+      --lang "$lang" --view "$view" --out reports/texas-title-check
+  done
+done
+```
+
+仅 `--view lesson` 支持 `--sheet <模拟进度文件>`。脚本通过正常的进度恢复逻辑读取模拟记录，并在隔离的浏览器上下文中检查课名和导航。这个检查不评定学习成绩或音频质量。
+
 ## 2026 年 12 月 28 日 · 五个早期试点的独立复测
 
 4-07、7-08、7-09、7-10、8-10 的 19 步各增加一道英西双语独立复测，合计 61 个数值栏位。学生先在纸上或口头说明推理，再提交一次。程序核对数值，教师判断图示和解释。复测题、答案、解析和评分依据保存在[几何与数据](geometry-data-retests.json)和[金融数学](finance-retests.json)。[离线教师复核页](../../../outputs/texas-teks-p0-20261228/index.html)含答案、224 段现用录音和 23 段修订前录音。详见[中文报告](../../../reports/texas-teks-p0-20261228/README.md)和[英文报告](../../../reports/texas-teks-p0-20261228/DELIVERY.md)。
@@ -128,7 +147,7 @@
 
 1. 从 [Teacher Studio 英文入口](http://127.0.0.1:4376/?role=teacher&screen=texas) 或 [西班牙文入口](http://127.0.0.1:4376/es?role=teacher&screen=texas) 进入，选择主题。展开步骤可看教学页、先修关系、示范与问题。选 **Assign to My lesson** 或 **Asignar a Mi lección**。每次只布置一条路径，换课和撤回保留此前记录。
 2. 选择 **Open student Galaxy** 或 **Abrir la galaxia del estudiante**。学生首页也显示已布置的路径，顶部 **My lesson** 或 **Mi lección** 可直接续学。没有布置时，学生仍可在星图自选试点。
-3. 在星图选当前星星，播放活动，使用数位表、数轴、图形、图表或计算器。示范讲解结束并完成操作后，下一页才开放。可随时使用 **Key terms** 或 **Palabras clave** 对照英西语释义。题目可以朗读，提示由学生主动打开。答错可改选，答对后显示解释。
+3. 在星图选当前星星，播放活动，使用数位表、数轴、图形、图表或计算器。示范讲解结束并完成操作后，下一页才开放。可随时使用 **Key terms** 或 **Términos clave** 对照英西语释义。题目可以朗读，提示由学生主动打开。答错可改选，答对后显示解释。
 4. 完成本步全部问题可获得一颗星。锁定的星星可以查看目标。已完成题目重播后可独立复习，复习不改写教师原记录。未答对时重播保留已选项。换语言、刷新或退出后仍使用同一学习记录。未完成的示范从头播放。
 5. 回到教师角色的 Texas TEKS，查看完成数、答对题数、首次答对、改对、提示、各次选择及学生点图。两道点图活动有添加、撤销和清空。图形留给教师查看，不自动评价图形或文字推理。手动绘图和讲解需要教师另行判断。
 

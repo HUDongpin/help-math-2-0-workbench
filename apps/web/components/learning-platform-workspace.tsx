@@ -16,6 +16,7 @@ import {trialLimitsCourse} from '@/lib/trial-demo-access';
 import {TeacherClassScreen, TeacherNovaControls} from '@/components/teacher-class-board';
 import {TeacherPrepScreen} from '@/components/teacher-lesson-prep';
 import {Link} from '@/i18n/navigation';
+import {lessonDisplay} from '@/lib/lesson-display';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {PublicAuthStatus} from '@/lib/auth-session';
 import type {AvailableLearningLesson} from '@/lib/learning-lesson-availability.server';
@@ -596,15 +597,17 @@ function LessonsScreen({
         const key = `${lesson.grade}-${lesson.lesson}`;
         const availableLesson = availableByKey.get(key);
         const lessonHref = availableLesson?.href ?? null;
+        const display = lessonDisplay(lesson.grade, lesson.lesson);
+        const englishTitle = display.en ?? lesson.title;
         const translatedTitle = spanish
-          ? availableLesson?.titleSpanish ?? spanishLessonTitle(lesson.title)
+          ? display.es ?? availableLesson?.titleSpanish ?? spanishLessonTitle(englishTitle)
           : undefined;
-        const lessonTitle = translatedTitle ?? lesson.title;
+        const lessonTitle = translatedTitle ?? englishTitle;
         const learnerRunnable = availableLesson !== undefined;
         const content = <>
-          <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><Emoji>{lessonEmoji[lesson.title] ?? '🔢'}</Emoji></span>
+          <span className={`${styles.lessonIcon} ${learnerRunnable ? styles.lessonIconOpen : ''}`}><Emoji>{lessonEmoji[englishTitle] ?? '🔢'}</Emoji></span>
           <span className={styles.lessonTileCopy} data-lesson-card-copy>
-            <small>G{lesson.grade} · L{lesson.lesson}</small>
+            <small>G{lesson.grade} · L{display.number}</small>
             <strong lang={translatedTitle ? 'es' : 'en'}>{lessonTitle}</strong>
             {spanish && availableLesson && !translatedTitle
               ? <em className={styles.sourceGapLabel}>⚠️ inglés · sin título español en la fuente</em>
@@ -693,6 +696,7 @@ export function LearningPlatformWorkspace({
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaCourseHref = null,
   sharedLessons = [],
+  texasStudy = false,
 }: {
   activeLesson: AvailableLearningLesson | null;
   authStatus: PublicAuthStatus;
@@ -705,6 +709,7 @@ export function LearningPlatformWorkspace({
   novaCapabilities?: NovaClientCapabilities;
   novaCourseHref?: string | null;
   sharedLessons?: readonly SharedLessonCard[];
+  texasStudy?: boolean;
 }) {
   const spanish = locale === 'es';
   const g4L3Available = availableLessons.some(
@@ -886,6 +891,7 @@ export function LearningPlatformWorkspace({
                 <button aria-current={screen === target ? 'page' : undefined} key={target} onClick={() => openScreen(target)} type="button">
                   {spanish ? es : en}
                 </button>)}
+              {texasStudy && <Link prefetch={false} data-texas-study-entry href="/texas">Texas TEKS</Link>}
               <TeacherNovaControls locale={locale} />
               {designerNavigation}
             </div>
@@ -901,6 +907,7 @@ export function LearningPlatformWorkspace({
           {activeLesson
             ? <Link className={styles.navItem} href={activeLesson.href}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección' : 'My lesson'}</span></Link>
             : <span aria-disabled="true" className={`${styles.navItem} ${styles.navItemDisabled}`}><span className={styles.navIcon}><Emoji>📺</Emoji></span><span>{spanish ? 'Mi lección · no disponible' : 'My lesson · unavailable'}</span></span>}
+          {texasStudy && <Link prefetch={false} data-texas-study-entry className={styles.navItem} href="/texas"><span className={styles.navIcon}><Emoji>⭐</Emoji></span><span>Texas TEKS</span></Link>}
           {studentNav.slice(1).map((item) => <button aria-current={screen === item.screen ? 'page' : undefined} className={styles.navItem} key={item.screen} onClick={() => openScreen(item.screen)} type="button"><span className={styles.navIcon}><Emoji>{item.emoji}</Emoji></span><span>{spanish ? item.es : item.en}</span>{item.tail ? <i>{item.tail}</i> : null}</button>)}
           {designerNavigation}
         </div>
