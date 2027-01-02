@@ -9,6 +9,7 @@ import {
   type LessonHostDecision,
   type LessonHostRequest,
 } from '@helpmath/demos/runtime';
+import {clearQuizAttempt, clearQuizRecords, QuizPreviewProvider, quizNeedsAnswers, useQuizFinished} from '@helpmath/demos/quiz-record';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 
 import {
@@ -18,6 +19,7 @@ import {
   type AnimationRuntimePlaybackState,
   type AnimationRuntimeSeekRequest,
 } from '@/components/animation-runtime';
+import {lessonPreviewHref} from '@/lib/teacher-lesson';
 import {spanishLessonTitle} from '@/lib/spanish-lesson-titles';
 import type {LegacyCalculatorEvidence} from '@/components/legacy-calculator';
 import {G4L12PrivateAudioCalibrationRuntime} from '@/components/g4-l12-private-audio-calibration-runtime';
@@ -26,6 +28,7 @@ import type {G4L12Vb036PrivateBehavior} from '@/lib/g4-l12-vb036-private-behavio
 import {LegacyKeyTermsBrowser} from '@/components/legacy-key-terms-browser';
 import {
   LegacyResponsiveLessonShell,
+  lessonSectionSymbol,
   type LegacyLessonShellVisualSkin,
   type LessonShellSection,
   type LessonShellTool,
@@ -130,6 +133,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   locale,
   novaCapabilities = EMPTY_NOVA_CLIENT_CAPABILITIES,
   novaTutorMode = 'focus',
+  previewSection,
   privateAudioCalibrationAssets,
   privateVb036Behavior,
   releasePublished,
@@ -144,6 +148,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   locale: WholeLessonPlayerLocale;
   novaCapabilities?: NovaClientCapabilities;
   novaTutorMode?: NovaTutorMode;
+  previewSection?: string;
   privateAudioCalibrationAssets?: readonly G4L12PrivateAudioCalibrationAsset[];
   privateVb036Behavior?: G4L12Vb036PrivateBehavior;
   releasePublished: boolean;
@@ -315,7 +320,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   useEffect(() => {
     let active = true;
     let serialized: string | null = null;
-    try {
+    if (!previewSection) try {
       serialized = window.localStorage.getItem(
         descriptor.persistence.storageKey,
       );
@@ -323,11 +328,17 @@ export function DescriptorDrivenWholeLessonPlayer({
       // Browser policy can block persistence; the in-memory audit session
       // remains navigable.
     }
-    const storedProgress = parseWholeLessonSessionProgress(
+    const savedProgress = parseWholeLessonSessionProgress(
       serialized,
       descriptor,
       locale,
     );
+    const previewPage = previewSection && descriptor.pages.find(
+      (page) => page.sectionCode === previewSection,
+    );
+    const storedProgress = previewPage
+      ? visitWholeLessonPage(savedProgress, descriptor, pageSessionId(previewPage))
+      : savedProgress;
     queueMicrotask(() => {
       if (!active) return;
       setProgress(storedProgress);
@@ -336,7 +347,7 @@ export function DescriptorDrivenWholeLessonPlayer({
     return () => {
       active = false;
     };
-  }, [descriptor, locale]);
+  }, [descriptor, locale, previewSection]);
 
   useEffect(() => {
     // Only the effective composite layout needs the automatic course map.
@@ -348,7 +359,7 @@ export function DescriptorDrivenWholeLessonPlayer({
   }, [skin.presentation]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || previewSection) return;
     try {
       window.localStorage.setItem(
         descriptor.persistence.storageKey,
@@ -357,7 +368,7 @@ export function DescriptorDrivenWholeLessonPlayer({
     } catch {
       // Persistence is optional and cannot widen publication authority.
     }
-  }, [descriptor.persistence.storageKey, hydrated, progress]);
+  }, [descriptor.persistence.storageKey, hydrated, previewSection, progress]);
 
   const nextModuleKey = nextPage?.rendererAvailability.kind === 'registered'
     ? nextPage.rendererAvailability.moduleKey
@@ -433,10 +444,14 @@ export function DescriptorDrivenWholeLessonPlayer({
   // played through. A position without a registered renderer has nothing to
   // play and therefore can never be counted.
   const reviewCurrentPage = () => {
+    // The Final Quiz counts when its questions are answered, not when it appears.
+    if (quizNeedsAnswers(currentPage.animationId)) return;
     setProgress((value) =>
       reviewWholeLessonPage(value, descriptor, currentPageSessionId)
     );
   };
+
+  useQuizFinished(currentPage.animationId, reviewCurrentPage);
 
   // Next only moves. Stepping past a page never records it as reviewed.
   const advance = () => {
@@ -455,6 +470,9 @@ export function DescriptorDrivenWholeLessonPlayer({
 
   const replayCurrentPage = () => {
     if (!runtimeAvailable) return;
+    // The page mounts again, which would otherwise bring the answers back.
+    // A teacher preview leaves the student's saved answers alone.
+    if (!previewSection) clearQuizAttempt(currentPage.animationId);
     setProgress((value) =>
       recordWholeLessonReplay(value, descriptor, currentPageSessionId)
     );
@@ -495,7 +513,8 @@ export function DescriptorDrivenWholeLessonPlayer({
     });
   };
 
-  const learningHomeHref = spanish ? '/es' : '/';
+  const learningHomeHref = (spanish ? '/es' : '/')
+    + (previewSection ? '?role=teacher&screen=prep' : '');
   const returnToPreviousLocation = () => {
     const transition = takeLegacyLessonHistory(
       lessonNavigationHistoryRef.current,
@@ -520,6 +539,7 @@ export function DescriptorDrivenWholeLessonPlayer({
       ? '¿Reiniciar el recorrido y borrar el progreso guardado en este navegador?'
       : 'Restart the tour and clear progress saved in this browser?');
     if (!confirmed) return;
+    if (!previewSection) clearQuizRecords(descriptor.pages.map(page => page.animationId));
     setProgress(createInitialWholeLessonSessionProgress(
       descriptor,
       progress.locale,
@@ -563,9 +583,13 @@ export function DescriptorDrivenWholeLessonPlayer({
             onClick={() => selectPage(pageSessionId(firstSectionPage))}
             type="button"
           >
-            <span aria-hidden="true">{sectionReviewed ? '✓' : section.order}</span>
-            <span lang={label.sourceLanguage}>{label.text}</span>
+            <span aria-hidden="true">{lessonSectionSymbol(section.code, section.order)}</span>
+            <span lang={spanish && spanishLessonTitle(label.text) ? 'es' : label.sourceLanguage}>{(spanish && spanishLessonTitle(label.text)) || label.text}</span>
           </button>
+          <span className="lesson-shell2__map-section-count" data-complete={sectionReviewed ? 'true' : 'false'}>
+            <span className="sr-only">{spanish ? 'Páginas completadas: ' : 'Pages complete: '}</span>
+            {availableSectionPages.filter((page) => reviewed.has(pageSessionId(page))).length}/{availableSectionPages.length}
+          </span>
         </h3>
         <ol start={sectionPages[0]!.globalPageOrdinal}>
           {sectionPages.map((page) => {
@@ -590,8 +614,8 @@ export function DescriptorDrivenWholeLessonPlayer({
                       ? '✓'
                       : page.globalPageOrdinal)
                   : '—'}</span>
-                <span lang={pageLabel.sourceLanguage}>
-                  {pageLabel.text}
+                <span lang={spanish && spanishLessonTitle(pageLabel.text) ? 'es' : pageLabel.sourceLanguage}>
+                  {(spanish && spanishLessonTitle(pageLabel.text)) || pageLabel.text}
                   {!available
                     ? <small>{spanish ? ' · no disponible' : ' · unavailable'}</small>
                     : null}
@@ -924,7 +948,10 @@ export function DescriptorDrivenWholeLessonPlayer({
           title: sectionLabel,
         },
       }}
-      courseHref={descriptor.course.href}
+      courseHref={previewSection
+        ? lessonPreviewHref(descriptor.course.href, previewSection)
+        : descriptor.course.href}
+      teacherPreview={Boolean(previewSection)}
       currentAnimationId={currentPage.animationId}
       currentPage={currentPage.globalPageOrdinal}
       disclosure={reviewerMode
@@ -1023,7 +1050,7 @@ export function DescriptorDrivenWholeLessonPlayer({
         strictCompletion,
       }}
       runtimeAvailable={runtimeAvailable}
-      stage={stage}
+      stage={<QuizPreviewProvider value={Boolean(previewSection)}>{stage}</QuizPreviewProvider>}
       stageOverlay={glossaryOverlay}
       stageOverlayControlsEnabled={Boolean(activeGlossaryEntry)}
       status={<>

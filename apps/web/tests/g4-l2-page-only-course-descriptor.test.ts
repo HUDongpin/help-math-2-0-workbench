@@ -74,6 +74,7 @@ test('G4 L2 is surfaced by the modern All Lessons availability projection', () =
     href: '/courses/4/2?mode=focus',
     lesson: 2,
     releaseId: 'lesson-g04-l02-fractions-decimals-page-only',
+    storageKey: 'helpmath:g4-l2:page-only-current-js:v1',
     titleEnglish: 'Fractions & Decimals',
     titleSpanish: null,
   });

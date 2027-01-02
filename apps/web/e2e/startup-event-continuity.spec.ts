@@ -80,7 +80,7 @@ test('Document navigation before the resume decision preserves saved progress an
   expect(await page.evaluate(key => localStorage.getItem(key), G4_L3_WHOLE_LESSON_STORAGE_KEY)).toBe(saved);
 });
 
-for (const tool of [{name: 'Map', kind: 'lesson-map'}, {name: 'Calculator', kind: 'calculator'}]) {
+for (const tool of [{name: 'All pages', kind: 'lesson-map'}, {name: 'Calculator', kind: 'calculator'}]) {
   test(`${tool.name} after Continue keeps initialized-before-support ordering and saved placement`, async ({page}) => {
     await openSavedPrompt(page);
     await page.locator('[data-resume-choice="continue"]:visible').click();
@@ -95,7 +95,7 @@ for (const tool of [{name: 'Map', kind: 'lesson-map'}, {name: 'Calculator', kind
   });
 }
 
-for (const tool of [{name: 'Map', kind: 'lesson-map'}]) {
+for (const tool of [{name: 'All pages', kind: 'lesson-map'}]) {
   test(`${tool.name} during the saved prompt resolves resume before recording support`, async ({page}) => {
     await openSavedPrompt(page);
     await page.getByRole('button', {name: tool.name, exact: true}).filter({visible: true}).click();
@@ -107,7 +107,7 @@ for (const tool of [{name: 'Map', kind: 'lesson-map'}]) {
       && event.support.action === 'opened')).toHaveLength(1);
     expect(events.find(event => event.type === 'support.used')?.page?.animationId).toBe(SAVED);
     await expect(page.locator(PLAYER)).toHaveAttribute('data-resume-decision', 'resolved');
-    await page.getByRole('button', {name: 'Close course map', exact: true}).click();
+    await page.getByRole('button', {name: 'Close page list', exact: true}).click();
     await expect.poll(async () => (await queuedEvents(page)).filter(event => event.type === 'support.used'
       && event.support?.kind === 'lesson-map' && event.support.action === 'closed').length).toBe(1);
     expect((await queuedEvents(page)).filter(event => event.type === 'lesson.initialized')).toHaveLength(1);

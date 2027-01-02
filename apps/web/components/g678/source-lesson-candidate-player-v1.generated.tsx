@@ -31,6 +31,7 @@ import {
   type LessonShellTool,
 } from '@/components/g678/legacy-responsive-lesson-shell';
 import type {WholeLessonHostPresentation} from '@/lib/whole-lesson-host-presentation';
+import {clearQuizRecords} from '@helpmath/demos/quiz-record';
 import {
   resolveWholeLessonRuntimeSeed,
   type DescriptorDrivenLessonPlayerDescriptor,
@@ -663,6 +664,7 @@ export function SourceLessonCandidatePlayerV1({
       ? '¿Reiniciar el recorrido y borrar el progreso guardado en este navegador?'
       : 'Restart the tour and clear progress saved in this browser?');
     if (!confirmed) return;
+    if (registeredPagePresentation === 'registered') clearQuizRecords(descriptor.pages.map(page => page.animationId));
     setProgress(createInitialWholeLessonSessionProgress(
       descriptor,
       progress.locale,

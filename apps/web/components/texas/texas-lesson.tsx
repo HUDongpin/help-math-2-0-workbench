@@ -11,9 +11,15 @@ import {
 } from '@/components/legacy-responsive-lesson-shell';
 import {Link} from '@/i18n/navigation';
 import {
-  adjacentTopic, galaxyHref, lessonHref, lastPage, nextPageIndex, nextStepIndex, pilotStats, stepDone, reviewCodes, reviewStep, supportHref,
+  FRESH_SET, adjacentTopic, galaxyHref, lessonHref, lastPage, nextPageIndex, pilotStats, stepDone, reviewCodes, reviewStep, supportHref,
   type PilotAction, type PilotData, type PilotProgress, type PilotQuestion, type PilotTopic,
 } from '@/lib/texas-pilot';
+import {freshOpen, freshPage, pathHold, pathLimit, type PathHold} from '@/lib/adaptive-path';
+import {estimateSkill} from '@/lib/skill-mastery';
+import type {NovaClientCapabilities} from '@/lib/nova-capabilities';
+import {texasTutorPage} from '@/lib/texas-nova';
+import {lessonLearner} from '@/lib/texas-learners';
+import {useTrialDemo} from '@/components/auth/trial-demo';
 
 import {unitHref,type StudyLesson} from '@/lib/texas-study';
 import {TrialTool} from './investigation-figure';
@@ -32,8 +38,10 @@ import {MeasurementLab} from './measurement-lab';
 import {MultiplicationLab} from './multiplication-lab';
 import {PlaceValueLab} from './place-value-lab';
 import {IndependentTask} from './independent-task';
+import {FreshTask} from './fresh-question';
 import {GeometryDataLab} from './geometry-data-lab';
 import {QuestionFigure} from './question-figure';
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import {useTexasProgress} from './use-texas-progress';
 import styles from './texas-lesson.module.css';
 
@@ -42,7 +50,7 @@ const labs = {'geometry-data':GeometryDataLab, finance:FinanceLab, 'place-value'
   products:ProductsLab, angles:AnglesLab, fractions:FractionsLab,
   'time-measures':TimeDataLab, 'category-graphs':TimeDataLab, decimals:DecimalsLab, patterns:PatternsLab};
 
-type Props = {pilot:PilotData; topic:PilotTopic; locale:'en'|'es'; requestedCode?:string; requestedPage?:number; review?:string};
+type Props = {pilot:PilotData; topic:PilotTopic; locale:'en'|'es'; requestedCode?:string; requestedPage?:number; review?:string; novaCapabilities?:NovaClientCapabilities};
 const localPath=(lang:'en'|'es',href:string)=>lang==='es'?'/es'+(href.startsWith('/texas')?href:href.slice(1)):href;
 type SessionProps = Props & {
   study?:StudyLesson & {busy:boolean; result?:boolean; completed:string[]; status:string};
@@ -56,21 +64,35 @@ const skin: LegacyLessonShellVisualSkin = {
 };
 
 export function TexasLesson(props: Props) {
-  const {ready,...state}=useTexasProgress(props.pilot);
+  const learner=lessonLearner(useTrialDemo()).id;
+  const {ready,...state}=useTexasProgress(props.pilot,props.locale,learner);
   if (!ready) return <main id="main-content" aria-busy="true" className={styles.loading}>
     {props.locale==='es'?'Preparando tu lección…':'Getting your lesson ready…'}
   </main>;
-  return <LessonSession {...props} {...state}/>;
+  // Signing in or out opens that person's own work.
+  return <LessonSession key={learner} {...props} {...state}/>;
 }
 
-function locationFor({requestedCode,requestedPage,topic,progress}:SessionProps) {
-  const limit=nextStepIndex(topic,progress);
+// The furthest page open on a step, counting new questions after the check.
+function lastOpenPage(topic:PilotTopic,index:number,progress:PilotProgress) {
+  const step=topic.steps[index];
+  if(!step)return 0;
+  const answered=progress.work[step.id]?.fresh?.length??0, open=freshOpen(topic,index,progress);
+  return answered||open ? freshPage(step,progress)-(open?0:1) : nextPageIndex(step,progress);
+}
+
+// Where a lesson link opens. Only the held step jumps to its new questions.
+export function locationFor({requestedCode,requestedPage,topic,progress}:
+  Pick<SessionProps,'requestedCode'|'requestedPage'|'topic'|'progress'>) {
+  const limit=pathLimit(topic,progress);
+  const held=pathHold(topic,progress);
   const requested=topic.steps.findIndex(s=>s.codes.includes(requestedCode??''));
   const index=requested>=0 && requested<=limit ? requested : limit;
   const target=topic.steps[index];
   const lastOpen=target ? nextPageIndex(target,progress) : 0;
   const page=requested===index && requestedPage!==undefined && requestedPage<=lastOpen
-    ? requestedPage : index===limit ? lastOpen : 0;
+    ? requestedPage : target && freshOpen(topic,index,progress) && (held?.index===index || Number(requestedPage)>lastPage(target))
+    ? freshPage(target,progress) : index===limit && !held ? lastOpen : 0;
   return {index,page};
 }
 
@@ -81,16 +103,19 @@ export function LessonSession(props: SessionProps) {
   const [volume,setVolume]=useState(.85);
   const [notice,setNotice]=useState('');
   const es=locale==='es';
-  const limit=nextStepIndex(topic,progress);
+  const limit=pathLimit(topic,progress);
+  const hold=pathHold(topic,progress);
   const index=Math.min(limit,cursor.index);
   const step=topic.steps[index];
-  const max=step?nextPageIndex(step,progress):0;
-  const page=Math.min(cursor.page,max);
+  const max=lastOpenPage(topic,index,progress);
+  // A teacher's decision can bring the path back. Start that step at its example.
+  const page=hold && cursor.index>limit ? 0 : Math.min(cursor.page,max);
   const [attempt,setAttempt]=useState(0);
   function move(to:number,position=0) {
     const target=topic.steps[to];
-    if(to<0 || to>limit || (target && position>nextPageIndex(target,progress))) {
-      setNotice(es?'Completa la actividad actual para avanzar.':'Finish your current activity to move ahead.');
+    if(to<0 || to>limit || (target && position>lastOpenPage(topic,to,progress))) {
+      setNotice(hold && to>limit ? (es?'Termina el repaso de este paso antes de avanzar.':'Finish the review in this step before you move ahead.')
+        : es?'Completa la actividad actual para avanzar.':'Finish your current activity to move ahead.');
       return;
     }
     setNotice('');
@@ -177,16 +202,17 @@ export function LessonSession(props: SessionProps) {
     </main>;
   }
   return <Activity key={step.id+'-'+page+'-'+attempt} {...props}
-    index={index} page={page} move={move} volume={volume} setVolume={setVolume} notice={notice}/>;
+    hold={hold?.index===index?hold:null} index={index} page={page} move={move} volume={volume} setVolume={setVolume} notice={notice}/>;
 }
 
 type ActivityProps = SessionProps & {
+  hold:PathHold|null;
   index:number; page:number; move:(step:number,page?:number)=>void;
   volume:number; setVolume:(volume:number)=>void; notice:string;
 };
 
 function Activity({
-  pilot,topic,locale,progress,record,index,page,move,study,volume,setVolume,notice,temporary,review:reviewCode,requestedCode,
+  pilot,topic,locale,progress,record,hold,index,page,move,study,volume,setVolume,notice,temporary,review:reviewCode,requestedCode,novaCapabilities,
 }: ActivityProps) {
   const router=useRouter();
   const es=locale==='es', i=es?1:0;
@@ -199,6 +225,8 @@ function Activity({
   const lessonTitle=step.lessonTitle[i];
   const q:PilotQuestion|undefined=prior?undefined:step.questions[page-1];
   const independent=!prior && page===lastPage(step)?step.retest:undefined;
+  const freshIndex=page-lastPage(step)-1;
+  const fresh=prior?undefined:step.fresh?.[freshIndex];
   const work=prior?undefined:progress.work[step.id];
   const directoryIndex=study?study.siblings.findIndex(c=>c.id===step.id):index;
   const parent=study?study.card.href+'?part='+(page+1):lessonHref(topic.id,main.codes[0],page);
@@ -215,6 +243,7 @@ function Activity({
   const tries=review?.tries??recorded;
   const hint=review?.hint??work?.hints.includes(page-1)??false;
   const [activeTool,setTool]=useState<LessonShellTool>(null);
+  const spanishOn=useSpanishSupport();
   const [mapOpen,setMapOpen]=useState(false);
   const [replay,setReplay]=useState(0);
   const [beat,setBeat]=useState(0);
@@ -226,27 +255,47 @@ function Activity({
   const audio=useRef<HTMLAudioElement>(null);
   const heading=useRef<HTMLHeadingElement>(null);
   const termsControl=useRef<HTMLButtonElement>(null);
-  const activity=independent??q??step;
+  const freshAnswer=fresh&&work?.fresh?.[freshIndex];
+  const example=!q && !independent && !fresh;
+  const activity=fresh??independent??q??step;
   const clip=pilot.tracks[activity.clip[i]]!;
   const label=(text:string)=>({sourceLanguage:locale,text});
-  const savedExample=!q && !independent && work?.explored && replay===0;
-  const completed=independent?Boolean(work?.retest):q?tries.at(-1)===q.answer:Boolean(savedExample||played&&explored);
+  // A review means working through the example again, not reopening it.
+  const held=prior?null:hold;
+  const needsReview=held?.stage==='review';
+  const savedExample=example && work?.explored && replay===0 && !needsReview;
+  const completed=fresh?freshAnswer!==undefined:independent?Boolean(work?.retest):q?tries.at(-1)===q.answer:Boolean(savedExample||played&&explored);
   const canContinue=completed && Boolean(prior || work?.explored);
   const lastQuestion=page===lastPage(main);
   const lastStep=index===topic.steps.length-1;
   const end=lastQuestion&&lastStep;
-  const limit=nextStepIndex(topic,progress);
-  const title=prior?t('Review','Repaso'):independent?t('Independent check','Comprobación independiente'):q ? (q.kind!=='check'?t('Guided practice','Práctica guiada'):t('Quick check','Comprobación'))
+  const limit=pathLimit(topic,progress);
+  const justReviewed=!prior && page===0 && work?.reviewedAt!==undefined && !needsReview && played && explored;
+  const setStart=freshIndex-freshIndex%FRESH_SET;
+  const setDone=Boolean(fresh) && freshIndex===setStart+FRESH_SET-1;
+  const handoff=lastQuestion || justReviewed || setDone;
+  const offer=Boolean(independent && work?.retest && !held && freshOpen(topic,index,progress) &&
+    estimateSkill(step,work).status!=='mastered');
+  const title=fresh?t('New questions','Preguntas nuevas'):prior?t('Review','Repaso'):independent?t('Independent check','Comprobación independiente'):q ? (q.kind!=='check'?t('Guided practice','Práctica guiada'):t('Quick check','Comprobación'))
     : t('Explore','Explora');
+  // An independent check or a new question shows what the student can do alone,
+  // so Nova opens there only after the answer. On a guided question Nova's
+  // answer is saved as a hint, which keeps it out of the mastery estimate.
+  const tutor=novaCapabilities?.text && !study && !prior && (!(independent||fresh) || completed)
+    ? texasTutorPage(topic,activity.id,locale) : null;
   const summary=pilotStats(topic.steps,progress);
   const totalPages=topic.steps.reduce((n,s)=>n+lastPage(s)+1,0);
-  const currentPage=topic.steps.slice(0,index).reduce((n,s)=>n+lastPage(s)+1,1)+page;
+  const currentPage=topic.steps.slice(0,index).reduce((n,s)=>n+lastPage(s)+1,1)+Math.min(page,lastPage(main));
   const earned=summary.solved+topic.steps.filter(s=>progress.work[s.id]?.explored).length+
     topic.steps.filter(s=>progress.work[s.id]?.retest).length;
   const feedback=q && tries.length>0;
   const session={topic:topic.id,step:step.id};
   const backLabel=t('Back to ','Volver a ')+main.codes[0];
-  const nextLabel=prior?backLabel:end?t('Finish lesson','Terminar lección'):lastQuestion?t('Next step','Paso siguiente'):t('Next','Siguiente');
+  const leave=held?.stage==='wait' || (setDone && !held && index+1<limit);
+  const nextLabel=prior?backLabel:handoff&&leave?t('Back to Galaxy','Volver a la galaxia')
+    :handoff&&needsReview?t('Review the example','Repasar el ejemplo')
+    :handoff&&held?t('Try new questions','Probar preguntas nuevas')
+    :justReviewed||setDone?(lastStep?t('Finish lesson','Terminar lección'):t('Next step','Paso siguiente')):end?t('Finish lesson','Terminar lección'):lastQuestion?t('Next step','Paso siguiente'):t('Next','Siguiente');
 
   useEffect(()=>{
     const node=audio.current!;
@@ -300,14 +349,18 @@ function Activity({
     else record({...session,type:'answer',question:q.id,choice:n});
   }
   useEffect(()=>{
-    if(q || independent || !completed)return;
+    if(!example || !completed)return;
     if(prior) record({topic:topic.id,step:main.id,type:'support',code:reviewCode!});
     else if(!work?.explored)record({topic:topic.id,step:step.id,type:'explore',...evidence});
-  },[q,independent,prior,work,completed,record,topic.id,step.id,main.id,reviewCode,evidence]);
+    else if(needsReview)record({topic:topic.id,step:step.id,type:'review'});
+  },[example,prior,needsReview,work,completed,record,topic.id,step.id,main.id,reviewCode,evidence]);
   function next(){
     if(!canContinue)return;
     if(prior)return returnToTask();
-    if(lastQuestion)move(index+1);
+    if(handoff&&leave)return router.push(localPath(locale,galaxyHref(topic.id)));
+    if(handoff&&needsReview)return move(index,0);
+    if(handoff&&held)return move(index,freshPage(step,progress));
+    if(handoff)move(index+1);
     else move(index,page+1);
   }
   const exit=()=>router.push(localPath(locale,study?unitHref(step.unit):'/'));
@@ -319,11 +372,11 @@ function Activity({
       return;
     }
     if(prior)return returnToTask();
-    move(n,n===limit?nextPageIndex(topic.steps[n]!,progress):0);
+    move(n,n===limit&&!pathHold(topic,progress)?nextPageIndex(topic.steps[n]!,progress):0);
   };
   const related=reviewCodes(main).filter(c=>reviewStep(pilot,main,c));
   const stage=<div className={styles.activity} data-texas-stage={code} data-texas-id={activity.id}
-    data-activity={prior?'review':independent?'retest':q?.kind??'lab'} data-beat={beat} data-replay={replay}
+    data-activity={prior?'review':fresh?'fresh':independent?'retest':q?.kind??'lab'} data-beat={beat} data-replay={replay}
     data-audio-ended={played} data-texas-complete={completed}>
     {/* The responsive host can remount a stage as its layout settles.
         Load on Play so navigation and resizing do not start discarded streams. */}
@@ -332,10 +385,10 @@ function Activity({
       onPlay={()=>setRunning(true)} onPause={()=>setRunning(false)}
       onTimeUpdate={event=>{
         const position=event.currentTarget.currentTime;
-        if(!q&&!independent)setBeat(Math.max(0,clip.starts.filter(start=>start<=position).length-1));
+        if(example)setBeat(Math.max(0,clip.starts.filter(start=>start<=position).length-1));
       }}
       onError={()=>{setBlocked(true);setRunning(false);}}
-      onEnded={()=>{setRunning(false);setPlayed(true);if(!q&&!independent)setBeat(2);}}
+      onEnded={()=>{setRunning(false);setPlayed(true);if(example)setBeat(2);}}
     />
     <div className={styles.top}>
       <Link prefetch={false} href={study?unitHref(step.unit):galaxyHref(topic.id)} data-lesson-galaxy><Orbit size={17} aria-hidden="true"/>{t('Knowledge Galaxy','Galaxia del conocimiento')}</Link>
@@ -349,18 +402,18 @@ function Activity({
         }}>
         <BookOpen aria-hidden="true" size={16}/>{t('Key terms','Términos clave')}
       </button>
-      <Link prefetch={false} data-texas-language locale={es?'en':'es'} href={currentHref}
-        aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>
+      {spanishOn&&<Link prefetch={false} data-texas-language locale={es?'en':'es'} href={currentHref}
+        aria-label={es?'Cambiar a inglés':'Switch to Spanish'}>{es?'EN':'ES'}</Link>}
     </div>
     <div className={styles.row}>
       <div>
-        <small>{title} · {prior?t('Grade ','Grado ')+step.grade:(page+1)+'/'+(lastPage(step)+1)}</small>
+        <small>{title} · {prior?t('Grade ','Grado ')+step.grade:fresh?(freshIndex-setStart+1)+'/'+FRESH_SET:(page+1)+'/'+(lastPage(step)+1)}</small>
         <h1 ref={heading} tabIndex={-1}>{lessonTitle}</h1>
         <p className={styles.objective}>{step.title[i]}</p>
       </div>
       <button type="button" className={styles.listen} data-texas-listen onClick={()=>pause(running)}>
         <Volume2 size={19} aria-hidden="true"/>
-        {running?t('Pause','Pausar'):blocked?t('Retry audio','Reintentar audio'):(q||independent)?t('Read aloud','Leer en voz alta'):
+        {running?t('Pause','Pausar'):blocked?t('Retry audio','Reintentar audio'):!example?t('Read aloud','Leer en voz alta'):
           played?t('Listen again','Escuchar de nuevo'):t('Play lesson','Reproducir')}
       </button>
     </div>
@@ -374,7 +427,20 @@ function Activity({
       <span>{t('Practice only. Your original work is saved.','Solo práctica. Tu trabajo original está guardado.')}</span>
       <Link data-return-task href={parent}>{backLabel}</Link>
     </div>}
-    {independent ? <IndependentTask busy={study?.busy} checked={study?.result} step={step} locale={locale} response={work?.retest} draft={work?.draft}
+    {held && <p className={styles.warning} role="status" data-path-hold={held.by} data-path-stage={held.stage}>
+      {held.stage==='wait' ? t('Review finished. Show your teacher what you found. Your teacher will open the next step.',
+        'Repaso terminado. Muéstrale a tu docente lo que encontraste. Tu docente abrirá el paso siguiente.')
+        : held.stage==='check' ? t('Three new questions show what you know now.','Tres preguntas nuevas muestran lo que sabes ahora.')
+        : held.by==='teacher' ? t('Your teacher asked you to work through this example again.','Tu docente te pide que trabajes este ejemplo otra vez.')
+        : t('Work through the example once more. Then try three new questions.','Trabaja el ejemplo una vez más. Después prueba tres preguntas nuevas.')}
+    </p>}
+    {fresh ? <FreshTask key={fresh.id} question={fresh} locale={locale} response={freshAnswer}
+      result={setDone&&completed?{total:FRESH_SET,correct:step.fresh!.slice(setStart,setStart+FRESH_SET)
+        .filter((item,n)=>work?.fresh?.[setStart+n]===item.answer).length}:undefined}
+      onAnswer={value=>{
+        audio.current?.pause();
+        record({...session,type:'fresh',question:fresh.id,value});
+      }}/>:independent ? <IndependentTask busy={study?.busy} checked={study?.result} step={step} locale={locale} response={work?.retest} draft={work?.draft}
       onDraft={values=>record({...session,type:'draft',question:independent.id,values})}
       onSubmit={values=>{
         audio.current?.pause();
@@ -421,17 +487,23 @@ function Activity({
         if(review)setReview({...review,hint:true});
         else record({...session,type:'hint',question:q.id});
       }}><Lightbulb size={16} aria-hidden="true"/>{t('Show a hint','Ver una pista')}</button>}
+      {!completed && !hint && tutor && <p className={styles.tutorNote} data-tutor-counts>{t('Help from Nova Tutor also counts as a hint.','La ayuda de Nova Tutor también cuenta como pista.')}</p>}
       <div aria-live="polite" role="status" className={styles.feedback}
         data-feedback={completed?'correct':feedback?'retry':hint?'hint':'none'}>
         {completed ? <><b>{t('Correct!','¡Correcto!')}</b> {q.why[i]}</> :
           (hint||feedback) && <><b>{feedback?t('Try another answer.','Prueba otra respuesta.'):t('Hint','Pista')}</b> {hint && q.hint[i]}</>}
       </div>
     </section>}
-    {study && !q && !independent && study.prior.length>0 && <nav className={styles.supportLinks} aria-label={t('Review','Repaso')}>
+    {study && example && study.prior.length>0 && <nav className={styles.supportLinks} aria-label={t('Review','Repaso')}>
       <strong>{t('Need a review?','¿Quieres repasar?')}</strong>
       {study.prior.map(c=><Link prefetch={false} key={c.id} href={c.href}>{c.codes.join(' / ')} · {c.title[i]}</Link>)}
     </nav>}
-    {!prior && !independent && related.length>0 && (!q || (!completed && (hint || feedback))) &&
+    {offer && <div className={styles.bridge} data-fresh-offer>
+      <span>{t('Want to show what you know? Try three new questions.','¿Quieres mostrar lo que sabes? Prueba tres preguntas nuevas.')}</span>
+      <button type="button" className={styles.again} onClick={()=>move(index,freshPage(step,progress))}>
+        {t('Try new questions','Probar preguntas nuevas')}</button>
+    </div>}
+    {!prior && !independent && !fresh && related.length>0 && (!q || (!completed && (hint || feedback))) &&
       <nav className={styles.supportLinks} aria-label={t('Review earlier skills','Repasar conocimientos previos')}>
         <strong>{t('Need a review?','¿Quieres repasar?')}</strong>
         {related.map(c=><Link key={c} data-review-prior={c} href={supportHref(topic.id,code,c,page)}>
@@ -440,7 +512,7 @@ function Activity({
       </nav>}
   </div>;
 
-  const directory=<div className={styles.directory}>
+  const directory=<div className="lesson-shell2__map-content"><div className={styles.directory}>
     {study?study.siblings.map((c,n)=><button type="button" key={c.id} data-map-code={c.codes[0]}
       aria-current={n===directoryIndex?'step':undefined} onClick={()=>jump(n)}>
       {n+1}. {c.title[i]} <span>TEKS {c.codes.join(' / ')}</span>
@@ -448,7 +520,7 @@ function Activity({
       disabled={n>limit} aria-current={n===index?'step':undefined} onClick={()=>jump(n)}>
       {n+1}. {s.lessonTitle[i]} <span>TEKS {s.codes.join(' / ')}</span>
     </button>)}
-  </div>;
+  </div></div>;
   return <div className={styles.host} data-texas-lesson={topic.id} data-pilot-revision={pilot.revision}>
     <LegacyResponsiveLessonShell
       activeTool={activeTool} audioAvailable backgroundCompanionVisible={false}
@@ -463,9 +535,9 @@ function Activity({
       keyTermsPanel={<dl className={styles.terms} data-texas-words={code}>
         {step.terms.map(([term,definition])=><div key={term[0]}>
           <dt lang={locale}>{term[i]}</dt><dd lang={locale}>{definition[i]}</dd>
-          <dd lang={es?'en':'es'} className={styles.translation}>
+          {(es||spanishOn)&&<dd lang={es?'en':'es'} className={styles.translation}>
             <small>{es?'English':'Español'}</small><b>{term[1-i]}</b><span>{definition[1-i]}</span>
-          </dd>
+          </dd>}
         </div>)}
       </dl>}
       sections={study?study.siblings.map((c,n)=>({
@@ -476,8 +548,8 @@ function Activity({
         state:index===n?'current':stepDone(s,progress)?'complete':'upcoming',
       }))}
       sectionProgress={{code:String(directoryIndex+1),label:main.lessonTitle[i]+' · TEKS '+main.codes.join(' / '),
-        currentPage:page+1,totalPages:lastPage(main)+1,
-        onPageSelect:n=>prior?returnToTask():move(index,n-1)}}
+        currentPage:fresh?freshIndex-setStart+1:page+1,totalPages:fresh?FRESH_SET:lastPage(main)+1,
+        onPageSelect:n=>prior?returnToTask():move(index,fresh?lastPage(main)+setStart+n:n-1)}}
       locale={locale} mapOpen={mapOpen} mapPanel={directory}
       narrationStatus={blocked?'blocked':running?'playing':'idle'}
       nextControlLabel={nextLabel} nextLabel={nextLabel} nextDisabled={!canContinue}
@@ -497,6 +569,10 @@ function Activity({
       releaseBoundary={{currentJsCandidate:false,currentJsPageCount:0,publicRelease:false,
         releaseId:study?'texas-study-'+step.id:'texas-pilot-'+topic.id,requiredMemberCount:0,strictCompleteMemberCount:0,strictCompletion:false}}
       runtimeAvailable stage={stage} status={null} totalPages={totalPages}
+      novaCapabilities={novaCapabilities} tutorContext={tutor?.context}
+      tutorSkillLevel={tutor?estimateSkill(main,work).status:undefined}
+      tutorPageAnswered={Boolean(tutor?.context.assessment && completed)}
+      onTutorAnswered={q&&!review?()=>record({...session,type:'hint',question:q.id}):undefined}
       visualSkin={{...skin,activityLabel:title+' · '+step.codes.join(' / ')}} volume={volume}
     />
   </div>;

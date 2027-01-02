@@ -11,6 +11,7 @@ import {createCspNonce, pageReportOnlyCsp} from './lib/csp-report-only';
 import {isPublic1751Production} from './lib/current-js-1751-public-production';
 import {resolveByteRange} from './lib/media-byte-range';
 import {texasAudioPath, texasReleaseEnabled} from './lib/texas-release-access';
+import {englishLessonPath, SPANISH_SUPPORT_COOKIE, spanishSupportOn} from './lib/spanish-support';
 import {PILOT_BLOCKED_HEADER, pilotHost, texasEnabled} from './lib/texas-pilot-access';
 import {
   CONTROLLED_CURRENT_JS_PREVIEW,
@@ -409,6 +410,16 @@ export async function proxyForRequest(request: NextRequest) {
       : notFoundResponse();
   }
   if (!isAllowed(normalizedLocaleFree, request)) return brandedNotFoundResponse(originalPath);
+  // The teacher turned Spanish off, so a typed or saved Spanish lesson link
+  // opens the same lesson in English.
+  const englishPath = englishLessonPath(originalPath, request.nextUrl.searchParams.get('screen'));
+  if (englishPath && !spanishSupportOn(request.cookies.get(SPANISH_SUPPORT_COOKIE)?.value)) {
+    const english = request.nextUrl.clone();
+    english.pathname = englishPath;
+    const redirect = NextResponse.redirect(english);
+    redirect.headers.set('Cache-Control', 'private, no-store, max-age=0');
+    return redirect;
+  }
   if (previewArtifact && originalPath.startsWith('/flash-assets/')) {
     const segments = originalPath.slice('/flash-assets/'.length).split('/');
     if (controlledPreviewSupplementRecord(segments) ?? currentJsCandidateAssetRecordForSegments(segments)) {

@@ -75,3 +75,17 @@ export function controlledPreviewSupplementRecord(
   const releaseId = supplementReleaseByAssetPath.get(assetPath);
   return releaseId === undefined ? undefined : {assetPath, releaseId};
 }
+
+/**
+ * Lesson recordings are packaged for hosted builds, where the proxy decides who
+ * may load them. `next dev` has no such build, so it reads the same unpacked
+ * files directly. Every production build, hosted or local, keeps its own rules.
+ */
+export function localDevelopmentRecording(
+  segments: readonly string[],
+  env: Environment = process.env,
+): ControlledPreviewSupplementRecord | undefined {
+  if (env.NODE_ENV !== 'development' || env.VERCEL_ENV !== undefined) return undefined;
+  const record = controlledPreviewSupplementRecord(segments);
+  return record?.assetPath.endsWith('.mp3') ? record : undefined;
+}

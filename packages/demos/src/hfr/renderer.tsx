@@ -10,6 +10,7 @@ import {flushSync} from "react-dom";
 import type { AnimationRendererProps, RendererPlaybackReport } from "../contract";
 import { bridgeHostCall, createHfrGlossaryRelease, createHfrHtmlGlossaryRelease, resumeHfrGlossarySource, type HfrGlossaryRelease, type HfrHtmlGlossaryRelease, type HfrBridgeAction } from "./host-bridge";
 import { HfrPlayer } from "./player";
+import {recordFinishedQuiz} from "../quiz-record";
 import {startGeoL12P009SourceFeedback} from "./geo-l12-p009-feedback-source";
 import {startNmsL01P031Feedback} from "./nms-l01-p031-feedback-source";
 import {createGeoL06P044SourceFeedback} from "./geo-l06-p044-feedback-source";
@@ -33,7 +34,7 @@ import {DAT_L06_P026_SOURCE_FEEDBACK, GEO_L06_P052_SOURCE_FEEDBACK, isSourceFeed
 import {ButtonObj, MovieClip, type Runtime, type DisplayObject} from "./display";
 import {LessonRuntime} from "./lesson-runtime";
 import {assertHfrMetaMatchesData} from "./meta";
-import {sourcePageComplete} from "./source-page-completion";
+import {finishedFinalQuizScore, isFinalQuizPage, sourcePageComplete} from "./source-page-completion";
 import {beginPageSession, hfrSessionFailureCode, HfrSessionError, resolvePageSessionData, isPageSessionCurrent, releasePageSession, type PageSessionLease} from "./session";
 import type { HfrPageMeta, HostCall, PageData, PageFactory } from "./types";
 import type { LessonHostDecision } from "../lesson-host-contract";
@@ -335,6 +336,8 @@ export function HfrRenderer({
     const nativeInputs = () => JSON.stringify([nativeText?.binding, nativeText?.sourceCatalog,
       nativeText?.sourceDecisions, nativeText?.frameDomain]);
     const flags = { activity: false, lessonFinished: false };
+    const isFinalQuiz = isFinalQuizPage(meta);
+    let quizScoreSaved = false;
     let practice:P009Product|P010Product|null = null;
     let sourceFeedback: ReturnType<typeof createDatL3FeedbackHost> | ReturnType<typeof createGeoL4Feedback> |
       ReturnType<typeof createGeoL01P035FeedbackHost> = null;
@@ -857,6 +860,11 @@ export function HfrRenderer({
       onTick: () => {
         if (disposed) return;
         p059QuizAudio?.sync();
+        if (isFinalQuiz && player.rt) {
+          const score = finishedFinalQuizScore(player.rt.Global);
+          if (score && !quizScoreSaved) recordFinishedQuiz(meta.key, score);
+          quizScoreSaved = score !== null;
+        }
         if (player.rt) tiRightFeedback?.afterSourceUpdate(player.rt);
         if (player.rt) p055Feedback?.afterSourceUpdate(player.rt);
         if (player.rt) p056Feedback?.afterSourceUpdate(player.rt);

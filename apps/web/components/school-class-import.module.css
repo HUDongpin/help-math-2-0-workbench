@@ -1,0 +1,53 @@
+.importer {
+  margin-top: 12px;
+}
+.importer fieldset {
+  background: var(--card);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  margin: 0;
+  min-width: 0;
+  padding: 8px 20px 16px;
+}
+.importer legend {
+  font-weight: 650;
+  padding-inline: 6px;
+}
+.importer label {
+  align-items: center;
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  min-height: 44px;
+  padding-block: 6px;
+}
+.importer input {
+  accent-color: #1d4fc4;
+  flex: none;
+  height: 20px;
+  width: 20px;
+}
+.importer small {
+  color: var(--muted);
+  display: block;
+  font-size: 14px;
+}
+.importer button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.importer fieldset > div {
+  margin-top: 10px;
+}
+.status.status {
+  margin: 10px 0 0;
+  min-height: 1.4em;
+}
+.hiddenText {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

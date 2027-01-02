@@ -70,6 +70,7 @@ test('G3 L8 is surfaced by the same modern All Lessons availability projection',
     href: '/courses/3/8?mode=focus',
     lesson: 8,
     releaseId: 'lesson-g03-l08-measurement-page-only',
+    storageKey: 'helpmath:g3-l8:page-only-current-js:v1',
     titleEnglish: 'Measurement',
     titleSpanish: 'Medición',
   });

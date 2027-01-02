@@ -3,7 +3,9 @@ import {readFileSync} from 'node:fs';
 import {registerHooks} from 'node:module';
 import test from 'node:test';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {emptyPilot, pilotStats, recordPilot, restorePilot, type PilotData, type PilotTopic} from '../lib/texas-pilot';
+import {ADAPTIVE_TOPIC, freshOpen, freshPage, pathHold, recordOnPath} from '../lib/adaptive-path';
+import {playStudent} from '../lib/skill-mastery-sample';
+import {attachFresh, emptyPilot, pilotStats, recordPilot, restorePilot, type PilotData, type PilotTopic} from '../lib/texas-pilot';
 
 // Use the real lesson completion screen without a Next.js asset loader.
 const hooks = registerHooks({
@@ -12,7 +14,7 @@ const hooks = registerHooks({
     return next(url, context);
   },
 });
-const {LessonSession} = await import('../components/texas/texas-lesson');
+const {LessonSession, locationFor} = await import('../components/texas/texas-lesson');
 hooks.deregister();
 
 const pilot: PilotData = JSON.parse(readFileSync(new URL('../../../curriculum/texas/pilot/runtime.json',import.meta.url),'utf8'));
@@ -49,4 +51,19 @@ test('the optional garden follows 4.5D in the pilot and the single-step study to
     assert.doesNotMatch(render(saved),/data-garden-submit/);
     assert.deepEqual(pilotStats(topic.steps,saved),pilotStats(topic.steps,progress));
   }
+});
+
+test('only the held step opens at its new questions, not an earlier finished step',()=>{
+  const bank = JSON.parse(readFileSync(new URL('../../../curriculum/texas/pilot/fresh-runtime.json',import.meta.url),'utf8'));
+  const data = attachFresh(structuredClone(pilot),bank);
+  const topic = data.topics.find(t=>t.id===ADAPTIVE_TOPIC)!;
+  const [first,second] = topic.steps;
+  const progress = recordOnPath(data,playStudent(data,topic,['rrrrr','wwwww']),{type:'review',topic:topic.id,step:second.id});
+  assert.deepEqual(pathHold(topic,progress),{index:1,by:'mastery',stage:'check'});
+  assert(freshOpen(topic,0,progress),'the earlier step still offers optional new questions');
+  const open = (code:string,requestedPage?:number) => locationFor({requestedCode:code,requestedPage,topic,progress});
+  assert.deepEqual(open(first.codes[0]),{index:0,page:0});
+  assert.deepEqual(open(second.codes[0]),{index:1,page:freshPage(second,progress)});
+  // A link to the earlier step's new questions still opens them.
+  assert.deepEqual(open(first.codes[0],freshPage(first,progress)),{index:0,page:freshPage(first,progress)});
 });

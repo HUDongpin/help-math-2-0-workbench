@@ -40,6 +40,22 @@ export type Retest = {
   rubric: Localized;
   clip: Localized;
 };
+// New questions after a review. One try each, with no hints, in sets of three.
+// Without choices, the student types a whole number.
+export const FRESH_SET = 3;
+export type FreshQuestion = {
+  id: string;
+  prompt: Localized;
+  choices?: Localized[];
+  answer: number;
+  why: Localized;
+  clip: Localized;
+};
+export type FreshBank = {
+  revision: string;
+  questions: Record<string, FreshQuestion[]>;
+  tracks: Record<string, PilotClip>;
+};
 export type Judgment = 'advance' | 'explain' | 'reteach';
 export type PilotStep = {
   revision: string;
@@ -49,6 +65,8 @@ export type PilotStep = {
   lessonTitle: Localized;
   short?: Localized;
   retest?: Retest;
+  // Added by attachFresh. Kept out of the step's revision.
+  fresh?: FreshQuestion[];
   board?: Investigation;
   references?: (Origin & {label:string})[];
   id: string;
@@ -104,8 +122,21 @@ export type StepWork = {
   draft?: (number|null)[];
   retest?: number[];
   judgment?: Judgment;
+  // How many new questions had been answered when the example was last
+  // worked through again. Absent until the first review.
+  reviewedAt?: number;
+  // One answer for each new question, in order.
+  fresh?: number[];
 };
 export type PilotProgress = {assigned: string | null; work: Record<string, StepWork>};
+// Keep the new questions apart from the signed lesson file, so adding them
+// never changes a revision or an answer sheet.
+export function attachFresh(pilot: PilotData, bank: FreshBank): PilotData {
+  return {...pilot, tracks: {...pilot.tracks, ...bank.tracks}, topics: pilot.topics.map(topic => ({...topic,
+    steps: topic.steps.map(step => bank.questions[step.id] ? {...step, fresh: bank.questions[step.id]} : step)}))};
+}
+export const validFresh = (question: FreshQuestion, value: unknown): value is number =>
+  Number.isSafeInteger(value) && Number(value) >= 0 && Number(value) < (question.choices?.length ?? 1_000_000);
 export const emptyPilot = (): PilotProgress => ({assigned: null, work: {}});
 export const lessonHref = (id: string, code?: string, page?: number) =>
   '/?screen=texas-lesson&pilot=' + encodeURIComponent(id) + (code ? '&step=' + encodeURIComponent(code) : '')
@@ -114,7 +145,9 @@ export const galaxyHref = (id: string) => '/?screen=galaxy&pilot=' + encodeURICo
 export const teacherHref = (id: string) => '/?role=teacher&screen=texas&pilot=' + encodeURIComponent(id);
 export const supportHref = (id:string, from:string, review:string, page?:number) =>
   lessonHref(id,from,page)+'&review='+encodeURIComponent(review);
-export const pilotStorageKey = (pilot: PilotData) => 'helpmath:texas-pilot:v2:' + pilot.revision;
+// Work saved without a sign-in keeps the first key, which has no learner.
+export const pilotStoragePrefix = (learner = '') => 'helpmath:texas-pilot:v2:' + (learner && 'learner:' + learner + ':');
+export const pilotStorageKey = (pilot: PilotData, learner = '') => pilotStoragePrefix(learner) + pilot.revision;
 export const lastPage = (step: PilotStep) => step.questions.length + (step.retest ? 1 : 0);
 // Offer a geometry refresher without changing the original 4-07 graded
 // questions, their stored revision, or the TEKS prerequisite sequence.
@@ -432,6 +465,15 @@ export function restorePilot(pilot: PilotData, raw: string | null, legacy=false)
           }
         }
         if (!stepDone(step, state)) break;
+        if (!legacy && step.fresh) {
+          const fresh:number[]=[];
+          if (Array.isArray(old.fresh)) for (const [i,value] of old.fresh.entries()) {
+            if (!step.fresh[i] || !validFresh(step.fresh[i],value)) break;
+            fresh.push(value);
+          }
+          if (fresh.length) work.fresh=fresh;
+          if (Number.isInteger(old.reviewedAt) && old.reviewedAt>=0 && old.reviewedAt<=fresh.length) work.reviewedAt=old.reviewedAt;
+        }
         if (!legacy && step.codes[0]==='4.5D' && validGarden(old.garden)) work.garden=old.garden;
       }
     }
@@ -449,6 +491,8 @@ export type PilotAction =
   | {type: 'draft'; topic:string; step:string; question:string; values:(number|null)[]}
   | {type: 'submit'; topic:string; step:string; question:string; values:number[]}
   | {type: 'judge'; topic:string; step:string; decision:Judgment}
+  | {type: 'review'; topic:string; step:string}
+  | {type: 'fresh'; topic:string; step:string; question:string; value:number}
   | {type: 'plot'; topic: string; step: string; dots: string[]}
   | {type: 'hint' | 'answer'; topic: string; step: string; question: string; choice?: number};
 
@@ -469,7 +513,21 @@ export function recordPilot(pilot: PilotData, progress: PilotProgress, action: P
   }
   if (action.type==='judge') {
     if (!previous?.retest || !stepDone(step,progress) || !validJudgment(action.decision)) return progress;
-    return {...progress,work:{...progress.work,[step.id]:{...previous,judgment:action.decision}}};
+    const judged:StepWork={...previous,judgment:action.decision};
+    // A new request to reteach asks for a new review.
+    if (action.decision==='reteach' && previous.judgment!=='reteach') delete judged.reviewedAt;
+    return {...progress,work:{...progress.work,[step.id]:judged}};
+  }
+  if (action.type==='review') {
+    const at=previous?.fresh?.length??0;
+    if (!previous || previous.reviewedAt===at || !stepDone(step,progress)) return progress;
+    return {...progress,work:{...progress.work,[step.id]:{...previous,reviewedAt:at}}};
+  }
+  if (action.type==='fresh') {
+    const answers=previous?.fresh??[], question=step.fresh?.[answers.length];
+    if (!previous || !question || question.id!==action.question || !validFresh(question,action.value) ||
+      !stepDone(step,progress)) return progress;
+    return {...progress,work:{...progress.work,[step.id]:{...previous,fresh:[...answers,action.value]}}};
   }
   const current=nextStepIndex(topic,progress);
   const makeUp = previous?.guidedRevision && previous.guidedRevision===step.guidedRevision &&

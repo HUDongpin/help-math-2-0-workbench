@@ -2,6 +2,7 @@
 
 import {useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
 
+import {useSpanishSupport} from '@/hooks/use-spanish-support';
 import type {WholeLessonShellImplementationCandidate} from '@/lib/whole-lesson-player-descriptor';
 
 export type IndexLanguage = 'en' | 'es';
@@ -626,7 +627,12 @@ export function LegacyKeyTermsBrowser({
   showEvidenceNotes?: boolean;
   shellCandidate?: WholeLessonShellImplementationCandidate;
 }) {
-  const [indexLanguage, setIndexLanguage] = useState<IndexLanguage>(locale);
+  const spanishUi = locale === 'es';
+  const spanishOn = useSpanishSupport();
+  // A Spanish page already in use finishes in Spanish.
+  const englishOnly = !spanishOn && !spanishUi;
+  const [chosenIndexLanguage, setIndexLanguage] = useState<IndexLanguage>(locale);
+  const indexLanguage = englishOnly ? 'en' : chosenIndexLanguage;
   const [document, setDocument] = useState<KeyTermsDocument | null>(null);
   const [loadError, setLoadError] = useState<Readonly<{
     language: IndexLanguage;
@@ -639,7 +645,6 @@ export function LegacyKeyTermsBrowser({
   const [history, setHistory] = useState<readonly string[]>([]);
   const handledSelectionRequestRef = useRef('');
   const selectedHeadingRef = useRef<HTMLHeadingElement>(null);
-  const spanishUi = locale === 'es';
   const shellCandidateValidation = useMemo(() => {
     if (!shellCandidate) return {candidate: null, error: ''} as const;
     try {
@@ -863,7 +868,7 @@ export function LegacyKeyTermsBrowser({
     </div> : null}
 
     <div className="lesson-shell2__key-terms-toolbar">
-      <div role="group" aria-label={spanishUi ? 'Idioma del índice' : 'Index language'}>
+      {englishOnly ? null : <div role="group" aria-label={spanishUi ? 'Idioma del índice' : 'Index language'}>
         <button
           aria-pressed={indexLanguage === 'en'}
           onClick={() => changeIndexLanguage('en')}
@@ -878,7 +883,7 @@ export function LegacyKeyTermsBrowser({
         >
           Índice español
         </button>
-      </div>
+      </div>}
       <button onClick={reset} type="button">{spanishUi ? 'Restablecer' : 'Reset'}</button>
     </div>
 
@@ -950,7 +955,7 @@ export function LegacyKeyTermsBrowser({
                 {selectedEntry.titles[indexLanguage]}
               </h3>
               <div className="lesson-shell2__key-term-bilingual">
-                {(indexLanguage === 'en'
+                {(englishOnly ? ['en'] as const : indexLanguage === 'en'
                   ? ['en', 'es'] as const
                   : ['es', 'en'] as const).map((language) =>
                   <section key={language} lang={language}>
@@ -1011,7 +1016,8 @@ export function LegacyKeyTermsBrowser({
                       type="button"
                     >
                       <span>{entry.titles[indexLanguage]}</span>
-                      <small>{entry.titles[indexLanguage === 'en' ? 'es' : 'en']}</small>
+                      {englishOnly ? null
+                        : <small>{entry.titles[indexLanguage === 'en' ? 'es' : 'en']}</small>}
                     </button>
                   </li>
                 )}
