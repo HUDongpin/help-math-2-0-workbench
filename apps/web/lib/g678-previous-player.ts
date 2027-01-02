@@ -21,7 +21,9 @@ export type ReviewedFileDelta = {
 };
 type ReadAsset = (name: string) => Buffer;
 const sha256 = (input: string | Buffer) => createHash('sha256').update(input).digest('hex');
-const publicFile = /^static\/(?:chunks\/(?:[0-9]+|cfdfcc00)[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
+// Webpack names one shared lazy chunk with an 8-hex id. Next 16.3 used
+// cfdfcc00; 16.4.5 emits db261188. Keep the id width exact and hex-only.
+const publicFile = /^static\/(?:chunks\/(?:[0-9]+|[0-9a-f]{8})[.-][0-9a-f]{16}\.js|css\/[0-9a-f]{16}\.css)$/u;
 // The archived player has a fixed URL. Only the active player is renumbered.
 const player = new RegExp('^' + previousPlayer.filename.replaceAll('.', '\\.') + '$', 'u');
 const lazyScript = /^static\/chunks\/[0-9]+\.[0-9a-f]{16}\.js$/u;
