@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {brotliDecompressSync} from 'node:zlib';
+import {assetGroups, blobReader} from '../../../scripts/controlled-current-js-assets.mjs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
@@ -18,19 +17,19 @@ const characters: Record<string, number[]> = {
   g05: [10, 13, 18, 32, 6, 31, 6, 6, 0, 0, 0, 0, 7],
 };
 
-test('Spanish openings replace exactly the paired title objects on every frame, including G4 L3 loaded playback', () => {
-  const pack = new URL('../../../deployment/current-js-controlled-preview-v2/', import.meta.url);
-  const files: {assetPath: string; sha256: string}[] =
-    JSON.parse(readFileSync(new URL('manifest.json', pack), 'utf8')).entries;
+test('Spanish openings replace exactly the paired title objects on every frame, including G4 L3 loaded playback', async () => {
+  const files = [...(await assetGroups()).values()].flat();
+  const readBlob = blobReader();
   const seen = new Set<string>();
   let adapters = 0;
-  for (const {assetPath, sha256} of files) {
+  for (const file of files) {
+    const {assetPath, sha256} = file;
     if (!assetPath.includes('-ir-001') || !assetPath.endsWith('renderer.js')) continue;
     const id = assetPath.includes('loaded-swf') ? 'course-g04-l03-ir-001-341242cc' : assetPath.split('/')[1];
     const [, grade, lesson] = id.split('-');
     const first = characters[grade][Number(lesson.slice(1)) - 1];
     assert.ok(first);
-    const bytes = brotliDecompressSync(readFileSync(new URL('blobs/' + sha256 + '.br', pack)));
+    const {bytes} = await readBlob(file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256);
     const sprite = bytes.toString().split('function ').find(part =>
       part.startsWith('sprite') && part.includes('case 135:') && part.includes('place("text' + first + '"'));

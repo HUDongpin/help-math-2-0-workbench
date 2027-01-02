@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {brotliDecompressSync} from 'node:zlib';
+import {assetGroups, blobReader} from '../../../scripts/controlled-current-js-assets.mjs';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
@@ -22,12 +21,15 @@ const cases: [SourceStaticCanvasCandidateConfig, RegExp][] = [
   [fractions, /^(text(11|1[3-9]|2\d)|shape12)$/u],
 ];
 
+const pack = await assetGroups();
+const readBlob = blobReader();
 for (const [config, unwanted] of cases) {
-  test(config.animationId + ' omits only the unrelated instances in all 136 frames', () => {
+  test(config.animationId + ' omits only the unrelated instances in all 136 frames', async () => {
     const rule = openingLayers(config)!;
     assert.ok(rule);
-    const file = new URL('../../../deployment/current-js-controlled-preview-v2/blobs/' + config.assetSha256 + '.br', import.meta.url);
-    const original = brotliDecompressSync(readFileSync(file));
+    const file = pack.get(config.assetSha256)?.[0];
+    assert.ok(file);
+    const {bytes: original} = await readBlob(file);
     assert.equal(createHash('sha256').update(original).digest('hex'), config.assetSha256);
     const main = original.toString().split('function ' + rule.domain.replace('-', '') + '(')[1].split('function ')[0];
     const frames = main.split(/case \d+:/u).slice(1);

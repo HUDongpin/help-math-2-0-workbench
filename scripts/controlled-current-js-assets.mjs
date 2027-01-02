@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import {createHash} from 'node:crypto';
-import {mkdir, readFile, writeFile, rename, unlink} from 'node:fs/promises';
+import {mkdir, readFile, realpath, writeFile, rename, unlink} from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {promisify} from 'node:util';
@@ -90,41 +90,136 @@ async function pack() {
   process.stdout.write(`${JSON.stringify(manifest.counts)}\n`);
 }
 
-async function materialize(checkOnly) {
+// The manifest keys objects by decoded SHA-256. Validate the complete mapping
+// before opening the first object or creating any output.
+export async function assetGroups() {
   const manifest = JSON.parse(await readFile(MANIFEST));
   const expected = await records();
   assert(manifest.schemaVersion === 1 && manifest.profileId === PROFILE && manifest.encoding === 'br', 'Wrong asset pack');
   assert(manifest.entries.length === expected.length, 'Asset pack membership mismatch');
   const fields = ['assetPath', 'bytes', 'sha256', 'storageRoot', 'releaseId', 'source', 'destination'];
+  const groups = new Map();
+  const destinations = new Set();
+  let packedBytes = 0;
+  let unpackedBytes = 0;
   for (let index = 0; index < expected.length; index++) {
     const entry = manifest.entries[index];
     assert(fields.every((field) => entry[field] === expected[index][field]), `Asset pack entry mismatch at ${index}`);
-    const encoded = await readFile(path.join(PACK, 'blobs', `${entry.sha256}.br`));
-    assert(encoded.length === entry.compressedBytes && digest(encoded) === entry.compressedSha256, `Compressed asset changed: ${entry.assetPath}`);
-    const bytes = await decompress(encoded);
-    assert(bytes.length === entry.bytes && digest(bytes) === entry.sha256, `Decoded asset changed: ${entry.assetPath}`);
-    if (!checkOnly) {
-      const target = safePath(entry.destination);
-      await mkdir(path.dirname(target), {recursive: true});
-      const existing = await readFile(target).catch((error) => {
-        if (error.code !== 'ENOENT') throw error;
-        return null;
-      });
-      if (existing && existing.length === entry.bytes && digest(existing) === entry.sha256) continue;
-      const temporary = `${target}.materialize-${process.pid}`;
-      try {
-        await writeFile(temporary, bytes, {flag: 'wx'});
-        await rename(temporary, target);
-      } finally {
-        await unlink(temporary).catch((error) => {if (error.code !== 'ENOENT') throw error;});
-      }
+    const target = safePath(entry.destination);
+    assert(!destinations.has(target), 'Duplicate asset destination');
+    destinations.add(target);
+    const {sha256, compressedSha256, bytes, compressedBytes} = entry;
+    assert([sha256, compressedSha256].every(hash => /^[a-f0-9]{64}$/u.test(hash)) &&
+      [bytes, compressedBytes].every(size => Number.isSafeInteger(size) && size > 0), 'Invalid blob metadata');
+    const group = groups.get(sha256);
+    if (!group) {
+      groups.set(sha256, [entry]);
+      packedBytes += compressedBytes;
+    } else {
+      assert(group[0].compressedSha256 === compressedSha256 && group[0].compressedBytes === compressedBytes &&
+        group[0].bytes === bytes, 'Conflicting blob metadata');
+      group.push(entry);
     }
+    unpackedBytes += bytes;
   }
-  process.stdout.write(`${JSON.stringify({checked: expected.length, materialized: !checkOnly, profileId: PROFILE})}\n`);
+  const totals = {entries: expected.length, uniqueBlobs: groups.size, packedBytes, unpackedBytes};
+  assert(Object.entries(totals).every(([key, value]) => value === manifest.counts[key]), 'Asset pack totals mismatch');
+  return groups;
 }
 
-const action = process.argv[2];
-if (action === '--pack') await pack();
-else if (action === '--materialize') await materialize(false);
-else if (action === '--check') await materialize(true);
-else throw new Error('Use --pack, --materialize, or --check');
+async function downloadBlob(url, limit) {
+  const response = await fetch(url, {
+    redirect: 'error', signal: AbortSignal.timeout(30_000), headers: {'Accept-Encoding': 'identity'},
+  });
+  const length = response.headers.get('content-length');
+  if (response.status !== 200 || !response.body || response.headers.has('content-encoding') ||
+      (length !== null && length !== String(limit))) {
+    await response.body?.cancel();
+    throw new Error(`Unexpected blob response (${response.status})`);
+  }
+  const data = Buffer.alloc(limit);
+  let received = 0;
+  for await (const chunk of response.body) {
+    assert(received + chunk.byteLength <= limit, 'Blob response too large');
+    data.set(chunk, received);
+    received += chunk.byteLength;
+  }
+  return data.subarray(0, received);
+}
+
+// Both overrides are trusted build settings. Never follow redirects, use
+// credentials or fall back to Git when an external store fails verification.
+export function blobReader(env = process.env) {
+  const {CURRENT_JS_BLOB_BASE_URL: base, CURRENT_JS_BLOB_DIRECTORY: directory} = env;
+  assert(base === undefined || directory === undefined, 'Choose exactly one external blob source');
+  if (directory !== undefined) assert(path.isAbsolute(directory), 'Blob directory must be absolute');
+  let prefix;
+  if (base !== undefined) {
+    assert(URL.canParse(base) && /^https:\/\/[^@?#\s\\]+$/u.test(base), 'Expected a credential-free HTTPS blob directory');
+    prefix = new URL(base);
+    prefix.pathname = prefix.pathname.replace(/\/?$/u, '/');
+  }
+  return async (entry) => {
+    assert(/^[a-f0-9]{64}$/u.test(entry.sha256), 'Invalid blob key');
+    const file = entry.sha256 + '.br';
+    const encoded = prefix ? await downloadBlob(new URL(file, prefix), entry.compressedBytes)
+      : await readFile(path.join(directory ?? path.join(PACK, 'blobs'), file));
+    assert(encoded.length === entry.compressedBytes && digest(encoded) === entry.compressedSha256, `Compressed asset changed: ${entry.assetPath}`);
+    const bytes = await decompress(encoded, {maxOutputLength: entry.bytes});
+    assert(bytes.length === entry.bytes && digest(bytes) === entry.sha256, `Decoded asset changed: ${entry.assetPath}`);
+    return {encoded, bytes};
+  };
+}
+
+async function install(entry, bytes) {
+  const target = safePath(entry.destination);
+  await mkdir(path.dirname(target), {recursive: true});
+  const existing = await readFile(target).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (existing && existing.length === entry.bytes && digest(existing) === entry.sha256) return;
+  const temporary = `${target}.materialize-${process.pid}`;
+  try {
+    await writeFile(temporary, bytes, {flag: 'wx'});
+    await rename(temporary, target);
+  } finally {
+    await unlink(temporary).catch((error) => {if (error.code !== 'ENOENT') throw error;});
+  }
+}
+
+async function restore(action, destination) {
+  const groups = await assetGroups();
+  const read = blobReader();
+  if (action === '--export-blobs') {
+    assert(destination && path.isAbsolute(destination), 'Choose a fresh absolute directory outside the checkout');
+    const parent = await realpath(path.dirname(destination));
+    const relative = path.relative(await realpath(ROOT), parent);
+    assert(relative === '..' || relative.startsWith('..' + path.sep), 'Export outside the checkout');
+    await mkdir(destination);
+  }
+  let checked = 0;
+  const queue = groups.values();
+  // Limit concurrent network requests. Local checks keep one large decoded
+  // renderer in memory at a time. Each distinct blob is read only once.
+  const workers = process.env.CURRENT_JS_BLOB_BASE_URL ? 4 : 1;
+  await Promise.all(Array.from({length: workers}, async () => {
+    for (const entries of queue) {
+      const {encoded, bytes} = await read(entries[0]);
+      if (action === '--export-blobs') {
+        await writeFile(path.join(destination, entries[0].sha256 + '.br'), encoded, {flag: 'wx'});
+      } else if (action === '--materialize') {
+        for (const entry of entries) await install(entry, bytes);
+      }
+      checked += entries.length;
+    }
+  }));
+  process.stdout.write(`${JSON.stringify({checked, uniqueBlobs: groups.size, materialized: action === '--materialize', profileId: PROFILE})}\n`);
+}
+
+if (import.meta.main) {
+  const action = process.argv[2];
+  if (action === '--pack') await pack();
+  else if (['--check', '--materialize', '--export-blobs'].includes(action)) await restore(action, process.argv[3]);
+  else throw new Error('Use --pack, --materialize, --check or --export-blobs /absolute/directory');
+}
